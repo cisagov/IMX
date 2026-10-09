@@ -1,0 +1,14 @@
+.gr-outer-wrapper-for-tabs {
+  width: 95%;
+  margin-left: 2.5%;
+  border: none !important;
+}
+
+.tabs {
+  cursor: pointer;
+}
+
+.input-header {
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}

@@ -1,0 +1,21 @@
+# Application-owned development services. Compose also loads compose.override.yaml
+# for the integrated OpenResty, API and OpenSearch environment.
+services:
+  client:
+    build:
+      context: client
+      target: dev
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    ports:
+      - "8000:4200"
+  server:
+    build:
+      context: server
+      target: dev
+    volumes:
+      - ./server:/app
+      - /app/.venv
+    ports:
+      - "8001:8000"

@@ -1,0 +1,3 @@
+# Keep component checks independent of parent directory exclusions.
+# Application-specific Ruff settings remain in pyproject.toml.
+extend = "pyproject.toml"

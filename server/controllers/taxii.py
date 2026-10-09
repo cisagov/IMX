@@ -1,0 +1,61 @@
+import asyncio
+from collections.abc import Awaitable, Callable
+
+from fastapi import BackgroundTasks, Request
+
+from api.taxii import collections, discovery, publish, root_info, status
+from controllers.taxii_submissions import post_taxii_submission, update_taxii_submission
+from controllers.user import format_user_profile
+from startup.auth import get_current_user
+
+
+async def _fetch_root_data(
+    root_urls: list[str], conf: dict, req: Request, fetch: Callable[..., Awaitable[dict]]
+) -> list[dict]:
+    """Preserve root order for both sequential and concurrent TAXII queries."""
+    if conf.get("bulk_query") == "false":
+        return [await fetch(conf=conf, req=req, root_url=url) for url in root_urls]
+    return await asyncio.gather(*(fetch(conf=conf, req=req, root_url=url) for url in root_urls))
+
+
+async def init_connect(conf: dict, req: Request) -> dict:
+    result: dict = await discovery(conf, req)
+    result["required"] = conf["required"]
+    result["roots"] = {}
+    result["url"] = conf.get("url")
+
+    api_roots: list = result.get("api_roots", [])
+    info_res = await _fetch_root_data(api_roots, conf, req, root_info)
+    collections_res = await _fetch_root_data(api_roots, conf, req, collections)
+    for i, root in enumerate(api_roots):
+        data: dict = info_res[i]
+        data["url"] = root
+        data["collections"] = {collection.get("title"): collection for collection in collections_res[i]["collections"]}
+        result["roots"][data.get("title")] = data
+
+    return result
+
+
+async def get_discovery(conf: dict, req: Request) -> dict:
+    return await discovery(conf, req)
+
+
+async def get_status(
+    conf: dict, req: Request, poll: bool, root_url: str, status_id: str, background_tasks: BackgroundTasks
+) -> dict:
+    status_res: dict = await status(conf, req, root_url, status_id)
+
+    if poll and status_res.get("status") == "complete":
+        background_tasks.add_task(update_taxii_submission, status_res, status_id)
+
+    return status_res
+
+
+async def post_objects(bundle: dict, root_url: str, col_id: str, conf: dict, req: Request, doc_name: str) -> dict:
+    publish_res: dict = await publish(bundle, conf, req, root_url, col_id)
+    user_info: dict = format_user_profile(get_current_user(req))
+
+    if publish_res.get("status") in {"pending", "complete"}:
+        await post_taxii_submission(publish_res, user_info, conf, root_url, col_id, doc_name)
+
+    return publish_res

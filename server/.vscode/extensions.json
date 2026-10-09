@@ -1,0 +1,19 @@
+{
+  // Recommended extensions for this repository. VS Code offers to install these
+  // when the repo is opened as a folder; the dev container installs them inside
+  // the container (see .devcontainer/devcontainer.json).
+  "recommendations": [
+    "ms-vscode-remote.remote-containers", // Dev Containers
+    "hverlin.mise-vscode", // mise: tasks, tools, env
+    "editorconfig.editorconfig", // reads .editorconfig
+    "ms-python.python", // Python interpreter + debugger
+    "charliermarsh.ruff", // Ruff: lint + format
+    "astral-sh.ty", // ty: type checker + language server
+    "oxc.oxc-vscode", // oxlint + oxfmt
+    "tamasfe.even-better-toml", // TOML schema + validation
+    "redhat.vscode-yaml", // YAML schema + validation
+    "exiasr.hadolint", // Dockerfile lint
+    "ms-azuretools.vscode-containers", // Docker / Compose
+    "SonarSource.sonarlint-vscode" // SonarQube for IDE (SAST)
+  ]
+}

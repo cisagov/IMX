@@ -1,0 +1,81 @@
+import { MOCK_ENV_PROVIDER } from "@app/mockServices";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+
+import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/common/http";
+import { provideHttpClientTesting } from "@angular/common/http/testing";
+import { MatAutocompleteModule } from "@angular/material/autocomplete";
+import { MatDialogModule } from "@angular/material/dialog";
+import { NoopAnimationsModule } from "@angular/platform-browser/animations";
+import { DynamicFormComponent } from "../dynamic-form/dynamic-form.component";
+import {
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormControl,
+  UntypedFormGroup,
+} from "@angular/forms";
+import { ActivatedRoute } from "@angular/router";
+import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
+import { NgbModule } from "@ng-bootstrap/ng-bootstrap";
+import { MockActivatedRoute, MockStixService } from "@app/mockServices";
+import { StixService } from "@app/stix-service.service";
+import { QuestionBase } from "../question-base";
+import { DynamicFormQuestionComponent } from "./app-question.component";
+
+describe("DynamicFormQuestionComponent", () => {
+  let component: DynamicFormQuestionComponent;
+  let fixture: ComponentFixture<DynamicFormQuestionComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [DynamicFormQuestionComponent],
+      imports: [
+        MatAutocompleteModule,
+        MatDialogModule,
+        NoopAnimationsModule,
+        NgbModule,
+        FormsModule,
+        ReactiveFormsModule,
+        FontAwesomeModule,
+      ],
+      providers: [
+        MOCK_ENV_PROVIDER,
+        { provide: DynamicFormComponent, useValue: { question_type: "url" } },
+        {
+          provide: StixService,
+          useClass: MockStixService,
+        },
+        {
+          provide: ActivatedRoute,
+          useClass: MockActivatedRoute,
+        },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+  });
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(DynamicFormQuestionComponent);
+    component = fixture.componentInstance;
+    component.form = new UntypedFormGroup({
+      type: new UntypedFormControl("url"),
+      value: new UntypedFormControl("https://example.test/"),
+    });
+    component.question = new QuestionBase<string>({
+      key: "value",
+      label: "Value",
+      controlType: "textbox",
+      type: "text",
+      value: "https://example.test/",
+    });
+    component.displayName = "URL";
+    window.history.replaceState({ data: {} }, "", window.location.href);
+    fixture.detectChanges();
+  });
+
+  it("renders a text question with its existing form value", () => {
+    expect(component).toBeTruthy();
+    const input = fixture.nativeElement.querySelector("input#value") as HTMLInputElement;
+    expect(input.value).toBe("https://example.test/");
+  });
+});

@@ -1,0 +1,14 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+
+  // TOML/YAML are formatted by oxfmt via the mise `format` task and the
+  // pre-commit hook. even-better-toml and vscode-yaml are kept for schema
+  // validation only, so their formatters stay off to avoid drift from the CLI.
+  "evenBetterToml.formatter.enable": false,
+
+  "mise.configureExtensionsAutomatically": true
+}

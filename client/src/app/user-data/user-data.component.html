@@ -1,0 +1,383 @@
+<div class="body user-data">
+  <div class="sidebar-bg" [ngClass]="{ 'expanded-side': expandSidebar }">
+    <fa-icon [icon]="faRight" class="sidebar-icon expand-right-arrow"></fa-icon>
+  </div>
+  <div
+    class="sidebar cursor-pointer"
+    [ngClass]="{ 'expanded-side': expandSidebar }"
+    (mouseenter)="enableSidebar()"
+    (mouseleave)="disableSidebar()"
+  >
+    <div class="d-flex flex-column sidebar-content justify-content-start align-items-center">
+      <div
+        title="Submissions"
+        id="expand-submissions-btn"
+        (click)="clickSubmission($event)"
+        [ngClass]="{
+          'justify-content-center': !expandSidebar,
+          '': expandSidebar,
+          'expand-icon': expandSidebar,
+        }"
+        class="d-flex sidebar-item align-items-center mt-5"
+      >
+        <fa-icon [icon]="faFile" class="sidebar-icon"></fa-icon>
+        <span class="sidebar-label"> Submissions </span>
+        @if (expandSidebar && !submissionExpanded) {
+          <fa-icon [icon]="faCaretDown" class="sidebar-icon ms-auto"></fa-icon>
+        }
+        @if (expandSidebar && submissionExpanded) {
+          <fa-icon [icon]="faCaretUp" class="sidebar-icon ms-auto"></fa-icon>
+        }
+      </div>
+      @if (expandSidebar && submissionExpanded) {
+        <div
+          title="TAXII Submissions"
+          id="taxii-btn"
+          (click)="setTab('submissions')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+            active: activeTab === 'submissions',
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5" style="font-size: 13px"> TAXII </span>
+        </div>
+      }
+      @if (expandSidebar && submissionExpanded) {
+        <div
+          title="MISP Submissions"
+          id="misp-btn"
+          (click)="setTab('misp')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+            active: activeTab === 'misp',
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5" style="font-size: 13px"> MISP </span>
+        </div>
+      }
+      <div
+        title="Saved Bundle"
+        id="save-btn"
+        (click)="setTab('bundles')"
+        [ngClass]="{
+          'justify-content-center': !expandSidebar,
+          '': expandSidebar,
+          'expand-icon': expandSidebar,
+          active: activeTab === 'bundles',
+        }"
+        class="d-flex sidebar-item align-items-center"
+      >
+        <fa-icon [icon]="faSave" class="sidebar-icon"></fa-icon>
+        <span class="sidebar-label"> Saved Bundles </span>
+      </div>
+      <div
+        title="Alert"
+        id="alerts-bundle-btn"
+        (click)="setTab('alerts')"
+        [ngClass]="{
+          'justify-content-center': !expandSidebar,
+          '': expandSidebar,
+          'expand-icon': expandSidebar,
+          active: activeTab === 'alerts',
+        }"
+        class="d-flex sidebar-item align-items-center"
+      >
+        <fa-icon [icon]="faBell" class="sidebar-icon"></fa-icon>
+        <span class="sidebar-label"> Alerts </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ms-5">
+    @if (isLoading) {
+      <div class="row-name ps-3 pt-3">
+        Loading...
+        <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+      </div>
+    }
+
+    @if (
+      (activeTab == "submissions" && stixService.imxServerConnectionError != "") ||
+      (activeTab == "misp" && stixService.imxServerConnectionError != "" && !isLoading)
+    ) {
+      <div class="row-name ps-3 pt-3 text-center">
+        <span class="color-red">**{{ stixService.imxServerConnectionError }}**</span>
+      </div>
+    }
+
+    @if (activeTab == "submissions" && stixService.imxServerConnectionError == "") {
+      <div class="row w-100" style="margin-top: 20px; overflow: auto">
+        <div class="status-table w-100" style="margin-top: 10px; overflow: auto">
+          @if (!isLoading) {
+            <div class="w-20 mt-2 mb-2 ms-2">
+              <ng-container>
+                <select
+                  class="form-control form-select"
+                  (change)="onUserChange($event)"
+                  [(ngModel)]="currentSelection"
+                >
+                  <option [value]="null" selected disabled></option>
+                  @for (option of selectionOptions; track option; let i = $index) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              </ng-container>
+            </div>
+          }
+          <div class="container-fluid">
+            <div>
+              @if (statusTable.length != 0 && !isLoading) {
+                <table class="table mb-0 status-bottom-border">
+                  <thead>
+                    <tr style="height: 50px">
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('user', 'status')">
+                          User ID
+                          @if (sortKey === "user-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "user-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('document', 'status')">
+                          STIX Doc Name
+                          @if (sortKey === "document-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "document-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('created_timestamp', 'status')">
+                          Submission
+                          @if (sortKey === "created_timestamp-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "created_timestamp-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('status', 'status')">
+                          Status
+                          @if (sortKey === "status-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "status-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('taxii', 'status')">
+                          TAXII Server
+                          @if (sortKey === "taxii-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "taxii-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('root_collection', 'status')">
+                          Root/Collection
+                          @if (sortKey === "root_collection-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "root_collection-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col">
+                        <span style="cursor: pointer" (click)="sort('updated_timestamp', 'status')">
+                          Last Status Update
+                          @if (sortKey === "updated_timestamp-des") {
+                            <fa-icon [icon]="faAngleDown"> </fa-icon>
+                          }
+                          @if (sortKey === "updated_timestamp-asc") {
+                            <fa-icon [icon]="faAngleUp"> </fa-icon>
+                          }
+                        </span>
+                      </th>
+                      <th scope="col" class="text-center">
+                        <span> Actions </span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (obj of statusTable; track obj; let i = $index) {
+                      <tr style="height: 90px" [ngClass]="{ 'gray-bg': i % 2 === 0 }">
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          {{ obj.userID }}
+                        </td>
+                        <td
+                          style="
+                            cursor: pointer;
+                            color: #1d1e1e;
+                            font-weight: normal;
+                            width: 20%;
+                            word-break: break-word;
+                          "
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          {{ obj.docName }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 15%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          {{ getDate(obj["@created_timestamp"], obj) }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          @if (obj.res.status == "complete") {
+                            <fa-icon [icon]="faCheck" class="color-green"></fa-icon>
+                          }
+                          @if (obj.res.status != "complete" && obj.res.status != "pending") {
+                            <fa-icon [icon]="faStop" class="color-red"></fa-icon>
+                          }
+                          @if (obj.res.status == "pending") {
+                            <fa-icon [icon]="faClock" class="color-yellow"></fa-icon>
+                          }
+                          {{ obj.res.status }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          @if (
+                            getTaxiiServer(obj.taxiiServer) != "Default" &&
+                            getTaxiiServer(obj.taxiiServer) != "AIS"
+                          ) {
+                            <fa-icon [icon]="faStop" class="color-red"></fa-icon>
+                          }
+                          {{ getTaxiiServer(obj.taxiiServer) }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          {{ obj.root_collection }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 15%"
+                          class="row-name"
+                          (click)="changeStatusShow(i)"
+                        >
+                          {{ getDate(obj["@updated_timestamp"], obj) }}
+                        </td>
+                        <td
+                          style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
+                          class="row-name"
+                        >
+                          <button
+                            type="button"
+                            class="btn btn-fa btn-primary ms-1"
+                            (click)="downloadSubmission(obj)"
+                            title="Click to transfer bundle to Local"
+                          >
+                            <fa-icon [icon]="faDownload"></fa-icon>
+                          </button>
+                        </td>
+                      </tr>
+                      @if (statusRowNumber == i) {
+                        <tr class="expanded-panel" [ngClass]="{ 'gray-bg': i % 2 === 0 }">
+                          <td colspan="13" class="ps-4 pe-4 pb-3 preview">
+                            <pre class="preview-json-window p-3">{{
+                              statusQueryResults | json
+                            }}</pre>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              }
+              @if (totalStatusPages !== 0 && !isLoading) {
+                <div class="footer" [ngClass]="{ 'footer-no-bottom': totalStatusPages == 1 }">
+                  @if (totalStatusPages !== 1 && !isLoading) {
+                    <div class="span-footer float-start">
+                      <span>Page: {{ currentStatusPage }}/{{ totalStatusPages }}</span>
+                    </div>
+                  }
+                  <div class="buttons-footer">
+                    @if (currentStatusPage > 1 && !isLoading) {
+                      <button
+                        class="btn btn-fa-sm btn-outline-primary ms-1 btn-status"
+                        (click)="nextPage('left')"
+                      >
+                        <fa-icon [icon]="faArrowLeft"></fa-icon>
+                      </button>
+                    }
+                    @if (currentStatusPage < totalStatusPages && !isLoading) {
+                      <button
+                        class="btn btn-fa-sm btn-outline-primary ms-1 btn-status"
+                        (click)="nextPage('right')"
+                      >
+                        <fa-icon [icon]="faArrowRight"></fa-icon>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            @if (!isLoading && statusTable.length == 0) {
+              <div>
+                <span style="font-weight: bold; text-align: left"
+                  >No Status IDs saved for user</span
+                >
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (activeTab == "misp" && stixService.imxServerConnectionError == "") {
+      <div class="" style="margin-top: 20px">
+        <app-misp-submission [selectionOptions]="selectionOptions"></app-misp-submission>
+      </div>
+    }
+
+    @if (activeTab == "bundles") {
+      <div class="row w-100" style="margin-top: 20px; overflow: auto">
+        @if (!isLoading) {
+          <app-saved-bundles-table class="w-100" [mode]="'basic'"></app-saved-bundles-table>
+        }
+      </div>
+    }
+
+    @if (activeTab == "alerts") {
+      <div class="row w-100" style="margin-top: 20px; overflow: auto">
+        @if (!isLoading) {
+          <app-alert-tab class="w-100"></app-alert-tab>
+        }
+      </div>
+    }
+  </div>
+</div>

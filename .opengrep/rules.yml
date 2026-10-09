@@ -1,0 +1,45 @@
+# Opengrep ruleset (Semgrep-compatible). security:sast:opengrep loads every rule
+# file under .opengrep/. Committed rather than fetched, so the baseline needs no
+# remote registry.
+rules:
+  - id: python-subprocess-shell-true
+    languages: [python]
+    severity: WARNING
+    message: >-
+      subprocess with shell=True can enable shell/command injection. Pass an
+      argument list and keep shell=False (the default).
+    patterns:
+      - pattern: subprocess.$FN(..., shell=True, ...)
+
+  - id: python-pickle-loads
+    languages: [python]
+    severity: WARNING
+    message: >-
+      pickle.loads on untrusted input allows arbitrary code execution. Use a
+      safe serialization format such as JSON.
+    pattern: pickle.loads(...)
+
+  - id: python-yaml-unsafe-load
+    languages: [python]
+    severity: WARNING
+    message: >-
+      yaml.load without a safe loader can execute arbitrary tags. Use
+      yaml.safe_load.
+    pattern: yaml.load(...)
+
+  - id: js-eval-call
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: eval() executes arbitrary code and is almost never necessary. Remove it.
+    pattern: eval(...)
+
+  - id: js-child-process-exec
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      child_process.exec runs a shell and is prone to command injection. Prefer
+      execFile/spawn with an argument array.
+    patterns:
+      - pattern-either:
+          - pattern: child_process.exec(...)
+          - pattern: cp.exec(...)

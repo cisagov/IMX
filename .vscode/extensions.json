@@ -2,12 +2,15 @@
   "recommendations": [
     "ms-vscode-remote.remote-containers",
     "hverlin.mise-vscode",
+    "editorconfig.editorconfig",
     "ms-python.python",
     "charliermarsh.ruff",
-    "dbaeumer.vscode-eslint",
-    "esbenp.prettier-vscode",
-    "exiasr.hadolint",
+    "astral-sh.ty",
+    "oxc.oxc-vscode",
     "tamasfe.even-better-toml",
-    "redhat.vscode-yaml"
+    "redhat.vscode-yaml",
+    "exiasr.hadolint",
+    "ms-azuretools.vscode-containers",
+    "SonarSource.sonarlint-vscode"
   ]
 }

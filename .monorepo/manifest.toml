@@ -1,0 +1,19 @@
+schema_version = 1
+project_slug = "imx"
+repository_delivery = "container"
+
+[[components]]
+id = "client"
+path = "client"
+language = "typescript"
+framework = "angular"
+delivery = "container"
+project_kind = "package"
+
+[[components]]
+id = "server"
+path = "server"
+language = "python"
+framework = "fastapi"
+delivery = "container"
+project_kind = "package"

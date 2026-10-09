@@ -1,27 +1,30 @@
 name: imx
 services:
-  imx-client:
-    container_name: imx-client
+  client:
+    image: client:dev
+    container_name: client
     build:
-      context: ./imx-client
+      context: ./client
       dockerfile: Dockerfile
+      target: prod
       args:
-        BUILD_ENV: "dev"
+        BUILD_ENV: "development"
     restart: unless-stopped
     depends_on:
-      - imx-server
+      - server
     networks:
       - imx
-    volumes:
-      - ./env.json:/usr/share/nginx/html/assets/env.json:ro
+    env_file: .env.local
     ports:
       - 4200:8080
 
-  imx-server:
-    container_name: imx-server
+  server:
+    image: server:dev
+    container_name: server
     build:
-      context: ./imx-server
+      context: ./server
       dockerfile: Dockerfile
+      target: prod
     restart: unless-stopped
     depends_on:
       elasticsearch:
@@ -30,26 +33,21 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - imx
-    env_file: .env
+    env_file: .env.local
+    environment:
+      DB: elasticsearch
+      DB_URL: http://elasticsearch:9200/
+      DB_USER: elastic
+      CONFIG_PATH: /app/config.json
     ports:
-      - 3000:3000
+      - 3000:8000
     volumes:
+      - ./config.json:/app/config.json:ro
       - type: tmpfs
-        target: /imx-server/uploads
+        target: /app/uploads
         tmpfs:
           size: 536870912
           mode: 01777
-
-  imx-py:
-    container_name: imx-py
-    build:
-      context: ./imx-py
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    networks:
-      - imx
-    # ports:
-    #   - 5000:5000
 
   elasticsearch:
     container_name: elasticsearch-imx
@@ -69,18 +67,10 @@ services:
     # ports:
     #   - 9200:9200
     healthcheck:
-      test:
-        ["CMD", "curl", "--user", "elastic:${DB_PASS}", "http://localhost:9200"]
+      test: ["CMD", "curl", "--user", "elastic:${DB_PASS}", "http://localhost:9200"]
       interval: 10s
       timeout: 5s
       retries: 20
-
-  apache-tika:
-    container_name: tika
-    image: apache/tika:3.2.3.0
-    restart: unless-stopped
-    networks:
-      - imx
 
 networks:
   imx:

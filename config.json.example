@@ -1,0 +1,85 @@
+{
+  "taxii_servers": {
+    "default": {
+      "url": "http://localhost:9443",
+      "ssl": false,
+      "auth": "oidc",
+      "client": "imx",
+      "secret": "",
+      "api_version": "v2.1-os",
+      "admin_version": "v1.0",
+      "ext_version": "v1.0",
+      "required": [],
+      "custom_roots": [
+        {
+          "name": "a1",
+          "root": "",
+          "collections": [
+            {
+              "name": "cti",
+              "id": ""
+            }
+          ]
+        }
+      ]
+    },
+    "ais": {
+      "url": "",
+      "ssl": true,
+      "auth": "basic",
+      "username": "",
+      "password": "",
+      "required": []
+    }
+  },
+  "guidedUiConfig": {
+    "analyst1": {
+      "enabled": false,
+      "apiRoot": "",
+      "collectionId": ""
+    },
+    "cisa": {
+      "enabled": false,
+      "apiRoot": "",
+      "collectionId": ""
+    },
+    "cisaAis": {
+      "enabled": false,
+      "apiRoot": "",
+      "collectionId": ""
+    },
+    "sandbox": {
+      "enabled": true,
+      "apiRoot": "test-root",
+      "collectionId": "1d184030-460e-4bbe-9dbb-c220c245483a"
+    }
+  },
+  "decider": {
+    "domain": "",
+    "enabled": false,
+    "url": "http://localhost:8001"
+  },
+  "default_identity": {
+    "type": "identity",
+    "id": "identity--69174881-ce05-41ad-bc76-a2d0217bb631",
+    "spec_version": "2.1",
+    "name": "Example Identity",
+    "description": "",
+    "identity_class": "organization",
+    "confidence": 100,
+    "lang": "en",
+    "created": "2026-06-12T15:54:13.599Z",
+    "modified": "2026-06-12T15:54:13.599Z"
+  },
+  "additionalIdentities": [],
+  "editorType": "bundle",
+  "dashboards": {
+    "enabled": false,
+    "url": ""
+  },
+  "tlp_config": {
+    "enabledTlpVersions": [{ "value": "v2", "label": "TLP v2.0" }],
+    "disabledTlpColors": [{ "name": "TLP:RED", "version": "v2" }],
+    "enableTlpOne": false
+  }
+}

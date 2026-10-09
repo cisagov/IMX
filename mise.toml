@@ -1,98 +1,327 @@
-[tools]
-prek = "latest"
-python = "latest"
-uv = "latest"
-node = "lts"
-npm = "latest"
-hadolint = "latest"
-"npm:@angular/cli" = "latest"
+# Shared tools, environment, and ordinary mise tasks.
+min_version = "2026.10.0"
+monorepo_root = true
 
-[settings]
-python.uv_venv_auto = "create|source"
+[monorepo]
+lockfile = true
+# monorepoctl:begin config_roots
+config_roots = [
+  ".", # repository root
+  "client",
+  "server",
+]
+# monorepoctl:end config_roots
+
+[tools]
+uv = "0.12.22" # Python-based hook checks
+python = "3.14"
+"pipx:copier" = "9.17.0"
+node = "24"
+"npm:oxfmt" = "0.58"
+hk = "2.4.0"
+"pipx:pre-commit-hooks" = "6.0.0" # File syntax and repository checks
+"npm:json5" = "2.2.3" # JSON5/JSONC validation
+betterleaks = "1"
+typos = "1"
+committed = "1"
+hadolint = "2"
+helm = "4.0.0" # Application chart validation
+trivy = "0.72"
+sonar-scanner-cli = "8"
+"github:opengrep/opengrep" = "1"
+
+[env]
+# Keep nested locked installs independent of personal mise tools.
+MISE_CONFIG_DIR = "{{config_root}}/.mise"
+TRIVY_DISABLE_TELEMETRY = "true"
+TRIVY_SKIP_VERSION_CHECK = "true"
+HK_MISE = "1"
+REQUIRE_DEVCONTAINER = "true"
 
 [tasks.install]
-description = "Setup hooks and install all deps"
-run = """
-prek install
-uv sync --project imx-py
-cd imx-client && npm install
-cd ../imx-server && npm install
-npx install playwright
-"""
+description = "Install tools, locked dependencies, and Git hooks"
+run = ["mise install --locked --monorepo", "mise run install:deps", "hk install --mise"]
 
-[tasks.init]
-description = "Initial steps for build locally"
-run = """
-cp .env.example .env
-cp env.json.example env.json
-cp env.json.example ./imx-client/src/assets/env.json
-docker compose up -d --build
-"""
+[tasks."install:deps"]
+description = "Install every component's locked dependencies without Git hooks"
+run = "python3 .monorepo/monorepoctl.py run-task install:deps"
 
-[tasks.compose]
-description = "Rebuild IMX"
-run = """
-docker compose up -d --build
-"""
+[tasks."install:prod"]
+description = "Install production dependencies"
+run = "python3 .monorepo/monorepoctl.py run-task install:prod"
 
-[tasks.vitest]
-description = "Runs playwright tests"
-run = """
-cd imx-client
-npm i
-npm run test
-"""
+[tasks.dev]
+description = "Run all development servers"
+run = "python3 .monorepo/monorepoctl.py run-task dev"
 
-[tasks.playwright]
-description = "Runs playwright tests"
-depends = ["init"]
-run = """
-cd imx-client
-npx playwright test tests/
-"""
+[tasks."dev:container"]
+depends = ["assets:changelog"]
+description = "Run the Compose environment"
+run = "docker compose --env-file .env.local up --build"
 
-[tasks.jest]
-description = "Runs jest tests"
-depends = ["install"]
-run = """
-cd imx-server
-npm run test -- --ci --coverage --coverageReporters=cobertura --reporters=default --reporters=jest-junit --outputFile=junit.xml
-"""
+[tasks."dev:container:down"]
+description = "Stop the Compose environment"
+run = "docker compose --env-file .env.local down"
 
-[tasks.trivy-client]
-description = "Scan client image"
-run = """
-cd imx-client
-docker build -t tie/imx/client:test .
-trivy image tie/imx/client:test
-"""
 
-[tasks.trivy-server]
-description = "Scan server image"
-run = """
-cd imx-server
-docker build -t tie/imx/server:test .
-trivy image tie/imx/server:test
-"""
+[tasks.fix]
+description = "Apply source fixes with hk"
+depends = ["install:deps"]
+env = { HK_FILE = "{{config_root}}/hk.pkl" }
+run = "hk fix --all --no-stage --no-fail-fast"
 
-[tasks.trivy-py]
-description = "Scan py image"
-run = """
-cd imx-py
-docker build -t tie/imx/py:test .
-trivy image tie/imx/py:test
-"""
+[tasks.test]
+description = "Run all tests"
+run = "python3 .monorepo/monorepoctl.py run-task test"
 
-[tasks.audit-client]
-description = "Scan client npm packages"
-run = """
-cd imx-client
-npm audit
-"""
+[tasks."test:unit"]
+description = "Run unit tests"
+run = "python3 .monorepo/monorepoctl.py run-task test:unit"
 
-[tasks.audit-server]
-description = "Scan server npm packages"
-run = """
-cd imx-server
-npm audit
-"""
+[tasks."test:integration"]
+description = "Run integration tests"
+run = "python3 .monorepo/monorepoctl.py run-task test:integration"
+
+[tasks."test:e2e"]
+description = "Run end-to-end tests"
+run = "python3 .monorepo/monorepoctl.py run-task test:e2e"
+
+[tasks."test:smoke"]
+description = "Run smoke tests"
+run = "python3 .monorepo/monorepoctl.py run-task test:smoke"
+
+[tasks."test:coverage"]
+description = "Run coverage tests"
+run = "python3 .monorepo/monorepoctl.py run-task test:coverage"
+
+[tasks.check]
+description = "Run all source checks with hk"
+depends = ["install:deps"]
+env = { HK_FILE = "{{config_root}}/hk.pkl" }
+run = '''
+set -eu
+python .template-tools/public-policy.py
+hk validate
+if [ -n "${HK_TIMING_JSON:-}" ]; then
+  mkdir -p "$(dirname "$HK_TIMING_JSON")"
+fi
+set -- --all --check --no-stage --no-fail-fast
+if [ -n "${CHECK_JUNIT_PATH:-}" ]; then
+  mkdir -p "$(dirname "$CHECK_JUNIT_PATH")"
+  set -- "$@" --junit-xml "$CHECK_JUNIT_PATH"
+fi
+exec hk check "$@"
+'''
+
+[tasks.build]
+depends = ["assets:changelog"]
+description = "Build every component"
+run = "python3 .monorepo/monorepoctl.py run-task build"
+
+[tasks."build:image"]
+depends = ["assets:changelog"]
+description = "Build every component image"
+run = "python3 .monorepo/monorepoctl.py run-task build:image"
+
+[tasks.doctor]
+description = "Check the local development environment"
+depends = ["template:check"]
+shell = "bash -c"
+run = '''
+set +e
+failures=0
+warnings=0
+pass() { printf 'PASS  %s\n' "$1"; }
+warn() { printf 'WARN  %s\n' "$1"; warnings=$((warnings + 1)); }
+fail() { printf 'FAIL  %s\n' "$1"; failures=$((failures + 1)); }
+has() { command -v "$1" >/dev/null 2>&1; }
+
+printf 'Core tools\n'
+if has git; then pass "Git: $(git --version)"; else fail "Git is not installed"; fi
+if has mise; then pass "mise: $(mise --version 2>/dev/null)"; else fail "mise is not installed"; fi
+if mise trust --show 2>&1 | grep -qi 'untrusted'; then
+  fail "One or more mise configuration files are untrusted"
+else
+  pass "mise configuration is trusted"
+fi
+missing_tools="$(mise ls --missing --no-header 2>/dev/null)"
+if [ -z "$missing_tools" ]; then
+  pass "All configured mise tools are installed"
+else
+  fail "Missing mise tools:"; printf '%s\n' "$missing_tools" | sed 's/^/      /'
+fi
+
+printf '\nDocker (optional)\n'
+if has docker; then pass "Docker CLI: $(docker --version 2>/dev/null)"; else warn "Docker CLI is not installed"; fi
+if has docker && docker info >/dev/null 2>&1; then pass "Docker daemon is reachable"; else warn "Docker daemon is not reachable"; fi
+
+printf '\nRepository\n'
+for lockfile in mise.lock ${RUNTIME_LOCKFILE:-}; do
+  if [ -f "$lockfile" ]; then pass "$lockfile"; else fail "Missing required lockfile: $lockfile"; fi
+done
+if [ "${REQUIRE_DEVCONTAINER:-false}" = "true" ]; then
+  if [ -f ".devcontainer/devcontainer.json" ]; then pass ".devcontainer/devcontainer.json"; else fail "Missing .devcontainer/devcontainer.json"; fi
+fi
+
+printf '\nSummary: %s failure(s), %s warning(s)\n' "$failures" "$warnings"
+[ "$failures" -gt 0 ] && exit 1
+exit 0
+'''
+
+[tasks."component:add"]
+description = "Add and register a component"
+run = "python3 .monorepo/monorepoctl.py component-add"
+
+[tasks."component:remove"]
+description = "Unregister a component"
+run = "python3 .monorepo/monorepoctl.py component-remove"
+
+[tasks."template:sync"]
+description = "Regenerate root-owned files from the component manifest"
+run = "python3 .monorepo/monorepoctl.py sync"
+
+[tasks."template:status"]
+description = "Report template freshness"
+run = "python3 .monorepo/monorepoctl.py status"
+
+[tasks."template:update"]
+description = "Update root and component templates"
+run = "python3 .monorepo/monorepoctl.py update"
+
+[tasks."template:check"]
+description = "Validate template provenance and generated configuration"
+run = "python3 .monorepo/monorepoctl.py check"
+
+[tasks."commit:check"]
+description = "Validate Conventional Commits"
+usage = 'arg "[range]" help="Git revision range; defaults to HEAD"'
+run = 'committed ${usage_range:-HEAD}'
+
+[tasks.security]
+description = "Run the enabled security scans"
+shell = "bash -c"
+usage = 'flag "-l --local" help="skip container and SonarQube scans"'
+run = '''
+set -euo pipefail
+mise run security:secrets
+mise run --continue-on-error 'security:sca' ::: 'security:iac' ::: 'security:license' ::: 'security:sast:opengrep'
+if [[ "${usage_local:-}" != "true" ]]; then
+  mise run --continue-on-error 'security:container' ::: 'security:sast:sonar'
+fi
+'''
+
+[tasks."security:secrets"]
+description = "Scan working-tree secrets"
+run = "mise run --continue-on-error 'security:secrets:betterleaks' ::: 'security:secrets:trivy'"
+
+[tasks."security:secrets:betterleaks"]
+description = "Scan secrets with betterleaks"
+run = "node .template-tools/scan-secrets.mjs betterleaks"
+
+[tasks."security:secrets:history"]
+description = "Scan complete Git history"
+run = "node .template-tools/scan-secrets.mjs history"
+
+[tasks."security:sca"]
+description = "Scan dependency vulnerabilities"
+run = "python3 .monorepo/monorepoctl.py run-task security:sca"
+
+[tasks."security:secrets:trivy"]
+description = "Scan secrets with Trivy"
+run = "node .template-tools/scan-secrets.mjs trivy"
+
+[tasks."security:iac"]
+description = "Scan infrastructure configuration"
+run = "trivy config --exit-code 1 ."
+
+[tasks."security:license"]
+description = "Scan dependency licenses"
+run = [
+  "trivy fs --scanners license --severity HIGH,CRITICAL .",
+  "trivy fs --scanners license --severity CRITICAL --exit-code 1 .",
+]
+
+[tasks."security:sast:sonar"]
+description = "Run SonarQube analysis"
+run = "python3 .monorepo/monorepoctl.py sonar"
+
+[tasks."security:sast:opengrep"]
+description = "Run Opengrep analysis"
+run = "opengrep scan --error --config .opengrep/ ."
+
+[tasks."security:sbom"]
+description = "Generate component SBOMs"
+run = "python3 .monorepo/monorepoctl.py run-task security:sbom"
+
+[tasks."security:container"]
+description = "Scan every component image"
+run = "python3 .monorepo/monorepoctl.py run-task security:container"
+
+[tasks.ci]
+description = "Run the local CI-equivalent sequence"
+usage = 'flag "-l --local" help="skip container and network-dependent scans"'
+run = '''
+set -euo pipefail
+mise run template:check
+mise run check
+mise run test:coverage
+if [[ "${usage_local:-}" == "true" ]]; then
+  mise run security --local
+else
+  mise run security
+fi
+mise run build
+'''
+
+[tasks.clean]
+description = "Remove generated artifacts"
+run = ["rm -rf dist", "python3 .monorepo/monorepoctl.py run-task clean"]
+
+[tasks."deps:check"]
+description = "Report outdated tools and dependencies"
+run = ["mise outdated", "python3 .monorepo/monorepoctl.py run-task deps:check"]
+
+[tasks.update]
+description = "Update tools and every component's application dependencies"
+run = ["mise run update:tools", "mise run update:deps"]
+
+[tasks."update:tools"]
+description = "Refresh the shared tool lock within declared runtime lines and install it"
+# One writer resolves all registered roots; exact pins require an explicit mise.toml edit.
+run = [
+  "mise lock --bump --platform linux-x64,linux-arm64,macos-arm64",
+  "mise install --locked --monorepo",
+]
+
+[tasks."update:deps"]
+description = "Update every component's application dependencies without changing tools"
+run = "python3 .monorepo/monorepoctl.py run-task update:deps"
+
+[tasks."public:check"]
+description = "Check the public source boundary"
+run = "python .template-tools/public-policy.py"
+
+[tasks."public:check:staged"]
+description = "Check staged files before a public mirror commit"
+run = "python .template-tools/public-policy.py --staged"
+
+[tasks."public:check:history"]
+description = "Review reachable Git history before publishing a mirror"
+run = "python .template-tools/public-policy.py --history"
+
+[tasks."release:info"]
+description = "Read the version, commit and notes for an existing release tag"
+usage = 'arg "<tag>" help="Release tag to inspect"'
+run = 'python .template-tools/release-info.py "$usage_tag"'
+
+[tasks."assets:changelog"]
+description = "Refresh the client changelog from the repository release history"
+run = "cp CHANGELOG.md client/src/assets/CHANGELOG.md"
+
+[tasks."test:repository"]
+description = "Test public-mirror, release, template and Helm boundaries"
+run = "python -m unittest discover -s tests"
+
+[tasks."test:chart"]
+description = "Verify chart rendering and packaging with Helm installed"
+run = "helm version --short && python -m unittest discover -s tests -p test_helm.py"

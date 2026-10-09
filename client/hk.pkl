@@ -1,0 +1,47 @@
+amends "package://github.com/jdx/hk/releases/download/v2.4.0/hk@2.4.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.4.0/hk@2.4.0#/Builtins.pkl"
+
+min_hk_version = "2.4.0"
+fail_fast = false
+
+// mise exposes this project's already installed node_modules/.bin.
+local runtime = List("mise", "exec", "--")
+local typecheckCommand = new Command { argv = List("ngc", "-p", "tsconfig.app.json", "--noEmit") }
+local typecheckExtraGlobs = List("**/*.html", "angular.json")
+local formatters = new Mapping<String, Step> {
+  ["oxfmt"] = (Builtins.oxfmt) {
+    prefix = runtime
+    // Keep vendored schema bytes and Copier answer serialization intact.
+    // Release notes and their application asset copy retain generated formatting.
+    exclude = List("CHANGELOG.md", "src/assets/CHANGELOG.md", ".template-tools/sbom-schemas/**", ".copier-answers.yml", "chart/templates/**")
+  }
+}
+local linters = new Mapping<String, Step> {
+  ["oxlint"] = (Builtins.ox_lint) { prefix = runtime }
+  ["hadolint"] = (Builtins.hadolint) { prefix = runtime }
+}
+local typecheckers = new Mapping<String, Step> {
+  ["tsc"] = (Builtins.tsc) {
+    prefix = runtime
+    workspace_indicator = null
+    glob = List("**/*.ts", "**/*.tsx", "**/tsconfig*.json", "package.json", "pnpm-lock.yaml") + typecheckExtraGlobs
+    check = typecheckCommand
+  }
+}
+local fixOrder = new Mapping<String, Step> {
+  ["oxfmt"] = (formatters["oxfmt"]) { depends = "oxlint" }
+  ["tsc"] = (typecheckers["tsc"]) { depends = List("oxlint", "oxfmt") }
+}
+
+steps {
+  ...linters
+  ...formatters
+  ...typecheckers
+}
+hooks {
+  ["format"] { steps = formatters }
+  ["lint"] { steps = linters }
+  ["typecheck"] { steps = typecheckers }
+  ["fix"] { steps = fixOrder }
+  ["pre-commit"] { steps = fixOrder }
+}

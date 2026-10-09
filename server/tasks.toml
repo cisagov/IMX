@@ -1,0 +1,15 @@
+[dev]
+description = "Run the development server"
+run = "uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000"
+
+["test:integration"]
+description = "Run integration tests"
+run = "uv run pytest -m integration --junitxml=reports/junit-integration.xml"
+
+["test:e2e"]
+description = "Run end-to-end tests"
+run = "uv run pytest -m e2e --junitxml=reports/junit-e2e.xml"
+
+["test:smoke"]
+description = "Run smoke tests"
+run = "uv run pytest -m smoke --junitxml=reports/junit-smoke.xml"

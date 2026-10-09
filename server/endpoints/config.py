@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
+
+from controllers.config import get_public_config
+from startup.env import Settings, get_settings
+
+router = APIRouter(prefix="/config", tags=["configuration"])
+
+
+class FrontendConfigResponse(BaseModel):
+    app_name: str = Field(description="Name of the application")
+    app_env: str = Field(description="Current deployment environment (dev, staging, prod, test)")
+    auth_mode: str = Field(description="Active authentication mode (none, basic, oidc)")
+    decider: dict = Field(description="Configuration for CISAgov Decider")
+    default_identity: dict = Field(description="Default identity for IMX")
+    oidc_provider: str = Field(description="oidc provider")
+    oidc_issuer: str = Field(description="URL of oidc issuer")
+    tlp_config: dict = Field(description="Default TLP Configuration for IMX Client")
+    taxii_servers: list = Field(description="Dict of configured TAXII Servers")
+    user: dict = Field(description="Current user. removes dup call on startup")
+    user_list: list = Field(description="Init list of users. All users if admin, users on same team if not")
+
+
+@router.get(
+    "",
+    response_model=FrontendConfigResponse,
+    summary="Get public application configuration for frontend bootstrapping",
+)
+async def get_frontend_config(req: Request, settings: Settings = Depends(get_settings)) -> FrontendConfigResponse:
+    config_data: dict = await get_public_config(req, settings)
+    print(config_data)
+    return FrontendConfigResponse(**config_data)

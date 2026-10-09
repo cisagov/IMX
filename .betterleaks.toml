@@ -1,0 +1,13 @@
+# The built-in ruleset supports additional project rules and filters.
+[extend]
+useDefault = true
+
+# Public vocabulary table rows are not API keys; other rules still scan them.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^client/src/app/models/(?:mime|name_enc|path|protocols|artifact|malware)\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s*\{\s*key:\s*['"][^'"]+['"],\s*value:\s*['"][^'"]+['"]\s*\},?\s*$''']

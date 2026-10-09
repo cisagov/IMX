@@ -1,0 +1,62 @@
+# Application-owned settings for the integrated local stack.
+# Copy .env.example to .env.local and config.json.example to config.json.
+services:
+  client:
+    image: client:dev
+    build:
+      target: prod
+    depends_on: [server]
+    env_file: .env.local
+    # The beta login flow runs in OpenResty, including for local Compose.
+    volumes: !reset []
+    ports: !override ["4200:8080"]
+    networks:
+      default:
+        aliases: [client]
+  server:
+    image: server:dev
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    ports: !override ["8002:8000"]
+    env_file: .env.local
+    environment:
+      DB_URL: http://opensearch:9200
+      CONFIG_PATH: /app/config.json
+    volumes:
+      - ./config.json:/app/config.json:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    tmpfs: ["/app/uploads:size=536870912,mode=1777"]
+    networks:
+      default:
+        aliases: [server]
+  opensearch:
+    image: opensearchproject/opensearch:3.7.0
+    mem_limit: 2g
+    environment:
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${DB_PASS:?Set DB_PASS in .env.local}
+      discovery.type: single-node
+      path.repo: /opt/snapshots
+      plugins.security.disabled: "true"
+      bootstrap.memory_lock: "true"
+      reindex.remote.allowlist: elasticsearch:9200
+    volumes:
+      - imx-os-data:/usr/share/opensearch/data
+      - ./snapshots:/opt/snapshots
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.7.0
+    environment:
+      OPENSEARCH_HOSTS: http://opensearch:9200
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+volumes:
+  imx-os-data:

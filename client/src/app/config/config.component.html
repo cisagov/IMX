@@ -1,0 +1,101 @@
+<div style="margin-top: 49px; display: block; height: 800px; padding: 100px; padding-top: 50px">
+  <div>
+    <h5>TAXII Server Information</h5>
+    <p>
+      Enter the TAXII server you wish to publish to, query to, query from; or leave the default
+      values to submit to IMX's pre-configured TAXII server.
+    </p>
+  </div>
+
+  <div class="mb-3 col-6 p-0">
+    <span id="password">Select TAXII Server</span>
+    <br />
+    <div class="d-flex">
+      <div class="dropdown">
+        <button
+          class="btn btn-outline-primary dropdown-toggle mt-3"
+          style="width: 250px"
+          type="button"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+        >
+          {{ selectedTarget.toUpperCase() }}
+        </button>
+        <div class="dropdown-menu">
+          @for (server of envService.getConfig("taxii_servers"); track server) {
+            <button class="dropdown-item" (click)="switchTarget(server)">
+              {{ server.toUpperCase() }}
+            </button>
+          }
+          <!-- <button class="dropdown-item" (click)="switchTarget('custom')">Custom</button> -->
+        </div>
+      </div>
+      <div class="mt-3 ms-5">
+        @if (selectedTarget !== "custom") {
+          <button
+            type="button"
+            class="btn btn-primary btn-sm query-button"
+            [disabled]="stixService.isLoading"
+            (click)="connect()"
+            style="font-size: 1rem"
+          >
+            <fa-icon [icon]="faConnect" class="pe-1"></fa-icon>
+            Connect
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (selectedTarget === "custom") {
+    <div class="col-6 p-0 pb-4" style="padding-top: 15px !important">
+      <div class="dropdown">
+        <button
+          class="btn btn-outline-primary dropdown-toggle mt-3"
+          style="width: 250px"
+          type="button"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+        >
+          Select a TAXII Server
+        </button>
+        <div class="dropdown-menu" style="overflow-x: auto; max-height: 300px">
+          <button class="dropdown-item" (click)="openCustomTaxiiModal()">
+            Add a new custom TAXII Server
+          </button>
+          @for (customTaxii of customTaxiiArray; track customTaxii) {
+            <button class="dropdown-item" (click)="openCustomTaxiiModal(customTaxii)">
+              {{ customTaxii }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (taxiiService.isLoading()) {
+    <div class="mb-3 col-2 p-0">
+      <div class="spinner mx-auto"></div>
+      <div class="text-center">Loading API Roots...</div>
+    </div>
+  } @else {
+    <div class="mb-3 col-6 p-0 pt-5">
+      @if (taxiiService.getError() == "") {
+        <p>
+          Currently connected to
+          {{ taxiiService.getSelectedTaxiiServerUrl() }}
+        </p>
+      } @else {
+        <p style="font-weight: bold">
+          Failed to connect to
+          {{
+            taxiiService.getSelectedTaxiiServerUrl()
+              ? taxiiService.getSelectedTaxiiServerUrl()
+              : "&lt;No server URL provided>"
+          }}
+        </p>
+        {{ taxiiService.getError() }}
+      }
+    </div>
+  }
+</div>

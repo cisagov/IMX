@@ -1,0 +1,609 @@
+<div class="main-container">
+  <!-- Header -->
+  <div class="guided-header">
+    <div class="guided-header-items">
+      <div class="guided-header-icon">
+        <fa-icon [icon]="faUser" style="font-size: 1.75rem"></fa-icon>
+        <div class="d-flex flex-column">
+          <h3
+            class="guided-header-title component-title ps-2"
+            [ngClass]="{ 'mt-2': !stixService.guidedUI }"
+          >
+            WHO
+          </h3>
+          <p class="guided-header-subtitle ps-2">Who was involved?</p>
+        </div>
+      </div>
+
+      <app-total-guided-cart
+        (redirectCart)="redirectCart($event)"
+        (syncCart)="syncCart($event)"
+      ></app-total-guided-cart>
+    </div>
+    <div class="horizontal-rule-top" style="width: 100%"></div>
+  </div>
+
+  <!-- Form Container -->
+  <div class="form-container">
+    <!-- Form Body -->
+    <div class="guided-form">
+      <!-- Target/Attacker -->
+      <div class="inner-row col-6" style="padding-right: 1rem">
+        <div class="input-header">Target or Attacker</div>
+        <select
+          class="form-select form-control form-control-guided"
+          name="targetAttacker"
+          [(ngModel)]="targetAttackerType"
+          (ngModelChange)="changeTargetAttackerType($event)"
+          [ngClass]="{
+            disabled: disableTargetType || disableAttackerType,
+            'select-placeholder-guided': guidedService.emptyDropdown(targetAttackerType),
+          }"
+          [disabled]="disableTargetType && disableAttackerType"
+        >
+          <option [ngValue]="null" disabled selected>Select Target/Attacker</option>
+          <option [value]="'target'" [disabled]="disableTargetType">Target</option>
+          <option [value]="'attacker'" [disabled]="disableAttackerType">Attacker</option>
+        </select>
+      </div>
+
+      <!-- Individual/Organization -->
+      @if (targetAttackerType === "target") {
+        <div class="inner-row col-6" style="padding-right: 1rem">
+          <div class="input-header">Individual or Organization</div>
+          <select
+            class="disabled form-select form-control form-control-guided"
+            name="whoType"
+            (change)="changeWhoType($event)"
+            [(ngModel)]="whoType"
+            [ngClass]="{
+              disabled: disableWhoType,
+              'select-placeholder-guided': guidedService.emptyDropdown(whoType),
+            }"
+          >
+            <option [ngValue]="null" disabled selected>Select Individual/Organization</option>
+            <option [value]="'individual'" title="Individual">Individual</option>
+            <option [value]="'organization'" title="Organization">Organization</option>
+          </select>
+        </div>
+      }
+
+      <!-- Target Inputs -->
+      @if (whoType === "individual" && targetAttackerType === "target") {
+        <div class="d-flex w-100">
+          <div class="target-inputs col-12">
+            <!-- Name -->
+            <div class="inner-row">
+              <div class="input-header">Name<span class="text-danger ms-1">*</span></div>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control form-control-guided"
+                  placeholder="Enter name"
+                  (keyup)="enableAddToCart($event)"
+                  [(ngModel)]="targetName"
+                  [ngClass]="{
+                    'select-placeholder-guided': guidedService.emptyDropdown(targetName),
+                  }"
+                />
+              </div>
+            </div>
+
+            <!-- Phone Numbers & Email Addresses -->
+            <div class="guided-dual-container">
+              <!-- Phone Numbers -->
+              <div class="inner-row">
+                <div class="input-header d-flex" style="justify-content: space-between">
+                  <div class="input-header-title">
+                    Phone Numbers
+                    @if (contact_numbers.length > 0) {
+                      <span class="badge bg-secondary ms-2 omr-count-badge"
+                        >{{ contact_numbers.length }} Numbers Added</span
+                      >
+                    }
+                  </div>
+                  <div class="d-flex gap-2" style="padding-bottom: 1rem">
+                    <button
+                      class="btn btn-color btn-add-ref"
+                      style="display: inline-flex"
+                      (click)="openModal('phone_number')"
+                    >
+                      <fa-icon [icon]="faPlus"></fa-icon>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+
+                @if (contact_numbers.length > 0) {
+                  <div class="other-refs-list">
+                    @for (number of contact_numbers; track number; let i = $index) {
+                      <div
+                        id="other_list{{ i }}"
+                        class="form-control-guided other-ref-item d-flex justify-content-between align-items-center guided-multiselect-list"
+                      >
+                        <span class="ref-name"
+                          >{{ number.contact_number }}
+                          <span class="select-placeholder-guided">{{
+                            displayContactInfoDetails(number, "phone_number")
+                          }}</span></span
+                        >
+
+                        <div class="d-flex" style="gap: 0.5rem">
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_edit"
+                            (click)="editModalObject(number, 'phone_number')"
+                          >
+                            <fa-icon [icon]="faEdit"></fa-icon>
+                          </button>
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_delete"
+                            (click)="deleteModalObject(number, 'phone_number')"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="empty-refs-state">No Phone Numbers added yet.</div>
+                }
+              </div>
+
+              <!-- Email Addresses -->
+              <div class="inner-row">
+                <div class="input-header d-flex" style="justify-content: space-between">
+                  <div class="input-header-title">
+                    Email Addresses
+                    @if (email_addresses.length > 0) {
+                      <span class="badge bg-secondary ms-2 omr-count-badge"
+                        >{{ email_addresses.length }} Email Addresses Added</span
+                      >
+                    }
+                  </div>
+                  <div class="d-flex gap-2" style="padding-bottom: 1rem">
+                    <button
+                      class="btn btn-color btn-add-ref"
+                      style="display: inline-flex"
+                      (click)="openModal('email_address')"
+                    >
+                      <fa-icon [icon]="faPlus"></fa-icon>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Multi-select dropdown -->
+                @if (email_addresses.length > 0) {
+                  <div class="other-refs-list">
+                    @for (email of email_addresses; track email; let i = $index) {
+                      <div
+                        id="other_list{{ i }}"
+                        class="form-control-guided other-ref-item d-flex justify-content-between align-items-center guided-multiselect-list"
+                      >
+                        <span class="ref-name"
+                          >{{ email.email_address_ref }}
+                          <span class="select-placeholder-guided">{{
+                            displayContactInfoDetails(email, "email_address")
+                          }}</span></span
+                        >
+                        <div class="d-flex" style="gap: 0.5rem">
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_edit"
+                            (click)="editModalObject(email, 'email_address')"
+                          >
+                            <fa-icon [icon]="faEdit"></fa-icon>
+                          </button>
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_delete"
+                            (click)="deleteModalObject(email, 'email_address')"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="empty-refs-state">No Email Addresses added yet.</div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+      @if (whoType === "organization" && targetAttackerType === "target") {
+        <div class="d-flex flex-column align-items-center w-100">
+          <div class="target-inputs col-12">
+            <!-- Organization Name -->
+            <div class="inner-row">
+              <div class="input-header">
+                Organization Name<span class="text-danger ms-1">*</span>
+              </div>
+              <div class="input-group">
+                <input
+                  type="text"
+                  class="form-control form-control-guided"
+                  placeholder="Enter Organization Name"
+                  (keyup)="enableAddToCart($event)"
+                  [(ngModel)]="targetOrganizationName"
+                  [ngClass]="{
+                    'select-placeholder-guided':
+                      guidedService.emptyDropdown(targetOrganizationName),
+                  }"
+                />
+              </div>
+            </div>
+
+            <!-- Phone Numbers & Email Addresses -->
+            <div class="guided-dual-container">
+              <!-- Phone Numbers -->
+              <div class="inner-row">
+                <div class="input-header d-flex" style="justify-content: space-between">
+                  <div class="input-header-title">
+                    Phone Numbers
+                    @if (contact_numbers.length > 0) {
+                      <span class="badge bg-secondary ms-2 omr-count-badge"
+                        >{{ contact_numbers.length }} Numbers Added</span
+                      >
+                    }
+                  </div>
+                  <div class="d-flex gap-2" style="padding-bottom: 1rem">
+                    <button
+                      class="btn btn-color btn-add-ref"
+                      style="display: inline-flex"
+                      (click)="openModal('phone_number')"
+                    >
+                      <fa-icon [icon]="faPlus"></fa-icon>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Multi-select dropdown -->
+                @if (contact_numbers.length > 0) {
+                  <div class="other-refs-list">
+                    @for (number of contact_numbers; track number; let i = $index) {
+                      <div
+                        id="other_list{{ i }}"
+                        class="form-control-guided other-ref-item d-flex justify-content-between align-items-center guided-multiselect-list"
+                      >
+                        <span class="ref-name"
+                          >{{ number.contact_number }}
+                          <span class="select-placeholder-guided">{{
+                            displayContactInfoDetails(number, "phone_number")
+                          }}</span></span
+                        >
+
+                        <div class="d-flex" style="gap: 0.5rem">
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_edit"
+                            (click)="editModalObject(number, 'phone_number')"
+                          >
+                            <fa-icon [icon]="faEdit"></fa-icon>
+                          </button>
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_delete"
+                            (click)="deleteModalObject(number, 'phone_number')"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="empty-refs-state">No Phone Numbers added yet.</div>
+                }
+              </div>
+
+              <!-- Email Addresses -->
+              <div class="inner-row col-6" style="padding-right: 1rem">
+                <div class="input-header d-flex" style="justify-content: space-between">
+                  <div class="input-header-title">
+                    Email Addresses
+                    @if (email_addresses.length > 0) {
+                      <span class="badge bg-secondary ms-2 omr-count-badge"
+                        >{{ email_addresses.length }} Email Addresses Added</span
+                      >
+                    }
+                  </div>
+                  <div class="d-flex gap-2" style="padding-bottom: 1rem">
+                    <button
+                      class="btn btn-color btn-add-ref"
+                      style="display: inline-flex"
+                      (click)="openModal('email_address')"
+                    >
+                      <fa-icon [icon]="faPlus"></fa-icon>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Multi-select dropdown -->
+                @if (email_addresses.length > 0) {
+                  <div class="other-refs-list">
+                    @for (email of email_addresses; track email; let i = $index) {
+                      <div
+                        id="other_list{{ i }}"
+                        class="form-control-guided other-ref-item d-flex justify-content-between align-items-center guided-multiselect-list"
+                      >
+                        <span class="ref-name"
+                          >{{ email.email_address_ref }}
+                          <span class="select-placeholder-guided">{{
+                            displayContactInfoDetails(email, "email_address")
+                          }}</span></span
+                        >
+                        <div class="d-flex" style="gap: 0.5rem">
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_edit"
+                            (click)="editModalObject(email, 'email_address')"
+                          >
+                            <fa-icon [icon]="faEdit"></fa-icon>
+                          </button>
+                          <button
+                            class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                            style="display: flex"
+                            type="button"
+                            id="other_list{{ i }}_delete"
+                            (click)="deleteModalObject(email, 'email_address')"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="empty-refs-state">No Email Addresses added yet.</div>
+                }
+              </div>
+            </div>
+
+            <!-- Sector -->
+            <div class="inner-row">
+              <div class="input-header">
+                Sectors
+                <span class="guided-tip">
+                  <fa-icon
+                    class="ps-1"
+                    [icon]="faInfoCircle"
+                    style="color: #6f6f6f; font-weight: bold"
+                  />
+                  <span
+                    class="tip-text"
+                    [innerHTML]="guidedService.getTipByLabel('sectors')"
+                  ></span>
+                </span>
+                @if (sectors.length > 0) {
+                  <span class="badge bg-secondary ms-2 omr-count-badge"
+                    >{{ sectors.length }} selected</span
+                  >
+                }
+              </div>
+
+              <!-- Multi-select dropdown -->
+              <div class="d-flex gap-2" style="padding-bottom: 1rem">
+                <select
+                  [(ngModel)]="selectedSector"
+                  [ngClass]="{
+                    'select-placeholder-guided': guidedService.emptyDropdown(selectedSector),
+                  }"
+                  class="form-control form-control-guided form-select"
+                  style="min-width: 220px"
+                >
+                  <option [ngValue]="null" disabled>Select a Sector</option>
+
+                  @for (option of availableSectorOptions; track option) {
+                    <option [value]="option.value">
+                      {{ option?.value }}
+                    </option>
+                  }
+                </select>
+
+                <button
+                  class="btn btn-color btn-add-ref"
+                  style="display: inline-flex"
+                  (click)="addSector(selectedSector)"
+                >
+                  <fa-icon [icon]="faPlus"></fa-icon>
+                  <span>Add</span>
+                </button>
+              </div>
+
+              @if (sectors.length > 0) {
+                <div class="other-refs-list">
+                  @for (sector of sectors; track sector; let i = $index) {
+                    <div
+                      id="other_list{{ i }}"
+                      class="form-control-guided other-ref-item d-flex justify-content-between align-items-center guided-multiselect-list"
+                    >
+                      <span class="ref-name">{{ sector }}</span>
+                      <button
+                        class="btn btn-fa-sm btn-color list-trash list-trash-guided"
+                        style="display: flex"
+                        type="button"
+                        id="other_list{{ i }}_delete"
+                        (click)="deleteSector(sector)"
+                      >
+                        <fa-icon [icon]="faTrash"></fa-icon>
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="empty-refs-state">No Sectors added yet.</div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Attacker Inputs -->
+      @if (targetAttackerType === "attacker") {
+        <div class="d-flex w-100">
+          <div class="inner-row guided-dual-container">
+            <!-- Attacker Name -->
+            <div class="inner-row">
+              <div class="input-header">
+                Attacker Name<span class="text-danger ms-1">*</span>
+                <span class="guided-tip">
+                  <fa-icon
+                    class="ps-1"
+                    [icon]="faInfoCircle"
+                    style="color: #6f6f6f; font-weight: bold"
+                  >
+                  </fa-icon>
+                  <span class="tip-text" [innerHTML]="guidedService.getTipByLabel('attacker_name')">
+                  </span>
+                </span>
+              </div>
+              <input
+                type="text"
+                class="form-control form-control-guided"
+                placeholder="Enter name"
+                [disabled]="guidedService.disableName(attackerName) || attackerUnknown"
+                (keyup)="enableAddToCart($event)"
+                [(ngModel)]="attackerName"
+                [ngClass]="{
+                  'select-placeholder-guided': guidedService.emptyDropdown(attackerName),
+                }"
+              />
+              <div class="form-check mt-2">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  id="attackerUnknown"
+                  name="attackerUnknown"
+                  [(ngModel)]="attackerUnknown"
+                  (ngModelChange)="toggleAttackerUnknown()"
+                />
+                <label class="form-check-label" for="attackerUnknown">Unknown Attacker</label>
+              </div>
+            </div>
+
+            <!-- Attacker Motivation -->
+            <div class="inner-row">
+              <div class="input-header">
+                Attacker Motivation
+                <span class="guided-tip">
+                  <fa-icon
+                    class="ps-1"
+                    [icon]="faInfoCircle"
+                    style="color: #6f6f6f; font-weight: bold"
+                  ></fa-icon>
+                  <span
+                    class="tip-text"
+                    [innerHTML]="guidedService.getTipByLabel('attacker_motivation')"
+                  ></span>
+                </span>
+              </div>
+              <select
+                class="form-control form-control-guided form-select"
+                [(ngModel)]="currentAttackerMotivation"
+                (change)="enableAddToCart($event)"
+                [ngClass]="{
+                  'select-placeholder-guided':
+                    guidedService.emptyDropdown(currentAttackerMotivation),
+                }"
+              >
+                <option disabled selected value="">Select Attacker Motivation</option>
+                @for (option of motivationOptions; track option) {
+                  <option [value]="option.key">{{ option.value }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Help Section -->
+    <div class="guided-information">
+      @if (whoType === "individual" && isTarget) {
+        <span
+          class="d-flex align-items-center pointer need-help-inline"
+          (click)="showAssistanceTrigger()"
+        >
+          <fa-icon class="faQuestionCircle me-1" [icon]="faQuestionCircle"></fa-icon>
+          Need Help?
+        </span>
+        <div class="d-flex flex-column justify-content-start gr-help-section">
+          <div class="gr-help-section-title">For targets</div>
+          <div class="gr-help-section-content">
+            <span class="gr-help-section-sub-title">Target name:</span> the name of the targeted
+            individual. If the target is an enterprise or organization, toggle to "Organization".
+            <br /><br />
+            <span class="gr-help-section-sub-title">Target contact information:</span> enter the
+            best contact information for the target such as an email address and/or phone number.
+            <br /><br />
+            @if (isOrganization && isTarget) {
+              <span
+                ><span class="gr-help-section-sub-title">Sector:</span> select the sector that best
+                describes what part of the industry the target works within.</span
+              >
+            }
+          </div>
+        </div>
+      }
+      @if (whoType === "organization" && isTarget) {
+        <span
+          class="d-flex align-items-center pointer need-help-inline"
+          (click)="showAssistanceTrigger()"
+        >
+          <fa-icon class="faQuestionCircle me-1" [icon]="faQuestionCircle"></fa-icon>
+          Need Help?
+        </span>
+        <div class="d-flex flex-column justify-content-start gr-help-section">
+          <div class="gr-help-section-title">For targets</div>
+          <div class="gr-help-section-content">
+            <span class="gr-help-section-sub-title">Target name and contact information:</span>
+            enter the name and best contact information for the target such as an email address
+            and/or phone number. Multiple organizations or individuals may be added. <br /><br />
+            <span class="gr-help-section-sub-title">Sector:</span> select the sector that best
+            describes what part of the industry the target works within.
+          </div>
+        </div>
+      }
+      @if (!isTarget) {
+        <span
+          class="d-flex align-items-center pointer need-help-inline"
+          (click)="showAssistanceTrigger()"
+        >
+          <fa-icon class="faQuestionCircle me-1" [icon]="faQuestionCircle"></fa-icon>
+          Need Help?
+        </span>
+        <div class="d-flex flex-column justify-content-start gr-help-section">
+          <div class="gr-help-section-title">For attackers</div>
+          <div class="gr-help-section-content">
+            <span class="gr-help-section-sub-title">Attacker name:</span> the name of the individual
+            or organization that initiated the attack. <br /><br />
+            <span class="gr-help-section-sub-title">Motivation: </span> Can you identify the
+            attacker’s motivation?
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

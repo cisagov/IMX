@@ -1,0 +1,9 @@
+# Normalize line endings on checkin; check out as LF everywhere.
+* text=auto eol=lf
+
+# Lock files are machine-generated: collapse them in GitLab/GitHub MR diffs,
+# at the root and inside every component.
+mise.lock linguist-generated
+**/uv.lock linguist-generated
+**/pnpm-lock.yaml linguist-generated
+**/go.sum linguist-generated

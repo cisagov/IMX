@@ -1,0 +1,24 @@
+# pnpm supply-chain hardening. pnpm reads configuration from this file.
+
+# Each generated component is one package. Build assets may contain package.json
+# files, which must not change workspace membership after installation.
+packages:
+  - "."
+
+# Minimum age, in minutes, of a package version before it may be installed
+# (1440 = 24h). Blunts freshly-published compromised releases.
+minimumReleaseAge: 1440
+# Packages exempt from the cooldown.
+minimumReleaseAgeExclude: []
+
+# pnpm 11 requires an explicit decision for dependency build scripts. These
+# packages install the native binaries used by the generated build toolchains.
+# Unlisted scripts still fail installation until they have been reviewed.
+strictDepBuilds: true
+# Mise owns the one frozen installation pass before checks and application tasks.
+verifyDepsBeforeRun: error
+allowBuilds:
+  esbuild: true
+  "@parcel/watcher": true
+  lmdb: true
+  msgpackr-extract: true

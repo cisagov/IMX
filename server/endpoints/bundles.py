@@ -1,0 +1,67 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+
+from controllers.bundles import get_bundles, post_bundle
+from controllers.user import format_user_profile
+from startup.auth import get_current_user
+
+router = APIRouter(prefix="/bundles", tags=["bundles"])
+
+
+class GetParams(BaseModel):
+    sort: str
+    from_: int
+    size: int
+    users: str
+    query: str
+
+
+@router.get("")
+async def get(params: GetParams = Depends()) -> dict:
+    users_list: list = params.users.split("+")
+
+    data: dict = await get_bundles(params.sort, params.from_, params.size, users_list)
+
+    return {"data": data}
+
+
+class PostPayload(BaseModel):
+    bundle: list
+    new_version_objects: list
+    publication_server: str
+    publication_root: str
+    publication_status: str
+    name: str
+    tlp: str
+    submission_id: str
+    internal_status: str
+    created: str
+    modified: str
+
+
+@router.post("")
+async def post(payload: PostPayload, user: dict[str, Any] = Depends(get_current_user)) -> Any:
+    return await post_bundle(payload.model_dump(), format_user_profile(user))
+
+
+class DeleteParams(BaseModel):
+    doc_id: str
+
+
+@router.delete("")
+async def delete(params: DeleteParams = Depends()) -> Any:
+    print(params)
+    return {"message": "delete received"}
+
+
+class UpdatePayload(BaseModel):
+    bundle: dict
+    doc_id: str
+
+
+@router.put("")
+async def put(payload: UpdatePayload) -> Any:
+    print(payload)
+    return {"message": "put received"}

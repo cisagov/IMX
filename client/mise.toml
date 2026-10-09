@@ -1,0 +1,137 @@
+# Component tasks; repository-level tasks belong to the monorepo root.
+
+[tools]
+node = "24"
+"npm:pnpm" = "11"
+
+[env]
+# Keep nested locked installs independent of personal mise tools.
+MISE_CONFIG_DIR = "{{config_root}}/.mise"
+TRIVY_DISABLE_TELEMETRY = "true"
+TRIVY_SKIP_VERSION_CHECK = "true"
+_.path = ["{{config_root}}/node_modules/.bin"]
+_.file = [".env", ".env.local"]
+IMAGE_NAME = "client"
+IMAGE_TAG = "dev"
+
+# Setting includes replaces mise's default task directories, so re-list them alongside tasks.toml.
+[task_config]
+includes = [
+  "mise-tasks",
+  ".mise-tasks",
+  ".mise/tasks",
+  ".config/mise/tasks",
+  "mise/tasks",
+  "tasks.toml",
+]
+
+[tasks.install]
+description = "Install component tools and locked dependencies"
+run = ["mise install --locked", "mise run :install:deps"]
+
+[tasks."install:prod"]
+description = "Install locked production dependencies"
+run = "pnpm install --frozen-lockfile --prod"
+
+[tasks."install:deps"]
+description = "Install locked dependencies for local and CI tasks"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.fix]
+description = "Apply source fixes with hk"
+depends = [":install:deps"]
+env = { HK_FILE = "{{config_root}}/hk.pkl" }
+run = "hk fix --all --no-stage --no-fail-fast"
+
+[tasks.test]
+depends = [":install:deps"]
+description = "Run all component tests"
+run = "pnpm test"
+
+[tasks."test:unit"]
+depends = [":install:deps"]
+description = "Run unit tests"
+run = "pnpm test:unit"
+
+[tasks."test:coverage"]
+depends = [":install:deps"]
+description = "Run tests with coverage"
+env = { JUNIT_REPORT_PATH = "reports/junit-coverage.xml" }
+run = "pnpm test:coverage"
+
+[tasks."test:e2e"]
+depends = [":install:deps"]
+description = "Run browser tests against the application and configured services"
+run = "pnpm test:e2e"
+
+
+[tasks."test:watch"]
+depends = [":install:deps"]
+description = "Run tests in watch mode"
+run = "pnpm test:watch"
+
+[tasks.check]
+description = "Run all source checks with hk"
+depends = [":install:deps"]
+env = { HK_FILE = "{{config_root}}/hk.pkl" }
+run = '''
+set -eu
+hk validate
+if [ -n "${HK_TIMING_JSON:-}" ]; then
+  mkdir -p "$(dirname "$HK_TIMING_JSON")"
+fi
+set -- --all --check --no-stage --no-fail-fast
+if [ -n "${CHECK_JUNIT_PATH:-}" ]; then
+  mkdir -p "$(dirname "$CHECK_JUNIT_PATH")"
+  set -- "$@" --junit-xml "$CHECK_JUNIT_PATH"
+fi
+exec hk check "$@"
+'''
+
+[tasks.build]
+depends = [":install:deps"]
+description = "Build the component"
+run = "pnpm build"
+
+[tasks."build:image"]
+description = "Build the production image"
+run = 'docker build --target prod --tag "$IMAGE_NAME:$IMAGE_TAG" .'
+
+[tasks."security:container"]
+description = "Scan the production image"
+depends = [":build:image"]
+run = 'trivy image --exit-code 1 "$IMAGE_NAME:$IMAGE_TAG"'
+
+[tasks."security:sbom:image"]
+description = "Generate the image SBOM"
+run = 'uv run --locked --script .template-tools/sbom.py image --image "${IMAGE:?Set IMAGE to a registry reference pinned by sha256 digest}" --output-dir dist'
+
+
+[tasks."security:sca"]
+description = "Scan dependency vulnerabilities"
+run = "mkdir -p reports && trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output reports/trivy.json ."
+
+[tasks."security:sbom"]
+description = "Generate production source and build/development CycloneDX SBOMs"
+run = "uv run --locked --script .template-tools/sbom.py source --source . --output-dir dist"
+
+[tasks.clean]
+description = "Remove generated artifacts"
+run = "rm -rf dist coverage"
+
+[tasks."deps:check"]
+description = "Report outdated dependencies"
+run = "pnpm outdated || true"
+
+[tasks.update]
+description = "Update tools and application dependencies within their declared versions"
+run = ["mise run :update:tools", "mise run :update:deps"]
+
+[tasks."update:tools"]
+description = "Refresh tool locks within declared runtime lines and install them"
+# Exact pins stay exact; edit their mise.toml request explicitly when needed.
+run = "mise run //:update:tools"
+
+[tasks."update:deps"]
+description = "Update application dependencies without changing the selected toolchain"
+run = "pnpm update"

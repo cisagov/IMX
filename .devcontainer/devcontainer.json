@@ -1,21 +1,29 @@
 {
   "name": "devcontainer",
-  "build": {
-    "dockerfile": "Dockerfile"
+  "image": "mcr.microsoft.com/devcontainers/base:2-trixie",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    }
   },
-  "postCreateCommand": "mise trust && mise install",
-  "postStartCommand": "mise run install",
+  "postCreateCommand": "mise trust --all && mise run install",
+  // VS Code integration for the devcontainer. Extensions are installed inside
+  // the container; repo settings come from .vscode/ or the workspace file.
   "customizations": {
     "vscode": {
       "extensions": [
         "hverlin.mise-vscode",
+        "editorconfig.editorconfig",
         "ms-python.python",
         "charliermarsh.ruff",
-        "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
-        "exiasr.hadolint",
+        "astral-sh.ty",
+        "oxc.oxc-vscode",
         "tamasfe.even-better-toml",
-        "redhat.vscode-yaml"
+        "redhat.vscode-yaml",
+        "exiasr.hadolint",
+        "ms-azuretools.vscode-containers",
+        "SonarSource.sonarlint-vscode"
       ]
     }
   }

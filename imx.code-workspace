@@ -1,30 +1,48 @@
 {
   "folders": [
-    { "name": "root", "path": "." },
-    { "path": "imx-client" },
-    { "path": "imx-server" },
-    { "path": "imx-py" },
+    {
+      "name": "root",
+      "path": "."
+    },
+    {
+      "name": "client",
+      "path": "client"
+    },
+    {
+      "name": "server",
+      "path": "server"
+    }
   ],
   "settings": {
-    "python.defaultInterpreterPath": "${workspaceFolder:imx-py}/.venv/bin/python",
-    "python.analysis.extraPaths": ["${workspaceFolder:imx-py}"],
-    "eslint.workingDirectories": [
-      { "pattern": "./imx-client/" },
-      { "pattern": "./imx-server/" },
-    ],
-    "eslint.validate": ["javascript", "typescript"],
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "explicit"
+    },
+    "[python]": {
+      "editor.defaultFormatter": "charliermarsh.ruff",
+      "editor.codeActionsOnSave": {
+        "source.fixAll.ruff": "explicit",
+        "source.organizeImports.ruff": "explicit"
+      }
+    },
+    "evenBetterToml.formatter.enable": false,
+    "mise.configureExtensionsAutomatically": true
   },
   "extensions": {
     "recommendations": [
       "ms-vscode-remote.remote-containers",
       "hverlin.mise-vscode",
+      "editorconfig.editorconfig",
       "ms-python.python",
       "charliermarsh.ruff",
-      "dbaeumer.vscode-eslint",
-      "esbenp.prettier-vscode",
-      "exiasr.hadolint",
+      "astral-sh.ty",
+      "oxc.oxc-vscode",
       "tamasfe.even-better-toml",
       "redhat.vscode-yaml",
-    ],
-  },
+      "exiasr.hadolint",
+      "ms-azuretools.vscode-containers",
+      "SonarSource.sonarlint-vscode"
+    ]
+  }
 }

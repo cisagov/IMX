@@ -1,0 +1,8 @@
+^[Owners]
+/mise.toml                 @eos/cde/elm
+/.gitlab/                  @eos/cde/elm
+/.opengrep/                @eos/cde/elm
+/sonar-project.properties  @eos/cde/elm
+/committed.toml            @eos/cde/elm
+/hk.pkl                    @eos/cde/elm
+/SECURITY.md               @eos/cde/elm

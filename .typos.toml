@@ -1,0 +1,108 @@
+[files]
+# Release notes preserve generated commit messages and identifiers.
+extend-exclude = ["CHANGELOG.md", "client/src/assets/CHANGELOG.md"]
+
+[default]
+# UUIDs and abbreviated commit links are identifiers, not natural-language text.
+extend-ignore-re = [
+  '(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
+  '\[[0-9a-f]{7,40}\]',
+]
+
+[type.svg]
+# SVG prose remains checked; only embedded raster data is ignored.
+extend-ignore-re = ['data:image/[^;]+;base64,[A-Za-z0-9+/=\r\n]+']
+
+[type.py.extend-identifiers]
+MISPtoSTIX21Parser = "MISPtoSTIX21Parser"
+flate_encode = "flate_encode"
+
+[type.protocol-registry]
+extend-glob = ["protocols.ts"]
+# Registered service/protocol names are wire values, including unusual spellings.
+[type.protocol-registry.extend-words]
+aas = "aas"
+aci = "aci"
+afe = "afe"
+als = "als"
+bre = "bre"
+cips = "cips"
+commplex = "commplex"
+commonspace = "commonspace"
+composit = "composit"
+eis = "eis"
+elipse = "elipse"
+extensis = "extensis"
+indx = "indx"
+infex = "infex"
+messanger = "messanger"
+nodel = "nodel"
+noit = "noit"
+oce = "oce"
+ois = "ois"
+paradym = "paradym"
+pn = "pn"
+programmar = "programmar"
+regist = "regist"
+sais = "sais"
+ser = "ser"
+sme = "sme"
+sserver = "sserver"
+sur = "sur"
+tht = "tht"
+
+[type.iso-codes]
+extend-glob = [
+  "countries.ts",
+  "languages.ts",
+  "location.ts",
+  "currency-codes.ts",
+  "where-location.component.ts",
+  "impact-extensions-dialog.component.ts",
+]
+[type.iso-codes.extend-words]
+ba = "ba"
+fo = "fo"
+pn = "pn"
+JOD = "JOD"
+Nam = "Nam"
+
+[type.character-encodings]
+extend-glob = ["name_enc.ts", "path.ts"]
+[type.character-encodings.extend-words]
+GOST = "GOST"
+JUS = "JUS"
+
+[type.acs-codes]
+extend-glob = ["acs-types.ts"]
+[type.acs-codes.extend-words]
+CAF = "CAF"
+LSO = "LSO"
+NAM = "NAM"
+SOM = "SOM"
+SUR = "SUR"
+THA = "THA"
+TTO = "TTO"
+
+[type.extension-template]
+extend-glob = ["extensions.component.html"]
+# Top-level property extension input IDs.
+extend-ignore-identifiers-re = ['^tpe_']
+
+[type.visualizer]
+extend-glob = ["stix2viz.ts"]
+[type.visualizer.extend-words]
+# Match operator defined by the upstream visualizer.
+nin = "nin"
+
+[type.source-fixture]
+extend-glob = ["test-400.json"]
+[type.source-fixture.extend-words]
+# Brand name appearing in the retained upstream source article.
+Chanel = "Chanel"
+
+[type.taxii-status]
+extend-glob = ["types.ts", "submission-info.component.ts"]
+[type.taxii-status.extend-identifiers]
+# TAXII 2.1 status response field.
+pendings = "pendings"

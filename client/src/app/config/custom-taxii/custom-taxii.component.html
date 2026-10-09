@@ -1,0 +1,100 @@
+<div class="dialog">
+  <div class="modal-header">
+    <h4 class="modal-title" id="custom-taxii-modal-title">Custom TAXII Information</h4>
+  </div>
+
+  <div class="modal-body pb-0">
+    @if (this.isLoadingRoots == false) {
+      <div class="mb-3 col-6 p-0">
+        @if (this.connectionError != "") {
+          <p style="font-weight: bold">Failed to connect to {{ this.taxiiServer.url }}</p>
+          {{ this.connectionError }}
+          @if (this.connectionErrorURL != "") {
+            <ng-container class="ms-4"><br />URL: {{ this.connectionErrorURL }}</ng-container>
+          }
+        }
+      </div>
+    }
+
+    <div class="col-6 p-0 pb-4">
+      <div class="mb-3">
+        <span id="taxii-server-url">TAXII Server URL</span>
+        <input
+          type="url"
+          name="taxii-server-url"
+          minlength="8"
+          [(ngModel)]="this.taxiiServer.url"
+          [disabled]="isNewCustom === false"
+          placeholder="TAXII Server URL"
+          required
+          class="form-control t1t-left ms-4 mt-2"
+          aria-label="TAXII Server URL"
+          aria-describedby="taxii-server-url"
+          (ngOnChange)="customIsValid()"
+        />
+      </div>
+      <div class="mb-3 mt-3">
+        <span id="taxii-server-username">TAXII Server Username</span>
+        <input
+          type="text"
+          ngModel
+          name="taxii-server-username"
+          #passwordInput="ngModel"
+          minlength="8"
+          [(ngModel)]="taxiiServer.username"
+          placeholder="TAXII Server Username"
+          required
+          class="form-control t1t-left ms-4 mt-2"
+          aria-label="TAXII Server Username"
+          aria-describedby="taxii-server-username"
+          (ngOnChange)="customIsValid()"
+        />
+      </div>
+      <div class="mb-2 mt-3">
+        <span id="taxii-server-url">TAXII Server Password</span>
+        <input
+          type="password"
+          ngModel
+          name="taxii-server-password"
+          #passwordInput="ngModel"
+          minlength="8"
+          [(ngModel)]="taxiiServer.password"
+          placeholder="TAXII Server Password"
+          required
+          class="form-control t1t-left ms-4 mt-2"
+          aria-label="TAXII Server Password"
+          aria-describedby="taxii-server-password"
+          (ngOnChange)="customIsValid()"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-sm btn-secondary" (click)="closeCustomModal()">
+      <fa-icon [icon]="faBan"></fa-icon>
+      Close
+    </button>
+    @if (isNewCustom === false) {
+      <button
+        type="button"
+        class="btn btn-danger btn-sm query-button ms-2"
+        (click)="deleteCustomTaxii()"
+        style="font-size: 1rem"
+      >
+        <fa-icon [icon]="faTrash" class="pe-1"></fa-icon>
+        Delete
+      </button>
+    }
+    <button
+      type="button"
+      class="btn btn-primary btn-sm query-button ms-2"
+      [disabled]="isValid"
+      (click)="checkConnection()"
+      style="font-size: 1rem"
+    >
+      <fa-icon [icon]="faConnect" class="pe-1"></fa-icon>
+      Connect
+    </button>
+  </div>
+</div>

@@ -1,0 +1,253 @@
+@if (key === "labels") {
+  <div class="imx-field-head">
+    <span class="imx-field-label flex-shrink-0">
+      {{ currentStringValidator.displayName }}
+      <button
+        type="button"
+        class="imx-info"
+        aria-label="About {{ currentStringValidator.displayName }}"
+        container="body"
+        tooltipClass="imx-tooltip"
+        [ngbTooltip]="tooltip"
+      >
+        <fa-icon [icon]="faInfoCircle"></fa-icon>
+      </button>
+    </span>
+    <div class="input-group input-group-sm w-auto flex-fill">
+      <input
+        placeholder="Labels"
+        class="form-control"
+        id="labels"
+        [(ngModel)]="newString"
+        type="text"
+      />
+      <button
+        class="btn btn-color"
+        id="labels_add"
+        type="button"
+        (click)="addString()"
+        [disabled]="newString === ''"
+      >
+        <fa-icon [icon]="faPlus"></fa-icon>
+      </button>
+    </div>
+  </div>
+}
+@if (key !== "labels") {
+  <div class="imx-field-head">
+    <span class="imx-field-label">
+      {{ currentStringValidator.displayName }}
+      @if (stixService.guidedUI) {
+        <span>&nbsp;(TLP Color)</span>
+      }
+      <button
+        type="button"
+        class="imx-info"
+        aria-label="About {{ currentStringValidator.displayName }}"
+        container="body"
+        tooltipClass="imx-tooltip"
+        [ngbTooltip]="tooltip"
+      >
+        <fa-icon [icon]="faInfoCircle"></fa-icon>
+      </button>
+    </span>
+    @if (!this.stixService.revoked && !this.stixService.revocation) {
+      @if (!isAddingElement) {
+        <button
+          class="btn btn-sm btn-color"
+          id="object_marking_refs_add"
+          type="button"
+          (click)="openDialog()"
+        >
+          <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+          Add Marking
+        </button>
+      }
+    }
+    @if (isAddingElement) {
+      <button class="btn btn-sm btn-outline-secondary" type="button" (click)="addOrCancel()">
+        <fa-icon [icon]="faBan" class="me-1"></fa-icon>
+        Cancel
+      </button>
+    }
+  </div>
+}
+<!--Labels-->
+@if (key === "labels") {
+  @if (labelList.length > 0) {
+    @if (showListSearch(labelList.length)) {
+      <div class="imx-list-search mt-2">
+        <fa-icon class="imx-list-search-icon" [icon]="faSearch"></fa-icon>
+        <input
+          class="form-control"
+          id="label_search"
+          placeholder="Search labels"
+          [(ngModel)]="listSearch"
+          (ngModelChange)="onListSearchChange($event)"
+          type="text"
+        />
+        <span class="imx-list-count">{{ filteredLabels.length }} of {{ labelList.length }}</span>
+      </div>
+    }
+    @if (filteredLabels.length > 0) {
+      <div class="list-group list-group-flush imx-item-list imx-item-list--scroll mt-2">
+        @for (currentString of filteredLabels; track currentString; let i = $index) {
+          <div class="list-group-item">
+            <div class="imx-item" id="label_list{{ i }}">
+              <span class="imx-item-text">
+                <span class="imx-item-primary">{{ currentString }}</span>
+              </span>
+              <span class="imx-item-actions">
+                <button
+                  type="button"
+                  class="btn btn-fa-sm btn-color"
+                  id="label{{ i }}_delete"
+                  (click)="deleteString(currentString, key)"
+                >
+                  <fa-icon [icon]="faTrash"></fa-icon>
+                </button>
+              </span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="imx-empty mt-2">No labels match "{{ listFilter }}"</div>
+    }
+  } @else {
+    <div class="imx-empty mt-2">No labels added yet</div>
+  }
+}
+<!-- Object Marking References -->
+@if (!isAddingElement && key == "object_marking_refs") {
+  @if (displayedObjectMarkingRefs.length > 0) {
+    @if (showListSearch(displayedObjectMarkingRefs.length)) {
+      <div class="imx-list-search mt-2">
+        <fa-icon class="imx-list-search-icon" [icon]="faSearch"></fa-icon>
+        <input
+          class="form-control"
+          id="object_marking_refs_search"
+          placeholder="Search marking references"
+          [(ngModel)]="listSearch"
+          (ngModelChange)="onListSearchChange($event)"
+          type="text"
+        />
+        <span class="imx-list-count"
+          >{{ filteredMarkingRefs.length }} of {{ displayedObjectMarkingRefs.length }}</span
+        >
+      </div>
+    }
+    @if (filteredMarkingRefs.length > 0) {
+      <div
+        class="list-group list-group-flush imx-item-list imx-item-list--scroll mt-2"
+        id="questions"
+      >
+        @for (currentString of filteredMarkingRefs; track currentString; let i = $index) {
+          <div class="list-group-item">
+            <div class="imx-item">
+              <span
+                class="badge"
+                id="object_marking_refs{{ i }}"
+                [class]="getDisplayStyle(getDisplayName(currentString))"
+                >{{ acsView(getDisplayName(currentString)) }}</span
+              >
+              <span class="imx-item-text">
+                <span class="imx-item-secondary">{{ currentString }}</span>
+              </span>
+              <span class="imx-item-actions">
+                <button
+                  type="button"
+                  class="btn btn-fa-sm btn-color"
+                  id="object_marking_refs{{ i }}_view"
+                  aria-label="Toggle marking details"
+                  [disabled]="isDetailLoading(currentString)"
+                  (click)="toggleDetail(currentString)"
+                >
+                  <fa-icon [icon]="faEye"></fa-icon>
+                </button>
+                @if (!this.stixService.revoked && !this.stixService.revocation) {
+                  <button
+                    type="button"
+                    class="btn btn-fa-sm btn-color"
+                    id="object_marking_refs{{ i }}_delete"
+                    (click)="deleteOmr(currentString)"
+                  >
+                    <fa-icon [icon]="faTrash"></fa-icon>
+                  </button>
+                }
+              </span>
+            </div>
+            @if (isDetailOpen(currentString)) {
+              @if (isDetailLoading(currentString)) {
+                <div class="imx-item-detail" id="object_marking_refs{{ i }}_detail">
+                  <div class="imx-item-detail-note">
+                    <span
+                      class="spinner-border spinner-border-sm text-primary me-2"
+                      role="status"
+                      aria-hidden="true"
+                    ></span>
+                    Looking up marking definition&hellip;
+                  </div>
+                </div>
+              } @else if (getDetail(currentString); as detail) {
+                <dl class="imx-item-detail" id="object_marking_refs{{ i }}_detail">
+                  @for (row of detail; track row.label) {
+                    <dt class="imx-item-detail-label">{{ row.label }}</dt>
+                    <dd class="imx-item-detail-value">{{ row.value }}</dd>
+                  }
+                </dl>
+              } @else {
+                <div class="imx-item-detail" id="object_marking_refs{{ i }}_detail">
+                  <div class="imx-item-detail-note">
+                    Marking definition not found on the TAXII server.
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="imx-empty mt-2">No marking references match "{{ listFilter }}"</div>
+    }
+  } @else {
+    <div class="imx-empty mt-2">No object marking references added yet</div>
+  }
+}
+@if (isAddingElement && key === "object_marking_refs") {
+  <div class="form-group mt-2">
+    <div class="input-group mb-2">
+      <span class="input-group-text">
+        <div class="tooltipright">
+          <b>{{ currentStringValidator.displayName }}</b>
+          <span class="toolttext"
+            >Common references in dropdown -<br />use the box on the right for custom entries.</span
+          >
+        </div>
+      </span>
+      <select type="text" class="form-control form-select col-2" (change)="getTlpOptions($event)">
+        <option value="" selected></option>
+        <option value="v1">TLP v1.0</option>
+        <option value="v2">TLP v2.0</option>
+      </select>
+      <select
+        type="text"
+        class="form-control form-select col-2"
+        [(ngModel)]="this.currentString"
+        (change)="addStringElement()"
+      >
+        <option value="" selected></option>
+        @for (tlp of tlp_options; track tlp) {
+          <option [value]="tlp.value">{{ tlp.key }}</option>
+        }
+      </select>
+      <input
+        class="form-control"
+        placeholder="{{ currentStringValidator.placeholder }}"
+        [(ngModel)]="this.currentString"
+        [pattern]="currentStringValidator.regexValidation"
+        type="text"
+      />
+    </div>
+  </div>
+}

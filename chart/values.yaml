@@ -1,5 +1,6 @@
 secrets:
-  create: "false"
+  # Operations supplies imx-secrets and imx-config separately by default.
+  create: false
   basicPassword: ""
   elasticPassword: ""
   kibanaPassword: ""
@@ -8,13 +9,18 @@ secrets:
   taxiiProxyPassword: ""
   virusTotalKey: ""
   oidcClientSecret: ""
+  oidcSessionSecret: ""
 
 client:
-  app: imx-client
+  oidc:
+    enabled: false
+    redirectUri: ""
+    sslVerify: "yes"
+  app: client
   host: ""
-  image: ""
+  image: client
   imagePullPolicy: Always
-  name: imx-client
+  name: client
   podSecurityContext: {}
   port: 8080
   replicaCount: 1
@@ -56,7 +62,7 @@ elastic:
 
 opensearch:
   app: opensearch
-  boostrapMemoryLock: "true"
+  bootstrapMemoryLock: "true"
   discoveryType: single-node
   image: docker.io/library/opensearchproject/opensearch
   imagePullPolicy: Always
@@ -88,71 +94,26 @@ kibana:
   tag: 8.18.8
   url: http://kibana:5601/
 
-py:
-  app: imx-py
-  image: ""
-  imagePullPolicy: Always
-  name: imx-py
-  podSecurityContext: {}
-  port: 5000
-  replicaCount: 1
-  resources: { limits: { memory: 500Mi } }
-  securityContext: {}
-  tag: v4.8.1
-  url: http://imx-py:5000/
-
 server:
-  a1Enabled: "false"
-  app: imx-server
-  auth: ""
-  cmaUser: ""
-  cmaRequired: []
-  database: elasticsearch
-  env: "local"
-  image: ""
+  app: server
+  auth: none
+  basicAuthUsername: admin
+  database: opensearch
+  env: prod
+  image: server
   imagePullPolicy: Always
-  keycloakCert: ""
-  keycloakRealm: ""
-  keycloakUrl: ""
-  kibanaEnabled: "false"
-  logger: elasticsearch
-  name: imx-server
-  nodeEnv: "local"
-  oidcUrl: ""
+  logger: none
+  name: server
+  oidcIssuer: ""
+  oidcProvider: none
   oidcClientId: ""
-  oidcUserField: preferred_username
   podSecurityContext: {}
-  port: 3000
-  proxyUrl: ""
+  port: 8000
+  targetPort: 8000
   replicaCount: 1
   resources: { limits: { memory: 500Mi, ephemeral-storage: 2Gi } }
   securityContext: {}
-  smtpHost: ""
-  smtpSSL: "false"
-  smtpFrom: ""
-  smtpTo: ""
-  startup: "true"
   tag: v4.8.1
-  taxiiA1ApiRoot: ""
-  taxiiA1ColId: ""
-  taxiiA1CtiId: ""
-  taxiiA1RawId: ""
-  taxiiUrl: ""
-  taxiiUser: ""
-  url: http://imx-server:3000/
-  virusTotalEnabled: "false"
-
-tika:
-  app: apache-tika
-  image: docker.io/apache/tika
-  imagePullPolicy: Always
-  name: apache-tika
-  podSecurityContext: {}
-  port: 9998
-  replicaCount: 1
-  resources: { limits: { memory: 1000Mi } }
-  securityContext: {}
-  tag: 3.2.3.0
-  url: http://apache-tika:9998/tika
+  url: http://server:8000/
 
 env: local

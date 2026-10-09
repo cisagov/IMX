@@ -1,106 +1,86 @@
-include:
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.1
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/gitleaks.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/trivy_fs.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/trivy_sbom.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/sonarqube.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/python_lint.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/python_test.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/jest.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/vitest.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/playwright.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/build_image.yml
-  - project: eos/cde/elm/ops
-    ref: main
-    file: /ci-templates/semantic_release.yml
+# Skip semantic-release commits and duplicate feature pushes with open MRs.
+# Explicit scheduled/API/downstream triggers remain available.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_TITLE =~ /^chore\(release\)/'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - when: always
+
+stages: [validate, test, security, build, package, verify, release]
 
 variables:
-  UV_PYTHON: "3.11"
-  UV_CACHE_DIR: "$CI_PROJECT_DIR/.cache/uv"
-  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  QUAY_REGISTRY: ""
+  QUAY_NAMESPACE: ""
+  QUAY_USERNAME: ""
+  QUAY_PASSWORD: ""
+  IMX_BUILD_ARGS: ""
 
-stages:
-  - security
-  - lint
-  - test
-  - build
-  - release
+include:
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.2
+  - local: .gitlab/ci/template-update.yml
+  - local: .gitlab/ci/generated.yml
 
-sonarqube:
-  allow_failure: true
-
-lint:
-  allow_failure: true
-  extends: .python-lint
-  variables:
-    SERVICE: imx-py
-
-test-imx-py:
-  extends: .python-test
+test-repository-boundaries:
   stage: test
-  allow_failure: true
-  variables:
-    SERVICE: "imx-py"
+  image: $MISE_IMAGE
+  before_script:
+    - mise trust --all
+    - mise install --locked --monorepo
   script:
-    - uv run pytest --cov=. --cov-report=xml:coverage.xml --html=report.html --self-contained-html
+    - mise run public:check
+    - mise run test:chart
+    - mise run test:repository
+
+security-sast-sonar:
+  variables:
+    SONAR_PROJECT_KEY: $CI_PROJECT_PATH_SLUG
+
+# Each digest scan and image inventory runs in a fresh job with Quay auth and CA.
+security-container-client:
+  variables: &imx_scan_credentials
+    TRIVY_USERNAME: $QUAY_USERNAME
+    TRIVY_PASSWORD: $QUAY_PASSWORD
+  before_script: &imx_scan_setup
+    - |
+      set -eu
+      if [ -n "${CA_CERT:-}" ]; then
+        export SSL_CERT_FILE=/tmp/imx-registry-ca.pem
+        cat /etc/ssl/certs/ca-certificates.crt > "$SSL_CERT_FILE"
+        printf '\n%s\n' "$CA_CERT" >> "$SSL_CERT_FILE"
+      fi
+    - mise trust --all
+    - mise install --locked --monorepo
+security-container-server:
+  variables: *imx_scan_credentials
+  before_script: *imx_scan_setup
+security-sbom-image-client:
+  variables: *imx_scan_credentials
+  before_script: *imx_scan_setup
+security-sbom-image-server:
+  variables: *imx_scan_credentials
+  before_script: *imx_scan_setup
+
+# The root changelog is an application asset; prepare it before both package
+# builds and tag-only image builds. Select it explicitly in both consumers;
+# the shared image builder otherwise disables artifact downloads.
+prepare-client-assets:
+  stage: validate
+  image: $MISE_IMAGE
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: "$CI_COMMIT_TAG"
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH'
+  script:
+    - cp CHANGELOG.md client/src/assets/CHANGELOG.md
   artifacts:
-    when: always
-    paths:
-      # Overwrites the global paths array to capture BOTH items
-      - $SERVICE/coverage.xml
-      - $SERVICE/report.html
-
-test-imx-server:
-  extends: .jest
-  stage: test
-  allow_failure: true
-  variables:
-    SERVICE: "imx-server"
-
-test-imx-client:
-  extends: .vitest
-  stage: test
-  allow_failure: true
-  variables:
-    SERVICE: "imx-client"
+    paths: [client/src/assets/CHANGELOG.md]
+    expire_in: 1 day
 
 build-client:
-  extends: .build-image
-  variables:
-    IMAGE_NAME: "client"
-    CONTEXT_DIR: "."
-    DOCKERFILE_PATH: "./imx-client/Dockerfile"
-
-build-server:
-  extends: .build-image
-  variables:
-    IMAGE_NAME: "server"
-    CONTEXT_DIR: "imx-server"
-    DOCKERFILE_PATH: "./imx-server/Dockerfile"
-
-build-py:
-  extends: .build-image
-  variables:
-    IMAGE_NAME: "py"
-    CONTEXT_DIR: "imx-py"
-    DOCKERFILE_PATH: "./imx-py/Dockerfile"
+  dependencies: [prepare-client-assets]
+build-image-client:
+  dependencies: [prepare-client-assets]

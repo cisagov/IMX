@@ -1,20 +1,15 @@
-./imx-client/backup-assets
-./imx-client/src/assets/env.json
-./imx-client/node_modules
-./imx-client/scripts
-./imx-client/test_data
-./imx-client/tests
+./client/backup-assets
+./client/src/assets/env.json
+./client/node_modules
+./client/scripts
+./client/test_data
+./client/tests
 
-./imx-server/node_modules
-./imx-server/node_scripts
-./imx-server/uploads
-./imx-server/environment
-./imx-server/Docker
-./imx-server/moe-test
-./imx-server/scripts
-./imx-server/temp
-
-./imx-py/.venv
-./imx-py/__pycache__
+./server/config.json
+./server/uploads
+./server/cert
+./server/zip
+**/.venv
+**/__pycache__
 
 .git

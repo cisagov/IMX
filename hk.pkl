@@ -1,0 +1,168 @@
+amends "package://github.com/jdx/hk/releases/download/v2.4.0/hk@2.4.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.4.0/hk@2.4.0#/Builtins.pkl"
+
+min_hk_version = "2.4.0"
+fail_fast = false
+
+// monorepoctl:begin subprojects
+subprojects = List(
+  "client",
+  "server"
+)
+// monorepoctl:end subprojects
+
+// monorepoctl:begin reactors
+local reactorFormatters = new Mapping<String, Step> {
+
+}
+local reactorTypecheckers = new Mapping<String, Step> {
+
+}
+local reactorFixOrder = new Mapping<String, Step> {
+
+}
+// monorepoctl:end reactors
+
+local hygiene = new Mapping<String, Step> {
+  ["trailing-whitespace"] = Builtins.trailing_whitespace
+  ["end-of-file-fixer"] = (Builtins.newlines) {
+    // Vendored schemas retain upstream bytes for local integrity verification.
+    exclude = Regex(#"(^|/)\.template-tools/sbom-schemas/"#)
+  }
+  ["mixed-line-ending"] = (Builtins.mixed_line_ending) {
+    // macOS ignore patterns embed a literal CR that must not be normalized.
+    exclude = Regex(#"^\.gitignore$"#)
+  }
+  ["fix-byte-order-marker"] = Builtins.byte_order_marker
+
+  // Standalone validators supplied by pre-commit-hooks; hk runs the commands.
+  ["check-json"] {
+    types = List("json")
+    exclude = Regex(#"(tsconfig[^/]*\.json|\.(vscode|devcontainer)/.*\.json)$"#)
+    check = new Command { argv = List("check-json", "{{files}}") }
+  }
+  ["check-json5"] {
+    // JSONC editor and TypeScript configs accept comments and trailing commas.
+    glob = List("**/*.json5", "**/*.jsonc", "**/tsconfig*.json", "**/.vscode/**/*.json", "**/.devcontainer/**/*.json")
+    check = #"for file in {{files}}; do json5 --validate "$file" || exit; done"#
+  }
+  ["check-toml"] {
+    types = List("toml")
+    check = new Command { argv = List("check-toml", "{{files}}") }
+  }
+  ["check-yaml"] {
+    types = List("yaml")
+    // Helm renders the Go templates before deploy:lint validates them.
+    exclude = Regex(#"^(chart/templates/|compose\.override\.yaml$)"#)
+    check = new Command { argv = List("check-yaml", "{{files}}") }
+  }
+  ["check-compose-yaml"] {
+    // Compose merge tags require parse-only YAML validation.
+    glob = "compose.override.yaml"
+    check = new Command { argv = List("check-yaml", "--unsafe", "{{files}}") }
+  }
+  ["check-xml"] {
+    types = List("xml")
+    check = new Command { argv = List("check-xml", "{{files}}") }
+  }
+
+  ["check-added-large-files"] = (Builtins.check_added_large_files) {
+    allow_binary = true
+  }
+  ["check-case-conflict"] = (Builtins.check_case_conflict) {
+    allow_binary = true
+    allow_symlinks = true
+  }
+  ["check-illegal-windows-names"] {
+    glob = Regex(#"(?i)((^|/)(CON|PRN|AUX|NUL|COM[\d¹²³]|LPT[\d¹²³])(\.|/|$)|[<>:\"\\|?*\x00-\x1F]|/[^/]*[\.\s]/|[^/]*[\.\s]$)"#)
+    allow_binary = true
+    allow_symlinks = true
+    check = #"printf 'Illegal Windows filename: %s\n' {{files}} >&2; exit 1"#
+  }
+  ["check-merge-conflict"] = Builtins.check_merge_conflict
+  ["check-symlinks"] = Builtins.check_symlinks
+  ["destroyed-symlinks"] = Builtins.destroyed_symlinks
+  // PEM keys may be classified as binary; let the detector inspect their content.
+  ["detect-private-key"] = (Builtins.detect_private_key) {
+    glob = "**/*"
+    types = List()
+    allow_binary = true
+  }
+
+  ["typos"] = (Builtins.typos) {
+    // Upstream schemas are immutable vendor inputs, including their wording.
+    exclude = Regex(#"(^|/)\.template-tools/sbom-schemas/"#)
+  }
+}
+
+local componentExcludes = (subprojects ?? List()).map((component) -> "\(component)/**")
+local formatters = new Mapping<String, Step> {
+  ...reactorFormatters
+  ["oxfmt-root"] = (Builtins.oxfmt) {
+    // Format root-owned files (including docs/config), leaving components to their own steps.
+    // Copier and monorepoctl own these generated files' serialization. Syntax and
+    // hygiene checks still cover them; template:check detects generated drift.
+    // The release tool owns CHANGELOG.md formatting.
+    exclude = List(
+      "CHANGELOG.md",
+      ".template-tools/sbom-schemas/**",
+      ".copier-answers.yml",
+      ".mise/locks/**",
+      "chart/templates/**",
+      ".gitlab/ci/generated.yml"
+    ) + componentExcludes
+  }
+}
+local linters = new Mapping<String, Step> {}
+local typecheckers = reactorTypecheckers
+local fixOrder = reactorFixOrder
+
+steps {
+  ...hygiene
+  ...linters
+  ...formatters
+  ...typecheckers
+}
+hooks {
+  ["format"] { steps = formatters }
+  ["lint"] { steps = linters }
+  ["typecheck"] { steps = typecheckers }
+  ["fix"] { steps = fixOrder }
+  ["pre-commit"] {
+    // Keep fixes reviewable: block the commit until the author stages them.
+    stage = false
+    fail_on_fix = true
+    steps {
+      ...fixOrder
+      ["public-policy-staged"] {
+        glob = "**/*"
+        allow_binary = true
+        allow_symlinks = true
+        check = new Command { argv = List("python", ".template-tools/public-policy.py", "--staged") }
+      }
+      // Branch protection and staged scanning are commit-time checks only.
+      ["no-commit-to-branch"] {
+        check = new Command { argv = List("hk", "util", "no-commit-to-branch", "--branch", "main") }
+      }
+      ["betterleaks"] {
+        check = new Command {
+          argv = List("betterleaks", "git", "--pre-commit", "--redact", "--staged", "--verbose")
+        }
+      }
+    }
+  }
+  ["commit-msg"] {
+    steps {
+      ["public-policy-message"] {
+        check = new Command {
+          argv = List("python", ".template-tools/public-policy.py", "--message", "{{commit_msg_file}}")
+        }
+      }
+      ["committed"] {
+        check = new Command {
+          argv = List("committed", "--fixup", "--wip", "--commit-file", "{{commit_msg_file}}")
+        }
+      }
+    }
+  }
+}

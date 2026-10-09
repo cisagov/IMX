@@ -1,0 +1,120 @@
+import asyncio
+from unittest.mock import AsyncMock
+
+import httpx
+import pytest
+from fastapi import HTTPException
+
+from controllers.misp_submissions import get_misp_submissions
+from controllers.taxii_submissions import get_stats, get_taxii_submissions
+from db.elasticsearch import ElasticSearchClient
+from db.opensearch import OpenSearchClient
+
+pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
+def test_database_http_response_is_decoded_and_paths_are_joined(monkeypatch, client_type):
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        return httpx.Response(200, json={"index": {"aliases": {}}})
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: client_factory(transport=httpx.MockTransport(respond)))
+    client = client_type()
+    client._base_url = "https://search.example/"
+    result = asyncio.run(client.get_aliases())
+    assert result == {"index": {"aliases": {}}}
+    assert str(requests[0].url) == "https://search.example/_aliases"
+
+
+@pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
+def test_database_transport_failures_preserve_error_contract(monkeypatch, client_type):
+    def unavailable(request):
+        raise httpx.ConnectError("unavailable", request=request)
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: client_factory(transport=httpx.MockTransport(unavailable)))
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(client_type().check())
+    assert error.value.status_code == 500
+
+
+@pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
+@pytest.mark.parametrize("allow_empty", [False, True])
+@pytest.mark.parametrize("status_code", [404, 503])
+def test_missing_index_is_optional_only_for_requested_searches(monkeypatch, client_type, allow_empty, status_code):
+    def respond(request):
+        return httpx.Response(status_code, json={"error": "Index unavailable"})
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: client_factory(transport=httpx.MockTransport(respond)))
+    client = client_type()
+    client._base_url = "https://search.example/"
+    if allow_empty and status_code == 404:
+        assert asyncio.run(client.search_docs("saved-bundles", {}, allow_empty=True)) is None
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(client.search_docs("saved-bundles", {}, allow_empty=allow_empty))
+        assert error.value.status_code == status_code
+
+
+@pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
+@pytest.mark.parametrize("suffix", ["", "_array"])
+def test_database_pagination_consumes_decoded_search_pages(monkeypatch, client_type, suffix):
+    search = AsyncMock(
+        side_effect=[
+            {"hits": {"hits": [{"_id": "one"}, {"_id": "two"}], "total": {"value": 3}}},
+            {"hits": {"hits": [{"_id": "three"}], "total": {"value": 3}}},
+        ]
+    )
+    client = client_type()
+    monkeypatch.setattr(client, f"search_docs{suffix}", search)
+    result = asyncio.run(getattr(client, f"search_all_docs{suffix}")("index", {}, 2))
+    assert [hit["_id"] for hit in result] == ["one", "two", "three"]
+    assert search.await_args_list[1].kwargs["from_"] == 2
+
+
+def test_submission_pagination_uses_total_and_preserves_collection_ids(monkeypatch):
+    search = AsyncMock(
+        return_value={
+            "hits": {
+                "total": {"value": 12},
+                "hits": [{"_source": {"res": '{"status": "pending"}', "collection": "collection-id"}}],
+            }
+        }
+    )
+    monkeypatch.setattr("controllers.misp_submissions.search_docs", search)
+    result = asyncio.run(get_misp_submissions(10, "alice+bob"))
+    assert result["hasMore"] is True
+    assert search.await_args is not None
+    assert search.await_args.kwargs["from_"] == 10
+    assert search.await_args.kwargs["size"] == 10
+
+    monkeypatch.setattr("controllers.taxii_submissions.search_docs", search)
+    result = asyncio.run(get_taxii_submissions(["alice"], 2))
+    source = result["hits"][0]["_source"]
+    assert source["res"] == {"status": "pending"}
+    assert source["collection"] == "collection-id"
+
+
+def test_submission_statistics_use_database_json_fields(monkeypatch):
+    aggregate = AsyncMock(
+        return_value={
+            "status_resp": {
+                "hits": {"total": {"value": 6}},
+                "aggregations": {"by_status": {"buckets": [{"key": "complete", "doc_count": 4}]}},
+            },
+            "date_resp": {
+                "aggregations": {"by_day": {"buckets": [{"key_as_string": "2026-10-08", "doc_count": 2}]}},
+            },
+        }
+    )
+    monkeypatch.setattr("controllers.taxii_submissions.aggregate_docs", aggregate)
+    assert asyncio.run(get_stats("alice")) == {
+        "total": 6,
+        "day": [{"date": "2026-10-08", "count": 2}],
+        "status": {"complete": 4, "pending": 0, "unknown": 2},
+    }

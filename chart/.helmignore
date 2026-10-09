@@ -1,0 +1,18 @@
+# Environment overlays belong in the operations repository, never the chart.
+values.*.yaml
+values.*.yml
+values.*.json
+# Local configuration and credentials must not enter packaged chart archives.
+.env
+.env.*
+config/*.local.json
+config/*.private.json
+*.pem
+*.key
+*.p12
+*.pfx
+.git
+.DS_Store
+*~
+*.swp
+*.bak

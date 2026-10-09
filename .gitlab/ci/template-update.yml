@@ -1,0 +1,71 @@
+# Scheduled Copier template update.
+# Requires a TEMPLATE_UPDATE_TOKEN CI/CD variable (scopes: api + write_repository)
+# and a pipeline schedule whose description matches /template-update/. Runs the
+# update and opens a merge request only when it changes files. An existing update
+# MR is left for review; later schedules never overwrite reviewer changes.
+template-update:
+  stage: validate
+  resource_group: template-update
+  image: $MISE_IMAGE
+  variables:
+    # Configure verified GIT_AUTHOR_EMAIL/GIT_COMMITTER_EMAIL at group or project level.
+    GIT_AUTHOR_NAME: "template-automation"
+    GIT_COMMITTER_NAME: "template-automation"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /template-update/'
+  before_script:
+    - test -n "$TEMPLATE_UPDATE_TOKEN"
+    - ': "${GIT_AUTHOR_EMAIL:?Configure a verified bot author email}"'
+    - ': "${GIT_COMMITTER_EMAIL:?Configure a verified bot committer email}"'
+    - export MISE_CONFIG_DIR="$CI_PROJECT_DIR/.mise"
+    - mise trust --all
+    - |
+      if [ "$(mise config get --file mise.toml monorepo_root 2>/dev/null || true)" = "true" ]; then
+        mise install --locked --monorepo
+      else
+        mise install --locked
+      fi
+    - |
+      # Authenticate git to this GitLab host so copier can clone the (private)
+      # template and the update branch can be pushed. Scoped to the server URL so
+      # the token is never sent to the external hosts mise/copier also reach.
+      auth="$(printf 'oauth2:%s' "$TEMPLATE_UPDATE_TOKEN" | base64 | tr -d '\n')"
+      git config --global "http.${CI_SERVER_URL}.extraHeader" "Authorization: Basic $auth"
+  script:
+    - |
+      if python .template-tools/template-update.py preflight; then
+        :
+      else
+        status=$?
+        if [ "$status" -eq 10 ]; then
+          exit 0
+        fi
+        exit "$status"
+      fi
+    - mise run template:update
+    - python .template-tools/template-update.py check-conflicts
+    - |
+      if [ -z "$(git status --porcelain)" ]; then
+        echo "Template applications are current."
+        exit 0
+      fi
+    - branch="automation/template-update-${CI_PIPELINE_ID}"
+    - git switch -c "$branch"
+    - git add .
+    - python .template-tools/public-policy.py --release
+    - |
+      message_file="$(mktemp)"
+      printf '%s\n' "chore: update template applications" > "$message_file"
+      python .template-tools/public-policy.py --message "$message_file"
+      rm -f "$message_file"
+    - 'git commit -m "chore: update template applications"'
+    - git push origin "HEAD:$branch"
+    - |
+      curl --fail --silent --show-error \
+        --request POST \
+        --header "PRIVATE-TOKEN: $TEMPLATE_UPDATE_TOKEN" \
+        --data-urlencode "source_branch=$branch" \
+        --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
+        --data-urlencode "title=chore: update template applications" \
+        --data-urlencode "remove_source_branch=true" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests"

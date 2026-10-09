@@ -1,0 +1,15 @@
+# Managed by Copier — do not edit by hand. Run `copier update` to refresh.
+_commit: v2.0.1
+_src_path: template-factory:eos/cde/elm/templates/python-template.git
+component_id: server
+component_name: IMX Server
+delivery: container
+framework: fastapi
+public_mirror: true
+python_version: '3.14'
+repository_slug: imx
+security_scans: true
+use_tilt: false
+
+template_mode: monorepo
+language: python

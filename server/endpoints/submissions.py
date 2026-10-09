@@ -1,0 +1,42 @@
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+
+from controllers.misp_submissions import get_misp_submissions
+from controllers.taxii_submissions import get_stats, get_taxii_submissions
+
+router = APIRouter(prefix="/submissions", tags=["submissions"])
+
+
+class TaxiiStatsParams(BaseModel):
+    user: str
+
+
+@router.get("/taxii/stats")
+async def stats(params: TaxiiStatsParams = Depends()) -> dict:
+    data: dict = await get_stats(params.user)
+    return {"data": data}
+
+
+class TaxiiPageParams(BaseModel):
+    page: int
+    users: str
+
+
+@router.get("/taxii")
+async def get_taxii(params: TaxiiPageParams = Depends()) -> dict:
+    users_list: list = params.users.split("+")
+
+    data: dict = await get_taxii_submissions(users_list, params.page)
+    return {"data": data}
+
+
+class MispFromParams(BaseModel):
+    from_: int
+    users: str
+
+
+@router.get("/misp")
+async def get_misp(params: MispFromParams = Depends()) -> dict:
+    res: dict = await get_misp_submissions(params.from_, params.users)
+
+    return {"data": res["data"], "hasMore": res["hasMore"]}

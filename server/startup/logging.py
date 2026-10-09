@@ -1,0 +1,79 @@
+import logging
+import sys
+import time
+import uuid
+from collections.abc import Callable
+
+from fastapi import FastAPI, Request, Response
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
+
+from logger import log_endpoint
+from startup.env import Settings, settings
+
+
+def _configure_logger(app_settings: Settings = settings) -> None:
+    """Configure base console logging format and log levels based on environment settings."""
+    log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    log_level = getattr(logging, app_settings.log_level.upper(), logging.INFO)
+    logging.basicConfig(
+        level=log_level,
+        format=log_format,
+        handlers=[logging.StreamHandler(sys.stdout)],
+        force=True,
+    )
+    logging.getLogger("skeleton").setLevel(log_level)
+
+
+class _LoggingMiddleware(BaseHTTPMiddleware):
+    """Middleware for tracking request latency, request IDs, and logging endpoint metrics."""
+
+    def __init__(self, app: ASGIApp, app_settings: Settings = settings):
+        super().__init__(app)
+        self._settings = app_settings
+
+    async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        # Extract incoming X-Request-ID or generate a new correlation ID
+        request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+        request.state.request_id = request_id
+
+        start_time = time.perf_counter()
+
+        try:
+            response = await call_next(request)
+        except Exception:
+            duration_ms = (time.perf_counter() - start_time) * 1000
+            log_endpoint(
+                method=request.method,
+                path=request.url.path,
+                status_code=500,
+                duration_ms=duration_ms,
+                client_ip=request.client.host if request.client else None,
+                request_id=request_id,
+                app_settings=self._settings,
+            )
+            raise
+
+        duration_ms = (time.perf_counter() - start_time) * 1000
+
+        # Inject X-Request-ID into outgoing response headers
+        response.headers["X-Request-ID"] = request_id
+
+        # Log endpoint outcome
+        log_endpoint(
+            method=request.method,
+            path=request.url.path,
+            status_code=response.status_code,
+            duration_ms=duration_ms,
+            client_ip=request.client.host if request.client else None,
+            request_id=request_id,
+            app_settings=self._settings,
+        )
+
+        return response
+
+
+def setup_logging(app: FastAPI, app_settings: Settings = settings) -> None:
+    """Initialize logging configuration and register request logging middleware."""
+    _configure_logger(app_settings)
+    app.add_middleware(_LoggingMiddleware, app_settings=app_settings)

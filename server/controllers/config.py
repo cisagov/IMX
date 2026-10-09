@@ -1,0 +1,43 @@
+from typing import Any
+
+from fastapi import HTTPException, Request
+
+from controllers.user import format_user_profile, get_users
+from startup.auth import get_current_user
+from startup.env import Settings
+
+
+async def get_public_config(req: Request, app_settings: Settings) -> dict[str, Any]:
+    """Build safe runtime configuration for frontend applications."""
+    user = format_user_profile(get_current_user(req), app_settings)
+
+    user_list = [user.get("username")]
+    if app_settings.auth_mode == "oidc":
+        user_list = await _get_usernames(req, user, app_settings)
+
+    return {
+        "app_name": app_settings.app_name,
+        "app_env": app_settings.app_env,
+        "auth_mode": app_settings.auth_mode,
+        "decider": app_settings.config.get("decider", {}),
+        "default_identity": app_settings.config.get("default_identity", {}),
+        "oidc_provider": app_settings.oidc_provider,
+        "oidc_issuer": app_settings.oidc_issuer,
+        "tlp_config": app_settings.config.get("tlp_config", {}),
+        "taxii_servers": list(app_settings.config.get("taxii_servers", {})),
+        "user": user,
+        "user_list": user_list,
+    }
+
+
+def get_taxii_conf(app_settings: Settings, key: str) -> dict:
+    taxii_servers: dict = app_settings.config.get("taxii_servers", {})
+    curr = taxii_servers.get(key)
+    if not isinstance(curr, dict):
+        raise HTTPException(status_code=404, detail="TAXII server is not configured")
+    return curr
+
+
+async def _get_usernames(req: Request, user: dict, app_settings: Settings) -> list:
+    users_info: list = await get_users(req, user, app_settings)
+    return [info.get("username") for info in users_info]
