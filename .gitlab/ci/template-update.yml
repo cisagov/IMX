@@ -6,7 +6,7 @@
 template-update:
   stage: validate
   resource_group: template-update
-  image: $MISE_IMAGE
+  image: $MISE_CI_IMAGE
   variables:
     # Configure verified GIT_AUTHOR_EMAIL/GIT_COMMITTER_EMAIL at group or project level.
     GIT_AUTHOR_NAME: "template-automation"
@@ -52,12 +52,6 @@ template-update:
     - branch="automation/template-update-${CI_PIPELINE_ID}"
     - git switch -c "$branch"
     - git add .
-    - python .template-tools/public-policy.py --release
-    - |
-      message_file="$(mktemp)"
-      printf '%s\n' "chore: update template applications" > "$message_file"
-      python .template-tools/public-policy.py --message "$message_file"
-      rm -f "$message_file"
     - 'git commit -m "chore: update template applications"'
     - git push origin "HEAD:$branch"
     - |

@@ -16,18 +16,38 @@ _ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleasePrivacyTests(unittest.TestCase):
-    def test_release_uses_shared_public_preset(self) -> None:
+    def test_release_uses_shared_preset_with_native_link_free_notes(self) -> None:
         self.assertEqual(
             json.loads((_ROOT / ".releaserc.json").read_text()),
-            {"extends": "/etc/semantic-release/public.json"},
+            {
+                "extends": "/etc/semantic-release/base.json",
+                "linkCompare": False,
+                "linkReferences": False,
+            },
         )
         ci = (_ROOT / ".gitlab/ci/generated.yml").read_text()
-        self.assertIn("base_config: /etc/semantic-release/public.json", ci)
+        self.assertNotIn("/etc/semantic-release/public.json", ci)
         config = tomllib.loads((_ROOT / ".monorepo/config.toml").read_text())
         self.assertIn(
             f"{config['ci_component_project']}/semantic-release@{config['ci_component_version']}",
             ci,
         )
+
+    def test_publication_scan_remains_shared_and_separate_from_credentials(
+        self,
+    ) -> None:
+        ci = (_ROOT / ".gitlab-ci.yml").read_text()
+        self.assertEqual(ci.count("/security-public-content@0.3.2"), 1)
+        generated = (_ROOT / ".gitlab/ci/generated.yml").read_text()
+        self.assertIn("/security-secrets-betterleaks@0.3.2", generated)
+        self.assertIn("/security-secrets-history@0.3.2", generated)
+        self.assertFalse((_ROOT / ".template-tools/public-policy.py").exists())
+        policy = tomllib.loads((_ROOT / ".betterleaks.toml").read_text())
+        self.assertTrue(policy["extend"]["useDefault"])
+        self.assertNotIn("allowlists", policy)
+        self.assertEqual(len(policy["rules"]), 1)
+        self.assertEqual(policy["rules"][0]["id"], "generic-api-key")
+        self.assertEqual(policy["rules"][0]["allowlists"][0]["condition"], "AND")
 
     def test_application_does_not_replace_shared_release_job(self) -> None:
         ci = (_ROOT / ".gitlab-ci.yml").read_text()

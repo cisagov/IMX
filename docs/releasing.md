@@ -20,10 +20,12 @@ and retain SBOMs as internal GitLab artifacts.
 Configure verified `GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_EMAIL` for release
 automation, along with registry credentials in CI settings.
 
-`.releaserc.json` selects `/etc/semantic-release/public.json`. The preset omits
-internal repository links from generated notes and checks release files and Git
-identities against the publication policy before committing or pushing.
-Keep the shared preset reference instead of copying its plugins locally.
+`.releaserc.json` extends `/etc/semantic-release/base.json`. Native
+`linkCompare: false` and `linkReferences: false` options keep generated release
+notes and changelogs free of repository links. The shared CI component runs
+Semantic Release directly for publication and its credential-free helper for
+previews. Both programs must be present in the approved release image.
+The shared `security-public-content` CI job checks publishable content and history.
 
 Image signing, provenance attestation and their verification are disabled.
 SBOMs, scan reports, deployment values and container images remain internal

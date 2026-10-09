@@ -1,9 +1,8 @@
 # Managed by Copier.
-_commit: v2.0.1
+_commit: v3.0.2
 _src_path: template-factory:eos/cde/elm/templates/monorepo-template.git
 project_name: Indicator Messaging eXchange
 project_slug: imx
-public_mirror: true
 repository_delivery: container
 security_scans: true
 use_tilt: false

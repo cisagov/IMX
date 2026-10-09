@@ -1,12 +1,11 @@
 # Managed by Copier — do not edit by hand. Run `copier update` to refresh.
-_commit: v2.0.1
+_commit: v3.0.2
 _src_path: template-factory:eos/cde/elm/templates/typescript-template.git
 component_id: client
 component_name: IMX Client
 delivery: container
 framework: angular
 node_version: 24
-public_mirror: true
 repository_slug: imx
 security_scans: true
 use_tilt: false

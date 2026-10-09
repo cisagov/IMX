@@ -1,20 +1,19 @@
-# Vendored CycloneDX schemas
+# CycloneDX schemas
 
-These are the official CycloneDX 1.7 JSON schema and its referenced schemas.
-`origins.json` records each download URL, retrieval date, license, and SHA-256.
-The upstream Apache-2.0 license is preserved in `LICENSE`.
+This directory contains the official CycloneDX 1.7 JSON schema and its referenced
+schemas. `origins.json` records download URLs, retrieval dates, licenses and
+SHA-256 hashes. `LICENSE` contains the upstream Apache-2.0 license.
 
-Keep the upstream files byte-for-byte unchanged. Exclude this directory from
-automatic formatting and link rewriting. The helper checks schema hashes before
-validation and resolves references only from this directory; it never retrieves
-schemas from URLs supplied by a BOM. Unknown schema references fail closed.
+Keep schema files unchanged and exclude them from automatic formatting.
+The SBOM helper checks their hashes and resolves references from this directory.
+Unknown references fail validation.
 
-To update, review the upstream specification and dependency schemas, download
-their exact bytes, update the provenance manifest and helper's required schema
-version together, and run the helper tests. Do not merely relabel an older BOM
-with a newer `specVersion`.
+To update the schemas:
 
-Schema validation verifies document structure and supported formats. The helper
-also rejects duplicate `bom-ref` identifiers and dangling dependency references.
-Neither check proves that a scanner discovered every component; generated BOMs
-therefore retain explicit scope and incomplete inventory declarations.
+1. Review the upstream specification and referenced schemas.
+2. Download the original files and update `origins.json`.
+3. Update the helper's required schema version and run its tests.
+
+Validation checks document structure, duplicate `bom-ref` identifiers and missing
+dependency references. It cannot establish whether the inventory is complete.
+Keep scope and completeness declarations in generated SBOMs.

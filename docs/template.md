@@ -67,10 +67,9 @@ open update request prevents duplicate proposals. Merge or close it before
 requesting another update. Configure verified Git author and committer identities
 for automation in GitLab settings.
 
-`.public-policy.toml` defines publication checks. Run `mise run public:check`
-before committing template updates. `public:check:staged` scans index changes;
-`public:check:history` scans reachable history. These checks report paths and rules
-without printing matched values. They supplement secret scanning and review.
+The shared `security-public-content` CI component owns publication checks.
+Keep that root include when regenerating CI. Betterleaks independently checks
+credentials; application code does not maintain a second publication scanner.
 
 Keep runner images, registry credentials, Sonar endpoints and tokens in runtime
 or CI configuration. Keep the shared release preset in `.releaserc.json`.

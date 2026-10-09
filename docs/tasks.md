@@ -54,9 +54,6 @@ their native lockfiles. Normal installs and CI use the committed locks.
 | `component:add`         | Create and register a component                                 |
 | `component:remove`      | Unregister a component while preserving its files               |
 | `doctor`                | Check the local development environment                         |
-| `public:check`          | Check current content against the publication policy            |
-| `public:check:staged`   | Check staged content against the publication policy             |
-| `public:check:history`  | Audit reachable Git history for publication                     |
 | `release:info -- <tag>` | Read an existing release's commit, version and notes            |
 
 Application files—including Compose, Helm, Dockerfiles, package manifests and

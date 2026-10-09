@@ -3,7 +3,7 @@ public_mirror = true
 security_scans = true
 use_tilt = false
 ci_component_project = "eos/cde/elm/ci-components"
-ci_component_version = "0.2.0"
+ci_component_version = "0.3.2"
 
 # The compiler appends the shared catalog.toml registry here.
 

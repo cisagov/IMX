@@ -741,10 +741,6 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
                 ]
             )
     lines.append(f"  - component: {prefix}/semantic-release@{version}")
-    if public_mirror(config):
-        lines.extend(
-            ["    inputs:", "      base_config: /etc/semantic-release/public.json"]
-        )
     lines.append("")
     if security_scans:
         for component in groups["all"]:
@@ -788,8 +784,6 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
             )
     destination = ROOT / ".gitlab/ci/generated.yml"
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if public_mirror(config):
-        lines = [line.replace("$MISE_CI_IMAGE", "$MISE_IMAGE") for line in lines]
     destination.write_text("\n".join(lines).rstrip() + "\n")
 
 

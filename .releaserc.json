@@ -1,3 +1,5 @@
 {
-  "extends": "/etc/semantic-release/public.json"
+  "extends": "/etc/semantic-release/base.json",
+  "linkCompare": false,
+  "linkReferences": false
 }

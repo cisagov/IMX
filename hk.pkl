@@ -134,12 +134,6 @@ hooks {
     fail_on_fix = true
     steps {
       ...fixOrder
-      ["public-policy-staged"] {
-        glob = "**/*"
-        allow_binary = true
-        allow_symlinks = true
-        check = new Command { argv = List("python", ".template-tools/public-policy.py", "--staged") }
-      }
       // Branch protection and staged scanning are commit-time checks only.
       ["no-commit-to-branch"] {
         check = new Command { argv = List("hk", "util", "no-commit-to-branch", "--branch", "main") }
@@ -153,11 +147,6 @@ hooks {
   }
   ["commit-msg"] {
     steps {
-      ["public-policy-message"] {
-        check = new Command {
-          argv = List("python", ".template-tools/public-policy.py", "--message", "{{commit_msg_file}}")
-        }
-      }
       ["committed"] {
         check = new Command {
           argv = List("committed", "--fixup", "--wip", "--commit-file", "{{commit_msg_file}}")

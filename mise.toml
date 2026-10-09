@@ -100,7 +100,6 @@ depends = ["install:deps"]
 env = { HK_FILE = "{{config_root}}/hk.pkl" }
 run = '''
 set -eu
-python .template-tools/public-policy.py
 hk validate
 if [ -n "${HK_TIMING_JSON:-}" ]; then
   mkdir -p "$(dirname "$HK_TIMING_JSON")"
@@ -296,18 +295,6 @@ run = [
 [tasks."update:deps"]
 description = "Update every component's application dependencies without changing tools"
 run = "python3 .monorepo/monorepoctl.py run-task update:deps"
-
-[tasks."public:check"]
-description = "Check the public source boundary"
-run = "python .template-tools/public-policy.py"
-
-[tasks."public:check:staged"]
-description = "Check staged files before a public mirror commit"
-run = "python .template-tools/public-policy.py --staged"
-
-[tasks."public:check:history"]
-description = "Review reachable Git history before publishing a mirror"
-run = "python .template-tools/public-policy.py --history"
 
 [tasks."release:info"]
 description = "Read the version, commit and notes for an existing release tag"

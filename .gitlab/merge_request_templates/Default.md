@@ -1,11 +1,11 @@
-## What does this do, and why?
+## Change
 
-<!-- A sentence or two. Link an issue if there is one. -->
+<!-- Explain the problem and what this change does. Link an issue if available. -->
 
-## How was this tested?
+## Testing
 
-<!-- Automated and manual validation completed for this change. -->
+<!-- List the checks you ran and their results. -->
 
-## Anything reviewers should pay extra attention to?
+## Reviewer notes
 
-<!-- Optional. Delete if not applicable. -->
+<!-- Optional. Describe any risks or areas that need attention, or delete this section. -->

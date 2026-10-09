@@ -101,11 +101,8 @@ ignored local files. The Helm chart refers to resources provisioned by operation
 see [deployment](deploy.md). Relative GitLab project paths and public dependency
 URLs are suitable for this repository.
 
-`mise run public:check` scans tracked and new non-ignored files without displaying
-matched values. Commit hooks also inspect the staged index. These checks complement
-secret scanning; they do not replace review of screenshots, documents or datasets.
-`mise run public:check:history` checks all locally reachable Git objects, including
-commit and tag metadata. Run it on a complete checkout containing every branch
-and tag that will be mirrored. A clean working tree does not sanitize old commits.
-Historical findings require a reviewed history cleanup before publishing those
-refs; never force-push rewritten history without coordinating with maintainers.
+The shared `security-public-content` CI component checks repository contents and
+reachable history using the centrally maintained `PUBLIC_CONTENT_IMAGE`.
+Betterleaks checks credentials separately, including during normal commit hooks.
+Review screenshots, documents and datasets before publication. A clean working
+tree does not sanitize old commits; coordinate any history cleanup with maintainers.

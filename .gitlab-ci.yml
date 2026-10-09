@@ -12,6 +12,7 @@ workflow:
 stages: [validate, test, security, build, package, verify, release]
 
 variables:
+  MISE_CI_IMAGE: $MISE_IMAGE
   QUAY_REGISTRY: ""
   QUAY_NAMESPACE: ""
   QUAY_USERNAME: ""
@@ -25,12 +26,11 @@ include:
 
 test-repository-boundaries:
   stage: test
-  image: $MISE_IMAGE
+  image: $MISE_CI_IMAGE
   before_script:
     - mise trust --all
     - mise install --locked --monorepo
   script:
-    - mise run public:check
     - mise run test:chart
     - mise run test:repository
 
@@ -68,7 +68,7 @@ security-sbom-image-server:
 # the shared image builder otherwise disables artifact downloads.
 prepare-client-assets:
   stage: validate
-  image: $MISE_IMAGE
+  image: $MISE_CI_IMAGE
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: "$CI_COMMIT_TAG"
