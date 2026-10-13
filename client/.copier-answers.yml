@@ -1,5 +1,5 @@
 # Managed by Copier — do not edit by hand. Run `copier update` to refresh.
-_commit: v3.0.2
+_commit: v3.1.0
 _src_path: template-factory:eos/cde/elm/templates/typescript-template.git
 component_id: client
 component_name: IMX Client
