@@ -15,9 +15,9 @@ mise trust --all
 mise run install
 ```
 
-For the local application stack, copy `.env.example` to `.env.local` and
-`config.json.example` to `config.json`, configure credentials, and run
-`mise run dev:container`. Open `http://localhost:4200`.
+Run `mise run compose` for the local application stack and open
+`http://localhost:4200`. Committed `.env` and `config.json.example` defaults work
+without an init step. Put private credentials and overrides in `.env.local`.
 See [deployment](docs/deploy.md) for configuration and authentication options.
 
 Use `mise run check`, `mise run fix`, `mise run test` and `mise run build` for

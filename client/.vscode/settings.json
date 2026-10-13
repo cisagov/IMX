@@ -10,5 +10,6 @@
   // validation only, so their formatters stay off to avoid drift from the CLI.
   "evenBetterToml.formatter.enable": false,
 
-  "mise.configureExtensionsAutomatically": true
+  // Keep machine-specific tool paths out of shared workspace settings.
+  "mise.configureExtensionsAutomatically": false
 }

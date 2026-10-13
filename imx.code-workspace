@@ -27,7 +27,7 @@
       }
     },
     "evenBetterToml.formatter.enable": false,
-    "mise.configureExtensionsAutomatically": true
+    "mise.configureExtensionsAutomatically": false
   },
   "extensions": {
     "recommendations": [

@@ -62,7 +62,7 @@ WORKSPACE_SETTINGS = {
         },
     },
     "evenBetterToml.formatter.enable": False,
-    "mise.configureExtensionsAutomatically": True,
+    "mise.configureExtensionsAutomatically": False,
 }
 
 

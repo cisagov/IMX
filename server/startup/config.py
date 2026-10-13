@@ -8,7 +8,10 @@ _BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 def load_custom_config(config_path: str | Path | None = None) -> tuple[dict[str, Any], str | None]:
-    """Search for, validate, and load custom configuration from config.json.
+    """Load private configuration, falling back to the repository's example.
+
+    Explicit paths and existing private files must be valid. The example is
+    used only when no configuration path or private file is available.
 
     Returns:
         tuple[dict[str, Any], str | None]: The custom configuration mapping and the resolved file path,
@@ -25,6 +28,7 @@ def load_custom_config(config_path: str | Path | None = None) -> tuple[dict[str,
             Path("config.json"),
             _BASE_DIR / "config.json",
             _BASE_DIR.parent / "config.json",
+            _BASE_DIR.parent / "config.json.example",
         ]
 
     for candidate in candidates:

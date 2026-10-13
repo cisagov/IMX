@@ -103,10 +103,9 @@ reports/
 .mise/data/
 .mise/cache/
 
-# IMX local configuration, data and existing private .env files.
-/.env
+# IMX private environment overrides, local configuration and data.
 /.env.*
-!/.env.example
+!/.env
 /env.json
 /snapshots/
 /deploy/imx/

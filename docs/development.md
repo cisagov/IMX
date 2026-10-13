@@ -29,13 +29,22 @@ for lockfile and exact-pin behavior.
 ## Local execution
 
 - `mise run dev` starts component development servers for source work.
-- `mise run dev:container` starts the application stack, including OpenResty
-  login and `/api/` proxying. Copy `.env.example` to `.env.local`, set credentials,
-  and copy `config.json.example` to `config.json` first. See [deployment](deploy.md).
+- `mise run dev:container` or `mise run compose` builds and starts the application
+  stack in the foreground, including OpenResty login and `/api/` proxying.
+  Committed `.env` and `config.json.example` defaults work without an init step.
+  Put private values in the ignored `.env.local`. See [deployment](deploy.md).
 - The integrated stack includes OpenSearch Dashboards at `http://localhost:5601`.
 - `client/` contains Angular and OpenResty; `server/` contains the API and
   conversion use cases. The Angular dev server alone does not provide OpenResty
   OIDC sessions.
+
+Shared, non-secret defaults belong in committed `.env` files. Mise loads `.env`
+then `.env.local`, so personal overrides remain outside version control. Native
+API development uses `DB_URL=http://localhost:9200`; the Compose API uses the
+database's container hostname. For private TAXII settings in Compose, point
+`IMX_CONFIG_FILE` at an existing JSON file. Native execution uses `config.json`,
+an explicit `CONFIG_PATH`, or the repository example when no private file exists.
+See [deployment](deploy.md).
 
 ## Git hooks
 
@@ -92,6 +101,15 @@ container and cluster profiles. Angular template compilation runs in both `build
 - [Trivy](https://trivy.dev): SCA, secrets, IaC, license, image, and SBOM scans.
 - [SonarQube](https://www.sonarsource.com/products/sonarqube/): centralized SAST and quality gates.
 - [Opengrep](https://opengrep.dev): serverless SAST.
+
+## VS Code
+
+Shared editor settings disable `mise.configureExtensionsAutomatically` to keep
+machine-specific tool paths out of commits. In an existing workspace, set it to
+`false` in workspace and folder settings and remove any personal absolute paths
+inserted for Hadolint, Node or Python. Select `server/.venv` as the Python
+interpreter if needed. Application-owned editor files are preserved during
+template updates, so existing repositories apply this setting directly.
 
 ## Public mirror configuration
 

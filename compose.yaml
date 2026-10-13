@@ -1,21 +1,72 @@
-# Application-owned development services. Compose also loads compose.override.yaml
-# for the integrated OpenResty, API and OpenSearch environment.
+# Application-owned local stack. Shared defaults are in .env.
+# Put credentials and personal settings in the optional ignored .env.local.
 services:
   client:
+    image: client:dev
     build:
       context: client
-      target: dev
-    volumes:
-      - ./client:/app
-      - /app/node_modules
-    ports:
-      - "8000:4200"
+      target: prod
+    depends_on: [server]
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
+    # OpenResty provides browser login and proxies the API in local development.
+    ports: ["127.0.0.1:4200:8080"]
   server:
+    image: server:dev
     build:
       context: server
       target: dev
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    ports: ["127.0.0.1:8002:8000"]
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
+    environment:
+      DB_URL: http://opensearch:9200
+      CONFIG_PATH: /app/config.json
     volumes:
       - ./server:/app
       - /app/.venv
-    ports:
-      - "8001:8000"
+      - type: bind
+        source: ${IMX_CONFIG_FILE:-./config.json.example}
+        target: /app/config.json
+        read_only: true
+        bind:
+          create_host_path: false
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    tmpfs: ["/app/uploads:size=536870912,mode=1777"]
+  opensearch:
+    image: opensearchproject/opensearch:3.7.0
+    mem_limit: 2g
+    environment:
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      discovery.type: single-node
+      path.repo: /opt/snapshots
+      bootstrap.memory_lock: "true"
+      reindex.remote.allowlist: elasticsearch:9200
+    volumes:
+      - imx-os-data:/usr/share/opensearch/data
+      - ./snapshots:/opt/snapshots
+    ports: ["127.0.0.1:9200:9200"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.7.0
+    environment:
+      OPENSEARCH_HOSTS: http://opensearch:9200
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+volumes:
+  imx-os-data:

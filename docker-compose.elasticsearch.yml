@@ -14,9 +14,12 @@ services:
       - server
     networks:
       - imx
-    env_file: .env.local
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
     ports:
-      - 4200:8080
+      - "127.0.0.1:4200:8080"
 
   server:
     image: server:dev
@@ -33,16 +36,24 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - imx
-    env_file: .env.local
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
     environment:
       DB: elasticsearch
       DB_URL: http://elasticsearch:9200/
       DB_USER: elastic
       CONFIG_PATH: /app/config.json
     ports:
-      - 3000:8000
+      - "127.0.0.1:3000:8000"
     volumes:
-      - ./config.json:/app/config.json:ro
+      - type: bind
+        source: ${IMX_CONFIG_FILE:-./config.json.example}
+        target: /app/config.json
+        read_only: true
+        bind:
+          create_host_path: false
       - type: tmpfs
         target: /app/uploads
         tmpfs:
@@ -57,7 +68,7 @@ services:
     networks:
       - imx
     environment:
-      - ELASTIC_PASSWORD=${DB_PASS}
+      - ELASTIC_PASSWORD=${DB_PASS:?Set DB_PASS in .env.local for Elasticsearch}
       - discovery.type=single-node
       - path.repo=/opt/snapshots
       - xpack.security.enabled=true
@@ -65,7 +76,7 @@ services:
       - imx-data:/usr/share/elasticsearch/data
       - ./snapshots:/opt/snapshots
     # ports:
-    #   - 9200:9200
+    #   - "127.0.0.1:9200:9200"
     healthcheck:
       test: ["CMD", "curl", "--user", "elastic:${DB_PASS}", "http://localhost:9200"]
       interval: 10s

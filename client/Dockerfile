@@ -1,7 +1,7 @@
 # Public defaults or approved internal mirrors; build arguments may override them.
 ARG DOCKERHUB_REGISTRY=docker.io
 ARG REGISTRY=${DOCKERHUB_REGISTRY}
-FROM ${REGISTRY}/library/node:24-slim AS base
+FROM ${REGISTRY}/library/node:24-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -30,7 +30,7 @@ RUN luarocks install lua-resty-http && \
 FROM ${REGISTRY}/openresty/openresty:alpine-slim AS prod
 # Alpine repository selects compatible gettext and bash versions.
 # hadolint ignore=DL3018
-RUN apk add --no-cache gettext bash
+RUN apk upgrade --no-cache && apk add --no-cache gettext bash
 COPY --from=setup /usr/local/openresty/luajit/share/lua/5.1/ /usr/local/openresty/luajit/share/lua/5.1/
 COPY --from=setup /usr/local/openresty/luajit/lib/lua/5.1/ /usr/local/openresty/luajit/lib/lua/5.1/
 RUN chmod -R a+rX /usr/local/openresty/lualib /usr/local/openresty/nginx/modules && \

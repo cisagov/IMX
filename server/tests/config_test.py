@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import json
 
 import httpx
 import pytest
@@ -36,6 +37,83 @@ def test_config_loader_validates_json_and_unwraps_custom_config(tmp_path):
     config_file.write_text("[]")
     with pytest.raises(ValueError, match="JSON object"):
         load_custom_config(config_file)
+
+
+@pytest.fixture
+def config_files(tmp_path, monkeypatch):
+    repository = tmp_path / "repository"
+    server = repository / "server"
+    working = tmp_path / "working"
+    server.mkdir(parents=True)
+    working.mkdir()
+    monkeypatch.setattr("startup.config._BASE_DIR", server)
+    monkeypatch.chdir(working)
+    monkeypatch.delenv("CONFIG_PATH", raising=False)
+    return [
+        working / "config.json",
+        server / "config.json",
+        repository / "config.json",
+        repository / "config.json.example",
+    ]
+
+
+@pytest.mark.parametrize("first_present", range(4), ids=["working", "server", "repository", "example"])
+def test_config_loader_searches_private_locations_before_example(config_files, first_present):
+    for index, path in enumerate(config_files[first_present:], start=first_present):
+        path.write_text(json.dumps({"source": index}))
+
+    config, loaded_file = load_custom_config()
+
+    assert config == {"source": first_present}
+    assert loaded_file == str(config_files[first_present])
+
+
+@pytest.mark.parametrize("via_environment", [False, True], ids=["argument", "environment"])
+def test_config_loader_explicit_path_overrides_private_and_example(
+    config_files, tmp_path, monkeypatch, via_environment
+):
+    for path in config_files:
+        path.write_text('{"source": "default"}')
+    explicit = tmp_path / "selected.json"
+    explicit.write_text('{"source": "selected"}')
+    monkeypatch.setenv("CONFIG_PATH", str(explicit if via_environment else config_files[0]))
+
+    config, loaded_file = load_custom_config(None if via_environment else explicit)
+
+    assert config == {"source": "selected"}
+    assert loaded_file == str(explicit)
+
+
+@pytest.mark.parametrize("via_environment", [False, True], ids=["argument", "environment"])
+def test_config_loader_missing_explicit_path_does_not_fall_back(config_files, tmp_path, monkeypatch, via_environment):
+    for path in config_files:
+        path.write_text("{}")
+    missing = tmp_path / "missing.json"
+    if via_environment:
+        monkeypatch.setenv("CONFIG_PATH", str(missing))
+
+    with pytest.raises(FileNotFoundError, match="CONFIG_PATH"):
+        load_custom_config(None if via_environment else missing)
+
+
+@pytest.mark.parametrize("content", ["{", "[]"], ids=["invalid-json", "not-an-object"])
+def test_config_loader_invalid_private_file_does_not_fall_back(config_files, content):
+    config_files[2].write_text(content)
+    config_files[3].write_text('{"source": "example"}')
+
+    with pytest.raises(ValueError):
+        load_custom_config()
+
+
+def test_config_loader_empty_private_file_does_not_fall_back(config_files):
+    config_files[2].write_text("{}")
+    config_files[3].write_text('{"source": "example"}')
+
+    assert load_custom_config() == ({}, str(config_files[2]))
+
+
+def test_config_loader_without_private_or_example_file_returns_empty_config(config_files):
+    assert load_custom_config() == ({}, None)
 
 
 def test_unknown_taxii_target_is_a_not_found_error():

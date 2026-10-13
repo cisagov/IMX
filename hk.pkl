@@ -53,13 +53,8 @@ local hygiene = new Mapping<String, Step> {
   ["check-yaml"] {
     types = List("yaml")
     // Helm renders the Go templates before deploy:lint validates them.
-    exclude = Regex(#"^(chart/templates/|compose\.override\.yaml$)"#)
+    exclude = Regex(#"^chart/templates/"#)
     check = new Command { argv = List("check-yaml", "{{files}}") }
-  }
-  ["check-compose-yaml"] {
-    // Compose merge tags require parse-only YAML validation.
-    glob = "compose.override.yaml"
-    check = new Command { argv = List("check-yaml", "--unsafe", "{{files}}") }
   }
   ["check-xml"] {
     types = List("xml")

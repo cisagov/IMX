@@ -21,6 +21,6 @@
   // even-better-toml and vscode-yaml are kept for schema validation only.
   "evenBetterToml.formatter.enable": false,
 
-  // Let the mise extension point the other extensions at mise-managed tools.
-  "mise.configureExtensionsAutomatically": true
+  // Keep machine-specific tool paths out of shared workspace settings.
+  "mise.configureExtensionsAutomatically": false
 }
