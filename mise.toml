@@ -66,7 +66,6 @@ depends = ["assets:changelog"]
 description = "Build and start Compose in the foreground; accepts service names and up options"
 alias = "compose:init"
 run = """
-cp .env .env.local
 cp config.json.example config.json
 docker compose up -d --build
 """
