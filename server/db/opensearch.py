@@ -87,9 +87,11 @@ class OpenSearchClient:
                 status_code = 500
                 raise HTTPException(status_code=500, detail=f"An error occurred while requesting {exc.request.url!r}.")
             except httpx.HTTPStatusError as exc:
-                message: str = str(exc)
+                message: str = exc.response.text
                 status_code: int = exc.response.status_code
-                if exc.response.status_code == 404:
+                messageIsEmptyString: str = "@created_timestamp"
+
+                if exc.response.status_code == 404 or messageIsEmptyString in message:
                     if allow_empty:
                         return None
                     raise HTTPException(status_code=404, detail="Resource not found.")
