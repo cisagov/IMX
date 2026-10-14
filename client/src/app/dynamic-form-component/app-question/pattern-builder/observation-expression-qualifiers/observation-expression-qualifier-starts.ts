@@ -9,8 +9,8 @@ export class StartsQualifier extends ObservationExpressionQualifier {
   }
 
   getDisplayForQualifier(): string {
-    if (!this.startDate || !this.endDate) return "";
-    return `START t'${this.startDate.toISOString()}' STOP t'${this.endDate.toISOString()}'`;
+    // Dates are unset until the user picks them; the live preview renders before that
+    return `START t'${this.startDate?.toISOString() ?? "…"}' STOP t'${this.endDate?.toISOString() ?? "…"}'`;
   }
 
   // Data1 = Start Date

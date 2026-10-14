@@ -1,235 +1,201 @@
 <div class="dialog">
-  <div class="modal-header">
-    <div class="col align-items-start">
-      <h4 class="modal-title" id="pattern-builder-modal-title">STIX Pattern Builder</h4>
-    </div>
-
-    <div class="col d-flex justify-content-center pt-3">
-      @if (page === 1) {
-        <h4 class="stix-pattern-builder-steps">Step 1: Create Comparison Expressions</h4>
+  <div class="modal-header modal-header--stepper">
+    <h2 class="modal-title" id="pattern-builder-modal-title">STIX Pattern Builder</h2>
+    <nav class="imx-stepper" aria-label="Pattern builder steps">
+      @for (step of STEPS; track step.n; let last = $last) {
+        <button
+          type="button"
+          class="imx-step"
+          [class.imx-step--done]="isStepDone(step.n)"
+          [class.imx-step--current]="page === step.n"
+          [disabled]="!canGoToStep(step.n)"
+          [attr.aria-current]="page === step.n ? 'step' : null"
+          (click)="goToStep(step.n)"
+        >
+          <span class="imx-step-marker">
+            @if (isStepDone(step.n) && page !== step.n) {
+              <fa-icon [icon]="faCheck"></fa-icon>
+            } @else {
+              {{ step.n }}
+            }
+          </span>
+          <span class="imx-step-text">
+            <span class="imx-step-label">{{ step.label }}</span>
+            <span class="imx-step-meta">{{ stepStatus(step.n) }}</span>
+          </span>
+        </button>
+        @if (!last) {
+          <span
+            class="imx-step-connector"
+            [class.imx-step-connector--done]="isStepDone(step.n)"
+            aria-hidden="true"
+          ></span>
+        }
       }
-      @if (page === 2) {
-        <h4 class="stix-pattern-builder-steps">Step 2: Create Observation Expressions</h4>
-      }
-      @if (page === 3) {
-        <h4 class="stix-pattern-builder-steps">Step 3: Combine Observation Expressions</h4>
-      }
-      @if (page === 4) {
-        <h4 class="stix-pattern-builder-steps">(FINAL) Step 4: Create STIX Pattern</h4>
-      }
-    </div>
-    <div class="col">
-      <button
-        type="button"
-        class="btn-close float-right"
-        aria-label="Close"
-        (click)="cancelModal()"
-      >
-        <span aria-hidden="true"></span>
-      </button>
-    </div>
+    </nav>
+    <button type="button" class="btn-close" aria-label="Close" (click)="cancelModal()"></button>
   </div>
+
   <div class="modal-body">
-    <!-- Comparison Expression Builder -->
+    <p class="imx-help mt-0 mb-3">{{ currentStep.help }}</p>
+
+    <!-- Step 1: Comparison Expressions -->
     @if (page === 1) {
-      <div class="row">
-        <div class="col-lg-6 col-md-12">
-          @if (observedDataObjects.length) {
-            <div class="d-flex">
-              <span class="input-group-text">
-                <b>Observed Data</b>
-              </span>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="imx-card mb-0 h-100">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Object</h3>
+            </div>
+            <div class="imx-card-body">
+              @if (observedDataObjects?.length > 0) {
+                <div class="mb-3">
+                  <label class="imx-field-label" for="observeddata">Observed Data</label>
+                  <select
+                    class="form-select"
+                    (change)="setObservedDataObj($event)"
+                    [(ngModel)]="observedDataObjectSelected"
+                    name="observeddata"
+                    id="observeddata"
+                  >
+                    <option value="undefined" selected></option>
+                    @for (obsvObj of observedDataObjects; track obsvObj) {
+                      <option [ngValue]="obsvObj">{{ obsvObj.id }}</option>
+                    }
+                  </select>
+                  <span class="imx-help"
+                    >Optional. Limits the object types and objects to those referenced by this
+                    observation.</span
+                  >
+                </div>
+              }
+              <label class="imx-field-label" for="objtype">Cyber Observable</label>
               <select
-                type="text"
-                class="form-control form-select"
-                (change)="setObservedDataObj($event)"
-                [(ngModel)]="observedDataObjectSelected"
-                name="observeddata"
-                id="observeddata"
+                class="form-select"
+                (change)="mapBundleObjToSCOObj($event)"
+                [(ngModel)]="selectedCyberObservableObject"
+                name="objtype"
+                id="objtype"
               >
                 <option value="undefined" selected></option>
-                @for (obsvObj of observedDataObjects; track obsvObj) {
-                  <option [ngValue]="obsvObj">{{ obsvObj.id }}</option>
+                @for (obj of scoBundleObjects; track obj) {
+                  <option [ngValue]="obj">{{ obj.displayName }}</option>
                 }
               </select>
-            </div>
-          }
-          @if (observedDataObjects.length) {
-            <hr />
-          }
-          <div class="d-flex">
-            <span class="input-group-text">
-              <b>Cyber Observables</b>
-            </span>
-            <select
-              type="text"
-              class="form-control form-select"
-              (change)="mapBundleObjToSCOObj($event)"
-              [(ngModel)]="selectedCyberObservableObject"
-              name="objtype"
-              id="objtype"
-            >
-              <option value="undefined" selected></option>
-              @for (obj of scoBundleObjects; track obj) {
-                <option [ngValue]="obj">{{ obj.displayName }}</option>
-              }
-            </select>
-          </div>
-          <hr />
-          @if (currObjectPath && typeInBundle()) {
-            <div style="height: 320px; overflow-y: auto">
-              <accordion class="mb-3">
-                @for (component of filteredBundleObj; track component) {
-                  <accordion-group
-                    [heading]="stixService.getComponentDisplay(component)"
-                    (isOpenChange)="updateExpressionConstant($event, component)"
-                  >
-                    <div class="row ms-3">
-                      <pre>{{ stixService.getJsonDisplayForComponent(component) | json }}</pre>
-                    </div>
-                  </accordion-group>
-                }
-              </accordion>
-            </div>
-          }
 
-          @if (currObjectPath && !typeInBundle()) {
-            <div>
-              Please create expression with type <strong>{{ currObjectPath.displayName }}</strong
-              >. This object type doesn't exist in current bundle.
-            </div>
-          }
-        </div>
-        <div class="col-lg-6 col-md-12">
-          <h4>Create Comparison Expression</h4>
-          <hr />
-          @if (!currObjectPath) {
-            <div class="comparison-expression-builder">
-              <div class="col-6 offset-3">
-                Select a Cyber Observable Object to begin creating a comparison expression
-              </div>
-            </div>
-          }
-          @if (currObjectPath) {
-            <div>
-              <div class="row">
-                @if (selectedComparisonOperator !== "EXISTS") {
-                  <div class="col-lg-4 col-md-4 col-12">
-                    <div>Object Path</div>
-                    <input
-                      type="text"
-                      class="form-control"
-                      disabled
-                      value="{{ currObjectPath.type }}{{
-                        currPropertyName ? ':' + currPropertyName : ''
-                      }}"
-                    />
-                    <div>Property Name</div>
-                    @if (typeInBundle()) {
-                      <select
-                        class="form-control dropdown form-select"
-                        [(ngModel)]="currPropertyName"
-                        (change)="updateExpressionConstant($event)"
+              @if (currObjectPath && typeInBundle()) {
+                <span class="imx-help mb-2"
+                  >Select an object to prefill the constant from its values.</span
+                >
+                <div class="list-group list-group-flush imx-item-list imx-item-list--scroll">
+                  @for (component of filteredBundleObj; track component) {
+                    <div class="list-group-item">
+                      <button
+                        type="button"
+                        class="imx-item imx-item-toggle"
+                        [attr.aria-pressed]="component === scoBundleObjectSelected"
+                        (click)="selectComponent(component)"
                       >
-                        @for (propertyName of propertyNames; track propertyName) {
-                          <option [value]="propertyName">
-                            {{ propertyName }}
-                          </option>
-                        }
-                      </select>
-                    }
-                    @if (!typeInBundle()) {
-                      <select
-                        class="form-control dropdown form-select"
-                        [(ngModel)]="currPropertyName"
-                        (change)="updateExpressionConstant($event)"
-                      >
-                        <option hidden value></option>
-                        @for (propertyName of propertyNames; track propertyName) {
-                          <option [value]="propertyName">
-                            {{ propertyName }}
-                          </option>
-                        }
-                      </select>
-                    }
-                  </div>
-                }
-                @if (selectedComparisonOperator === "EXISTS") {
-                  <div class="col-lg-4 col-md-4 col-12"></div>
-                }
-                <div class="col-lg-4 col-md-4 col-12">
-                  <div>Comparison Operator</div>
-                  <select
-                    class="form-control dropdown form-select"
-                    [(ngModel)]="selectedComparisonOperator"
-                  >
-                    @for (comparisonOperator of COMPARISON_OPERATORS; track comparisonOperator) {
-                      <option [value]="comparisonOperator">
-                        {{ comparisonOperator }}
-                      </option>
-                    }
-                    @if (showSetOperator()) {
-                      <option [value]="'ISSUBSET'">ISSUBSET</option>
-                    }
-                    @if (showSetOperator()) {
-                      <option [value]="'ISSUPERSET'">ISSUPERSET</option>
-                    }
-                    <option [value]="'EXISTS'">EXISTS</option>
-                  </select>
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            stixService.getComponentDisplay(component)
+                          }}</span>
+                          <span class="imx-item-secondary">{{ component.id }}</span>
+                        </span>
+                      </button>
+                      @if (component === scoBundleObjectSelected) {
+                        <pre class="imx-item-json">{{
+                          stixService.getJsonDisplayForComponent(component) | json
+                        }}</pre>
+                      }
+                    </div>
+                  }
                 </div>
-                @if (selectedComparisonOperator === "EXISTS") {
-                  <div class="col-lg-4 col-md-4 col-12">
-                    <div>Object Path</div>
-                    <input
-                      type="text"
-                      class="form-control"
-                      disabled
-                      value="{{ currObjectPath.type }}{{
-                        currPropertyName ? ':' + currPropertyName : ''
-                      }}"
-                    />
-                    <div>Property Name</div>
-                    @if (typeInBundle()) {
-                      <select
-                        class="form-control dropdown form-select"
-                        [(ngModel)]="currPropertyName"
-                      >
-                        @for (propertyName of propertyNames; track propertyName) {
-                          <option [value]="propertyName">
-                            {{ propertyName }}
-                          </option>
-                        }
-                      </select>
-                    }
-                    @if (!typeInBundle()) {
-                      <select
-                        class="form-control dropdown form-select"
-                        [(ngModel)]="currPropertyName"
-                      >
+              }
+              @if (currObjectPath && !typeInBundle()) {
+                <span class="imx-help">
+                  There is no <strong>{{ currObjectPath?.displayName }}</strong> in the current
+                  bundle. You can still create an expression for this type.
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="imx-card">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">
+                {{ editingComparison ? "Edit" : "New" }} comparison expression
+              </h3>
+            </div>
+            <div class="imx-card-body">
+              @if (!currObjectPath) {
+                <div class="imx-empty">Select a Cyber Observable to begin</div>
+              } @else {
+                <div class="row g-3">
+                  <div class="col-md-5">
+                    <label class="imx-field-label" for="pb-property">Property</label>
+                    <select
+                      id="pb-property"
+                      class="form-select"
+                      [(ngModel)]="currPropertyName"
+                      (change)="updateExpressionConstant($event)"
+                    >
+                      @if (!typeInBundle()) {
                         <option hidden value></option>
-                        @for (propertyName of propertyNames; track propertyName) {
-                          <option [value]="propertyName">
-                            {{ propertyName }}
-                          </option>
-                        }
-                      </select>
-                    }
+                      }
+                      @for (propertyName of propertyNames; track propertyName) {
+                        <option [value]="propertyName">{{ propertyName }}</option>
+                      }
+                    </select>
+                    <span class="imx-help imx-mono">
+                      {{ currObjectPath.type }}{{ currPropertyName ? ":" + currPropertyName : "" }}
+                    </span>
                   </div>
-                }
-                @if (selectedComparisonOperator !== "EXISTS") {
-                  <div class="col-lg-4 col-md-4 col-12">
-                    <div>Constant</div>
-                    <input
-                      type="text"
-                      class="form-control"
-                      [(ngModel)]="comparisonConstant"
-                      placeholder="Enter your comparison value"
-                    />
+                  <div
+                    class="col-md-3"
+                    [class.order-first]="selectedComparisonOperator === 'EXISTS'"
+                  >
+                    <label class="imx-field-label" for="pb-operator">Operator</label>
+                    <select
+                      id="pb-operator"
+                      class="form-select"
+                      [(ngModel)]="selectedComparisonOperator"
+                    >
+                      @for (comparisonOperator of COMPARISON_OPERATORS; track comparisonOperator) {
+                        <option [value]="comparisonOperator">{{ comparisonOperator }}</option>
+                      }
+                      @if (showSetOperator()) {
+                        <option [value]="'ISSUBSET'">ISSUBSET</option>
+                        <option [value]="'ISSUPERSET'">ISSUPERSET</option>
+                      }
+                      <option [value]="'EXISTS'">EXISTS</option>
+                    </select>
                   </div>
-                }
-              </div>
-              <div class="row mt-3">
-                <div class="col text-end">
+                  @if (selectedComparisonOperator !== "EXISTS") {
+                    <div class="col-md-4">
+                      <label class="imx-field-label" for="pb-constant">Constant</label>
+                      <input
+                        id="pb-constant"
+                        type="text"
+                        class="form-control"
+                        [(ngModel)]="comparisonConstant"
+                        placeholder="Comparison value"
+                      />
+                    </div>
+                  }
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                  @if (editingComparison) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="cancelComparisonEdit()"
+                    >
+                      Cancel edit
+                    </button>
+                  }
                   <button
                     type="button"
                     class="btn btn-sm btn-primary"
@@ -239,166 +205,71 @@
                     "
                     (click)="addComparisonExpression()"
                   >
-                    <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-                    Add
+                    <fa-icon [icon]="editingComparison ? faCheck : faPlus" class="pe-1"></fa-icon>
+                    {{ editingComparison ? "Update" : "Add" }}
                   </button>
                 </div>
-              </div>
-            </div>
-          }
-        </div>
-        @if (comparisonExpressions.length > 0) {
-          <div class="col-12 text-start mt-3">
-            <h4>Your Comparison Expressions</h4>
-            <hr />
-            <div>
-              <ul id="questions">
-                @for (
-                  comparisonExpression of comparisonExpressions;
-                  track comparisonExpression;
-                  let compExpIndex = $index
-                ) {
-                  <li>
-                    {{ comparisonExpression.getDisplayForExpression() }}
-                    <button
-                      type="button"
-                      class="btn btn-fa-xsm btn-danger ms-2"
-                      (click)="deleteExpression(compExpIndex)"
-                    >
-                      <fa-icon [icon]="faTrash"></fa-icon>
-                    </button>
-                  </li>
+                @if (editingComparison) {
+                  <span class="imx-help text-end"
+                    >Observation expressions already built from it keep the old value.</span
+                  >
                 }
-              </ul>
+              }
             </div>
           </div>
-        }
-      </div>
-    }
 
-    <!-- Single Observation Expression Builder -->
-    @if (page === 2) {
-      <div class="row">
-        <div class="col-12">
-          <div class="row">
-            <div class="col-lg-6 col-md-6 col-12">
-              <h4>Select Comparison Expression(s)</h4>
-              <hr />
-              <div>
-                <ul id="questions">
+          <div class="imx-card mb-0">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Comparison expressions</h3>
+              <span class="imx-list-count">{{ comparisonExpressions.length }}</span>
+            </div>
+            <div class="imx-card-body">
+              @if (comparisonExpressions.length === 0) {
+                <div class="imx-empty">None yet. Expressions you add appear here.</div>
+              } @else {
+                <div class="list-group imx-item-list imx-item-list--scroll">
                   @for (
                     comparisonExpression of comparisonExpressions;
                     track comparisonExpression;
-                    let compExpIndex = $index
+                    let i = $index
                   ) {
-                    <li>
-                      {{ comparisonExpression.getDisplayForExpression() }}
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-primary ms-2"
-                        (click)="
-                          addComparisonExpressionToObservationExpression(comparisonExpression)
-                        "
-                      >
-                        <fa-icon [icon]="faPlus"></fa-icon>
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-danger ms-1"
-                        (click)="deleteExpression(compExpIndex)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </div>
-              @if (observationExpressions.length !== 0) {
-                <h4 class="mt-4">Observation Expressions</h4>
-              }
-              <hr />
-              <div>
-                <ul id="questions">
-                  @for (
-                    observationExpression of observationExpressions;
-                    track observationExpression;
-                    let observationExpIndex = $index
-                  ) {
-                    <li>
-                      {{ observationExpression.showEntireExpressionChain(true) }}
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-danger ms-2"
-                        (click)="deleteExpression(null, observationExpIndex)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </div>
-            </div>
-            <div class="col-lg-6 col-md-6 col-12">
-              <h4>Create Observation Expression</h4>
-              <hr />
-              @if (!observationExpressionBuilder) {
-                <div class="comparison-expression-builder" style="padding-top: 55px">
-                  <div class="col-6 offset-3">
-                    Click on a comparison expression to begin creating an observation expression
-                  </div>
-                </div>
-              }
-              @if (observationExpressionBuilder) {
-                <div>
-                  <div class="mt-3">
-                    <span class="me-2">[</span>
-                    @for (
-                      comparisonExpression of observationExpressionBuilder.getExpressionArray();
-                      track comparisonExpression;
-                      let i = $index
-                    ) {
-                      <div class="d-inline">
-                        <span class="badge bg-secondary me-2 stix_pattern">
-                          {{ comparisonExpression.getDisplayForExpression() }}
-                        </span>
-                        @if (i + 1 < observationExpressionBuilder.getExpressionArray().length) {
-                          <div class="d-inline text-center me-2">
-                            <select
-                              class="form-control form-select dropdown d-inline comparison-operator-dropdown"
-                              [(ngModel)]="comparisonExpression.comparisonOperator"
-                            >
-                              @for (
-                                observationOperator of getComparisonOperator(i);
-                                track observationOperator
-                              ) {
-                                <option [value]="observationOperator">
-                                  {{ observationOperator }}
-                                </option>
-                              }
-                            </select>
-                          </div>
-                        }
-                      </div>
-                    }
-                    <span>]</span>
-                  </div>
-                  @if (this.observationExpressionError.length > 0) {
-                    <div class="warning-message pt-2">{{ this.observationExpressionError }}</div>
-                  }
-                  <hr />
-                  <div class="text-end">
-                    <button
-                      class="btn btn-sm btn-secondary me-3"
-                      (click)="clearObservationBuilder(); comparisonExpressionObjectTypes = []"
+                    <div
+                      class="list-group-item"
+                      [class.imx-item--editing]="comparisonExpression === editingComparison"
                     >
-                      <fa-icon [icon]="faUndo" class="pe-1"></fa-icon>
-                      Clear
-                    </button>
-                    <button class="btn btn-sm btn-primary" (click)="addObservationExpression()">
-                      <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-                      Add
-                    </button>
-                  </div>
+                      <div class="imx-item">
+                        <span class="imx-type-badge">{{
+                          comparisonExpression.objectPathValue.split(":")[0]
+                        }}</span>
+                        <span class="imx-item-text">
+                          <span
+                            class="imx-item-primary imx-mono"
+                            [title]="comparisonExpression.getDisplayForExpression()"
+                          >
+                            {{ comparisonExpression.getDisplayForExpression() }}
+                          </span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Edit comparison expression"
+                            (click)="editComparisonExpression(comparisonExpression)"
+                          >
+                            <fa-icon [icon]="faPen"></fa-icon>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Delete comparison expression"
+                            (click)="deleteExpression(i)"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
@@ -407,127 +278,361 @@
       </div>
     }
 
-    @if (page === 3) {
-      <div class="row">
-        <div class="col-12">
-          <div class="row">
-            <div class="col-lg-6 col-md-6 col-12">
-              @if (observationExpressions.length !== 0) {
-                <h4 class="mt-4">Select Observation Expressions</h4>
+    <!-- Step 2: Observation Expressions -->
+    @if (page === 2) {
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="imx-card mb-0 h-100">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Comparison expressions</h3>
+              <span class="imx-list-count">{{ comparisonExpressions.length }}</span>
+            </div>
+            <div class="imx-card-body">
+              @if (comparisonExpressions.length === 0) {
+                <div class="imx-empty">
+                  No comparison expressions. Go back to step 1 to create some.
+                </div>
+              } @else {
+                <div class="list-group imx-item-list">
+                  @for (
+                    comparisonExpression of comparisonExpressions;
+                    track comparisonExpression;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item">
+                        <button
+                          type="button"
+                          class="btn btn-fa-sm btn-color"
+                          aria-label="Add to observation builder"
+                          title="Add to builder"
+                          (click)="
+                            addComparisonExpressionToObservationExpression(comparisonExpression)
+                          "
+                        >
+                          <fa-icon [icon]="faPlus"></fa-icon>
+                        </button>
+                        <span class="imx-type-badge">{{
+                          comparisonExpression.objectPathValue.split(":")[0]
+                        }}</span>
+                        <span class="imx-item-text">
+                          <span
+                            class="imx-item-primary imx-mono"
+                            [title]="comparisonExpression.getDisplayForExpression()"
+                          >
+                            {{ comparisonExpression.getDisplayForExpression() }}
+                          </span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Delete comparison expression"
+                            (click)="deleteExpression(i)"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
               }
-              <hr />
-              <div>
-                <ul id="questions">
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="imx-card">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">
+                {{ editingObservation ? "Edit" : "New" }} observation expression
+              </h3>
+            </div>
+            <div class="imx-card-body">
+              @if (!observationExpressionBuilder) {
+                <div class="imx-empty">Use + on a comparison expression to start building</div>
+              } @else {
+                <div class="imx-token-row">
+                  <span class="imx-token-bracket">[</span>
+                  @for (
+                    node of observationExpressionBuilder.getExpressionArray();
+                    track node;
+                    let i = $index, last = $last
+                  ) {
+                    <span class="imx-token imx-mono">{{ node.getDisplayForExpression() }}</span>
+                    @if (!last) {
+                      <select
+                        class="form-select form-select-sm w-auto"
+                        [attr.aria-label]="'Operator after expression ' + (i + 1)"
+                        [(ngModel)]="node.comparisonOperator"
+                      >
+                        @for (
+                          observationOperator of getComparisonOperator(i);
+                          track observationOperator
+                        ) {
+                          <option [value]="observationOperator">{{ observationOperator }}</option>
+                        }
+                      </select>
+                    }
+                  }
+                  <span class="imx-token-bracket">]</span>
+                </div>
+                @if (observationExpressionError.length > 0) {
+                  <div class="warning-message mt-2">{{ observationExpressionError }}</div>
+                }
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="clearBuilder()"
+                  >
+                    <fa-icon [icon]="faUndo" class="pe-1"></fa-icon>
+                    {{ editingObservation ? "Cancel edit" : "Clear" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="addObservationExpression()"
+                  >
+                    <fa-icon [icon]="editingObservation ? faCheck : faPlus" class="pe-1"></fa-icon>
+                    {{ editingObservation ? "Update" : "Add" }}
+                  </button>
+                </div>
+                @if (editingObservation) {
+                  <span class="imx-help text-end"
+                    >Patterns already built from it keep the old value.</span
+                  >
+                }
+              }
+            </div>
+          </div>
+
+          <div class="imx-card mb-0">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Observation expressions</h3>
+              <span class="imx-list-count">{{ observationExpressions.length }}</span>
+            </div>
+            <div class="imx-card-body">
+              @if (observationExpressions.length === 0) {
+                <div class="imx-empty">None yet. Expressions you add appear here.</div>
+              } @else {
+                <div class="list-group imx-item-list imx-item-list--scroll">
                   @for (
                     observationExpression of observationExpressions;
                     track observationExpression;
-                    let observationExpIndex = $index
+                    let i = $index
                   ) {
-                    <li>
-                      {{ observationExpression.showEntireExpressionChain(true) }}
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-primary ms-2"
-                        (click)="
-                          addComparisonExpressionToObservationExpression(observationExpression)
-                        "
-                      >
-                        <fa-icon [icon]="faPlus"></fa-icon>
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-danger ms-1"
-                        (click)="deleteExpression(null, observationExpIndex)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </li>
+                    <div
+                      class="list-group-item"
+                      [class.imx-item--editing]="observationExpression === editingObservation"
+                    >
+                      <div class="imx-item">
+                        <span class="imx-item-text">
+                          <span
+                            class="imx-item-primary imx-mono"
+                            [title]="observationExpression.showEntireExpressionChain(true)"
+                          >
+                            {{ observationExpression.showEntireExpressionChain(true) }}
+                          </span>
+                          <span class="imx-item-secondary">
+                            {{ observationExpression.getExpressionArray().length }} comparison(s)
+                          </span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Edit observation expression"
+                            (click)="editObservationExpression(observationExpression)"
+                          >
+                            <fa-icon [icon]="faPen"></fa-icon>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Delete observation expression"
+                            (click)="deleteExpression(null, i)"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      </div>
+                    </div>
                   }
-                </ul>
-              </div>
-              @if (patternExpressions.length) {
-                <h4 class="mt-4">Pattern</h4>
+                </div>
               }
-              <hr />
-              <div>
-                <ul id="questions">
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Step 3: Combine Observation Expressions -->
+    @if (page === 3) {
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="imx-card mb-0 h-100">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Observation expressions</h3>
+              <span class="imx-list-count">{{ observationExpressions.length }}</span>
+            </div>
+            <div class="imx-card-body">
+              @if (observationExpressions.length === 0) {
+                <div class="imx-empty">
+                  No observation expressions. Go back to step 2 to create some.
+                </div>
+              } @else {
+                <div class="list-group imx-item-list">
+                  @for (
+                    observationExpression of observationExpressions;
+                    track observationExpression;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item">
+                        <button
+                          type="button"
+                          class="btn btn-fa-sm btn-color"
+                          aria-label="Add to combination builder"
+                          title="Add to builder"
+                          (click)="addObservationExpressionToCombination(observationExpression)"
+                        >
+                          <fa-icon [icon]="faPlus"></fa-icon>
+                        </button>
+                        <span class="imx-item-text">
+                          <span
+                            class="imx-item-primary imx-mono"
+                            [title]="observationExpression.showEntireExpressionChain(true)"
+                          >
+                            {{ observationExpression.showEntireExpressionChain(true) }}
+                          </span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Delete observation expression"
+                            (click)="deleteExpression(null, i)"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="imx-card">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">{{ editingObservation ? "Edit" : "New" }} pattern</h3>
+            </div>
+            <div class="imx-card-body">
+              @if (!observationExpressionBuilder) {
+                <div class="imx-empty">Use + on an observation expression to start building</div>
+              } @else {
+                <div class="imx-token-row">
+                  @for (
+                    node of observationExpressionBuilder.getExpressionArray();
+                    track node;
+                    let i = $index, last = $last
+                  ) {
+                    <span class="imx-token imx-mono">[ {{ node.getDisplayForExpression() }} ]</span>
+                    @if (!last) {
+                      <select
+                        class="form-select form-select-sm w-auto"
+                        [attr.aria-label]="'Operator after observation ' + (i + 1)"
+                        [(ngModel)]="node.comparisonOperator"
+                      >
+                        @for (
+                          observationOperator of OBSERVATION_EXPRESSION_OPERATORS;
+                          track observationOperator
+                        ) {
+                          <option [value]="observationOperator">{{ observationOperator }}</option>
+                        }
+                      </select>
+                    }
+                  }
+                </div>
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="clearBuilder()"
+                  >
+                    <fa-icon [icon]="faUndo" class="pe-1"></fa-icon>
+                    {{ editingObservation ? "Cancel edit" : "Clear" }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="addPatternExpression()"
+                  >
+                    <fa-icon [icon]="editingObservation ? faCheck : faPlus" class="pe-1"></fa-icon>
+                    {{ editingObservation ? "Update" : "Add" }}
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="imx-card mb-0">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Patterns</h3>
+              <span class="imx-list-count">{{ patternExpressions.length }}</span>
+            </div>
+            <div class="imx-card-body">
+              @if (patternExpressions.length === 0) {
+                <div class="imx-empty">None yet. Patterns you add appear here.</div>
+              } @else {
+                <div class="list-group imx-item-list imx-item-list--scroll">
                   @for (
                     patternExpression of patternExpressions;
                     track patternExpression;
-                    let patternExpIndex = $index
+                    let i = $index
                   ) {
-                    <li>
-                      {{ patternExpression.showEntireExpressionChain(true) }}
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-danger ms-2"
-                        (click)="deleteExpression(null, null, patternExpIndex)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </div>
-            </div>
-            <div class="col-lg-6 col-md-6 col-12">
-              <h4>Combine Observation Expressions</h4>
-              <hr />
-              @if (!observationExpressionBuilder) {
-                <div class="comparison-expression-builder" style="padding-top: 55px">
-                  <div class="col-6 offset-3">
-                    Click on an observation expression to begin combining observation expressions
-                  </div>
-                </div>
-              }
-              @if (observationExpressionBuilder) {
-                <div>
-                  <div class="mt-3">
-                    @for (
-                      comparisonExpression of observationExpressionBuilder.getExpressionArray();
-                      track comparisonExpression;
-                      let i = $index
-                    ) {
-                      <div class="d-inline">
-                        <span class="me-2">[</span>
-                        <span class="badge bg-secondary me-2 stix_pattern">
-                          {{ comparisonExpression.getDisplayForExpression() }}
-                        </span>
-                        <span class="me-2">]</span>
-                        @if (i + 1 < observationExpressionBuilder.getExpressionArray().length) {
-                          <div class="d-inline text-center me-2">
-                            <select
-                              class="form-control form-select dropdown d-inline comparison-operator-dropdown"
-                              [(ngModel)]="comparisonExpression.comparisonOperator"
-                            >
-                              @for (
-                                observationOperator of OBSERVATION_EXPRESSION_OPERATORS;
-                                track observationOperator
-                              ) {
-                                <option [value]="observationOperator">
-                                  {{ observationOperator }}
-                                </option>
-                              }
-                            </select>
-                          </div>
-                        }
-                      </div>
-                    }
-                  </div>
-                  <hr />
-                  <div class="text-end">
-                    <button
-                      class="btn btn-sm btn-secondary me-3"
-                      (click)="clearObservationBuilder()"
+                    <div
+                      class="list-group-item"
+                      [class.imx-item--editing]="patternExpression === editingObservation"
                     >
-                      <fa-icon [icon]="faUndo" class="pe-1"></fa-icon>
-                      Clear
-                    </button>
-                    <button class="btn btn-sm btn-primary" (click)="addPatternExpression()">
-                      <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-                      Add
-                    </button>
-                  </div>
+                      <div class="imx-item">
+                        <span class="imx-item-text">
+                          <span
+                            class="imx-item-primary imx-mono"
+                            [title]="patternExpression.showEntireExpressionChain(true)"
+                          >
+                            {{ patternExpression.showEntireExpressionChain(true) }}
+                          </span>
+                          <span class="imx-item-secondary">
+                            {{ patternExpression.getExpressionArray().length }} observation(s)
+                          </span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Edit pattern"
+                            (click)="editObservationExpression(patternExpression)"
+                          >
+                            <fa-icon [icon]="faPen"></fa-icon>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            aria-label="Delete pattern"
+                            (click)="deleteExpression(null, null, i)"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
@@ -536,107 +641,152 @@
       </div>
     }
 
-    <!-- STIX Pattern Builder -->
+    <!-- Step 4: Qualify and save -->
     @if (page === 4) {
-      <div class="row">
-        <div class="col-12">
-          <div class="row">
-            <div class="col-lg-6 col-md-6 col-12">
-              <h4>Select a Pattern</h4>
-              <hr />
-              <div class="mt-3">
-                <ul id="questions">
-                  @for (patternExpression of patternExpressions; track patternExpression) {
-                    <li>
-                      {{ patternExpression.showEntireExpressionChain(true) }}
-                      <button
-                        type="button"
-                        class="btn btn-fa-xsm btn-primary ms-2"
-                        (click)="addObservationExpressionToStixPattern(patternExpression)"
-                      >
-                        <fa-icon [icon]="faPlus"></fa-icon>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              </div>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="imx-card mb-0 h-100">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Patterns</h3>
+              <span class="imx-list-count">{{ patternExpressions.length }}</span>
             </div>
-            <div class="col-lg-6 col-md-6 col-12">
-              <h4>Add Qualifier</h4>
-              <hr />
-              @if (selectedStixPatternBuilder) {
-                <div>
-                  <div class="mt-3">
-                    <div class="d-inline">
-                      <span class="badge bg-secondary me-2 stix_pattern">
-                        {{ selectedStixPatternBuilder.getDisplayForStixPatternBuilder() }}
-                      </span>
-                    </div>
-                    <select
-                      class="form-control form-select dropdown d-inline comparison-operator-dropdown"
-                      [(ngModel)]="selectedStixPatternBuilder.qualifierForDropdown"
+            <div class="imx-card-body">
+              <div class="list-group list-group-flush imx-item-list imx-item-list--scroll">
+                @for (
+                  patternExpression of patternExpressions;
+                  track patternExpression;
+                  let i = $index
+                ) {
+                  <div
+                    class="list-group-item"
+                    [class.imx-item--active]="
+                      selectedStixPatternBuilder?.observationExpression === patternExpression
+                    "
+                  >
+                    <button
+                      type="button"
+                      class="imx-item imx-item-toggle"
+                      [attr.aria-pressed]="
+                        selectedStixPatternBuilder?.observationExpression === patternExpression
+                      "
+                      (click)="addObservationExpressionToStixPattern(patternExpression)"
                     >
-                      @for (qualifier of OBSERVATION_EXPRESSION_QUALIFIERS; track qualifier) {
-                        <option>
-                          {{ qualifier }}
-                        </option>
-                      }
-                    </select>
-                    @if (selectedStixPatternBuilder.qualifierForDropdown === "WITHIN") {
-                      <div class="d-inline">
-                        <input
-                          type="number"
-                          class="d-inline form-control ms-2 number-input"
-                          [(ngModel)]="observationQualifierData1"
-                        />
-                        @if (selectedStixPatternBuilder.qualifierForDropdown === "WITHIN") {
-                          <span class="ms-1 qualifier-trailing-label"> SECONDS </span>
-                        }
-                      </div>
-                    }
-                    @if (selectedStixPatternBuilder.qualifierForDropdown == "REPEATS") {
-                      <div class="d-inline">
-                        <input
-                          type="number"
-                          class="d-inline form-control ms-2 number-input"
-                          [(ngModel)]="observationQualifierData1"
-                        />
-                        @if (selectedStixPatternBuilder.qualifierForDropdown === "REPEATS") {
-                          <span class="ms-1 qualifier-trailing-label"> TIMES </span>
-                        }
-                      </div>
-                    }
-                    @if (selectedStixPatternBuilder.qualifierForDropdown === "START") {
-                      <div class="d-inline">
-                        <span class="qualifier-trailing-label ms-1">START</span>
-                        <input
-                          class="form-control d-inline date-input ms-1 me-1"
-                          [(ngModel)]="observationQualifierData1"
-                          placeholder="START DATE"
-                          [owlDateTimeTrigger]="startDtPicker"
-                          [owlDateTime]="startDtPicker"
-                        />
-                        <owl-date-time #startDtPicker></owl-date-time>
-                        <span class="qualifier-trailing-label ms-1 me-1">END</span>
-                        <input
-                          class="form-control d-inline date-input"
-                          [(ngModel)]="observationQualifierData2"
-                          placeholder="END DATE"
-                          [owlDateTimeTrigger]="endDtPicker"
-                          [owlDateTime]="endDtPicker"
-                        />
-                        <owl-date-time #endDtPicker></owl-date-time>
-                      </div>
-                    }
+                      <span class="imx-item-text">
+                        <span
+                          class="imx-item-primary imx-mono"
+                          [title]="patternExpression.showEntireExpressionChain(true)"
+                        >
+                          {{ patternExpression.showEntireExpressionChain(true) }}
+                        </span>
+                        <span class="imx-item-secondary">
+                          {{ patternExpression.getExpressionArray().length }} observation(s)
+                        </span>
+                      </span>
+                    </button>
                   </div>
-                </div>
+                }
+              </div>
+              @if (patternExpressions.length > 1) {
+                <span class="imx-help"
+                  >Only the selected pattern is saved. The others are discarded.</span
+                >
               }
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="imx-card mb-0 h-100">
+            <div class="imx-card-header">
+              <h3 class="imx-card-title">Qualifier</h3>
+            </div>
+            <div class="imx-card-body">
               @if (!selectedStixPatternBuilder) {
-                <div class="comparison-expression-builder" style="padding-top: 55px">
-                  <div class="col-6 offset-3">
-                    Click on an observation expression to finish your STIX Pattern
-                  </div>
+                <div class="imx-empty">Select a pattern to add an optional qualifier</div>
+              } @else {
+                <div class="imx-preview mb-3" aria-live="polite">
+                  <span class="imx-preview-label">Final pattern</span>
+                  <code class="imx-preview-text">{{
+                    selectedStixPatternBuilder.getDisplayForStixPattern().trim()
+                  }}</code>
                 </div>
+                <label class="imx-field-label" for="pb-qualifier">Qualifier</label>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <select
+                    id="pb-qualifier"
+                    class="form-select w-auto"
+                    [(ngModel)]="selectedStixPatternBuilder.qualifierForDropdown"
+                  >
+                    @for (qualifier of OBSERVATION_EXPRESSION_QUALIFIERS; track qualifier) {
+                      <option [value]="qualifier">{{ qualifier || "None" }}</option>
+                    }
+                  </select>
+                  @if (selectedStixPatternBuilder.qualifierForDropdown === "WITHIN") {
+                    <input
+                      type="number"
+                      min="1"
+                      class="form-control imx-input-narrow"
+                      aria-label="Seconds"
+                      [(ngModel)]="observationQualifierData1"
+                    />
+                    <span>SECONDS</span>
+                  }
+                  @if (selectedStixPatternBuilder.qualifierForDropdown === "REPEATS") {
+                    <input
+                      type="number"
+                      min="1"
+                      class="form-control imx-input-narrow"
+                      aria-label="Times"
+                      [(ngModel)]="observationQualifierData1"
+                    />
+                    <span>TIMES</span>
+                  }
+                  @if (selectedStixPatternBuilder.qualifierForDropdown === "START") {
+                    <input
+                      class="form-control imx-input-date"
+                      aria-label="Start date"
+                      placeholder="Start date"
+                      [(ngModel)]="observationQualifierData1"
+                      [owlDateTimeTrigger]="startDtPicker"
+                      [owlDateTime]="startDtPicker"
+                    />
+                    <owl-date-time #startDtPicker></owl-date-time>
+                    <span>STOP</span>
+                    <input
+                      class="form-control imx-input-date"
+                      aria-label="Stop date"
+                      placeholder="Stop date"
+                      [(ngModel)]="observationQualifierData2"
+                      [owlDateTimeTrigger]="endDtPicker"
+                      [owlDateTime]="endDtPicker"
+                    />
+                    <owl-date-time #endDtPicker></owl-date-time>
+                  }
+                </div>
+                @switch (selectedStixPatternBuilder.qualifierForDropdown) {
+                  @case ("WITHIN") {
+                    <span class="imx-help"
+                      >All observations must occur within this many seconds of each other.</span
+                    >
+                  }
+                  @case ("REPEATS") {
+                    <span class="imx-help">The pattern must match this many times.</span>
+                  }
+                  @case ("START") {
+                    <span class="imx-help"
+                      >Observations must fall between START (inclusive) and STOP (exclusive).</span
+                    >
+                  }
+                  @default {
+                    <span class="imx-help"
+                      >No qualifier is required. Save the pattern as it is, or add one to narrow
+                      it.</span
+                    >
+                  }
+                }
+                @if (startStopError) {
+                  <div class="warning-message mt-2">{{ startStopError }}</div>
+                }
               }
             </div>
           </div>
@@ -644,46 +794,59 @@
       </div>
     }
   </div>
+
   <div class="modal-footer">
-    <button
-      type="button"
-      class="btn btn-sm btn-secondary me-2"
-      aria-label="Close"
-      (click)="cancelModal()"
-    >
+    <button type="button" class="btn btn-outline-secondary me-auto" (click)="cancelModal()">
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
-    @if (page != 1) {
-      <button
-        class="btn btn-sm btn-secondary me-2"
-        type="button"
-        (click)="page = page - 1; this.clearObservationBuilder()"
-      >
+    @if (page < pageSize ? disableContinue() : disableSaveStixPattern()) {
+      <span class="imx-help m-0 align-self-center">
+        @switch (page) {
+          @case (1) {
+            Add a comparison expression to continue
+          }
+          @case (2) {
+            Add an observation expression to continue
+          }
+          @case (3) {
+            Add a pattern to continue
+          }
+          @default {
+            {{
+              selectedStixPatternBuilder
+                ? "Complete the qualifier to save"
+                : "Select a pattern to save"
+            }}
+          }
+        }
+      </span>
+    }
+    @if (page > 1) {
+      <button type="button" class="btn btn-outline-secondary" (click)="goToStep(page - 1)">
         <fa-icon [icon]="faArrowLeft" class="pe-1"></fa-icon>
-        Previous
+        Back
       </button>
     }
-    @if (page != pageSize) {
+    @if (page < pageSize) {
       <button
-        class="btn btn-sm btn-primary"
         type="button"
-        (click)="page = page + 1; this.clearObservationBuilder(); clickContinue()"
+        class="btn btn-outline-primary"
         [disabled]="disableContinue()"
+        (click)="goToStep(page + 1)"
       >
-        <fa-icon [icon]="faArrowRight" class="pe-1"></fa-icon>
-        Next
+        Next: {{ nextStep.label }}
+        <fa-icon [icon]="faArrowRight" class="ps-1"></fa-icon>
       </button>
-    }
-    @if (page == pageSize) {
+    } @else {
       <button
-        class="btn btn-sm btn-success"
-        [disabled]="disableSaveStixPattern()"
         type="button"
+        class="btn btn-outline-success"
+        [disabled]="disableSaveStixPattern()"
         (click)="saveStixPattern()"
       >
         <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-        STIX Pattern
+        Save pattern
       </button>
     }
   </div>

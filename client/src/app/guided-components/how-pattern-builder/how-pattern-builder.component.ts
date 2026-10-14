@@ -629,8 +629,9 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
 
     const dialogRef = this.patternBuilderDialog.open(PatternBuilderComponent, {
       data: {},
-      height: "800px",
-      width: `${window.innerWidth}px`,
+      panelClass: "imx-modal",
+      height: "85vh",
+      width: "95vw",
       maxWidth: "95vw",
     });
 
