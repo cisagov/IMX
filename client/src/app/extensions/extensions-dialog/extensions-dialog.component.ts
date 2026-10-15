@@ -312,6 +312,10 @@ export class ExtensionsDialogComponent implements OnInit {
     } else this.predefined = true;
   }
 
+  get configurableTypes(): string[] {
+    return this.type_options.filter((t) => !t.startsWith("New"));
+  }
+
   isValid(): boolean {
     let id = this.currentExtension.extension_id;
     return (

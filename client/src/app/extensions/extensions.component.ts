@@ -1987,6 +1987,12 @@ export class ExtensionsComponent {
     return !JSON.stringify(ext).includes("new-");
   }
 
+  isReadOnlyExtension(extension: any): boolean {
+    return (
+      Object.keys(extension)[0] === "extension-definition--d57b7c9c-7fa6-436b-b82c-8e6f69cdc3d0"
+    );
+  }
+
   shouldHideExtension(extension: any): boolean {
     if (this.stixService.currentType !== "identity") return false;
     let extKey = Object.keys(extension)[0];

@@ -35,7 +35,7 @@ export class ExternalReferencesDialogComponent {
   newaddButton: string = "";
   source_name: string = "";
   url: string = "";
-  hashType: string = "SHA-256";
+  hashType: string = "";
   hashValue: string = "";
   errorMessage: string = "";
   nameError: string = "";
