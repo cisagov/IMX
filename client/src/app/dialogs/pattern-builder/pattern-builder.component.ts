@@ -15,7 +15,6 @@ import { StixPattern } from "./pattern-builder-deps/stix-pattern";
 import { ComparisonExpression } from "./pattern-builder-deps/comparison-expression";
 import { ObservationExpression } from "./pattern-builder-deps/observation-expression";
 import { StixService } from "src/app/stix-service.service";
-import { StixExpression } from "./pattern-builder-deps/stix-expression";
 import { Bundle } from "../../models/bundle";
 import { COMPONENT_MAP } from "src/app/models/component-map";
 import { FormModel } from "src/app/dynamic-form-component/form-model";
@@ -52,8 +51,8 @@ export class PatternBuilderComponent implements OnInit {
   faCheck = faCheck;
   faPen = faPen;
 
-  pageSize: number;
-  page: number;
+  pageSize = 4;
+  page = 1;
 
   // Mirrors the STIX 2.1 §9.3 building blocks, one step per block
   STEPS = [
@@ -82,12 +81,16 @@ export class PatternBuilderComponent implements OnInit {
   // In-progress builder for each step, kept when the user navigates away and back
   builderByPage: Record<
     number,
-    { builder: ObservationExpression; objectTypes: string[]; editing: ObservationExpression }
+    {
+      builder: ObservationExpression | null;
+      objectTypes: string[];
+      editing: ObservationExpression | null;
+    }
   > = {};
-  editingComparison: ComparisonExpression = null;
-  editingObservation: ObservationExpression = null;
+  editingComparison: ComparisonExpression | null = null;
+  editingObservation: ObservationExpression | null = null;
 
-  currPropertyName: string = null;
+  currPropertyName: string = "";
   selectedComparisonOperator: string = "=";
   selectedObservationOperator: string = "AND";
   validationMessage: string = "";
@@ -99,21 +102,21 @@ export class PatternBuilderComponent implements OnInit {
   currObjectPath: any = null;
   comparisonConstant: any = null;
 
-  scoBundleObjectSelected = null;
+  scoBundleObjectSelected: any = null;
 
-  filteredBundleObj = [];
-  scoBundleObjects = [];
-  fullScoBundleObjects = [];
-  addedObjects = [];
+  filteredBundleObj: any[] = [];
+  scoBundleObjects: any[] = [];
+  fullScoBundleObjects: any[] = [];
+  addedObjects: (string | undefined)[] = [];
 
-  selectedStixPatternBuilder: StixPattern = null;
+  selectedStixPatternBuilder: StixPattern | null = null;
   comparisonExpressions: ComparisonExpression[] = [];
   comparisonExpressionObjectTypes: string[] = [];
   observationExpressions: ObservationExpression[] = [];
   patternExpressions: ObservationExpression[] = [];
-  observationExpressionBuilder: ObservationExpression = null;
+  observationExpressionBuilder: ObservationExpression | null = null;
   observationExpressionError: string = "";
-  bundle: Bundle;
+  bundle!: Bundle;
 
   OBSERVATION_EXPRESSION_QUALIFIERS = ["", "WITHIN", "REPEATS", "START"];
   OBSERVATION_EXPRESSION_OPERATORS = ["AND", "OR", "FOLLOWEDBY"];
@@ -124,11 +127,11 @@ export class PatternBuilderComponent implements OnInit {
 
   guidedCartSCOItems: any[] = [];
 
-  observedDataObjects = [];
-  observedDataObjectSelected = null;
-  observedDataObjectsRefs = [];
+  observedDataObjects: any[] = [];
+  observedDataObjectSelected: any = null;
+  observedDataObjectsRefs: any[] = [];
 
-  selectedCyberObservableObject = null;
+  selectedCyberObservableObject: any = null;
 
   constructor(
     public stixService: StixService,
@@ -165,7 +168,7 @@ export class PatternBuilderComponent implements OnInit {
       const scoObjects = this.objectPaths.reduce((arr, obj) => {
         arr.push(obj.type);
         return arr;
-      }, []);
+      }, [] as string[]);
 
       for (const page in this.guidedService.cart) {
         const guidedPage = this.guidedService.cart[page];
@@ -195,7 +198,7 @@ export class PatternBuilderComponent implements OnInit {
     }
 
     this.observedDataObjectsRefs = [];
-    this.observedDataObjectSelected.object_refs.forEach((objRef) => {
+    this.observedDataObjectSelected.object_refs.forEach((objRef: string) => {
       let bundleObj = this.bundle.objects.find((o) => objRef === o.id);
       if (bundleObj) {
         this.observedDataObjectsRefs.push(bundleObj);
@@ -247,7 +250,9 @@ export class PatternBuilderComponent implements OnInit {
     );
     // No bundle object is selected when the type isn't in the bundle; keep addedObjects index-aligned anyway
     const objectId = this.scoBundleObjectSelected?.id;
-    const index = this.comparisonExpressions.indexOf(this.editingComparison);
+    const index = this.editingComparison
+      ? this.comparisonExpressions.indexOf(this.editingComparison)
+      : -1;
     if (index > -1) {
       this.comparisonExpressions[index] = expression;
       this.addedObjects[index] = objectId;
@@ -307,16 +312,16 @@ export class PatternBuilderComponent implements OnInit {
    *
    * @param comparisonExpression constructed comparison expression
    */
-  addComparisonExpressionToObservationExpression(comparisonExpression: StixExpression): void {
+  addComparisonExpressionToObservationExpression(comparisonExpression: ComparisonExpression): void {
     if (!this.observationExpressionBuilder)
       this.observationExpressionBuilder = new ObservationExpression();
 
     this.observationExpressionBuilder.addExpression(comparisonExpression);
 
     this.comparisonExpressionObjectTypes.push(
-      comparisonExpression["objectPathValue"].substring(
+      comparisonExpression.objectPathValue.substring(
         0,
-        comparisonExpression["objectPathValue"].indexOf(":"),
+        comparisonExpression.objectPathValue.indexOf(":"),
       ),
     );
     let currentComparisonExpression = this.observationExpressionBuilder;
@@ -357,7 +362,7 @@ export class PatternBuilderComponent implements OnInit {
   editObservationExpression(observationExpression: ObservationExpression): void {
     const nodes = observationExpression.getExpressionArray();
     const copy = new ObservationExpression();
-    nodes.forEach((node) => copy.addExpression(node.comparisonExpression));
+    nodes.forEach((node) => copy.addExpression(node.comparisonExpression!));
     copy
       .getExpressionArray()
       .forEach((node, i) => (node.comparisonOperator = nodes[i].comparisonOperator));
@@ -365,7 +370,10 @@ export class PatternBuilderComponent implements OnInit {
     this.observationExpressionBuilder = copy;
     this.comparisonExpressionObjectTypes =
       this.page === 2
-        ? nodes.map((node) => node.comparisonExpression["objectPathValue"].split(":")[0])
+        ? nodes.map(
+            (node) =>
+              (node.comparisonExpression as ComparisonExpression).objectPathValue.split(":")[0],
+          )
         : [];
     this.observationExpressionError = "";
     this.editingObservation = observationExpression;
@@ -380,7 +388,8 @@ export class PatternBuilderComponent implements OnInit {
 
   /** Store the builder in the list (replacing the expression being edited) and start a fresh builder */
   private saveBuilderTo(expressions: ObservationExpression[]): void {
-    const index = expressions.indexOf(this.editingObservation);
+    if (!this.observationExpressionBuilder) return;
+    const index = this.editingObservation ? expressions.indexOf(this.editingObservation) : -1;
     if (index > -1) expressions[index] = this.observationExpressionBuilder;
     else expressions.push(this.observationExpressionBuilder);
     this.clearBuilder();
@@ -447,7 +456,7 @@ export class PatternBuilderComponent implements OnInit {
         case StringArrayQuestion:
         case TooltipStringArrayQuestion: {
           let typedQuestion = question as TooltipStringArrayQuestion;
-          this.scoBundleObjectSelected[typedQuestion.key].forEach((elem) => {
+          this.scoBundleObjectSelected[typedQuestion.key].forEach((elem: any) => {
             refValues.push(`${formattedQuestion}.${elem}`);
           });
 
@@ -465,7 +474,7 @@ export class PatternBuilderComponent implements OnInit {
         case HybridArrayQuestion: {
           // No values are in the array so we are using the preselector for all items
           let typedQuestion = question as HybridArrayQuestion;
-          this.scoBundleObjectSelected[typedQuestion.key].forEach((elem) => {
+          this.scoBundleObjectSelected[typedQuestion.key].forEach((elem: any) => {
             refValues.push(`${formattedQuestion}.${elem}`);
           });
 
@@ -496,7 +505,11 @@ export class PatternBuilderComponent implements OnInit {
     this.selectedStixPatternBuilder = null;
   }
 
-  deleteExpression(compExpIndex = null, observeExpIndex = null, patternExpIndex = null) {
+  deleteExpression(
+    compExpIndex: number | null = null,
+    observeExpIndex: number | null = null,
+    patternExpIndex: number | null = null,
+  ) {
     if (compExpIndex !== null) {
       if (this.comparisonExpressions[compExpIndex] === this.editingComparison)
         this.editingComparison = null;
@@ -642,7 +655,7 @@ export class PatternBuilderComponent implements OnInit {
     return this.propertyNames;
   }
 
-  mapBundleObjToSCOObj(_event) {
+  mapBundleObjToSCOObj(_event: any) {
     const objectPath = this.objectPaths.find(
       (obj) => obj.type === this.selectedCyberObservableObject.type,
     );
@@ -650,7 +663,7 @@ export class PatternBuilderComponent implements OnInit {
 
     if (this.stixService.guidedUI) {
       this.guidedCartSCOItems.forEach((elem) => {
-        if (elem.type === objectPath.type) {
+        if (elem.type === objectPath?.type) {
           const cleanedElem: any = this.guidedService.cleanItem(elem);
           delete cleanedElem.cartId;
           this.guidedService.cleanObject(cleanedElem);
@@ -674,16 +687,16 @@ export class PatternBuilderComponent implements OnInit {
   }
 
   set observationQualifierData1(data1: string) {
-    this.selectedStixPatternBuilder.setQualifierData(
-      this.selectedStixPatternBuilder.qualifierForDropdown,
+    this.selectedStixPatternBuilder!.setQualifierData(
+      this.selectedStixPatternBuilder!.qualifierForDropdown,
       data1,
       1,
     );
   }
 
   set observationQualifierData2(data2: string) {
-    this.selectedStixPatternBuilder.setQualifierData(
-      this.selectedStixPatternBuilder.qualifierForDropdown,
+    this.selectedStixPatternBuilder!.setQualifierData(
+      this.selectedStixPatternBuilder!.qualifierForDropdown,
       data2,
       2,
     );
@@ -700,17 +713,22 @@ export class PatternBuilderComponent implements OnInit {
   }
 
   observationExpressionEnabled(): boolean {
+    if (!this.observationExpressionBuilder) return false;
     let expArr = this.observationExpressionBuilder.getExpressionArray();
     for (let i = 0; i < expArr.length - 1; i++) {
       let exp = expArr[i];
       if (exp.comparisonOperator == "AND") {
-        let typeOne = exp.comparisonExpression["objectPathValue"].substring(
+        const comparisonOne = exp.comparisonExpression as ComparisonExpression;
+        const comparisonTwo = exp.nextObservation?.comparisonExpression as
+          | ComparisonExpression
+          | undefined;
+        let typeOne = comparisonOne.objectPathValue.substring(
           0,
-          exp.comparisonExpression["objectPathValue"].indexOf(":"),
+          comparisonOne.objectPathValue.indexOf(":"),
         );
-        let typeTwo = exp.nextObservation?.comparisonExpression["objectPathValue"].substring(
+        let typeTwo = comparisonTwo?.objectPathValue.substring(
           0,
-          exp.nextObservation?.comparisonExpression["objectPathValue"].indexOf(":"),
+          comparisonTwo?.objectPathValue.indexOf(":"),
         );
         if (typeOne != typeTwo) {
           this.observationExpressionError =
@@ -724,7 +742,7 @@ export class PatternBuilderComponent implements OnInit {
   }
 
   populatePropertyNames(): string[] {
-    let propertyNames = [];
+    let propertyNames: string[] = [];
     if (this.currObjectPath) {
       const currentObject = COMPONENT_MAP.get(this.currObjectPath.type) as FormModel;
       let questions = currentObject.getQuestions();
@@ -765,7 +783,7 @@ export class PatternBuilderComponent implements OnInit {
 
   saveStixPattern(): void {
     this.dialogRef.close({
-      pattern: this.selectedStixPatternBuilder.getDisplayForStixPattern().trim(),
+      pattern: this.selectedStixPatternBuilder!.getDisplayForStixPattern().trim(),
       addedObjects: this.addedObjects,
     });
   }
@@ -776,7 +794,7 @@ export class PatternBuilderComponent implements OnInit {
       return;
     }
 
-    let propertyNames = [];
+    let propertyNames: string[] = [];
 
     if (this.currObjectPath) {
       const currentObject = COMPONENT_MAP.get(this.currObjectPath.type) as FormModel;
@@ -817,10 +835,7 @@ export class PatternBuilderComponent implements OnInit {
           )
             continue;
 
-        let propertyName = this.buildPropertyNames(questions[i], "");
-        if (!propertyNames.includes(propertyName)) {
-          propertyNames = propertyNames.concat(propertyName);
-        }
+        propertyNames = propertyNames.concat(this.buildPropertyNames(questions[i], ""));
       }
     }
 
@@ -850,24 +865,27 @@ export class PatternBuilderComponent implements OnInit {
       : false;
   }
 
-  selectComponent(component): void {
+  selectComponent(component: any): void {
     this.updateExpressionConstant(null, component);
   }
 
-  updateExpressionConstant(event, component = null) {
+  updateExpressionConstant(event: any, component: any = null) {
     if (component !== null) {
       this.scoBundleObjectSelected = component;
     }
     this.setPropertyNames();
     let firstPropertyName = this.currPropertyName,
-      secondPropertyName: string;
+      secondPropertyName = "";
     if (this.currPropertyName?.includes(".")) {
       [firstPropertyName, secondPropertyName] = this.currPropertyName.split(".");
       if (firstPropertyName.includes("[")) firstPropertyName = firstPropertyName.split("[")[0];
     }
 
     const firstBundleKey = firstPropertyName === "url_value" ? "value" : firstPropertyName;
-    if (this.scoBundleObjectSelected[firstBundleKey] === undefined) {
+    if (
+      this.scoBundleObjectSelected &&
+      this.scoBundleObjectSelected[firstBundleKey] === undefined
+    ) {
       this.currPropertyName = this.getPropertyNames()[0];
       firstPropertyName = this.currPropertyName;
       secondPropertyName = "";
