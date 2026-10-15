@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,14 +29,37 @@ class NoRedirects(HTTPRedirectHandler):
         raise UpdateError("GitLab API redirected the request; check CI_API_V4_URL.")
 
 
-def open_update() -> str | None:
-    """Find an existing update MR, including branches from earlier schedules."""
+def target_branch() -> str:
+    """Use the schedule's checked-out branch for every update operation."""
+    target = os.environ.get("CI_COMMIT_BRANCH", "")
+    if (
+        not target
+        or subprocess.run(
+            ["git", "check-ref-format", "--branch", target], capture_output=True
+        ).returncode
+    ):
+        raise UpdateError("Template updates require a valid CI_COMMIT_BRANCH.")
+    return target
+
+
+def update_branch() -> str:
+    """Keep proposal branches distinct across targets and scheduled pipelines."""
+    target = target_branch()
+    pipeline = os.environ.get("CI_PIPELINE_ID", "")
+    if not pipeline.isdecimal():
+        raise UpdateError("Template updates require a numeric CI_PIPELINE_ID.")
+    identity = hashlib.sha256(target.encode()).hexdigest()[:12]
+    return f"{BRANCH_PREFIX}-{identity}-{pipeline}"
+
+
+def api_context() -> tuple[str, dict[str, str], str]:
+    """Construct an authenticated endpoint without exposing its origin."""
     try:
         token = os.environ["TEMPLATE_UPDATE_TOKEN"]
         server = urlsplit(os.environ["CI_SERVER_URL"])
         api = os.environ["CI_API_V4_URL"].rstrip("/")
         project = os.environ["CI_PROJECT_ID"]
-        target = os.environ["CI_DEFAULT_BRANCH"]
+        project_path = os.environ["CI_PROJECT_PATH"]
     except KeyError as error:
         raise UpdateError(f"Missing CI variable: {error.args[0]}.") from None
     api_url = urlsplit(api)
@@ -46,10 +70,43 @@ def open_update() -> str | None:
         or api_url.scheme != server.scheme
         or api_url.netloc != server.netloc
         or api_url.username is not None
+        or not re.fullmatch(r"[\w.-]+(?:/[\w.-]+)+", project_path)
     ):
         raise UpdateError("Use a token and HTTPS API URL on this GitLab server.")
     endpoint = f"{api}/projects/{quote(project, safe='')}/merge_requests"
+    return (
+        endpoint,
+        {"PRIVATE-TOKEN": token, "Accept": "application/json"},
+        project_path,
+    )
+
+
+def request_json(request: Request):
     opener = build_opener(NoRedirects())
+    try:
+        with opener.open(request, timeout=30) as response:
+            return json.load(response)
+    except HTTPError as error:
+        raise UpdateError(f"GitLab MR request failed (HTTP {error.code}).") from None
+    except OSError:
+        raise UpdateError(
+            "GitLab MR request failed; check API access and CA trust."
+        ) from None
+    except ValueError:
+        raise UpdateError("GitLab returned an invalid MR response.") from None
+
+
+def mr_reference(item: dict, project_path: str) -> str:
+    iid = item.get("iid")
+    if not isinstance(iid, int) or isinstance(iid, bool) or iid <= 0:
+        raise UpdateError("GitLab returned an invalid merge request number.")
+    return f"{project_path}!{iid}"
+
+
+def open_update() -> str | None:
+    """Find an existing update MR, including branches from earlier schedules."""
+    target = target_branch()
+    endpoint, headers, project_path = api_context()
     page = 1
     while True:
         query = urlencode(
@@ -61,21 +118,7 @@ def open_update() -> str | None:
                 "page": page,
             }
         )
-        request = Request(
-            f"{endpoint}?{query}",
-            headers={"PRIVATE-TOKEN": token, "Accept": "application/json"},
-        )
-        try:
-            with opener.open(request, timeout=30) as response:
-                requests = json.load(response)
-        except HTTPError as error:
-            raise UpdateError(f"GitLab MR lookup failed (HTTP {error.code}).") from None
-        except OSError:
-            raise UpdateError(
-                "GitLab MR lookup failed; check API access and CA trust."
-            ) from None
-        except ValueError:
-            raise UpdateError("GitLab returned an invalid MR response.") from None
+        requests = request_json(Request(f"{endpoint}?{query}", headers=headers))
         if not isinstance(requests, list) or any(
             not isinstance(item, dict) for item in requests
         ):
@@ -83,26 +126,38 @@ def open_update() -> str | None:
         for item in requests:
             branch = item.get("source_branch", "")
             if (
-                item.get("source_project_id") == int(project)
+                item.get("source_project_id") == int(os.environ["CI_PROJECT_ID"])
                 and item.get("target_branch") == target
                 and isinstance(branch, str)
                 and (branch == BRANCH_PREFIX or branch.startswith(f"{BRANCH_PREFIX}-"))
             ):
-                url = item.get("web_url", "")
-                parsed = urlsplit(url) if isinstance(url, str) else None
-                if (
-                    parsed is None
-                    or parsed.scheme != server.scheme
-                    or parsed.netloc != server.netloc
-                    or parsed.username is not None
-                ):
-                    raise UpdateError(
-                        "GitLab returned an invalid template-update MR URL."
-                    )
-                return url
+                return mr_reference(item, project_path)
         if len(requests) < 100:
             return None
         page += 1
+
+
+def create_update() -> str:
+    target = target_branch()
+    branch = update_branch()
+    endpoint, headers, project_path = api_context()
+    request = Request(
+        endpoint,
+        headers={**headers, "Content-Type": "application/x-www-form-urlencoded"},
+        data=urlencode(
+            {
+                "source_branch": branch,
+                "target_branch": target,
+                "title": f"chore: update template applications for {target}",
+                "remove_source_branch": "true",
+            }
+        ).encode(),
+        method="POST",
+    )
+    result = request_json(request)
+    if not isinstance(result, dict):
+        raise UpdateError("GitLab returned an invalid MR response.")
+    return mr_reference(result, project_path)
 
 
 def git(*args: str) -> bytes:
@@ -171,7 +226,9 @@ def require_resolved_update() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("preflight", "check-conflicts"))
+    parser.add_argument(
+        "operation", choices=("preflight", "check-conflicts", "branch", "create-mr")
+    )
     args = parser.parse_args()
     try:
         if args.operation == "preflight":
@@ -182,6 +239,10 @@ def main() -> int:
                     "Keeping that branch and any reviewer changes intact; no new update applied."
                 )
                 return ALREADY_OPEN
+        elif args.operation == "branch":
+            print(update_branch())
+        elif args.operation == "create-mr":
+            print(f"Template update proposed: {create_update()}")
         else:
             require_resolved_update()
     except UpdateError as error:

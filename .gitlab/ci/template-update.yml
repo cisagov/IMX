@@ -49,17 +49,13 @@ template-update:
         echo "Template applications are current."
         exit 0
       fi
-    - branch="automation/template-update-${CI_PIPELINE_ID}"
+    - branch="$(python .template-tools/template-update.py branch)"
     - git switch -c "$branch"
     - git add .
     - 'git commit -m "chore: update template applications"'
-    - git push origin "HEAD:$branch"
     - |
-      curl --fail --silent --show-error \
-        --request POST \
-        --header "PRIVATE-TOKEN: $TEMPLATE_UPDATE_TOKEN" \
-        --data-urlencode "source_branch=$branch" \
-        --data-urlencode "target_branch=$CI_DEFAULT_BRANCH" \
-        --data-urlencode "title=chore: update template applications" \
-        --data-urlencode "remove_source_branch=true" \
-        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests"
+      if ! git push origin "HEAD:$branch" >/dev/null 2>&1; then
+        echo "Template update push failed; check GitLab access and branch protection."
+        exit 1
+      fi
+    - python .template-tools/template-update.py create-mr

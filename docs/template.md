@@ -60,12 +60,38 @@ Resolved tool versions are in `mise.lock`. Change answers through Copier's
 Application dependencies are managed in their native manifests with uv and pnpm.
 The `update:deps` and `update:tools` tasks provide routine maintenance shortcuts.
 
+## Renovate dependency updates
+
+The central runner in `eos/cde/elm/renovate` owns the Renovate schedule. IMX does
+not need a separate Renovate job or bot token. The default branch's
+`renovate.json` selects both `beta-clean` and temporary `main` as update targets.
+`useBaseBranchConfig: merge` loads this branch's additional `mise-monorepo`
+preset. Selecting a branch only in that branch's config does not enroll it.
+
+The shared policy groups related routine updates, limits outstanding merge
+requests, and requires approval for major upgrades. Legacy `main` requires
+individual approval for all updates. Approve only a small number of Dependency
+Dashboard items at once because explicit requests can bypass normal limits.
+
+The `mise-monorepo` preset refreshes the root `mise.lock` after tool changes,
+including tools declared in component configs. Generated `.mise/locks/` sidecars
+remain tracked and are updated with the root lock, but are excluded from
+independent dependency discovery. Review those artifacts together and check
+`mise install --locked --monorepo` before merging a tool update.
+
+If the default branch changes, retain the branch-selection configuration in
+the new default branch. Remove `main` from the target list and its approval
+rule when that branch is retired.
+
 ## Scheduled updates and publication checks
 
 The optional `template-update` schedule opens an update merge request. An existing
-open update request prevents duplicate proposals. Merge or close it before
-requesting another update. Configure verified Git author and committer identities
-for automation in GitLab settings.
+open update request for the same target branch prevents duplicate proposals.
+Target this schedule at `beta-clean`; its merge request also targets
+`beta-clean`. Merge or close the existing request before requesting another
+update. Configure verified Git author and committer identities for automation
+in GitLab settings. This Copier schedule is separate from the central Renovate
+schedule.
 
 The shared `security-public-content` CI component owns publication checks.
 Keep that root include when regenerating CI. Betterleaks independently checks
