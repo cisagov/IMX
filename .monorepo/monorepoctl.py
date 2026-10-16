@@ -1274,7 +1274,11 @@ def check_update(path: Path) -> dict[str, Any]:
     try:
         value = json.loads(result.stdout)
         return {key: value[key] for key in ("current_version", "latest_version")}
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except (
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+    ):
         return {"error": "Copier returned an invalid update status."}
 
 
