@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,16 +39,6 @@ def target_branch() -> str:
     ):
         raise UpdateError("Template updates require a valid CI_COMMIT_BRANCH.")
     return target
-
-
-def update_branch() -> str:
-    """Keep proposal branches distinct across targets and scheduled pipelines."""
-    target = target_branch()
-    pipeline = os.environ.get("CI_PIPELINE_ID", "")
-    if not pipeline.isdecimal():
-        raise UpdateError("Template updates require a numeric CI_PIPELINE_ID.")
-    identity = hashlib.sha256(target.encode()).hexdigest()[:12]
-    return f"{BRANCH_PREFIX}-{identity}-{pipeline}"
 
 
 def api_context() -> tuple[str, dict[str, str], str]:
@@ -139,16 +128,18 @@ def open_update() -> str | None:
 
 def create_update() -> str:
     target = target_branch()
-    branch = update_branch()
+    pipeline = os.environ.get("CI_PIPELINE_ID", "")
+    if not pipeline.isdecimal():
+        raise UpdateError("Template updates require a numeric CI_PIPELINE_ID.")
     endpoint, headers, project_path = api_context()
     request = Request(
         endpoint,
         headers={**headers, "Content-Type": "application/x-www-form-urlencoded"},
         data=urlencode(
             {
-                "source_branch": branch,
+                "source_branch": f"{BRANCH_PREFIX}-{pipeline}",
                 "target_branch": target,
-                "title": f"chore: update template applications for {target}",
+                "title": "chore: update template applications",
                 "remove_source_branch": "true",
             }
         ).encode(),
@@ -227,7 +218,7 @@ def require_resolved_update() -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "operation", choices=("preflight", "check-conflicts", "branch", "create-mr")
+        "operation", choices=("preflight", "check-conflicts", "create-mr")
     )
     args = parser.parse_args()
     try:
@@ -239,8 +230,6 @@ def main() -> int:
                     "Keeping that branch and any reviewer changes intact; no new update applied."
                 )
                 return ALREADY_OPEN
-        elif args.operation == "branch":
-            print(update_branch())
         elif args.operation == "create-mr":
             print(f"Template update proposed: {create_update()}")
         else:

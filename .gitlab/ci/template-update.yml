@@ -49,7 +49,7 @@ template-update:
         echo "Template applications are current."
         exit 0
       fi
-    - branch="$(python .template-tools/template-update.py branch)"
+    - branch="automation/template-update-${CI_PIPELINE_ID}"
     - git switch -c "$branch"
     - git add .
     - 'git commit -m "chore: update template applications"'

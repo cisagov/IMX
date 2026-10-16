@@ -86,7 +86,7 @@ class TemplateUpdateAutomationTest(unittest.TestCase):
         self.assertEqual(requests[0].get_method(), "POST")
         payload = parse_qs(requests[0].data.decode())
         self.assertEqual(payload["target_branch"], ["beta-clean"])
-        self.assertEqual(payload["source_branch"], [_helper.update_branch()])
+        self.assertEqual(payload["source_branch"], ["automation/template-update-100"])
         self.assertEqual(output.getvalue(), "Template update proposed: group/project!3\n")
 
     def test_invalid_branch_never_contacts_gitlab(self):
@@ -100,17 +100,11 @@ class TemplateUpdateAutomationTest(unittest.TestCase):
                     _helper.open_update()
                 request.assert_not_called()
 
-    def test_proposal_branches_distinguish_targets_with_equal_slugs(self):
-        with patch.dict(os.environ, {"CI_COMMIT_BRANCH": "release/a"}):
-            first = _helper.update_branch()
-        with patch.dict(os.environ, {"CI_COMMIT_BRANCH": "release-a"}):
-            second = _helper.update_branch()
-        self.assertNotEqual(first, second)
-
     def test_scheduled_pipeline_inherits_its_runtime_image(self):
         pipeline = (_ROOT / ".gitlab/ci/template-update.yml").read_text()
         self.assertIn("image: $MISE_CI_IMAGE", pipeline)
         self.assertNotIn("MISE_CI_IMAGE:", pipeline)
+        self.assertIn('branch="automation/template-update-${CI_PIPELINE_ID}"', pipeline)
 
 
 if __name__ == "__main__":
