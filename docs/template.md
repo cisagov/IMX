@@ -29,19 +29,26 @@ files, refresh affected locks with their native tools (`uv lock`,
 Run `template:update` again to continue any remaining components, then run
 `mise run install` to install the locked dependencies.
 
-Template sources use the `template-factory:` Git alias. Maintainers running
-updates need template repository access and `TEMPLATE_GIT_BASE_URL` in the shell
-or ignored `mise.local.toml`:
+Template sources use the `template-factory:` Git alias. Maintainers need template
+repository access and this mapping in their user Git configuration:
 
-```toml
-[env]
-TEMPLATE_GIT_BASE_URL = "https://gitlab.example"
+```ini
+[url "<GitLab server base>/"]
+    insteadOf = template-factory:
 ```
 
-GitLab jobs use `CI_SERVER_URL`. Template commands provide the Git URL mapping
-for their child processes; credentials remain in the credential manager or CI
-settings. Ordinary builds, tests, hooks and `template:check` use local files and
-do not fetch templates.
+Replace the placeholder with the server address outside the repository. GitLab
+template update jobs configure the mapping from `CI_SERVER_URL`. Credentials
+remain in the credential manager or CI settings. Ordinary builds, tests, hooks
+and `template:check` use local files and do not fetch templates.
+
+`template:check` verifies required files and shared integration. YAML hooks check
+answers-file syntax, and Copier reads metadata during status and update operations.
+
+To change a template source, edit `_src_path` in the relevant answers file and
+retain `_commit`. Verify that the recorded revision identifies the same Git
+commit in both sources, then review and commit the change before updating.
+Keep sources relative or use the configured `template-factory:` alias.
 
 ## Component and application configuration
 
@@ -56,7 +63,7 @@ are starter application files, with no template drift requirement.
 
 Saved `python_version` and `node_version` answers select runtime release lines.
 Resolved tool versions are in `mise.lock`. Change answers through Copier's
-`--data` option and review compatibility; do not edit answer files manually.
+`--data` option and review compatibility.
 Application dependencies are managed in their native manifests with uv and pnpm.
 The `update:deps` and `update:tools` tasks provide routine maintenance shortcuts.
 

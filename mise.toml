@@ -202,7 +202,7 @@ description = "Update root and component templates"
 run = "python3 .monorepo/monorepoctl.py update"
 
 [tasks."template:check"]
-description = "Validate template provenance and generated configuration"
+description = "Validate component registration and generated configuration"
 run = "python3 .monorepo/monorepoctl.py check"
 
 [tasks."commit:check"]

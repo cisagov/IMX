@@ -31,6 +31,7 @@ template-update:
       # the token is never sent to the external hosts mise/copier also reach.
       auth="$(printf 'oauth2:%s' "$TEMPLATE_UPDATE_TOKEN" | base64 | tr -d '\n')"
       git config --global "http.${CI_SERVER_URL}.extraHeader" "Authorization: Basic $auth"
+      git config --global "url.${CI_SERVER_URL}/.insteadOf" "template-factory:"
   script:
     - |
       if python .template-tools/template-update.py preflight; then

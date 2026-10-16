@@ -7,7 +7,6 @@ import argparse
 import json
 import os
 import re
-import runpy
 import shutil
 import subprocess
 import sys
@@ -145,54 +144,25 @@ def public_mirror(config: dict[str, Any]) -> bool:
     return value
 
 
-def template_environment(
-    env: dict[str, str] | None = None,
-    *,
-    sources: list[str] | None = None,
-) -> dict[str, str] | None:
-    """Resolve private template aliases only for explicit maintainer operations."""
-    if not public_mirror(load_config()):
-        return env
-    helper = source_helper()
-    try:
-        resolved = helper["source_environment"](env, sources=sources)
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
-    # Preserve controller update tokens alongside process-local Git settings.
-    return resolved
-
-
-def source_helper() -> dict[str, Any]:
-    """Load the common metadata/source helper shipped with every template."""
-    path = ROOT / ".template-tools/template_sources.py"
-    if not path.is_file():
-        raise TemplateError("template source helper is missing")
-    return runpy.run_path(str(path))
-
-
-def copier_metadata(directory: Path) -> dict[str, str]:
-    """Validate source/ref syntax offline, without inspecting application files."""
-    try:
-        return source_helper()["read_metadata"](directory / ANSWERS_FILE)
-    except (OSError, ValueError) as error:
+def relative_source(source: str, destination: Path) -> str:
+    """Resolve local selections at the root and save them relative to their app."""
+    if not source or any(ord(char) < 32 for char in source):
         raise TemplateError(
-            f"invalid Copier metadata in {directory}: {error}"
-        ) from error
+            "Template source must be nonempty without control characters."
+        )
+    if re.match(r"^(?:[\w+.-]+://|[^/]+:)", source):
+        return source
+    selected = (ROOT / Path(source).expanduser()).resolve()
+    if not selected.exists():
+        raise TemplateError("Selected local template source does not exist.")
+    return os.path.relpath(selected, destination)
 
 
 def run_copier(
     command: list[str], cwd: Path | None = None, *, env: dict[str, str] | None = None
 ) -> None:
     """Run a lifecycle command with the source mapping required by this profile."""
-    directory = cwd or ROOT
-    sources = None
-    if public_mirror(load_config()):
-        sources = [
-            command[-2]
-            if command[1] == "copy"
-            else copier_metadata(directory)["_src_path"]
-        ]
-    run(command, directory, env=template_environment(env, sources=sources))
+    run(command, cwd or ROOT, env=env)
 
 
 def image_inputs(config: dict[str, Any]) -> dict[str, str]:
@@ -486,7 +456,7 @@ def write_hk_subprojects(manifest: Manifest) -> None:
 
 
 def write_hk_reactors(manifest: Manifest) -> None:
-    """Bridge external reactor files without changing the legacy subprojects block."""
+    """Compose hooks for external reactor files separately from component hooks."""
     body = ""
     reactors = sorted(
         (
@@ -1185,14 +1155,10 @@ def add_component(args: argparse.Namespace) -> None:
     selected_source = getattr(args, "source", None) or component_source(
         component.language, config
     )
-    try:
-        source = source_helper()["relative_source"](selected_source, ROOT, destination)
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
+    source = relative_source(selected_source, destination)
     copy_options = runtime_copy_options(component, args) + java_copy_options(
         component, args
     )
-    template_environment(sources=[source])
     save_manifest(candidate, config)
     sync()
     try:
@@ -1299,19 +1265,17 @@ def check_update(path: Path) -> dict[str, Any]:
             ANSWERS_FILE,
         ],
         cwd=path,
-        env=template_environment(sources=[copier_metadata(path)["_src_path"]]),
         check=False,
         capture_output=True,
         text=True,
     )
-    for line in reversed(result.stdout.strip().splitlines()):
-        try:
-            value = json.loads(line)
-            if isinstance(value, dict):
-                return value
-        except json.JSONDecodeError:
-            pass
-    return {"error": result.stderr.strip() or "Copier update check failed"}
+    if result.returncode:
+        return {"error": "Copier update check failed; check template access."}
+    try:
+        value = json.loads(result.stdout)
+        return {key: value[key] for key in ("current_version", "latest_version")}
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return {"error": "Copier returned an invalid update status."}
 
 
 def status() -> None:
@@ -1326,8 +1290,8 @@ def status() -> None:
         if "error" in result:
             print(f"FAIL  {label}: {result['error']}")
             continue
-        current = str(result.get("current_version") or result.get("current"))
-        latest = str(result.get("latest_version") or result.get("latest"))
+        current = str(result["current_version"])
+        latest = str(result["latest_version"])
         if current == latest:
             print(f"PASS  {label}: {current}; current")
         else:
@@ -1359,13 +1323,6 @@ def update_all() -> None:
     clean_worktree()
     config = load_config()
     components = list(load_manifest(config).components)
-    if public_mirror(config):
-        template_environment(
-            sources=[
-                copier_metadata(directory)["_src_path"]
-                for directory in [ROOT, *(ROOT / item.path for item in components)]
-            ]
-        )
     run_copier(["copier", "update", "--trust", "--defaults"])
     require_resolved_update("root template update")
     for component in components:
@@ -1425,7 +1382,7 @@ def check_generated_state() -> None:
 
 
 def check_repository() -> None:
-    """Validate config, Copier provenance, tasks, and generated state."""
+    """Validate config, registered applications, tasks, and generated state."""
     validate_repository()
 
 
@@ -1434,7 +1391,6 @@ def validate_repository() -> None:
     config = load_config()
     if not (ROOT / ANSWERS_FILE).exists():
         raise TemplateError(f"missing root {ANSWERS_FILE}")
-    copier_metadata(ROOT)
     if not (ROOT / "hk.pkl").is_file():
         raise TemplateError("missing root hk.pkl")
     manifest = load_manifest(config)
@@ -1445,7 +1401,6 @@ def validate_repository() -> None:
         for relative in (ANSWERS_FILE, "mise.toml", "hk.pkl"):
             if not (root / relative).is_file():
                 raise TemplateError(f"missing {component.path}/{relative}")
-        copier_metadata(root)
         lockfile = component_config(component, config).get("lockfile")
         if not isinstance(lockfile, str) or not (root / lockfile).is_file():
             raise TemplateError(f"missing {component.path}/{lockfile or 'lockfile'}")
@@ -1456,39 +1411,6 @@ def validate_repository() -> None:
     print("repository configuration valid")
 
 
-def switch_template_source(args: argparse.Namespace) -> None:
-    """Review a root/component source transition without updating its revision."""
-    clean_worktree()
-    config = load_config()
-    directory = ROOT
-    if args.component:
-        selected = next(
-            (
-                item
-                for item in load_manifest(config).components
-                if item.id == args.component
-            ),
-            None,
-        )
-        if selected is None:
-            raise TemplateError(f"unknown component: {args.component}")
-        directory = validate_component_path(selected.path)
-    helper = source_helper()
-    try:
-        source = helper["relative_source"](args.source, ROOT, directory)
-        previous = copier_metadata(directory)["_src_path"]
-        helper["switch_source"](
-            directory,
-            source,
-            env=template_environment(sources=[previous, source]),
-        )
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
-    print(
-        "template source changed; recorded revision preserved; review and commit before updating"
-    )
-
-
 def parser(config: dict[str, Any]) -> argparse.ArgumentParser:
     """Construct command help."""
     value = argparse.ArgumentParser(prog="monorepoctl")
@@ -1496,14 +1418,6 @@ def parser(config: dict[str, Any]) -> argparse.ArgumentParser:
     commands.add_parser("status", help="report template freshness")
     commands.add_parser("update", help="update Copier applications")
     commands.add_parser("check", help="validate template-managed state")
-    source = commands.add_parser(
-        "source-switch", help="verify and change a Copier source"
-    )
-    source.add_argument(
-        "--source", required=True, help="URL or path relative to repository root"
-    )
-    source.add_argument("--component", help="component id; omit for the root template")
-
     add = commands.add_parser("component-add", help="create a component")
     add.add_argument("--id", required=True)
     add.add_argument("--path", required=True)
@@ -1579,7 +1493,6 @@ def main() -> int:
             "status": status,
             "update": update_all,
             "check": check_repository,
-            "source-switch": lambda: switch_template_source(args),
             "component-add": lambda: add_component(args),
             "component-remove": lambda: remove_component(args),
             "sync": sync,
