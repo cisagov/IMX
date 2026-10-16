@@ -56,7 +56,7 @@ their native lockfiles. Normal installs and CI use the committed locks.
 | ----------------------- | --------------------------------------------------------------- |
 | `template:status`       | Report available template updates                               |
 | `template:update`       | Update shared tooling with Copier                               |
-| `template:check`        | Validate component registration and shared integration         |
+| `template:check`        | Validate component registration and shared integration          |
 | `template:sync`         | Refresh component registration in tasks, hooks, CI and analysis |
 | `component:add`         | Create and register a component                                 |
 | `component:remove`      | Unregister a component while preserving its files               |
