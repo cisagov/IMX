@@ -94,6 +94,8 @@ rule when that branch is retired.
 
 The optional `template-update` schedule opens an update merge request. An existing
 open update request for the same target branch prevents duplicate proposals.
+The job uses pinned GitLab CLI and jq tools and prints relative merge request
+references. Run `mise run template:update` locally to inspect a failed update.
 Target this schedule at `beta-clean`; its merge request also targets
 `beta-clean`. Merge or close the existing request before requesting another
 update. Configure verified Git author and committer identities for automation

@@ -161,7 +161,7 @@ def relative_source(source: str, destination: Path) -> str:
 def run_copier(
     command: list[str], cwd: Path | None = None, *, env: dict[str, str] | None = None
 ) -> None:
-    """Run a lifecycle command with the source mapping required by this profile."""
+    """Run a Copier lifecycle command in the selected application."""
     run(command, cwd or ROOT, env=env)
 
 
@@ -482,7 +482,7 @@ def write_hk_reactors(manifest: Manifest) -> None:
             "**/pom.xml",
             "pom.xml",
             "**/.mvn/**",
-            f"{component.path}/.template-tools/java*",
+            f"{component.path}/mise.toml",
         ]
         common = [
             "    glob = List(" + ", ".join(map(pkl_string, globs)) + ")",
@@ -604,7 +604,7 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
             (
                 "test-coverage",
                 "coverage",
-                f"coverage_report_path: {component.path}/{coverage}",
+                f"coverage_report_path: {json.dumps(coverage if component.language == 'java' else f'{component.path}/{coverage}')}",
             ),
         ]
         if security_scans:
@@ -639,13 +639,23 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
                     ]
                 )
             if template == "test-coverage":
+                if component.language != "java":
+                    lines.append(
+                        f"      coverage_regex: {json.dumps(entry['coverage_regex'])}"
+                    )
                 lines.append(
-                    f"      coverage_regex: {json.dumps(entry['coverage_regex'])}"
+                    "      junit_report_path: "
+                    + json.dumps(
+                        "**/target/*-reports/TEST-*.xml"
+                        if component.language == "java"
+                        else f"{component.path}/reports/junit-coverage.xml"
+                    )
                 )
-                lines.append(
-                    f"      junit_report_path: {component.path}/reports/junit-coverage.xml"
-                )
-                paths = [f"{component.path}/{entry['sonar_coverage_path']}"]
+                paths = [
+                    entry["sonar_coverage_path"]
+                    if component.language == "java"
+                    else f"{component.path}/{entry['sonar_coverage_path']}"
+                ]
                 lines.append(f"      artifact_paths: {json.dumps(paths)}")
         if entry.get("browser_e2e", False):
             lines.extend(
@@ -712,21 +722,24 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
             )
     lines.append(f"  - component: {prefix}/semantic-release@{version}")
     lines.append("")
-    if security_scans:
-        for component in groups["all"]:
-            # Keep both dependency views without requiring unpublished component
-            # inputs. The task validates both reports before it returns success.
+    for component in groups["all"]:
+        if component.language == "java":
             lines.extend(
                 [
-                    f"sbom-{component.id}:",
+                    f"coverage-{component.id}:",
+                    "  coverage: null",
                     "  artifacts:",
-                    "    when: always",
-                    "    paths:",
-                    f"      - {component.path}/dist/sbom.cdx.json",
-                    f"      - {component.path}/dist/sbom.build.cdx.json",
+                    "    reports:",
+                    "      coverage_report:",
+                    "        coverage_format: jacoco",
+                    "",
+                    f"build-{component.id}:",
+                    "  artifacts:",
+                    '    paths: ["**/target/*.jar", "**/target/*.war", "**/target/*.ear", "**/target/*.zip", "**/target/*.tar.gz"]',
                     "",
                 ]
             )
+    if security_scans:
         for component in groups["images"]:
             lines.extend(
                 [
@@ -888,7 +901,11 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
         prop = entry.get("sonar_coverage_property")
         path = entry.get("sonar_coverage_path")
         if isinstance(prop, str) and isinstance(path, str):
-            coverage.setdefault(prop, []).append(f"{component.path}/{path}")
+            report = (
+                path if component.language == "java" else f"{component.path}/{path}"
+            )
+            if report not in coverage.setdefault(prop, []):
+                coverage[prop].append(report)
     exclusions = [
         "**/.venv/**",
         "**/node_modules/**",
@@ -914,47 +931,51 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
 
 
 def java_sonar_metadata(component: Component) -> dict[str, list[str]]:
-    """Read application-owned Maven analysis inputs without generating files."""
-    result = subprocess.run(
-        ["mise", "exec", "--", "python", ".template-tools/java.py", "sonar-metadata"],
-        cwd=validate_component_path(component.path),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode:
-        detail = (
-            result.stderr.strip()
-            or result.stdout.strip()
-            or f"exit {result.returncode}"
-        )
+    """Read native Maven classpaths for the combined repository scanner."""
+    directory = validate_component_path(component.path)
+    tasks = load_toml(directory / "mise.toml")["tasks"]
+    project = (directory / tasks["sonar:prepare"].get("dir", ".")).resolve()
+    if not project.is_relative_to(ROOT.resolve()):
+        raise TemplateError(f"Java project for {component.id} leaves the repository")
+    classpaths = sorted(project.glob("**/target/sonar-classpath.txt"))
+    if not classpaths:
         raise TemplateError(
-            f"Java Sonar preparation failed for {component.id}: {detail}"
+            f"Missing Java classpaths for {component.id}; run sonar:prepare"
         )
-    try:
-        raw = json.loads(result.stdout)
-    except json.JSONDecodeError as error:
-        raise TemplateError(
-            f"invalid Java Sonar metadata for {component.id}: {error}"
-        ) from error
-    metadata: dict[str, list[str]] = {}
-    for name in (
-        "sources",
-        "tests",
-        "binaries",
-        "test_binaries",
-        "libraries",
-        "test_libraries",
-    ):
-        values = raw.get(name) if isinstance(raw, dict) else None
-        if not isinstance(values, list) or not all(
-            isinstance(item, str) and item for item in values
+    metadata: dict[str, list[str]] = {
+        name: []
+        for name in (
+            "sources",
+            "tests",
+            "binaries",
+            "test_binaries",
+            "libraries",
+            "test_libraries",
+        )
+    }
+    for classpath in classpaths:
+        module = classpath.parent.parent
+        for source, binary, source_key, binary_key in (
+            ("src/main/java", "target/classes", "sources", "binaries"),
+            ("src/test/java", "target/test-classes", "tests", "test_binaries"),
         ):
-            raise TemplateError(
-                f"Java Sonar metadata {component.id}.{name} must be a list of paths"
-            )
-        metadata[name] = values
-    return metadata
+            if not (module / source).is_dir():
+                continue
+            if not (module / binary).is_dir():
+                raise TemplateError(
+                    f"Missing Java bytecode for {component.id}; run sonar:prepare"
+                )
+            for key, path in (
+                (source_key, module / source),
+                (binary_key, module / binary),
+            ):
+                metadata[key].append(path.relative_to(ROOT).as_posix())
+        libraries = [
+            path for path in classpath.read_text().strip().split(os.pathsep) if path
+        ]
+        metadata["libraries"].extend(libraries)
+        metadata["test_libraries"].extend(libraries)
+    return {name: list(dict.fromkeys(paths)) for name, paths in metadata.items()}
 
 
 def sonar_arguments(

@@ -11,9 +11,9 @@ local typecheckExtraGlobs = List("**/*.html", "angular.json")
 local formatters = new Mapping<String, Step> {
   ["oxfmt"] = (Builtins.oxfmt) {
     prefix = runtime
-    // Keep vendored schema bytes and Copier answer serialization intact.
+    // Preserve Copier answer serialization and Helm templates.
     // Release notes and their application asset copy retain generated formatting.
-    exclude = List("CHANGELOG.md", "src/assets/CHANGELOG.md", ".template-tools/sbom-schemas/**", ".copier-answers.yml", "chart/templates/**")
+    exclude = List("CHANGELOG.md", "src/assets/CHANGELOG.md", ".copier-answers.yml", "chart/templates/**")
   }
 }
 local linters = new Mapping<String, Step> {

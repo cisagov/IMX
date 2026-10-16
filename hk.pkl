@@ -25,10 +25,7 @@ local reactorFixOrder = new Mapping<String, Step> {
 
 local hygiene = new Mapping<String, Step> {
   ["trailing-whitespace"] = Builtins.trailing_whitespace
-  ["end-of-file-fixer"] = (Builtins.newlines) {
-    // Vendored schemas retain upstream bytes for local integrity verification.
-    exclude = Regex(#"(^|/)\.template-tools/sbom-schemas/"#)
-  }
+  ["end-of-file-fixer"] = Builtins.newlines
   ["mixed-line-ending"] = (Builtins.mixed_line_ending) {
     // macOS ignore patterns embed a literal CR that must not be normalized.
     exclude = Regex(#"^\.gitignore$"#)
@@ -84,10 +81,7 @@ local hygiene = new Mapping<String, Step> {
     allow_binary = true
   }
 
-  ["typos"] = (Builtins.typos) {
-    // Upstream schemas are immutable vendor inputs, including their wording.
-    exclude = Regex(#"(^|/)\.template-tools/sbom-schemas/"#)
-  }
+  ["typos"] = Builtins.typos
 }
 
 local componentExcludes = (subprojects ?? List()).map((component) -> "\(component)/**")
@@ -100,7 +94,6 @@ local formatters = new Mapping<String, Step> {
     // The release tool owns CHANGELOG.md formatting.
     exclude = List(
       "CHANGELOG.md",
-      ".template-tools/sbom-schemas/**",
       ".copier-answers.yml",
       ".mise/locks/**",
       "chart/templates/**",

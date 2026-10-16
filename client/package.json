@@ -16,7 +16,7 @@
     "test": "ng test --watch=false",
     "dev": "ng serve",
     "test:unit": "ng test --watch=false",
-    "test:coverage": "node .template-tools/test-coverage.mjs",
+    "test:coverage": "ng test --watch=false --coverage",
     "test:e2e": "playwright test",
     "test:watch": "ng test --watch"
   },

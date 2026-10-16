@@ -131,7 +131,7 @@ class ReleasePrivacyTests(unittest.TestCase):
             result = subprocess.run(
                 [
                     sys.executable,
-                    str(_ROOT / ".template-tools/release-info.py"),
+                    str(_ROOT / "scripts/release_info.py"),
                     "v1.2.3",
                 ],
                 cwd=root,

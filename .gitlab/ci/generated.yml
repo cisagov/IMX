@@ -47,9 +47,9 @@ include:
       image: $MISE_CI_IMAGE
       job_name: coverage-client
       service: client
-      coverage_report_path: client/coverage/cobertura-coverage.xml
+      coverage_report_path: "client/coverage/cobertura-coverage.xml"
       coverage_regex: "/All files\\s*\\|\\s*([\\d.]+)/"
-      junit_report_path: client/reports/junit-coverage.xml
+      junit_report_path: "client/reports/junit-coverage.xml"
       artifact_paths: ["client/coverage/lcov.info"]
   - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
     inputs:
@@ -80,9 +80,9 @@ include:
       image: $MISE_CI_IMAGE
       job_name: coverage-server
       service: server
-      coverage_report_path: server/coverage.xml
+      coverage_report_path: "server/coverage.xml"
       coverage_regex: "/(?i)^TOTAL.+?(\\d+(?:\\.\\d+)?)%$/"
-      junit_report_path: server/reports/junit-coverage.xml
+      junit_report_path: "server/reports/junit-coverage.xml"
       artifact_paths: ["server/coverage.xml"]
   - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
     inputs:
@@ -184,20 +184,6 @@ include:
       registry_password: "$QUAY_PASSWORD"
       registry_user: "$QUAY_USERNAME"
   - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/semantic-release@0.3.2
-
-sbom-client:
-  artifacts:
-    when: always
-    paths:
-      - client/dist/sbom.cdx.json
-      - client/dist/sbom.build.cdx.json
-
-sbom-server:
-  artifacts:
-    when: always
-    paths:
-      - server/dist/sbom.cdx.json
-      - server/dist/sbom.build.cdx.json
 
 security-sbom-image-client:
   needs:

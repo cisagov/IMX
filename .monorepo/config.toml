@@ -116,11 +116,11 @@ frameworks = ["none"]
 source_path = "src/main/java"
 test_path = "src/test/java"
 test_patterns = ["**/*Test.java", "**/*Tests.java", "**/*IT.java"]
-coverage_report_path = "coverage.xml"
-coverage_regex = '/TOTAL Java line coverage ([0-9.]+)%/'
+coverage_report_path = "**/target/site/jacoco/jacoco.xml"
+coverage_regex = ""
 lockfile = "pom.xml"
 sonar_coverage_property = "sonar.coverage.jacoco.xmlReportPaths"
-sonar_coverage_path = "reports/jacoco.xml"
+sonar_coverage_path = "**/target/site/jacoco/jacoco.xml"
 service_port = 8080
 dev_port = 8080
 dev_volume = "target"
@@ -136,12 +136,11 @@ deliveries = ["source", "container"]
 [component_registry.java.profiles.none]
 
 [component_registry.java.layouts.reactor]
-lockfile = ".template-tools/java-config.json"
+lockfile = "mise.toml"
 source_path = "."
 test_path = "."
 deliveries = ["source"]
 
-# IMX publishes to Quay; REGISTRY settings select base-image mirrors.
 [ci_image_inputs]
 registry = "$QUAY_REGISTRY"
 registry_org = "$QUAY_NAMESPACE"

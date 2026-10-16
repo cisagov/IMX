@@ -15,6 +15,7 @@ template-update:
     - if: '$CI_PIPELINE_SOURCE == "schedule" && $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /template-update/'
   before_script:
     - test -n "$TEMPLATE_UPDATE_TOKEN"
+    - export GITLAB_TOKEN="$TEMPLATE_UPDATE_TOKEN" GITLAB_HOST="$CI_SERVER_URL"
     - ': "${GIT_AUTHOR_EMAIL:?Configure a verified bot author email}"'
     - ': "${GIT_COMMITTER_EMAIL:?Configure a verified bot committer email}"'
     - export MISE_CONFIG_DIR="$CI_PROJECT_DIR/.mise"
@@ -34,17 +35,29 @@ template-update:
       git config --global "url.${CI_SERVER_URL}/.insteadOf" "template-factory:"
   script:
     - |
-      if python .template-tools/template-update.py preflight; then
-        :
-      else
-        status=$?
-        if [ "$status" -eq 10 ]; then
-          exit 0
-        fi
-        exit "$status"
+      git check-ref-format --branch "$CI_COMMIT_BRANCH" >/dev/null 2>&1
+      if ! requests=$(glab api "projects/$CI_PROJECT_ID/merge_requests" --paginate \
+        --method GET --raw-field state=opened --raw-field scope=all \
+        --raw-field target_branch="$CI_COMMIT_BRANCH" 2>/dev/null); then
+        echo "Could not check existing template update merge requests."
+        exit 1
       fi
-    - mise run template:update
-    - python .template-tools/template-update.py check-conflicts
+      existing=$(printf '%s' "$requests" | jq -r --argjson project "$CI_PROJECT_ID" \
+        '[.[] | select(.source_project_id == $project and (.source_branch | startswith("automation/template-update-")))] | .[0].iid // empty | numbers' 2>/dev/null)
+      if [ -n "$existing" ]; then
+        echo "Template update awaiting review: $CI_PROJECT_PATH!$existing"
+        exit 0
+      fi
+    - |
+      if ! mise run template:update >/dev/null 2>&1; then
+        echo "Template update failed. Run mise run template:update locally to resolve it."
+        exit 1
+      fi
+      # Copier's inline conflicts remain unmerged even when update exits successfully.
+      if [ -n "$(git ls-files --unmerged)" ]; then
+        echo "Template update has unresolved Git conflicts. Resolve them locally."
+        exit 1
+      fi
     - |
       if [ -z "$(git status --porcelain)" ]; then
         echo "Template applications are current."
@@ -59,4 +72,13 @@ template-update:
         echo "Template update push failed; check GitLab access and branch protection."
         exit 1
       fi
-    - python .template-tools/template-update.py create-mr
+    - |
+      if ! response=$(glab api "projects/$CI_PROJECT_ID/merge_requests" --method POST \
+        --raw-field source_branch="$branch" --raw-field target_branch="$CI_COMMIT_BRANCH" \
+        --raw-field title="chore: update template applications" \
+        --field remove_source_branch=true 2>/dev/null); then
+        echo "Template update branch pushed, but merge request creation failed."
+        exit 1
+      fi
+      iid=$(printf '%s' "$response" | jq -er '.iid | numbers' 2>/dev/null)
+      echo "Template update proposed: $CI_PROJECT_PATH!$iid"
