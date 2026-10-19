@@ -35,69 +35,77 @@ import {
 })
 export class HowPatternBuilderComponent implements OnInit, OnDestroy {
   //With Parent
-  @Output() showAssistance = new EventEmitter<any>();
-  @Input() patternBuilderEvent = new EventEmitter<string>();
-  @Output() changePage = new EventEmitter<any>();
+  @Output() public readonly showAssistance = new EventEmitter<any>();
+  @Input() public patternBuilderEvent = new EventEmitter<string>();
+  @Output() public readonly changePage = new EventEmitter<any>();
 
-  component: string = "how-pattern-builder";
+  private readonly component: string = "how-pattern-builder";
 
-  private cartSubscriptions: Subscription[] = [];
+  private readonly cartSubscriptions: Subscription[] = [];
 
-  faQuestionCircle = faQuestionCircle;
+  protected readonly faQuestionCircle = faQuestionCircle;
 
-  toolOptions: string[] = ["STIX", "PCRE", "SIGMA", "SNORT", "Suricata", "YARA", "Other"];
-  moment = moment;
-  moment_tz = moment_tz;
-  timeZoneOptions: any;
+  protected readonly toolOptions: string[] = [
+    "STIX",
+    "PCRE",
+    "SIGMA",
+    "SNORT",
+    "Suricata",
+    "YARA",
+    "Other",
+  ];
+  private readonly moment = moment;
+  private readonly moment_tz = moment_tz;
+  private timeZoneOptions: string[] = [];
 
-  name: string = "";
-  details: string = "";
-  toolSelection: string = "";
+  protected name: string = "";
+  protected details: string = "";
+  protected toolSelection: string = "";
   // validFrom: string = '';
-  firstObservedTimeZone: string = "";
-  lastObservedTimeZone: string = "";
+  protected firstObservedTimeZone: string = "";
+  protected lastObservedTimeZone: string = "";
   // validFromTZ: string = '';
-  firstObserved: string | Date = "";
-  lastObserved: string | Date = "";
-  numberObserved: string = "";
-  frequency: string = "";
-  jitter: string = "";
+  protected firstObserved: string | Date = "";
+  protected lastObserved: string | Date = "";
+  protected numberObserved: string = "";
+  private frequency: string = "";
+  private jitter: string = "";
 
-  first_seen?: Date;
-  last_seen?: Date;
-  firstDateStart?: Date;
-  lastDateStart?: Date;
+  protected first_seen?: Date;
+  protected last_seen?: Date;
+  protected firstDateStart?: Date;
+  protected lastDateStart?: Date;
 
-  observed: GuidedObservedDraft | null = null;
+  private observed: GuidedObservedDraft | null = null;
 
-  editMode: boolean = false;
-  cartIds: number[] = [];
-  objectIds: string[] = [];
+  private editMode: boolean = false;
+  private cartIds: number[] = [];
+  private objectIds: string[] = [];
 
-  disableObserved: boolean = true;
+  private disableObserved: boolean = true;
 
-  addedObject1 = false;
-  addedObject2 = false;
+  private addedObject1: boolean = false;
+  private addedObject2: boolean = false;
 
-  faEdit = faEdit;
-  faInfoCircle = faInfoCircle;
-  faSearch = faSearch;
+  protected readonly faEdit = faEdit;
+  protected readonly faInfoCircle = faInfoCircle;
+  protected readonly faSearch = faSearch;
 
-  patternEdit: boolean = false;
+  protected patternEdit: boolean = false;
 
-  firstTimeZoneSearch = "";
-  filteredTimeZoneOptions: string[] = [];
-  showFirstTimezoneDropdown = false;
-  lastTimeZoneSearch = "";
-  showLastTimezoneDropdown = false;
+  protected firstTimeZoneSearch: string = "";
+  protected filteredTimeZoneOptions: string[] = [];
+  protected showFirstTimezoneDropdown: boolean = false;
+  protected lastTimeZoneSearch: string = "";
+  protected showLastTimezoneDropdown: boolean = false;
 
   constructor(
-    private stixService: StixService,
-    public guidedService: GuidedService,
-    private patternBuilderDialog: MatDialog,
+    private readonly stixService: StixService,
+    protected readonly guidedService: GuidedService,
+    private readonly patternBuilderDialog: MatDialog,
   ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.cartSubscriptions.push(
       this.guidedService.addItemClicked$.subscribe((cancel) => this.addCartItem(cancel)),
       this.guidedService.updateItemClicked$.subscribe((data) => this.editCartItem(data)),
@@ -127,7 +135,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  addCartItem(cancel: boolean) {
+  private addCartItem(cancel: boolean): void {
     if (cancel) {
       this.resetSlide();
       this.checkContinue(false);
@@ -173,7 +181,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.checkContinue(false);
   }
 
-  addComponents() {
+  private addComponents(): void {
     if (this.guidedService.cartLengths[this.component] === 0) {
       this.resetSlide();
       return;
@@ -262,7 +270,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  getStixId(object: GuidedViewDraft) {
+  private getStixId(object: GuidedViewDraft): string {
     let typeName = this.getObjectTypeName(object.type);
     if (
       this.guidedService.editCart &&
@@ -279,7 +287,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return `${object.type}--${this.stixService.getUUIDFrIdContributingProperties(object)}`;
   }
 
-  getObjectTypeName(type: string) {
+  private getObjectTypeName(type: string): string {
     let result = "";
     let split = type.split("-");
     for (let i in split) {
@@ -308,7 +316,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return result;
   }
 
-  checkContinue(isDate: boolean) {
+  protected checkContinue(isDate: boolean): void {
     let disableContinue = false;
 
     if (this.details === "" && this.toolSelection === "") {
@@ -374,7 +382,11 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.guidedService.cartDisabled$.next(disableContinue);
   }
 
-  convertToUTC(timeZone: string, first: string, last: string) {
+  private convertToUTC(
+    timeZone: string,
+    first: string,
+    last: string,
+  ): { first?: Date; last?: Date } {
     let utc = moment.tz(timeZone).format("Z");
 
     let result: { first?: Date; last?: Date } = {};
@@ -394,7 +406,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return result;
   }
 
-  checkObservedExists(scoObjects: any[]) {
+  private checkObservedExists(scoObjects: any[]): void {
     const observedData: GuidedObservedDraft[] = [];
     if (
       this.guidedService.cart &&
@@ -450,7 +462,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  compareDates(
+  private compareDates(
     currentFirstObserved: GuidedObservedDraft | undefined,
     currentLastObserved: GuidedObservedDraft | undefined,
     observed: GuidedObservedDraft,
@@ -476,7 +488,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return [currentFirstObserved, currentLastObserved];
   }
 
-  editCartItem(event: GuidedPatternDraft) {
+  private editCartItem(event: GuidedPatternDraft): void {
     this.cartIds = [];
     this.objectIds = [];
 
@@ -550,7 +562,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.editMode = true;
   }
 
-  getObserved(id: string) {
+  private getObserved(id: string): GuidedObservedDraft | false {
     let observed: GuidedObservedDraft = { type: "observed-data" };
     let observedType = "";
     let isSighting = false;
@@ -624,7 +636,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return observed;
   }
 
-  openPatternBuilder(): void {
+  protected openPatternBuilder(): void {
     if (this.toolSelection !== "STIX" || this.patternEdit) return;
 
     const dialogRef = this.patternBuilderDialog.open(PatternBuilderComponent, {
@@ -645,7 +657,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     });
   }
 
-  redirectCart(event: { component: string }) {
+  protected redirectCart(event: { component: string }): void {
     if (event.component !== this.component) {
       this.changePage.emit(event);
     } else {
@@ -653,28 +665,28 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  setPatternEditMode() {
+  protected setPatternEditMode(): void {
     this.patternEdit = !this.patternEdit;
   }
 
-  syncCart(event: string) {
+  protected syncCart(event: string): void {
     if (event === this.component) {
       this.guidedService.syncCartTrigger$.next();
     }
   }
 
-  showAssistanceTrigger() {
+  protected showAssistanceTrigger(): void {
     this.showAssistance.emit();
   }
 
-  subscribeToParent() {
+  private subscribeToParent(): void {
     this.patternBuilderEvent.subscribe((data: string) => {
       this.details = data;
       this.checkContinue(false);
     });
   }
 
-  resetSlide() {
+  private resetSlide(): void {
     this.name = "";
     this.details = "";
     this.toolSelection = "";
@@ -695,7 +707,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.observed = null;
   }
 
-  checkObserved(observed: "first" | "last") {
+  protected checkObserved(observed: "first" | "last"): void {
     if (observed === "first" && !this.firstObserved) {
       this.firstObservedTimeZone = "";
     } else if (observed === "last" && !this.lastObserved) {
@@ -703,7 +715,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     }
   }
 
-  clearObserved(observed: "first" | "last") {
+  protected clearObserved(observed: "first" | "last"): void {
     if (observed === "first") {
       this.firstObserved = "";
       this.firstObservedTimeZone = "";
@@ -715,7 +727,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.checkContinue(true);
   }
 
-  onYearSelected(normalizedYear: Date, field: "first" | "last"): void {
+  protected onYearSelected(normalizedYear: Date, field: "first" | "last"): void {
     const current = field === "first" ? this.firstObserved : this.lastObserved;
     const base = current || new Date();
     const updated = this.guidedService.applyNewYear(normalizedYear, base);
@@ -724,7 +736,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     else this.lastObserved = updated;
   }
 
-  sortTimezones(timezones: string[]): string[] {
+  private sortTimezones(timezones: string[]): string[] {
     return [...timezones].sort((a, b) => {
       const offsetA = this.getTimezoneOffset(a);
       const offsetB = this.getTimezoneOffset(b);
@@ -739,7 +751,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     });
   }
 
-  getTimezoneOffset(timezone: string): number {
+  private getTimezoneOffset(timezone: string): number {
     const match = this.guidedService.showTimezoneAndOffset(timezone).match(/GMT([+-]\d+)?/);
 
     if (!match || !match[1]) {
@@ -749,7 +761,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     return Number(match[1]);
   }
 
-  filterTimezones(search: string): void {
+  protected filterTimezones(search: string): void {
     const value = search.toLowerCase();
 
     this.filteredTimeZoneOptions = this.sortTimezones(
@@ -759,7 +771,7 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     );
   }
 
-  selectFirstTimezone(tz: string): void {
+  protected selectFirstTimezone(tz: string): void {
     this.firstObservedTimeZone = tz;
     this.lastObservedTimeZone = this.firstObservedTimeZone;
 
@@ -771,13 +783,13 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.checkContinue(false);
   }
 
-  hideFirstTimezoneDropdown(): void {
+  protected hideFirstTimezoneDropdown(): void {
     setTimeout(() => {
       this.showFirstTimezoneDropdown = false;
     }, 200);
   }
 
-  selectLastTimezone(tz: string): void {
+  protected selectLastTimezone(tz: string): void {
     this.lastObservedTimeZone = tz;
 
     this.lastTimeZoneSearch = this.guidedService.showTimezoneAndOffset(tz);
@@ -787,13 +799,13 @@ export class HowPatternBuilderComponent implements OnInit, OnDestroy {
     this.checkContinue(false);
   }
 
-  hideLastTimezoneDropdown(): void {
+  protected hideLastTimezoneDropdown(): void {
     setTimeout(() => {
       this.showLastTimezoneDropdown = false;
     }, 200);
   }
 
-  ngOnDestroy(): void {
+  public ngOnDestroy(): void {
     this.cartSubscriptions.forEach((sub) => sub.unsubscribe());
   }
 }

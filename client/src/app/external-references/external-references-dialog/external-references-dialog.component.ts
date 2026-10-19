@@ -23,28 +23,28 @@ export interface ExternalReferencesData {
   standalone: false,
 })
 export class ExternalReferencesDialogComponent {
-  faPlus = faPlus;
-  faTrash = faTrash;
-  faInfoCircle = faInfoCircle;
-  faBan = faBan;
+  protected readonly faPlus = faPlus;
+  protected readonly faTrash = faTrash;
+  private readonly faInfoCircle = faInfoCircle;
+  protected readonly faBan = faBan;
 
-  currentExternalReference = new ExternalReference();
-  isAddingExternalReferences: boolean = false;
-  editedExternalReference: any = undefined;
-  newExternalReferences: ExternalReference[] = [];
-  newaddButton: string = "";
-  source_name: string = "";
-  url: string = "";
-  hashType: string = "";
-  hashValue: string = "";
-  errorMessage: string = "";
-  nameError: string = "";
-  descriptionError: string = "";
-  urlError: string = "";
-  idError: string = "";
-  hashError: string = "";
-  hashes = new Map();
-  hashOptions = [
+  protected readonly currentExternalReference: ExternalReference = new ExternalReference();
+  private isAddingExternalReferences: boolean = false;
+  private editedExternalReference: any = undefined;
+  private readonly newExternalReferences: ExternalReference[] = [];
+  private newaddButton: string = "";
+  private source_name: string = "";
+  private url: string = "";
+  protected hashType: string = "";
+  protected hashValue: string = "";
+  protected errorMessage: string = "";
+  protected nameError: string = "";
+  protected descriptionError: string = "";
+  protected urlError: string = "";
+  protected idError: string = "";
+  protected hashError: string = "";
+  private readonly hashes: Map<string, string> = new Map();
+  protected readonly hashOptions: { name: number; value: string }[] = [
     { name: 0, value: "" },
     { name: 1, value: "MD5" },
     { name: 2, value: "SHA-1" },
@@ -55,13 +55,13 @@ export class ExternalReferencesDialogComponent {
     { name: 6, value: "SSDEEP" },
     { name: 7, value: "TLSH" },
   ];
-  tooltip = "";
-  isMalware: boolean = false;
+  private tooltip: string = "";
+  protected isMalware: boolean = false;
 
   constructor(
-    public stixService: StixService,
-    public dialogRef: MatDialogRef<ExternalReferencesDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ExternalReferencesData,
+    private readonly stixService: StixService,
+    private readonly dialogRef: MatDialogRef<ExternalReferencesDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) protected readonly data: ExternalReferencesData,
   ) {
     if (data && data["malware"]) {
       this.currentExternalReference.source_name = "mbc";
@@ -88,12 +88,12 @@ export class ExternalReferencesDialogComponent {
     }
   }
 
-  onCancel(): void {
+  protected onCancel(): void {
     //I have no clue why but somehow somewhere the stixService variable is getting wiped between here and the return
     this.dialogRef.close(this.editedExternalReference);
   }
 
-  onConfirm(): void {
+  protected onConfirm(): void {
     let result = this.addButton();
 
     if (result.valid === false) {
@@ -109,7 +109,7 @@ export class ExternalReferencesDialogComponent {
     this.dialogRef.close(this.currentExternalReference);
   }
 
-  addButton(): any {
+  private addButton(): any {
     const urlRegex = new RegExp(
       "^(?:[A-Za-z][A-Za-z0-9+.-]*:/{2})+(?:(?:[A-Za-z0-9-._~]|%[A-Fa-f0-9]{2})+(?::([A-Za-z0-9-._~]?|[%][A-Fa-f0-9]{2})+)?@)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.){1,126}[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?::[0-9]+)?(?:/(?:[A-Za-z0-9-._~#?=&'\"]|%[A-Fa-f0-9]{2})*)*(?:\\?(?:[A-Za-z0-9-._~]+(?:=(?:[A-Za-z0-9-._~+]|%[A-Fa-f0-9]{2})+)?)(?:&|;[A-Za-z0-9-._~]+(?:=(?:[A-Za-z0-9-._~+]|%[A-Fa-f0-9]{2})+)?)*)?$",
     );
@@ -168,7 +168,7 @@ export class ExternalReferencesDialogComponent {
     };
   }
 
-  addHash(type: string, value: string): any {
+  protected addHash(type: string, value: string): any {
     //Hash Value & Hash Type
     const MD5Regex = new RegExp("^[a-fA-F0-9]{32}$");
     const SHA1Regex = new RegExp("^[0-9a-f]{5,40}$");
@@ -254,7 +254,7 @@ export class ExternalReferencesDialogComponent {
     };
   }
 
-  deleteHash(type: string | number): void {
+  protected deleteHash(type: string | number): void {
     delete this.currentExternalReference.hashes[type];
   }
 }

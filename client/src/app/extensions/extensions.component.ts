@@ -40,52 +40,52 @@ import { AcsDialogComponent } from "../dialogs/acs-dialog/acs-dialog.component";
   standalone: false,
 })
 export class ExtensionsComponent {
-  faTrash = faTrash;
-  faEdit = faEdit;
-  faPlus = faPlus;
-  faInfoCircle = faInfoCircle;
+  protected readonly faTrash = faTrash;
+  protected readonly faEdit = faEdit;
+  protected readonly faPlus = faPlus;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  private openJson: Set<string> = new Set();
-  faBan = faBan;
-  faPlusCircle = faPlusCircle;
-  faSave = faSave;
-  faArrowLeft = faArrowLeft;
+  private readonly openJson: Set<string> = new Set();
+  protected readonly faBan = faBan;
+  protected readonly faPlusCircle = faPlusCircle;
+  protected readonly faSave = faSave;
+  protected readonly faArrowLeft = faArrowLeft;
 
-  currentExtension: any = new Extension("", "", new Map());
-  isAddingExtensions: boolean = false;
-  isEditingExtension: boolean = false;
-  newExtensions: Extension[] = [];
-  errorMessage: string = "";
-  selectedExtension: any;
-  page: string = "";
-  pageSize = 5;
-  validationMessage: string = ""; //Error message for the modal window
-  predefined: boolean = true;
-  toplevel: boolean = false;
-  type_options: string[] = [];
-  toplevel_props: string[] = [];
-  headingTracker: number = 0;
-  headings: string[] = []; // DEPRECATED
-  property: string = "";
-  value: string = "";
-  currentArrString: Record<string, string> = {};
-  editingCustomProperty = false;
-  subObject: Record<string, unknown> = {};
-  editedSubObject: Record<string, unknown> | undefined;
-  subObjectType: string = "";
-  validationError: Record<string, string> = {};
-  objectRegex = new RegExp(
+  protected currentExtension: any = new Extension("", "", new Map());
+  protected isAddingExtensions: boolean = false;
+  private isEditingExtension: boolean = false;
+  private newExtensions: Extension[] = [];
+  protected errorMessage: string = "";
+  private selectedExtension: any;
+  protected page: string = "";
+  private pageSize: number = 5;
+  private validationMessage: string = ""; //Error message for the modal window
+  protected predefined: boolean = true;
+  protected toplevel: boolean = false;
+  protected type_options: string[] = [];
+  protected toplevel_props: string[] = [];
+  private headingTracker: number = 0;
+  private readonly headings: string[] = []; // DEPRECATED
+  private property: string = "";
+  private value: string = "";
+  protected currentArrString: Record<string, string> = {};
+  private editingCustomProperty: boolean = false;
+  protected subObject: Record<string, unknown> = {};
+  private editedSubObject: Record<string, unknown> | undefined;
+  protected subObjectType: string = "";
+  protected validationError: Record<string, string> = {};
+  protected readonly objectRegex: RegExp = new RegExp(
     /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  predefinedRegex = new RegExp(/^{"([-_a-z0-9]*)":{(.*)}}$/);
+  private readonly predefinedRegex: RegExp = new RegExp(/^{"([-_a-z0-9]*)":{(.*)}}$/);
 
-  tracker: any = {}; //It can be done as an array but removing using filter increases time complexity
+  private readonly tracker: any = {}; //It can be done as an array but removing using filter increases time complexity
 
-  customProp = new CustomPropertyForm();
-  nameError = "";
+  protected customProp: CustomPropertyForm = new CustomPropertyForm();
+  protected nameError: string = "";
 
-  hashes = new Map<string, string>();
-  hashOptions = [
+  protected hashes: Map<string, string> = new Map<string, string>();
+  protected readonly hashOptions: { name: number; value: string }[] = [
     { name: 1, value: "MD5" },
     { name: 2, value: "SHA-1" },
     { name: 3, value: "SHA-256" },
@@ -95,28 +95,30 @@ export class ExtensionsComponent {
     { name: 6, value: "SSDEEP" },
     { name: 7, value: "TLSH" },
   ];
-  regExIntegerMatch = new RegExp("^cb|dwX|dwY|dwXSize|dwYSize|dwXCountChars|dwYCountChars$");
-  regExStringMatch = new RegExp(
+  private readonly regExIntegerMatch: RegExp = new RegExp(
+    "^cb|dwX|dwY|dwXSize|dwYSize|dwXCountChars|dwYCountChars$",
+  );
+  private readonly regExStringMatch: RegExp = new RegExp(
     "^lpDesktop|lpTitle|dwFillAttribute|dwFlags|wShowWindow|hStdInput|hStdOutput|hStdError$",
   );
-  customStringPropKeys: string[] = [];
-  customArrPropKeys: string[] = [];
-  modalRef: any;
-  modalError: Record<string, string> = {};
-  tooltip: string = "";
-  componentData: any;
-  editIndex: number | null = null;
+  protected customStringPropKeys: string[] = [];
+  protected customArrPropKeys: string[] = [];
+  private modalRef: any;
+  protected readonly modalError: Record<string, string> = {};
+  protected readonly tooltip: string = "";
+  private componentData: any;
+  private editIndex: number | null = null;
 
   constructor(
-    public modalService: NgbModal,
-    public stixService: StixService,
-    public extensionsDialog: MatDialog,
+    private readonly modalService: NgbModal,
+    protected readonly stixService: StixService,
+    private readonly extensionsDialog: MatDialog,
   ) {
     this.tooltip =
       "Extend existing STIX objects or to create entirely new STIX objects in a standardized way.";
   }
 
-  toggleJson(key: string): void {
+  protected toggleJson(key: string): void {
     if (this.openJson.has(key)) {
       this.openJson.delete(key);
     } else {
@@ -124,11 +126,11 @@ export class ExtensionsComponent {
     }
   }
 
-  isJsonOpen(key: string): boolean {
+  protected isJsonOpen(key: string): boolean {
     return this.openJson.has(key);
   }
 
-  openDialog(modal: unknown) {
+  protected openDialog(modal: unknown): void {
     this.resetExtension();
     const dialogRef = this.extensionsDialog.open(ExtensionsDialogComponent, {
       data: this.currentExtension,
@@ -171,7 +173,7 @@ export class ExtensionsComponent {
     });
   }
 
-  addExtension(): void {
+  protected addExtension(): void {
     let component: any = this.currentExtension;
 
     if (this.predefined || this.toplevel) {
@@ -420,7 +422,7 @@ export class ExtensionsComponent {
     this.resetExtension();
   }
 
-  loadCustomProps(currObject: any, x: any): void {
+  private loadCustomProps(currObject: any, x: any): void {
     let type = typeof currObject[x];
     let currVar = currObject[x];
 
@@ -457,7 +459,7 @@ export class ExtensionsComponent {
     }
   }
 
-  editImpactExtension(extension: Record<string, unknown>, index: number | null) {
+  private editImpactExtension(extension: Record<string, unknown>, index: number | null): void {
     const type = Object.keys(extension)[0];
     const dialogRef2 = this.extensionsDialog.open(ImpactExtensionsDialogComponent, {
       data: {
@@ -478,11 +480,11 @@ export class ExtensionsComponent {
     });
   }
 
-  setEditIndex(index: number) {
+  protected setEditIndex(index: number): void {
     this.editIndex = index;
   }
 
-  editExtensions(myobj: any, modal: any) {
+  protected editExtensions(myobj: any, modal: any): void {
     this.resetExtension();
     this.isEditingExtension = true;
     this.stixService.editedExtension = myobj;
@@ -771,11 +773,11 @@ export class ExtensionsComponent {
   /**
    * Takes an extension definition JSON Key and converts it to a user-readable value
    */
-  asObject(value: unknown): Record<string, unknown> {
+  protected asObject(value: unknown): Record<string, unknown> {
     return isJsonObject(value) ? value : {};
   }
 
-  formatExtensionKey(key: string): string {
+  protected formatExtensionKey(key: string): string {
     if (!key) return "";
 
     const strKey: string = String(key);
@@ -788,7 +790,7 @@ export class ExtensionsComponent {
   /**
    * Deletes an extension from stixService and removes it from the headings list
    */
-  deleteExtensions(myobj: any) {
+  protected deleteExtensions(myobj: any): void {
     this.stixService.extensions = this.stixService.extensions.filter(
       (obj: unknown) => obj !== myobj,
     );
@@ -817,7 +819,7 @@ export class ExtensionsComponent {
     }
   }
 
-  deleteExtensionProperty(currString: string): void {
+  protected deleteExtensionProperty(currString: string): void {
     delete this.currentExtension[currString];
     this.customStringPropKeys = this.customStringPropKeys.filter(
       (obj: unknown) => obj !== currString,
@@ -834,7 +836,7 @@ export class ExtensionsComponent {
    * For predefined extensions, this function will immediately return and set the
    * global predefined variable accordigly.
    */
-  getTypes(): void {
+  protected getTypes(): void {
     this.validID();
     this.currentExtension.extension_type = "";
     if (this.currentExtension.extension_id.includes("extension-definition--")) {
@@ -875,12 +877,12 @@ export class ExtensionsComponent {
    * @param obj Object identified (should only be Extension Definitions)
    * @returns
    */
-  hasProperties(obj: any): boolean {
+  protected hasProperties(obj: any): boolean {
     if (obj == undefined || !obj.extension_types) return false;
     return JSON.stringify(obj.extension_types).includes("property-extension");
   }
 
-  toUpper(str: string) {
+  private toUpper(str: string): string {
     let split;
     if (str.includes("_")) split = str.split("_");
     else split = str.split("-");
@@ -892,7 +894,7 @@ export class ExtensionsComponent {
       .join(" ");
   }
 
-  validPropertyName(): boolean {
+  protected validPropertyName(): boolean {
     for (let char of this.customProp["name"]) {
       if (char === char.toUpperCase() && char !== char.toLowerCase()) {
         this.nameError =
@@ -920,7 +922,7 @@ export class ExtensionsComponent {
    *
    * @param obj
    */
-  tempLoadExtension(_name: string): void {
+  private tempLoadExtension(_name: string): void {
     let ext = this.stixService.getObjectFromID(this.currentExtension.extension_id);
     this.toplevel_props = ext ? ext.extension_properties : [];
   }
@@ -930,7 +932,7 @@ export class ExtensionsComponent {
    *
    * @param modal modal content sent in from the local variable in the HTML (might want to data bind this to a typescript variable but for now it's good)
    */
-  extensionModal(modal: unknown): void {
+  protected extensionModal(modal: unknown): void {
     this.isAddingExtensions = false;
     if (this.currentExtension.extension_id.includes("extension-definition--")) {
       this.tempLoadExtension(this.currentExtension.extension_id);
@@ -1065,7 +1067,7 @@ export class ExtensionsComponent {
   /**
    * Reset stix pattern builder modal for new creation if user selects it again
    */
-  resetExtension(): void {
+  private resetExtension(): void {
     this.page = "base";
     this.pageSize = 3;
     this.selectedExtension = null;
@@ -1105,7 +1107,7 @@ export class ExtensionsComponent {
     this.customProp["isEditing"] = false;
   }
 
-  validID(): boolean {
+  protected validID(): boolean {
     if (this.currentExtension.extension_id != "") {
       if (
         JSON.stringify(this.stixService.extensions).includes(this.currentExtension.extension_id)
@@ -1118,7 +1120,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  getHeading(extension: any): string {
+  protected getHeading(extension: any): string {
     let heading = "";
     let id;
 
@@ -1152,7 +1154,7 @@ export class ExtensionsComponent {
     return heading;
   }
 
-  propType(extension: Record<string, Record<string, unknown>>): string {
+  protected propType(extension: Record<string, Record<string, unknown>>): string {
     let curr = JSON.stringify(extension);
     const regex = new RegExp(
       /^{"(extension-definition.*)":{(.*)("extension_type":")(.*property-extension)"(.*)}}$/,
@@ -1177,7 +1179,7 @@ export class ExtensionsComponent {
     return "pre";
   }
 
-  getProps(extension: Record<string, Record<string, unknown>>): any[] {
+  protected getProps(extension: Record<string, Record<string, unknown>>): any[] {
     let props: any[] = [];
     const regex = new RegExp(
       /^{"(extension-definition.*)":{(.*)("extension_type":")(.*property-extension)"(.*)}}$/,
@@ -1204,11 +1206,11 @@ export class ExtensionsComponent {
     return props;
   }
 
-  isObject(prop: any): boolean {
+  protected isObject(prop: any): boolean {
     return typeof prop == "object";
   }
 
-  toggleShow(extension: Record<string, Record<string, unknown>>): void {
+  private toggleShow(extension: Record<string, Record<string, unknown>>): void {
     let str = JSON.stringify(extension);
     if (this.tracker[str] != undefined) {
       delete this.tracker[str];
@@ -1217,11 +1219,11 @@ export class ExtensionsComponent {
     }
   }
 
-  isVisible(extension: Record<string, Record<string, unknown>>): boolean {
+  private isVisible(extension: Record<string, Record<string, unknown>>): boolean {
     return this.tracker[JSON.stringify(extension)] != undefined;
   }
 
-  editable(extension: Record<string, Record<string, unknown>>): boolean {
+  private editable(extension: Record<string, Record<string, unknown>>): boolean {
     for (let title in extension) {
       if (
         !title.includes("extension-definition") &&
@@ -1245,7 +1247,7 @@ export class ExtensionsComponent {
   /**
    * String Array/Dict Functions
    */
-  addString(currString: string, currArray: string): void {
+  protected addString(currString: string, currArray: string): void {
     if (this.stixService.stringArrays.has(currArray)) {
       let newStringArray = this.stixService.stringArrays.get(currArray)!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -1257,7 +1259,7 @@ export class ExtensionsComponent {
     if (this.currentArrString[currArray] == currString) this.currentArrString[currArray] = "";
   }
 
-  addDict(currArray: string): void {
+  protected addDict(currArray: string): void {
     this.validateStartupValue();
 
     if (this.errorMessage.length === 0) {
@@ -1286,13 +1288,13 @@ export class ExtensionsComponent {
     }
   }
 
-  deleteString(currString: string, currArray: string) {
+  protected deleteString(currString: string, currArray: string): void {
     let curr = this.stixService.stringArrays.get(currArray) ?? [];
     curr = curr.filter((obj: unknown) => obj !== currString);
     this.stixService.stringArrays.set(currArray, curr);
   }
 
-  addHash(type: string, value: string, varName?: string): any {
+  protected addHash(type: string, value: string, varName?: string): any {
     //Hash Value & Hash Type
     const MD5Regex = new RegExp("^[a-fA-F0-9]{32}$");
     const SHA1Regex = new RegExp("^[0-9a-f]{5,40}$");
@@ -1390,14 +1392,14 @@ export class ExtensionsComponent {
     };
   }
 
-  deleteHash(type: string): void {
+  protected deleteHash(type: string): void {
     this.hashes.delete(type);
   }
 
   /**
    * Sub Object Functions
    */
-  creatingSubObject(currArray: string) {
+  protected creatingSubObject(currArray: string): void {
     this.subObject = {};
     this.editedSubObject = undefined;
     this.hashes = new Map();
@@ -1418,7 +1420,7 @@ export class ExtensionsComponent {
     } else this.page = "base";
   }
 
-  editSubObject(currObject: any, currArray: string) {
+  protected editSubObject(currObject: any, currArray: string): void {
     this.creatingSubObject(currArray);
     this.editedSubObject = currObject;
 
@@ -1434,7 +1436,7 @@ export class ExtensionsComponent {
     }
   }
 
-  deleteSubObject(currObject: any, currArray: string) {
+  protected deleteSubObject(currObject: any, currArray: string): void {
     if (currArray == "optional_header") this.currentExtension.optional_header = undefined;
     else
       this.currentExtension[currArray] = this.currentExtension[currArray].filter(
@@ -1442,7 +1444,7 @@ export class ExtensionsComponent {
       );
   }
 
-  addSubObject() {
+  protected addSubObject(): void {
     if (this.isError()) return;
 
     if (this.hashes.size > 0) this.subObject["hashes"] = Object.fromEntries(this.hashes);
@@ -1472,7 +1474,7 @@ export class ExtensionsComponent {
   /**
    * Input Validation Functions
    */
-  validType(types: any, currString: string, currObject: string): boolean {
+  protected validType(types: any, currString: string, currObject: string): boolean {
     if (currString == undefined || currString == "") {
       // Does not run on (change) when empty -- DOES NOT WORK
       delete this.validationError[currObject];
@@ -1491,7 +1493,7 @@ export class ExtensionsComponent {
     return false;
   }
 
-  isLower(input: unknown, currObject: string): boolean {
+  protected isLower(input: unknown, currObject: string): boolean {
     const currString = typeof input === "string" || typeof input === "number" ? String(input) : "";
     if (!currString) {
       return true;
@@ -1508,7 +1510,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  isHex(input: unknown, currObject: string): boolean {
+  protected isHex(input: unknown, currObject: string): boolean {
     const currString = typeof input === "string" || typeof input === "number" ? String(input) : "";
     const regex = new RegExp(/^[a-fA-F0-9^0][a-fA-F0-9]*$/);
     if (currString && !regex.test(currString)) {
@@ -1519,7 +1521,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  positive(input: unknown, currObject: string): boolean {
+  protected positive(input: unknown, currObject: string): boolean {
     const currString = typeof input === "string" || typeof input === "number" ? String(input) : "";
     const regex = new RegExp(/^[1-9][0-9]*$/);
     if (currString && !regex.test(currString)) {
@@ -1530,7 +1532,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  priority(input: unknown, currObject: string): boolean {
+  protected priority(input: unknown, currObject: string): boolean {
     const currString = typeof input === "string" || typeof input === "number" ? String(input) : "";
     const regex = new RegExp(/^.*_CLASS$/);
     if (currString && !regex.test(currString)) {
@@ -1542,7 +1544,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  entropy(input: unknown, currObject: string): boolean {
+  protected entropy(input: unknown, currObject: string): boolean {
     const currString = typeof input === "string" || typeof input === "number" ? String(input) : "";
     const regex = new RegExp(/^(([0-7])(\.[0-9]*[1-9])?)|(8)$/);
     if (currString && !regex.test(currString)) {
@@ -1553,7 +1555,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  isAfter(before: string, after: string, currObject: string): boolean {
+  protected isAfter(before: string, after: string, currObject: string): boolean {
     let beforeTime = Date.parse(before);
     let afterTime = Date.parse(after);
 
@@ -1571,7 +1573,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  isAddEnabled(): boolean {
+  protected isAddEnabled(): boolean {
     if (!this.predefined) {
       if (!this.toplevel) {
         for (let i in this.currentExtension) {
@@ -1690,7 +1692,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  isEmpty(arrays: string[] = []): boolean {
+  private isEmpty(arrays: string[] = []): boolean {
     for (const i of (arrays ?? []).keys()) {
       if (
         (arrays[i].includes("hashes") && this.currentExtension[arrays[i]].size > 0) ||
@@ -1726,7 +1728,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  emptySubObject(arrays: string[] = []): boolean {
+  protected emptySubObject(arrays: string[] = []): boolean {
     for (const i of (arrays ?? []).keys()) {
       if (
         (arrays[i].includes("hashes") && this.hashes.size > 0) ||
@@ -1749,7 +1751,7 @@ export class ExtensionsComponent {
     return true;
   }
 
-  isError(): boolean {
+  protected isError(): boolean {
     for (let key of Object.keys(this.validationError)) {
       if (
         this.currentArrString[key] == undefined &&
@@ -1762,7 +1764,7 @@ export class ExtensionsComponent {
     return false;
   }
 
-  validateStartupValue() {
+  protected validateStartupValue(): void {
     if (
       this.regExIntegerMatch.test(this.currentArrString["startup_info_key"]) &&
       this.currentArrString["startup_info_value"] &&
@@ -1784,7 +1786,7 @@ export class ExtensionsComponent {
    * Toplevel Extension Functions
    */
 
-  createProperty(): void {
+  protected createProperty(): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
     if (this.currentExtension[name] && !this.customProp["isEditing"]) {
@@ -1825,7 +1827,7 @@ export class ExtensionsComponent {
     }
   }
 
-  editStringProperty(key: string): void {
+  protected editStringProperty(key: string): void {
     this.customProp["name"] = key;
     this.customProp["isEditing"] = true;
     let value = this.currentExtension[key];
@@ -1849,7 +1851,7 @@ export class ExtensionsComponent {
     }
   }
 
-  editArrayDictProperty(key: string): void {
+  protected editArrayDictProperty(key: string): void {
     this.customProp["name"] = key;
     this.customProp["isEditing"] = true;
     let currObj = this.currentExtension[key];
@@ -1880,7 +1882,7 @@ export class ExtensionsComponent {
     }
   }
 
-  createCollection(): void {
+  protected createCollection(): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
 
@@ -1900,7 +1902,7 @@ export class ExtensionsComponent {
     this.modalRef.close();
   }
 
-  onPropertyTypeChange(type: string): void {
+  protected onPropertyTypeChange(type: string): void {
     if (type == "array") {
       if (!(this.customProp.customArray.length > 0)) {
         this.customProp.customArray = [];
@@ -1916,7 +1918,7 @@ export class ExtensionsComponent {
     }
   }
 
-  editCollection(currCollection: any, modal: any): void {
+  private editCollection(currCollection: any, modal: any): void {
     let currObj = this.currentExtension[currCollection];
     this.customProp["name"] = currCollection;
     this.customProp["value"] = "";
@@ -1952,7 +1954,7 @@ export class ExtensionsComponent {
    * Property Extension Array/Dict Functions
    */
 
-  addSubModalString(currString: string, _currArray: string): void {
+  protected addSubModalString(currString: string, _currArray: string): void {
     if (this.customProp.customArray.length > 0) {
       let newStringArray = this.customProp.customArray!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -1964,7 +1966,7 @@ export class ExtensionsComponent {
     if (this.customProp["value"] == currString) this.customProp["value"] = "";
   }
 
-  addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
+  protected addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
     this.customProp.customDict.set(currKey, currValue);
 
     if (this.customProp["value"] == currValue) {
@@ -1972,28 +1974,28 @@ export class ExtensionsComponent {
       this.customProp["value"] = "";
     }
   }
-  deleteSubModalDictString(currKey: string, _currDict: string) {
+  private deleteSubModalDictString(currKey: string, _currDict: string): void {
     this.customProp.customDict.delete(currKey);
   }
 
-  deleteSubModalString(currString: string, _currArray: string) {
+  protected deleteSubModalString(currString: string, _currArray: string): void {
     let curr = this.customProp.customArray;
     curr = curr.filter((obj: unknown) => obj !== currString);
     if (curr.length > 0) this.customProp.customArray = curr;
     else this.customProp.customArray = [];
   }
 
-  notObj(ext: any): boolean {
+  protected notObj(ext: any): boolean {
     return !JSON.stringify(ext).includes("new-");
   }
 
-  isReadOnlyExtension(extension: any): boolean {
+  protected isReadOnlyExtension(extension: any): boolean {
     return (
       Object.keys(extension)[0] === "extension-definition--d57b7c9c-7fa6-436b-b82c-8e6f69cdc3d0"
     );
   }
 
-  shouldHideExtension(extension: any): boolean {
+  protected shouldHideExtension(extension: any): boolean {
     if (this.stixService.currentType !== "identity") return false;
     let extKey = Object.keys(extension)[0];
     return extKey === "extension-definition--66e2492a-bbd3-4be6-88f5-cc91a017a498";
