@@ -145,7 +145,7 @@
             "runner": "vitest",
             "include": ["**/*.spec.ts"],
             "setupFiles": ["src/test-setup.ts"],
-            "coverageReporters": ["text", "lcov", "cobertura"],
+            "coverageReporters": ["text", ["lcov", { "projectRoot": ".." }], "cobertura"],
             "coverageExclude": ["**/assets/**"],
             "isolate": true,
             "runnerConfig": "vitest.config.mts"

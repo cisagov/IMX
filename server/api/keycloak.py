@@ -1,5 +1,7 @@
 import asyncio
+import ssl
 import time
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import HTTPException, Request
@@ -8,12 +10,12 @@ from logger import log_api
 from startup.env import Settings
 
 
-async def _request(method: str, url: str, headers: dict, verify: bool, payload: dict | None = None) -> list:
+async def _request(method: str, url: str, headers: dict, payload: dict | None = None) -> list:
     start_time: float = time.perf_counter()
     status_code: int = 0
     message: str = ""
 
-    async with httpx.AsyncClient(verify=verify) as client:
+    async with httpx.AsyncClient(verify=ssl.create_default_context()) as client:
         try:
             response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
             status_code: int = response.status_code
@@ -43,15 +45,16 @@ async def get_keycloak_users(req: Request, group_list: list, settings: Settings)
         return []
 
     headers = {"Authorization": req.headers.get("Authorization")}
-    ssl_verify: bool = settings.oidc_ssl
+    if urlsplit(settings.oidc_issuer).scheme != "https":
+        raise HTTPException(status_code=500, detail="OIDC issuer must use HTTPS")
     issuer_parts = settings.oidc_issuer.split("/")
     base_url = f"{issuer_parts[0]}//{issuer_parts[2]}"
     admin_url = f"{base_url}/admin/realms/{issuer_parts[-1]}"
 
     if "all" in group_list:
-        return await _request("get", f"{admin_url}/users", headers, ssl_verify)
+        return await _request("get", f"{admin_url}/users", headers)
 
     results = await asyncio.gather(
-        *[_request("get", f"{admin_url}/roles/{group}/users", headers, ssl_verify) for group in group_list]
+        *[_request("get", f"{admin_url}/roles/{group}/users", headers) for group in group_list]
     )
     return [user for group_users in results for user in group_users]

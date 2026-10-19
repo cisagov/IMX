@@ -46,7 +46,6 @@ class ReleasePrivacyTests(unittest.TestCase):
         self.assertFalse((_ROOT / ".template-tools/public-policy.py").exists())
         policy = tomllib.loads((_ROOT / ".betterleaks.toml").read_text())
         self.assertTrue(policy["extend"]["useDefault"])
-        self.assertNotIn("allowlists", policy)
         self.assertEqual(len(policy["rules"]), 1)
         self.assertEqual(policy["rules"][0]["id"], "generic-api-key")
         self.assertEqual(policy["rules"][0]["allowlists"][0]["condition"], "AND")

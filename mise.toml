@@ -270,7 +270,17 @@ trivy fs --scanners secret --offline-scan --skip-db-update --skip-java-db-update
 
 [tasks."security:iac"]
 description = "Scan infrastructure configuration"
-run = "trivy config --exit-code 1 ."
+run = '''
+# Render both supported databases in an explicit namespace, as deployments do.
+render_dir=$(mktemp -d .trivy-chart.XXXXXX)
+trap 'rm -rf "$render_dir"' EXIT
+for database in opensearch elasticsearch; do
+  helm template imx chart --namespace imx --set "server.database=$database" \
+    --output-dir "$render_dir/$database" >/dev/null
+done
+# The rendered chart replaces the source chart; all other IaC remains in scope.
+trivy config --exit-code 1 --skip-dirs chart --config-data .trivy-policy.yaml .
+'''
 
 [tasks."security:license"]
 description = "Scan dependency licenses"

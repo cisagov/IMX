@@ -34,10 +34,6 @@ test-repository-boundaries:
     - mise run test:chart
     - mise run test:repository
 
-security-sast-sonar:
-  variables:
-    SONAR_PROJECT_KEY: $CI_PROJECT_PATH_SLUG
-
 # Each digest scan and image inventory runs in a fresh job with Quay auth and CA.
 security-container-client:
   variables: &imx_scan_credentials
