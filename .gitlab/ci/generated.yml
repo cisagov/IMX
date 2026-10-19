@@ -1,48 +1,48 @@
 # Generated from .monorepo/manifest.toml.
 include:
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/template-check@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/template-check@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/commit-check@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/commit-check@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/check@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/check@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-betterleaks@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-betterleaks@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-history@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-history@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sca@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sca@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       artifact_paths: ["client/reports/trivy.json", "server/reports/trivy.json"]
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-trivy@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-secrets-trivy@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-iac@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-iac@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-license@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-license@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sast-sonar@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sast-sonar@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sast-opengrep@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sast-opengrep@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-e2e@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-e2e@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       junit_report_path: "$SERVICE/reports/junit-e2e.xml"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-smoke@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-smoke@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       junit_report_path: "$SERVICE/reports/junit-smoke.xml"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-coverage@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-coverage@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: coverage-client
@@ -51,7 +51,7 @@ include:
       coverage_regex: "/All files\\s*\\|\\s*([\\d.]+)/"
       junit_report_path: "client/reports/junit-coverage.xml"
       artifact_paths: ["client/coverage/lcov.info"]
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: sbom-client
@@ -62,20 +62,20 @@ include:
         - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
         - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH'
         - if: '$CI_COMMIT_TAG'
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: build-client
       service: client
       artifact_path: client/dist/
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-e2e@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-e2e@0.3.3
     inputs:
       job_name: test-e2e-client
       service: client
       image: $PLAYWRIGHT_MISE_IMAGE
       junit_report_path: client/reports/junit-e2e.xml
       artifact_paths: ["client/playwright-report/", "client/test-results/"]
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-coverage@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/test-coverage@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: coverage-server
@@ -84,7 +84,7 @@ include:
       coverage_regex: "/(?i)^TOTAL.+?(\\d+(?:\\.\\d+)?)%$/"
       junit_report_path: "server/reports/junit-coverage.xml"
       artifact_paths: ["server/coverage.xml"]
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: sbom-server
@@ -95,13 +95,13 @@ include:
         - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
         - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH'
         - if: '$CI_COMMIT_TAG'
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: build-server
       service: server
       artifact_path: server/dist/
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build-image@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build-image@0.3.3
     inputs:
       job_name: build-image-client
       context: client
@@ -113,12 +113,12 @@ include:
       registry_org: "$QUAY_NAMESPACE"
       registry_password: "$QUAY_PASSWORD"
       registry_user: "$QUAY_USERNAME"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-container@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-container@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: security-container-client
       build_image_job: build-image-client
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: security-sbom-image-client
@@ -132,7 +132,7 @@ include:
         - reports/image-verification/$CI_JOB_NAME.txt
       rules:
         - if: '$CI_COMMIT_TAG =~ /^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/'
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/image-publish@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/image-publish@0.3.3
     inputs:
       job_name: image-publish-client
       build_image_job: build-image-client
@@ -142,7 +142,7 @@ include:
       registry: "$QUAY_REGISTRY"
       registry_password: "$QUAY_PASSWORD"
       registry_user: "$QUAY_USERNAME"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build-image@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/build-image@0.3.3
     inputs:
       job_name: build-image-server
       context: server
@@ -154,12 +154,12 @@ include:
       registry_org: "$QUAY_NAMESPACE"
       registry_password: "$QUAY_PASSWORD"
       registry_user: "$QUAY_USERNAME"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-container@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-container@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: security-container-server
       build_image_job: build-image-server
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-sbom@0.3.3
     inputs:
       image: $MISE_CI_IMAGE
       job_name: security-sbom-image-server
@@ -173,7 +173,7 @@ include:
         - reports/image-verification/$CI_JOB_NAME.txt
       rules:
         - if: '$CI_COMMIT_TAG =~ /^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/'
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/image-publish@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/image-publish@0.3.3
     inputs:
       job_name: image-publish-server
       build_image_job: build-image-server
@@ -183,7 +183,7 @@ include:
       registry: "$QUAY_REGISTRY"
       registry_password: "$QUAY_PASSWORD"
       registry_user: "$QUAY_USERNAME"
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/semantic-release@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/semantic-release@0.3.3
 
 security-sbom-image-client:
   needs:

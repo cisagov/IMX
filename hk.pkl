@@ -136,6 +136,8 @@ hooks {
   ["commit-msg"] {
     steps {
       ["committed"] {
+        // Git records MERGE_HEAD for true merges, but not squash commits.
+        step_condition = #"exec('if test -s "$(git rev-parse --git-path MERGE_HEAD)"; then printf merge; fi') == ''"#
         check = new Command {
           argv = List("committed", "--fixup", "--wip", "--commit-file", "{{commit_msg_file}}")
         }

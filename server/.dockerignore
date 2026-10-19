@@ -2,7 +2,6 @@
 .git
 .mise/
 .hk/
-.template-tools/
 .vscode/
 __pycache__
 *.py[cod]

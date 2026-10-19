@@ -1,6 +1,6 @@
 # Template maintenance
 
-Copier updates shared developer tooling: mise tasks, hk checks, helpers and CI.
+Copier updates shared developer tooling: mise tasks, hk checks and CI.
 Application code, dependencies, Dockerfiles, Compose, Helm and editor settings
 belong to IMX. Edit those files directly; template updates preserve them.
 
@@ -70,10 +70,15 @@ The `update:deps` and `update:tools` tasks provide routine maintenance shortcuts
 ## Renovate dependency updates
 
 The central runner in `eos/cde/elm/renovate` owns the Renovate schedule. IMX does
-not need a separate Renovate job or bot token. The default branch's
-`renovate.json` selects both `beta-clean` and temporary `main` as update targets.
+not need a separate Renovate job or bot token. The central runner must include
+this project's relative GitLab path in discovery, and its bot needs permission
+to read the project and create branches, issues and merge requests. The default
+branch's `renovate.json` selects both `beta-clean` and temporary `main` as update targets.
 `useBaseBranchConfig: merge` loads this branch's additional `mise-monorepo`
 preset. Selecting a branch only in that branch's config does not enroll it.
+
+The Copier manager is disabled in `renovate.json`. Use `template:update` for
+template updates so Copier's tasks and component updates run together.
 
 The shared policy groups related routine updates, limits outstanding merge
 requests, and requires approval for major upgrades. Legacy `main` requires
@@ -98,9 +103,10 @@ The job uses pinned GitLab CLI and jq tools and prints relative merge request
 references. Run `mise run template:update` locally to inspect a failed update.
 Target this schedule at `beta-clean`; its merge request also targets
 `beta-clean`. Merge or close the existing request before requesting another
-update. Configure verified Git author and committer identities for automation
-in GitLab settings. This Copier schedule is separate from the central Renovate
-schedule.
+update. This Copier schedule is separate from the central Renovate schedule.
+Set `TEMPLATE_UPDATE_TOKEN` with `api` and `write_repository` scopes, and configure
+`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_EMAIL` with verified automation addresses.
+The job uses the pipeline's `MISE_CI_IMAGE`.
 
 The shared `security-public-content` CI component owns publication checks.
 Keep that root include when regenerating CI. Betterleaks independently checks

@@ -20,7 +20,7 @@ variables:
   IMX_BUILD_ARGS: ""
 
 include:
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.3
   - local: .gitlab/ci/template-update.yml
   - local: .gitlab/ci/generated.yml
 
