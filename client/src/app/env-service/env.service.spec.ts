@@ -42,6 +42,31 @@ describe("server session and configuration contracts", () => {
     ]);
   });
 
+  it("removes parenthesized commit metadata from changelog bullets", async () => {
+    const { env } = service(
+      undefined,
+      "## 1.0.0 (2026-01-01)\n### Fixed\n* Retry failed requests (#123)\n* Keep plain text\n* Preserve **formatting**   (commit)",
+    );
+    await env.loadEnv();
+    expect(env.getChangelog()[0]?.sections[0]?.items).toEqual([
+      "Retry failed requests",
+      "Keep plain text",
+      "Preserve **formatting**",
+    ]);
+  });
+
+  it("handles long malformed headings and whitespace without losing subsequent entries", async () => {
+    const bullet = `Before${" ".repeat(50_000)}after`;
+    const { env } = service(
+      undefined,
+      `## ${"[".repeat(50_000)}\n### Ignored\n* Invalid version\n## 1.0.0 (2026-01-01)\n### Added\n* ${bullet}`,
+    );
+    await env.loadEnv();
+    expect(env.getChangelog()).toEqual([
+      { version: "1.0.0", date: "2026-01-01", sections: [{ title: "Added", items: [bullet] }] },
+    ]);
+  });
+
   it("ignores role order but logs out when roles are added or removed", async () => {
     const { env, get } = service();
     await env.loadEnv();

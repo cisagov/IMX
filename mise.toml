@@ -254,6 +254,8 @@ betterleaks git . --redact=100 --validation=false --exit-code 1 \
 
 [tasks."security:sca"]
 description = "Scan dependency vulnerabilities"
+# Component scans share Trivy's database cache.
+env = { MISE_JOBS = "1" }
 run = "python3 .monorepo/monorepoctl.py run-task security:sca"
 
 [tasks."security:secrets:trivy"]
