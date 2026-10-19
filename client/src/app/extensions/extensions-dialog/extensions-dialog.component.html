@@ -59,21 +59,26 @@
             <fa-icon [icon]="faInfoCircle"></fa-icon>
           </button>
         </span>
-        <select
-          type="text"
-          class="form-control form-select"
-          [(ngModel)]="this.currentExtension.extension_type"
-          name="extension_type"
-          id="extension_type"
-        >
-          @for (opt of type_options; track opt) {
-            @if (!opt.startsWith("New")) {
+        @if (configurableTypes.length > 0) {
+          <select
+            type="text"
+            class="form-control form-select"
+            [(ngModel)]="this.currentExtension.extension_type"
+            name="extension_type"
+            id="extension_type"
+          >
+            @for (opt of configurableTypes; track opt) {
               <option [value]="opt">
                 {{ opt }}
               </option>
             }
-          }
-        </select>
+          </select>
+        } @else {
+          <span class="imx-help" id="extension_type_unavailable">
+            This definition only defines a new object type (New SDO/SRO/SCO) and can't be added as
+            an extension here.
+          </span>
+        }
       </div>
     }
   </div>

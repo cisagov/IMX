@@ -13,9 +13,9 @@ import {
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 
 export interface ExtensionsData {
-  selectors: [];
-  lang: "";
-  marking_ref: "";
+  selectors: string[];
+  lang: string;
+  marking_ref: string;
 }
 
 @Component({
@@ -26,45 +26,45 @@ export interface ExtensionsData {
   standalone: false,
 })
 export class ExtensionsDialogComponent implements OnInit {
-  faTrash = faTrash;
-  faEdit = faEdit;
-  faPlus = faPlus;
-  faBan = faBan;
-  faWrench = faWrench;
-  faInfoCircle = faInfoCircle;
+  private readonly faTrash = faTrash;
+  private readonly faEdit = faEdit;
+  private readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
+  protected readonly faWrench = faWrench;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  currentExtension: any = new Extension("", "", new Map());
-  isAddingExtensions: boolean = false;
-  isEditingExtension: boolean = false;
-  newExtensions: Extension[] = [];
-  errorMessage: string = "";
-  selectedExtension: any;
-  page: string = "";
-  pageSize = 5;
-  validationMessage: string = ""; //Error message for the modal window
-  predefined: boolean = true;
-  toplevel: boolean = false;
-  type_options: string[] = [];
-  toplevel_props: string[] = [];
-  headingTracker: number = 0;
-  headings: string[] = []; // DEPRECATED
-  property: string = "";
-  value: string = "";
-  currentArrString = {};
-  subObject = {};
-  editedSubObject: Record<string, unknown> | undefined;
-  subObjectType: string = "";
-  validationError: Record<string, string> = {};
-  objectRegex = new RegExp(
+  protected currentExtension: any = new Extension("", "", new Map());
+  private isAddingExtensions: boolean = false;
+  private isEditingExtension: boolean = false;
+  private readonly newExtensions: Extension[] = [];
+  protected errorMessage: string = "";
+  private selectedExtension: any;
+  private page: string = "";
+  private pageSize: number = 5;
+  private validationMessage: string = ""; //Error message for the modal window
+  protected predefined: boolean = true;
+  private toplevel: boolean = false;
+  private type_options: string[] = [];
+  private toplevel_props: string[] = [];
+  private headingTracker: number = 0;
+  private readonly headings: string[] = []; // DEPRECATED
+  private property: string = "";
+  private value: string = "";
+  private currentArrString: Record<string, unknown> = {};
+  private subObject: Record<string, unknown> = {};
+  private editedSubObject: Record<string, unknown> | undefined;
+  private subObjectType: string = "";
+  private validationError: Record<string, string> = {};
+  private readonly objectRegex: RegExp = new RegExp(
     /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  predefinedRegex = new RegExp(/^{"([-_a-z0-9]*)":{(.*)}}$/);
+  private readonly predefinedRegex: RegExp = new RegExp(/^{"([-_a-z0-9]*)":{(.*)}}$/);
 
-  customProp = new Map();
-  nameError = "";
+  private readonly customProp: Map<string, string> = new Map();
+  private nameError: string = "";
 
-  hashes = new Map();
-  hashOptions = [
+  private readonly hashes: Map<string, string> = new Map();
+  private readonly hashOptions: { name: number; value: string }[] = [
     { name: 1, value: "MD5" },
     { name: 2, value: "SHA-1" },
     { name: 3, value: "SHA-256" },
@@ -74,27 +74,29 @@ export class ExtensionsDialogComponent implements OnInit {
     { name: 6, value: "SSDEEP" },
     { name: 7, value: "TLSH" },
   ];
-  regExIntegerMatch = new RegExp("^cb|dwX|dwY|dwXSize|dwYSize|dwXCountChars|dwYCountChars$");
-  regExStringMatch = new RegExp(
+  private readonly regExIntegerMatch: RegExp = new RegExp(
+    "^cb|dwX|dwY|dwXSize|dwYSize|dwXCountChars|dwYCountChars$",
+  );
+  private readonly regExStringMatch: RegExp = new RegExp(
     "^lpDesktop|lpTitle|dwFillAttribute|dwFlags|wShowWindow|hStdInput|hStdOutput|hStdError$",
   );
-  customStringPropKeys: string[] = [];
-  customArrPropKeys: string[] = [];
-  modalRef: any;
-  modalError: Record<string, string> = {};
-  tooltip: string = "";
-  componentData: any;
-  extensionsId: { id: string; name?: string }[] = [];
-  filteredExtensions: { id: string; name?: string }[] = [];
+  private readonly customStringPropKeys: string[] = [];
+  private readonly customArrPropKeys: string[] = [];
+  private modalRef: any;
+  private modalError: Record<string, string> = {};
+  private tooltip: string = "";
+  private componentData: any;
+  private extensionsId: { id: string; name?: string }[] = [];
+  protected filteredExtensions: { id: string; name?: string }[] = [];
 
   constructor(
-    public modalService: NgbModal,
-    public stixService: StixService,
-    public dialogRef: MatDialogRef<ExtensionsDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: ExtensionsData,
+    private readonly modalService: NgbModal,
+    private readonly stixService: StixService,
+    private readonly dialogRef: MatDialogRef<ExtensionsDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) private readonly data: ExtensionsData,
   ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.extensionsId = this.stixService.bundle.objects.filter(
       (obj) => obj.id.includes("extension-definition--") && this.hasProperties(obj),
     );
@@ -208,19 +210,19 @@ export class ExtensionsDialogComponent implements OnInit {
     this.filteredExtensions = JSON.parse(JSON.stringify(this.extensionsId));
   }
 
-  onNoClick(): void {
+  private onNoClick(): void {
     this.dialogRef.close();
   }
 
-  onX(): void {
+  protected onX(): void {
     this.dialogRef.close();
   }
 
-  onConfirm(): void {
+  protected onConfirm(): void {
     this.dialogRef.close(this.currentExtension);
   }
 
-  validID(): boolean {
+  private validID(): boolean {
     if (this.currentExtension.extension_id != "") {
       const idRegex = new RegExp(
         "^extension-definition--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
@@ -244,7 +246,7 @@ export class ExtensionsDialogComponent implements OnInit {
     return true;
   }
 
-  hasProperties(obj: any): boolean {
+  private hasProperties(obj: any): boolean {
     if (obj == undefined || !obj.extension_types) return false;
     if (!this.stixService.customObjInfo["editing"] || this.stixService.customObjInfo["parent"]) {
       return JSON.stringify(obj.extension_types).includes("property-extension");
@@ -252,7 +254,7 @@ export class ExtensionsDialogComponent implements OnInit {
     return true;
   }
 
-  getTypes(): void {
+  protected getTypes(): void {
     if (!this.stixService.customObjInfo["editing"]) {
       this.filteredExtensions = this.extensionsId.filter((ext) => {
         if (
@@ -312,7 +314,11 @@ export class ExtensionsDialogComponent implements OnInit {
     } else this.predefined = true;
   }
 
-  isValid(): boolean {
+  protected get configurableTypes(): string[] {
+    return this.type_options.filter((t) => !t.startsWith("New"));
+  }
+
+  protected isValid(): boolean {
     let id = this.currentExtension.extension_id;
     return (
       id != "" &&
