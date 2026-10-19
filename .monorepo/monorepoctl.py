@@ -1196,7 +1196,7 @@ def add_component(args: argparse.Namespace) -> None:
         component, args
     )
     save_manifest(candidate, config)
-    sync()
+    write_mise_roots(candidate)
     try:
         command = ["copier", "copy", "--trust", "--defaults"]
         if args.skip_tasks:
@@ -1232,6 +1232,7 @@ def add_component(args: argparse.Namespace) -> None:
         )
         destination.mkdir(parents=True, exist_ok=True)
         run_copier(command, destination)
+        sync()
     # Keep tuple syntax for security scanners that do not parse PEP 758 yet.
     except (OSError, subprocess.CalledProcessError):  # fmt: skip
         save_manifest(manifest, config)
