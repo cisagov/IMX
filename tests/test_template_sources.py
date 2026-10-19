@@ -73,6 +73,36 @@ class TemplateSourcesTest(unittest.TestCase):
         ):
             _controller.run_sonar()
 
+    def test_sonar_uses_native_python_versions_from_components(self):
+        config = _controller.load_config()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            components = []
+            for name, version in (
+                ("api", '"3.14.8"'),
+                ("worker", '{ version = "3.13" }'),
+                ("cli", '"3.14"'),
+            ):
+                directory = root / name
+                directory.mkdir()
+                (directory / "mise.toml").write_text(f"[tools]\npython = {version}\n")
+                components.append(
+                    _controller.Component(name, name, "python", "none", "source")
+                )
+            manifest = _controller.Manifest("example", "source", components)
+            with patch.object(_controller, "ROOT", root):
+                _controller.write_sonar(manifest, config)
+                self.assertIn(
+                    "sonar.python.version=3.14,3.13\n",
+                    (root / "sonar-project.properties").read_text(),
+                )
+                manifest.components = []
+                _controller.write_sonar(manifest, config)
+                self.assertNotIn(
+                    "sonar.python.version",
+                    (root / "sonar-project.properties").read_text(),
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

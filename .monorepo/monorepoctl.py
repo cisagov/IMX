@@ -885,8 +885,21 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
     tests: list[str] = []
     test_patterns: list[str] = []
     coverage: dict[str, list[str]] = {}
+    python_versions: list[str] = []
     for component in manifest.components:
         entry = component_config(component, config)
+        if component.language == "python":
+            tools = load_toml(validate_component_path(component.path) / "mise.toml")
+            version = tools.get("tools", {}).get("python")
+            if isinstance(version, dict):
+                version = version.get("version")
+            if not isinstance(version, str) or not version:
+                raise TemplateError(
+                    f"Python component {component.id} must declare a version in mise.toml"
+                )
+            version = ".".join(version.split(".")[:2])
+            if version not in python_versions:
+                python_versions.append(version)
         source_path = str(entry.get("source_path", "src"))
         test_path = str(entry.get("test_path", "tests"))
         # Java modules and classpaths are application-owned and resolved at
@@ -926,6 +939,8 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
         f"sonar.exclusions={','.join(exclusions)}",
         f"sonar.test.inclusions={','.join(test_patterns)}",
     ]
+    if python_versions:
+        lines.append(f"sonar.python.version={','.join(python_versions)}")
     lines.extend(f"{key}={','.join(paths)}" for key, paths in coverage.items())
     (ROOT / "sonar-project.properties").write_text("\n".join(lines) + "\n")
 

@@ -15,7 +15,8 @@ async def _request(method: str, url: str, headers: dict, payload: dict | None = 
     status_code: int = 0
     message: str = ""
 
-    async with httpx.AsyncClient(verify=ssl.create_default_context()) as client:
+    ssl_context = ssl.create_default_context()
+    async with httpx.AsyncClient(verify=ssl_context) as client:
         try:
             response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
             status_code: int = response.status_code
