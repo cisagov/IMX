@@ -1,5 +1,5 @@
 # Managed by Copier — do not edit by hand. Run `copier update` to refresh.
-_commit: v3.1.1
+_commit: v4.0.1
 _src_path: template-factory:eos/cde/elm/templates/python-template.git
 component_id: server
 component_name: IMX Server
