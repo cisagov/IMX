@@ -1,10 +1,11 @@
+import asyncio
 import base64
 import json
 from datetime import datetime
 
 from fastapi import HTTPException
 
-from db import get_doc, post_doc, search_docs, update_doc
+from db import delete_doc, get_doc, post_doc, search_docs, update_doc
 
 _INDEX = "saved-bundles"
 
@@ -22,10 +23,15 @@ def _get_sort_obj(sort: str) -> dict:
     if not field or direction not in {"asc", "desc"} or field_type not in {"string", "number", "date"}:
         raise HTTPException(status_code=400, detail="Invalid bundle sort field, direction, or type")
 
-    # Dates and report numbers are stored directly; text fields use their keyword subfield.
     if field not in {"created", "modified", "@created_timestamp", "reportNo"} and field_type == "string":
         field = f"{field}.keyword"
     return {field: direction}
+
+
+async def delete_bundle(id: str) -> dict:
+    delete_res: dict = await delete_doc(_INDEX, id)
+    await asyncio.sleep(1)
+    return delete_res
 
 
 async def get_bundles(sort: str, from_: int, size: int, query: str, users_list: list) -> dict:

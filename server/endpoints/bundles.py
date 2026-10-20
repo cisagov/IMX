@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from controllers.bundles import get_bundles, post_bundle, update_bundle
+from controllers.bundles import delete_bundle, get_bundles, post_bundle, update_bundle
 from controllers.user import format_user_profile
 from startup.auth import get_current_user
 
@@ -51,9 +51,8 @@ class DeleteParams(BaseModel):
 
 
 @router.delete("")
-async def delete(params: DeleteParams = Depends()) -> Any:
-    print(params)
-    return {"message": "delete received"}
+async def delete(params: DeleteParams = Depends()) -> dict:
+    return await delete_bundle(params.doc_id)
 
 
 class UpdatePayload(BaseModel):

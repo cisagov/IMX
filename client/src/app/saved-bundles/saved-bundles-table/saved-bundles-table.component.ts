@@ -225,6 +225,7 @@ export class SavedBundlesTableComponent implements OnInit {
     });
 
     dialogRef.afterClosed().subscribe(async (result) => {
+      console.log(result);
       if (result.delete && result.delete === true) {
         this.isLoading = true;
         await this.savedBundlesService.deleteSavedBundle(result.bundle._id);
