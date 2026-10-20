@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 
 from controllers.roots import get_name_from_url
-from db import aggregate_docs, post_doc, search_docs, update_doc
+from db import aggregate_docs, get_doc, post_doc, search_docs, update_doc
 
 _INDEX: str = "submissions"
 
@@ -39,6 +39,10 @@ async def get_stats(user: str) -> dict:
         data_to_send_back["total"] - data_to_send_back["status"]["complete"] - data_to_send_back["status"]["pending"]
     )
     return data_to_send_back
+
+
+async def get_submission_by_doc_id(doc_id: str) -> dict:
+    return await get_doc(_INDEX, doc_id)
 
 
 async def _get_submission_by_status_id(status_id: str) -> dict:
