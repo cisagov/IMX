@@ -37,13 +37,15 @@ import { EnvService } from "@app/env-service/env.service";
 import { v4 } from "uuid";
 import { toApiError } from "@app/types/api";
 import {
-  DomainRelationKey,
   GroupSelectState,
   IndicatorGroup,
   IndicatorType,
-  IpRelationKey,
+  RelationConfig,
+  RelationKey,
+  RelationKind,
+  RelationState,
+  ResultKind,
   StixTypeGroup,
-  UrlRelationKey,
   VtDomainResult,
   VtHashResult,
   VtHashSearchResult,
@@ -825,7 +827,7 @@ export class VtDialogComponent {
             });
 
             if (result.vtData.hasData) {
-              relationPromises.push(this.loadAllIpRelations(result.vtData.ip));
+              relationPromises.push(this.loadAllRelations("ip", result.vtData.ip));
             }
           }
 
@@ -896,7 +898,7 @@ export class VtDialogComponent {
             });
 
             if (result.vtData.hasData) {
-              relationPromises.push(this.loadAllDomainRelations(result.vtData.domain));
+              relationPromises.push(this.loadAllRelations("domain", result.vtData.domain));
             }
           }
 
@@ -2490,7 +2492,7 @@ export class VtDialogComponent {
   }
 
   private convertResolutionsToStixObjects(ip: string): void {
-    const resolutions = this.getIpResolutions(ip);
+    const resolutions = this.relationItems("ip", ip, "resolutions");
     if (!resolutions.length) return;
 
     const ipObj = this.allObjects.find(
@@ -2546,7 +2548,7 @@ export class VtDialogComponent {
   }
 
   private convertDomainResolutionsToStixObjects(domain: string): void {
-    const resolutions = this.getDomainResolutions(domain);
+    const resolutions = this.relationItems("domain", domain, "resolutions");
     if (!resolutions.length) return;
 
     const domainObj = this.allObjects.find((o) => o.type === "domain-name" && o.value === domain);
@@ -2587,7 +2589,7 @@ export class VtDialogComponent {
   }
 
   private convertDomainCommunicatingFilesToStixObjects(domain: string): void {
-    const files = this.getDomainCommunicatingFiles(domain);
+    const files = this.relationItems("domain", domain, "communicatingFiles");
     if (!files.length) return;
 
     const domainObj = this.allObjects.find((o) => o.type === "domain-name" && o.value === domain);
@@ -2655,7 +2657,7 @@ export class VtDialogComponent {
     converted.add(ip);
 
     const attrs = this.getUrlAttributes(url) ?? {};
-    const ipAttrs = this.getUrlRelation(url, "servingIp")?.data?.data?.attributes ?? {};
+    const ipAttrs = this.relation("url", url, "servingIp")?.data?.data?.attributes ?? {};
 
     const objectRefs: string[] = [urlObj.id];
 
@@ -2998,230 +3000,181 @@ export class VtDialogComponent {
     return attrs.rdap || null;
   }
 
-  private getRelation(ip: string, key: IpRelationKey): any {
-    return this.vtResultsByIp.get(ip)?.relations?.[key];
+  // ─── Relation loading (IP / domain / URL) ─────────────────────────────────
+
+  private readonly relationConfig: {
+    [K in RelationKind]: Partial<Record<RelationKey, RelationConfig>>;
+  } = {
+    ip: {
+      resolutions: {
+        label: "resolutions",
+        fetch: (ip, limit, cursor) => this.vtSearchService.postVtIpResolutions(ip, limit, cursor),
+        afterLoad: (ip) => this.convertResolutionsToStixObjects(ip),
+      },
+      communicatingFiles: {
+        label: "communicating files",
+        fetch: (ip, limit, cursor) =>
+          this.vtSearchService.postVtIpCommunicatingFiles(ip, limit, cursor),
+      },
+      referrerFiles: {
+        label: "referrer files",
+        fetch: (ip, limit, cursor) => this.vtSearchService.postVtIpReferrerFiles(ip, limit, cursor),
+      },
+      historicalWhois: {
+        label: "historical WHOIS",
+        fetch: (ip, limit, cursor) =>
+          this.vtSearchService.postVtIpHistoricalWhois(ip, limit, cursor),
+      },
+      historicalSslCerts: {
+        label: "historical SSL certs",
+        fetch: (ip, limit, cursor) =>
+          this.vtSearchService.postVtIpHistoricalSslCerts(ip, limit, cursor),
+      },
+    },
+    domain: {
+      resolutions: {
+        label: "resolutions",
+        fetch: (d, limit, cursor) => this.vtSearchService.postVtDomainResolutions(d, limit, cursor),
+        afterLoad: (d) => this.convertDomainResolutionsToStixObjects(d),
+      },
+      subdomains: {
+        label: "subdomains",
+        fetch: (d, limit, cursor) => this.vtSearchService.postVtDomainSubdomains(d, limit, cursor),
+      },
+      communicatingFiles: {
+        label: "communicating files",
+        fetch: (d, limit, cursor) =>
+          this.vtSearchService.postVtDomainCommunicatingFiles(d, limit, cursor),
+        afterLoad: (d) => this.convertDomainCommunicatingFilesToStixObjects(d),
+      },
+      referrerFiles: {
+        label: "referrer files",
+        fetch: (d, limit, cursor) =>
+          this.vtSearchService.postVtDomainReferrerFiles(d, limit, cursor),
+      },
+      historicalWhois: {
+        label: "historical WHOIS",
+        fetch: (d, limit, cursor) =>
+          this.vtSearchService.postVtDomainHistoricalWhois(d, limit, cursor),
+      },
+      historicalSslCerts: {
+        label: "historical SSL certs",
+        fetch: (d, limit, cursor) =>
+          this.vtSearchService.postVtDomainHistoricalSslCerts(d, limit, cursor),
+      },
+    },
+    // Tier-agnostic; degrade to N/A when unavailable.
+    url: {
+      servingIp: {
+        label: "serving IP",
+        fetch: (url) => this.vtSearchService.postVtUrlServingIp(url),
+        afterLoad: (url) => this.convertUrlServingIpToStixObjects(url),
+      },
+      hostDomain: {
+        label: "host domain",
+        fetch: (url) => this.vtSearchService.postVtDomainSearch(this.getUrlSubmittedHost(url)),
+      },
+    },
+  };
+
+  private resultsWithRelations(
+    kind: RelationKind,
+  ): Map<string, { relations?: Partial<Record<RelationKey, RelationState>> }> {
+    return { ip: this.vtResultsByIp, domain: this.vtResultsByDomain, url: this.vtResultsByUrl }[
+      kind
+    ];
   }
 
-  private readonly allRelationKeys: IpRelationKey[] = [
-    "resolutions",
-    "communicatingFiles",
-    "referrerFiles",
-    "historicalWhois",
-    "historicalSslCerts",
-  ];
-
-  isRelationsTabLoading(ip: string): boolean {
-    return this.allRelationKeys.some((key) => this.getRelation(ip, key)?.loading ?? true);
+  relation(kind: RelationKind, value: string, key: RelationKey): RelationState | undefined {
+    return this.resultsWithRelations(kind).get(value)?.relations?.[key];
   }
 
-  private async loadIpRelation(
-    ip: string,
-    key: IpRelationKey,
-    label: string,
-    fetchData: (ip: string, limit: number, cursor?: string | null) => Promise<any>,
+  relationItems(kind: RelationKind, value: string, key: RelationKey): any[] {
+    return this.relation(kind, value, key)?.data?.data ?? [];
+  }
+
+  /** True until every relation of this indicator has finished its first load. */
+  isRelationsTabLoading(kind: RelationKind, value: string): boolean {
+    const keys = Object.keys(this.relationConfig[kind]) as RelationKey[];
+    return keys.some((key) => this.relation(kind, value, key)?.loading ?? true);
+  }
+
+  async loadRelation(kind: RelationKind, value: string, key: RelationKey): Promise<void> {
+    await this.fetchFirstRelationPage(kind, value, key);
+    this.relationConfig[kind][key]!.afterLoad?.(value);
+  }
+
+  async loadMoreRelation(kind: RelationKind, value: string, key: RelationKey): Promise<void> {
+    await this.fetchNextRelationPage(kind, value, key);
+    this.relationConfig[kind][key]!.afterLoad?.(value);
+  }
+
+  async loadAllRelations(kind: "ip" | "domain", value: string): Promise<void> {
+    const keys = Object.keys(this.relationConfig[kind]) as RelationKey[];
+    await Promise.all(keys.map((key) => this.loadRelation(kind, value, key)));
+  }
+
+  private async fetchFirstRelationPage(
+    kind: RelationKind,
+    value: string,
+    key: RelationKey,
   ): Promise<void> {
-    const vtResult = this.vtResultsByIp.get(ip);
+    const { label, fetch } = this.relationConfig[kind][key]!;
+    const vtResult = this.resultsWithRelations(kind).get(value);
     if (!vtResult) return;
     if (!vtResult.relations) vtResult.relations = {};
     if (vtResult.relations[key]?.data !== undefined) return;
 
-    vtResult.relations[key] = { data: null, loading: true, loadingMore: false, cursor: null };
-    this.vtResultsByIp.set(ip, vtResult);
+    const relation: RelationState = { data: null, loading: true, loadingMore: false, cursor: null };
+    vtResult.relations[key] = relation;
 
     try {
-      const result: any = await fetchData(ip, 40);
+      const result: any = await fetch(value, 40);
       if (result?.data) {
-        vtResult.relations[key]!.data = result;
-        vtResult.relations[key]!.cursor = result.meta?.cursor || null;
+        relation.data = result;
+        relation.cursor = result.meta?.cursor || null;
       } else if (result?.message) {
-        vtResult.relations[key]!.data = null;
-        vtResult.relations[key]!.error = result.message;
+        // Includes the Enterprise-gated 403 case surfaced by the server as a message.
+        relation.data = null;
+        relation.error = result.message;
       }
     } catch (e) {
-      console.error(`Error fetching ${label} for ${ip}:`, e);
-      vtResult.relations[key]!.error = `Error fetching ${label}: ${e}`;
+      console.error(`Error fetching ${label} for ${value}:`, e);
+      relation.error = `Error fetching ${label}: ${e}`;
     } finally {
-      vtResult.relations[key]!.loading = false;
-      this.vtResultsByIp.set(ip, vtResult);
+      relation.loading = false;
     }
   }
 
-  // Appends the next page of results for any relation type.
-  // fetchData is the same VT service method, called this time with the cursor.
-  private async loadMoreIpRelation(
-    ip: string,
-    key: IpRelationKey,
-    label: string,
-    fetchData: (ip: string, limit: number, cursor?: string | null) => Promise<any>,
+  // Appends the next page of results, using the cursor from the previous page.
+  private async fetchNextRelationPage(
+    kind: RelationKind,
+    value: string,
+    key: RelationKey,
   ): Promise<void> {
-    const vtResult = this.vtResultsByIp.get(ip);
-    if (!vtResult?.relations?.[key]?.cursor) return;
+    const { label, fetch } = this.relationConfig[kind][key]!;
+    const relation = this.relation(kind, value, key);
+    if (!relation?.cursor) return;
 
-    vtResult.relations[key]!.loadingMore = true;
-    this.vtResultsByIp.set(ip, vtResult);
+    relation.loadingMore = true;
 
     try {
-      const result: any = await fetchData(ip, 40, vtResult.relations[key]!.cursor);
+      const result: any = await fetch(value, 40, relation.cursor);
       if (result?.data) {
-        vtResult.relations[key]!.data.data = [
-          ...vtResult.relations[key]!.data.data,
-          ...result.data,
-        ];
-        vtResult.relations[key]!.cursor = result.meta?.cursor || null;
+        relation.data.data = [...relation.data.data, ...result.data];
+        relation.cursor = result.meta?.cursor || null;
       }
     } catch (e) {
-      console.error(`Error fetching more ${label} for ${ip}:`, e);
-      vtResult.relations[key]!.error = `Error fetching more ${label}: ${e}`;
+      console.error(`Error fetching more ${label} for ${value}:`, e);
+      relation.error = `Error fetching more ${label}: ${e}`;
     } finally {
-      vtResult.relations[key]!.loadingMore = false;
-      this.vtResultsByIp.set(ip, vtResult);
+      relation.loadingMore = false;
     }
-  }
-
-  // ─── Resolutions ──────────────────────────────────────────────────────────
-
-  async loadIpResolutions(ip: string): Promise<void> {
-    await this.loadIpRelation(ip, "resolutions", "resolutions", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpResolutions(ip, limit, cursor),
-    );
-    this.convertResolutionsToStixObjects(ip);
-  }
-
-  async loadMoreIpResolutions(ip: string): Promise<void> {
-    await this.loadMoreIpRelation(ip, "resolutions", "resolutions", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpResolutions(ip, limit, cursor),
-    );
-    this.convertResolutionsToStixObjects(ip);
-  }
-
-  async loadAllIpRelations(ip: string): Promise<void> {
-    await Promise.all([
-      this.loadIpResolutions(ip),
-      this.loadIpCommunicatingFiles(ip),
-      this.loadIpReferrerFiles(ip),
-      this.loadIpHistoricalWhois(ip),
-      this.loadIpHistoricalSslCerts(ip),
-    ]);
   }
 
   onIpRelationsTabClick(ip: string): void {
     this.setIpResultTab(ip, "relations");
-    this.loadAllIpRelations(ip);
-  }
-
-  getIpResolutions(ip: string): any[] {
-    return this.getRelation(ip, "resolutions")?.data?.data ?? [];
-  }
-  getIpResolutionsMeta(ip: string): any {
-    return this.vtResultsByIp.get(ip)?.relations?.resolutions?.data?.meta || null;
-  }
-  isResolutionsLoading(ip: string): boolean {
-    return this.getRelation(ip, "resolutions")?.loading ?? false;
-  }
-  getResolutionsError(ip: string): string | undefined {
-    return this.getRelation(ip, "resolutions")?.error;
-  }
-  hasMoreResolutions(ip: string): boolean {
-    return !!this.getRelation(ip, "resolutions")?.cursor;
-  }
-  isResolutionsLoadingMore(ip: string): boolean {
-    return this.getRelation(ip, "resolutions")?.loadingMore ?? false;
-  }
-
-  // ─── Communicating Files ──────────────────────────────────────────────────
-
-  async loadIpCommunicatingFiles(ip: string): Promise<void> {
-    return this.loadIpRelation(
-      ip,
-      "communicatingFiles",
-      "communicating files",
-      (ip, limit, cursor) => this.vtSearchService.postVtIpCommunicatingFiles(ip, limit, cursor),
-    );
-  }
-
-  async loadMoreIpCommunicatingFiles(ip: string): Promise<void> {
-    return this.loadMoreIpRelation(
-      ip,
-      "communicatingFiles",
-      "communicating files",
-      (ip, limit, cursor) => this.vtSearchService.postVtIpCommunicatingFiles(ip, limit, cursor),
-    );
-  }
-
-  getIpCommunicatingFiles(ip: string): any[] {
-    return this.getRelation(ip, "communicatingFiles")?.data?.data ?? [];
-  }
-  isCommunicatingFilesLoading(ip: string): boolean {
-    return this.getRelation(ip, "communicatingFiles")?.loading ?? false;
-  }
-  getCommunicatingFilesError(ip: string): string | undefined {
-    return this.getRelation(ip, "communicatingFiles")?.error;
-  }
-  hasMoreCommunicatingFiles(ip: string): boolean {
-    return !!this.getRelation(ip, "communicatingFiles")?.cursor;
-  }
-  isCommunicatingFilesLoadingMore(ip: string): boolean {
-    return this.getRelation(ip, "communicatingFiles")?.loadingMore ?? false;
-  }
-
-  // ─── Referrer Files ───────────────────────────────────────────────────────
-
-  async loadIpReferrerFiles(ip: string): Promise<void> {
-    return this.loadIpRelation(ip, "referrerFiles", "referrer files", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpReferrerFiles(ip, limit, cursor),
-    );
-  }
-
-  async loadMoreIpReferrerFiles(ip: string): Promise<void> {
-    return this.loadMoreIpRelation(ip, "referrerFiles", "referrer files", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpReferrerFiles(ip, limit, cursor),
-    );
-  }
-
-  getIpReferrerFiles(ip: string): any[] {
-    return this.getRelation(ip, "referrerFiles")?.data?.data ?? [];
-  }
-  isReferrerFilesLoading(ip: string): boolean {
-    return this.getRelation(ip, "referrerFiles")?.loading ?? false;
-  }
-  getReferrerFilesError(ip: string): string | undefined {
-    return this.getRelation(ip, "referrerFiles")?.error;
-  }
-  hasMoreReferrerFiles(ip: string): boolean {
-    return !!this.getRelation(ip, "referrerFiles")?.cursor;
-  }
-  isReferrerFilesLoadingMore(ip: string): boolean {
-    return this.getRelation(ip, "referrerFiles")?.loadingMore ?? false;
-  }
-
-  // ─── Historical WHOIS ─────────────────────────────────────────────────────
-
-  async loadIpHistoricalWhois(ip: string): Promise<void> {
-    return this.loadIpRelation(ip, "historicalWhois", "historical WHOIS", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpHistoricalWhois(ip, limit, cursor),
-    );
-  }
-
-  async loadMoreIpHistoricalWhois(ip: string): Promise<void> {
-    return this.loadMoreIpRelation(ip, "historicalWhois", "historical WHOIS", (ip, limit, cursor) =>
-      this.vtSearchService.postVtIpHistoricalWhois(ip, limit, cursor),
-    );
-  }
-
-  getIpHistoricalWhois(ip: string): any[] {
-    return this.getRelation(ip, "historicalWhois")?.data?.data ?? [];
-  }
-  isHistoricalWhoisLoading(ip: string): boolean {
-    return this.getRelation(ip, "historicalWhois")?.loading ?? false;
-  }
-  getHistoricalWhoisError(ip: string): string | undefined {
-    return this.getRelation(ip, "historicalWhois")?.error;
-  }
-  hasMoreHistoricalWhois(ip: string): boolean {
-    return !!this.getRelation(ip, "historicalWhois")?.cursor;
-  }
-  isHistoricalWhoisLoadingMore(ip: string): boolean {
-    return this.getRelation(ip, "historicalWhois")?.loadingMore ?? false;
+    this.loadAllRelations("ip", ip);
   }
 
   toggleWhoisRecord(id: string): void {
@@ -3266,42 +3219,6 @@ export class VtDialogComponent {
     return Object.entries(map)
       .map(([key, value]) => `${key}: ${value}`)
       .join("\n");
-  }
-
-  // ─── Historical SSL Certs ─────────────────────────────────────────────────
-
-  async loadIpHistoricalSslCerts(ip: string): Promise<void> {
-    return this.loadIpRelation(
-      ip,
-      "historicalSslCerts",
-      "historical SSL certs",
-      (ip, limit, cursor) => this.vtSearchService.postVtIpHistoricalSslCerts(ip, limit, cursor),
-    );
-  }
-
-  async loadMoreIpHistoricalSslCerts(ip: string): Promise<void> {
-    return this.loadMoreIpRelation(
-      ip,
-      "historicalSslCerts",
-      "historical SSL certs",
-      (ip, limit, cursor) => this.vtSearchService.postVtIpHistoricalSslCerts(ip, limit, cursor),
-    );
-  }
-
-  getIpHistoricalSslCerts(ip: string): any[] {
-    return this.getRelation(ip, "historicalSslCerts")?.data?.data ?? [];
-  }
-  isHistoricalSslCertsLoading(ip: string): boolean {
-    return this.getRelation(ip, "historicalSslCerts")?.loading ?? false;
-  }
-  getHistoricalSslCertsError(ip: string): string | undefined {
-    return this.getRelation(ip, "historicalSslCerts")?.error;
-  }
-  hasMoreHistoricalSslCerts(ip: string): boolean {
-    return !!this.getRelation(ip, "historicalSslCerts")?.cursor;
-  }
-  isHistoricalSslCertsLoadingMore(ip: string): boolean {
-    return this.getRelation(ip, "historicalSslCerts")?.loadingMore ?? false;
   }
 
   isIpIncluded(ip: string): boolean {
@@ -3366,287 +3283,6 @@ export class VtDialogComponent {
     }
 
     this.rebuildGroupedView();
-  }
-
-  // ─── Domain Relation Loading ──────────────────────────────────────────────
-
-  private getDomainRelation(domain: string, key: DomainRelationKey): any {
-    return this.vtResultsByDomain.get(domain)?.relations?.[key];
-  }
-
-  private readonly allDomainRelationKeys: DomainRelationKey[] = [
-    "resolutions",
-    "subdomains",
-    "communicatingFiles",
-    "referrerFiles",
-    "historicalWhois",
-    "historicalSslCerts",
-  ];
-
-  isDomainRelationsTabLoading(domain: string): boolean {
-    return this.allDomainRelationKeys.some(
-      (key) => this.getDomainRelation(domain, key)?.loading ?? true,
-    );
-  }
-
-  private async loadDomainRelation(
-    domain: string,
-    key: DomainRelationKey,
-    label: string,
-    fetchData: (domain: string, limit: number, cursor?: string | null) => Promise<any>,
-  ): Promise<void> {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    if (!vtResult) return;
-    if (!vtResult.relations) vtResult.relations = {};
-    if (vtResult.relations[key]?.data !== undefined) return;
-
-    vtResult.relations[key] = { data: null, loading: true, loadingMore: false, cursor: null };
-    this.vtResultsByDomain.set(domain, vtResult);
-
-    try {
-      const result: any = await fetchData(domain, 40);
-      if (result?.data) {
-        vtResult.relations[key]!.data = result;
-        vtResult.relations[key]!.cursor = result.meta?.cursor || null;
-      } else if (result?.message) {
-        vtResult.relations[key]!.data = null;
-        vtResult.relations[key]!.error = result.message;
-      }
-    } catch (e) {
-      console.error(`Error fetching ${label} for ${domain}:`, e);
-      vtResult.relations[key]!.error = `Error fetching ${label}: ${e}`;
-    } finally {
-      vtResult.relations[key]!.loading = false;
-      this.vtResultsByDomain.set(domain, vtResult);
-    }
-  }
-
-  private async loadMoreDomainRelation(
-    domain: string,
-    key: DomainRelationKey,
-    label: string,
-    fetchData: (domain: string, limit: number, cursor?: string | null) => Promise<any>,
-  ): Promise<void> {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    if (!vtResult?.relations?.[key]?.cursor) return;
-
-    vtResult.relations[key]!.loadingMore = true;
-    this.vtResultsByDomain.set(domain, vtResult);
-
-    try {
-      const result: any = await fetchData(domain, 40, vtResult.relations[key]!.cursor);
-      if (result?.data) {
-        vtResult.relations[key]!.data.data = [
-          ...vtResult.relations[key]!.data.data,
-          ...result.data,
-        ];
-        vtResult.relations[key]!.cursor = result.meta?.cursor || null;
-      }
-    } catch (e) {
-      console.error(`Error fetching more ${label} for ${domain}:`, e);
-      vtResult.relations[key]!.error = `Error fetching more ${label}: ${e}`;
-    } finally {
-      vtResult.relations[key]!.loadingMore = false;
-      this.vtResultsByDomain.set(domain, vtResult);
-    }
-  }
-
-  // Domain Resolutions
-  async loadDomainResolutions(domain: string): Promise<void> {
-    await this.loadDomainRelation(domain, "resolutions", "resolutions", (d, limit, cursor) =>
-      this.vtSearchService.postVtDomainResolutions(d, limit, cursor),
-    );
-    this.convertDomainResolutionsToStixObjects(domain);
-  }
-  async loadMoreDomainResolutions(domain: string): Promise<void> {
-    await this.loadMoreDomainRelation(domain, "resolutions", "resolutions", (d, limit, cursor) =>
-      this.vtSearchService.postVtDomainResolutions(d, limit, cursor),
-    );
-    this.convertDomainResolutionsToStixObjects(domain);
-  }
-  getDomainResolutions(domain: string): any[] {
-    return this.getDomainRelation(domain, "resolutions")?.data?.data ?? [];
-  }
-  isDomainResolutionsLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "resolutions")?.loading ?? false;
-  }
-  getDomainResolutionsError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "resolutions")?.error;
-  }
-  hasMoreDomainResolutions(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "resolutions")?.cursor;
-  }
-  isDomainResolutionsLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "resolutions")?.loadingMore ?? false;
-  }
-
-  // Domain Subdomains
-  async loadDomainSubdomains(domain: string): Promise<void> {
-    return this.loadDomainRelation(domain, "subdomains", "subdomains", (d, limit, cursor) =>
-      this.vtSearchService.postVtDomainSubdomains(d, limit, cursor),
-    );
-  }
-  async loadMoreDomainSubdomains(domain: string): Promise<void> {
-    return this.loadMoreDomainRelation(domain, "subdomains", "subdomains", (d, limit, cursor) =>
-      this.vtSearchService.postVtDomainSubdomains(d, limit, cursor),
-    );
-  }
-  getDomainSubdomains(domain: string): any[] {
-    return this.getDomainRelation(domain, "subdomains")?.data?.data ?? [];
-  }
-  isDomainSubdomainsLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "subdomains")?.loading ?? false;
-  }
-  getDomainSubdomainsError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "subdomains")?.error;
-  }
-  hasMoreDomainSubdomains(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "subdomains")?.cursor;
-  }
-  isDomainSubdomainsLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "subdomains")?.loadingMore ?? false;
-  }
-
-  // Domain Communicating Files
-  async loadDomainCommunicatingFiles(domain: string): Promise<void> {
-    await this.loadDomainRelation(
-      domain,
-      "communicatingFiles",
-      "communicating files",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainCommunicatingFiles(d, limit, cursor),
-    );
-    this.convertDomainCommunicatingFilesToStixObjects(domain);
-  }
-  async loadMoreDomainCommunicatingFiles(domain: string): Promise<void> {
-    await this.loadMoreDomainRelation(
-      domain,
-      "communicatingFiles",
-      "communicating files",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainCommunicatingFiles(d, limit, cursor),
-    );
-    this.convertDomainCommunicatingFilesToStixObjects(domain);
-  }
-  getDomainCommunicatingFiles(domain: string): any[] {
-    return this.getDomainRelation(domain, "communicatingFiles")?.data?.data ?? [];
-  }
-  isDomainCommunicatingFilesLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "communicatingFiles")?.loading ?? false;
-  }
-  getDomainCommunicatingFilesError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "communicatingFiles")?.error;
-  }
-  hasMoreDomainCommunicatingFiles(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "communicatingFiles")?.cursor;
-  }
-  isDomainCommunicatingFilesLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "communicatingFiles")?.loadingMore ?? false;
-  }
-
-  // Domain Referrer Files
-  async loadDomainReferrerFiles(domain: string): Promise<void> {
-    return this.loadDomainRelation(domain, "referrerFiles", "referrer files", (d, limit, cursor) =>
-      this.vtSearchService.postVtDomainReferrerFiles(d, limit, cursor),
-    );
-  }
-  async loadMoreDomainReferrerFiles(domain: string): Promise<void> {
-    return this.loadMoreDomainRelation(
-      domain,
-      "referrerFiles",
-      "referrer files",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainReferrerFiles(d, limit, cursor),
-    );
-  }
-  getDomainReferrerFiles(domain: string): any[] {
-    return this.getDomainRelation(domain, "referrerFiles")?.data?.data ?? [];
-  }
-  isDomainReferrerFilesLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "referrerFiles")?.loading ?? false;
-  }
-  getDomainReferrerFilesError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "referrerFiles")?.error;
-  }
-  hasMoreDomainReferrerFiles(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "referrerFiles")?.cursor;
-  }
-  isDomainReferrerFilesLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "referrerFiles")?.loadingMore ?? false;
-  }
-
-  // Domain Historical WHOIS
-  async loadDomainHistoricalWhois(domain: string): Promise<void> {
-    return this.loadDomainRelation(
-      domain,
-      "historicalWhois",
-      "historical WHOIS",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainHistoricalWhois(d, limit, cursor),
-    );
-  }
-  async loadMoreDomainHistoricalWhois(domain: string): Promise<void> {
-    return this.loadMoreDomainRelation(
-      domain,
-      "historicalWhois",
-      "historical WHOIS",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainHistoricalWhois(d, limit, cursor),
-    );
-  }
-  getDomainHistoricalWhois(domain: string): any[] {
-    return this.getDomainRelation(domain, "historicalWhois")?.data?.data ?? [];
-  }
-  isDomainHistoricalWhoisLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "historicalWhois")?.loading ?? false;
-  }
-  getDomainHistoricalWhoisError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "historicalWhois")?.error;
-  }
-  hasMoreDomainHistoricalWhois(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "historicalWhois")?.cursor;
-  }
-  isDomainHistoricalWhoisLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "historicalWhois")?.loadingMore ?? false;
-  }
-
-  // Domain Historical SSL Certs
-  async loadDomainHistoricalSslCerts(domain: string): Promise<void> {
-    return this.loadDomainRelation(
-      domain,
-      "historicalSslCerts",
-      "historical SSL certs",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainHistoricalSslCerts(d, limit, cursor),
-    );
-  }
-  async loadMoreDomainHistoricalSslCerts(domain: string): Promise<void> {
-    return this.loadMoreDomainRelation(
-      domain,
-      "historicalSslCerts",
-      "historical SSL certs",
-      (d, limit, cursor) => this.vtSearchService.postVtDomainHistoricalSslCerts(d, limit, cursor),
-    );
-  }
-  getDomainHistoricalSslCerts(domain: string): any[] {
-    return this.getDomainRelation(domain, "historicalSslCerts")?.data?.data ?? [];
-  }
-  isDomainHistoricalSslCertsLoading(domain: string): boolean {
-    return this.getDomainRelation(domain, "historicalSslCerts")?.loading ?? false;
-  }
-  getDomainHistoricalSslCertsError(domain: string): string | undefined {
-    return this.getDomainRelation(domain, "historicalSslCerts")?.error;
-  }
-  hasMoreDomainHistoricalSslCerts(domain: string): boolean {
-    return !!this.getDomainRelation(domain, "historicalSslCerts")?.cursor;
-  }
-  isDomainHistoricalSslCertsLoadingMore(domain: string): boolean {
-    return this.getDomainRelation(domain, "historicalSslCerts")?.loadingMore ?? false;
-  }
-
-  async loadAllDomainRelations(domain: string): Promise<void> {
-    await Promise.all([
-      this.loadDomainResolutions(domain),
-      this.loadDomainSubdomains(domain),
-      this.loadDomainCommunicatingFiles(domain),
-      this.loadDomainReferrerFiles(domain),
-      this.loadDomainHistoricalWhois(domain),
-      this.loadDomainHistoricalSslCerts(domain),
-    ]);
   }
 
   onDomainRelationsTabClick(domain: string): void {
@@ -3821,58 +3457,12 @@ export class VtDialogComponent {
     this.rebuildGroupedView();
   }
 
-  // ─── URL Relations (tier-agnostic; degrade to N/A when unavailable) ──────
-
-  private getUrlRelation(url: string, key: UrlRelationKey): any {
-    return this.vtResultsByUrl.get(url)?.relations?.[key];
-  }
-
-  private async loadUrlRelation(
-    url: string,
-    key: UrlRelationKey,
-    label: string,
-    fetchData: (url: string) => Promise<any>,
-  ): Promise<void> {
-    const vtResult = this.vtResultsByUrl.get(url);
-    if (!vtResult) return;
-    if (!vtResult.relations) vtResult.relations = {};
-    if (vtResult.relations[key]?.data !== undefined) return;
-
-    vtResult.relations[key] = { data: null, loading: true, loadingMore: false, cursor: null };
-    this.vtResultsByUrl.set(url, vtResult);
-
-    try {
-      const result: any = await fetchData(url);
-      if (result?.data) {
-        vtResult.relations[key]!.data = result;
-        vtResult.relations[key]!.cursor = result.meta?.cursor || null;
-      } else if (result?.message) {
-        // Includes the Enterprise-gated 403 case surfaced by the server as a message.
-        vtResult.relations[key]!.data = null;
-        vtResult.relations[key]!.error = result.message;
-      }
-    } catch (e) {
-      console.error(`Error fetching ${label} for ${url}:`, e);
-      vtResult.relations[key]!.error = `Error fetching ${label}: ${e}`;
-    } finally {
-      vtResult.relations[key]!.loading = false;
-      this.vtResultsByUrl.set(url, vtResult);
-    }
-  }
-
   async loadAllUrlRelations(url: string): Promise<void> {
-    await Promise.all([
-      this.loadUrlRelation(url, "servingIp", "serving IP", (u) =>
-        this.vtSearchService.postVtUrlServingIp(u),
-      ),
-    ]);
-    this.convertUrlServingIpToStixObjects(url);
+    await this.loadRelation("url", url, "servingIp");
 
     const host = this.getUrlSubmittedHost(url);
     if (host && !this.isIpHostedUrl(url)) {
-      await this.loadUrlRelation(url, "hostDomain", "host domain", () =>
-        this.vtSearchService.postVtDomainSearch(host),
-      );
+      await this.loadRelation("url", url, "hostDomain");
     }
   }
 
@@ -3940,7 +3530,7 @@ export class VtDialogComponent {
   }
 
   getUrlServingIp(url: string): string {
-    const relData = this.getUrlRelation(url, "servingIp")?.data?.data;
+    const relData = this.relation("url", url, "servingIp")?.data?.data;
     return (
       relData?.id ||
       relData?.attributes?.ip_address ||
@@ -3949,7 +3539,7 @@ export class VtDialogComponent {
     );
   }
   getUrlCountry(url: string): string {
-    const servingCountry = this.getUrlRelation(url, "servingIp")?.data?.data?.attributes?.country;
+    const servingCountry = this.relation("url", url, "servingIp")?.data?.data?.attributes?.country;
     return countryCodeToName(servingCountry || this.getUrlAttributes(url)?.proxy_country);
   }
   getUrlStatusCode(url: string): number | null {
@@ -4147,15 +3737,15 @@ export class VtDialogComponent {
       if (this.isIpHostedUrl(url)) {
         lines.push(`Geolocation: ${this.getUrlCountry(url) || "N/A"}`);
         lines.push(
-          `Organization: ${this.getUrlRelation(url, "servingIp")?.data?.data?.attributes?.as_owner || ""}`,
+          `Organization: ${this.relation("url", url, "servingIp")?.data?.data?.attributes?.as_owner || ""}`,
         );
         lines.push(`Domains Hosted:`);
         lines.push(`pDNS Resolutions:`);
         lines.push(
-          `JARM fingerprint: ${this.getUrlRelation(url, "servingIp")?.data?.data?.attributes?.jarm || "N/A"}`,
+          `JARM fingerprint: ${this.relation("url", url, "servingIp")?.data?.data?.attributes?.jarm || "N/A"}`,
         );
       } else {
-        const hostAttrs = this.getUrlRelation(url, "hostDomain")?.data?.data?.attributes;
+        const hostAttrs = this.relation("url", url, "hostDomain")?.data?.data?.attributes;
         lines.push(`Host IP: ${this.getUrlServingIp(url)}`);
         lines.push(`Created Date: ${formatIsoDate(hostAttrs?.creation_date)}`);
         lines.push(`Registrant:`);
@@ -4278,196 +3868,94 @@ export class VtDialogComponent {
     }
   }
 
-  downloadByHash(hash: string, type: "vt" | "stix") {
-    const files = [];
+  /** Sections of the raw VT JSON download per indicator kind, in file order. Empty ones are skipped. */
+  private readonly vtDownloadSections: Record<ResultKind, [string, (r: any) => any][]> = {
+    hash: [
+      ["Hash Result", (r) => r.hashResult?.data],
+      ["Hash TTP Result", (r) => r.ttpResult?.data],
+    ],
+    ip: [
+      ["IP Result", (r) => r.ipResult?.data],
+      ["Communicating Files", (r) => r.relations?.communicatingFiles?.data],
+      ["Historical SSL Certs", (r) => r.relations?.historicalSslCerts?.data],
+      ["Historical Whois", (r) => r.relations?.historicalWhois?.data],
+      ["Referral Files", (r) => r.relations?.referrerFiles?.data],
+      ["Resolutions", (r) => r.relations?.resolutions?.data],
+    ],
+    domain: [
+      ["Domain Result", (r) => r.domainResult?.data],
+      ["Resolutions", (r) => r.relations?.resolutions?.data],
+      ["Subdomains", (r) => r.relations?.subdomains?.data],
+      ["Communicating Files", (r) => r.relations?.communicatingFiles?.data],
+      ["Referral Files", (r) => r.relations?.referrerFiles?.data],
+      ["Historical Whois", (r) => r.relations?.historicalWhois?.data],
+      ["Historical SSL Certs", (r) => r.relations?.historicalSslCerts?.data],
+    ],
+    url: [["URL Result", (r) => r.urlResult?.data]],
+  };
 
-    if (type == "vt") {
-      const hashes = this.vtResultsByHash.get(hash);
-
-      if (!hashes || hashes.hasData === false) return;
-
-      const hashObject: any = {};
-
-      if (hashes.hashResult?.data) {
-        hashObject["Hash Result"] = hashes.hashResult.data;
-      }
-
-      if (hashes.ttpResult?.data) {
-        hashObject["Hash TTP Result"] = hashes.ttpResult.data;
-      }
-
-      if (Object.keys(hashObject).length > 0) {
-        files.push({
-          name: `${hash}.json`,
-          data: JSON.stringify(hashObject),
-        });
-      }
-    } else if (type == "stix") {
-      const idsToAdd = this.hashStixObjectIds.get(hash) || [];
-
-      const checkedObjects = this.allObjects.filter((o) => idsToAdd.includes(o.id));
-      const uncheckedObjects = this.hashExcludedObjectsStore.get(hash) || [];
-
-      const combinedObjects = [...checkedObjects, ...uncheckedObjects];
-
-      const bundle = new Bundle(combinedObjects);
-      bundle.id = `bundle--${v4()}`;
-
-      files.push({
-        name: `${hash}-stix.json`,
-        data: JSON.stringify(bundle),
-      });
-    }
-
-    if (files.length == 0) return;
-
-    this.downloadFiles(files, hash);
+  private resultsFor(kind: ResultKind): Map<string, any> {
+    return {
+      hash: this.vtResultsByHash,
+      ip: this.vtResultsByIp,
+      domain: this.vtResultsByDomain,
+      url: this.vtResultsByUrl,
+    }[kind];
   }
 
-  async downloadByIp(ip: string, type: "stix" | "vt") {
+  /** Downloads the raw VT JSON ("vt") or a STIX bundle of the indicator's objects ("stix"),
+   *  including objects the user unchecked. */
+  async download(kind: ResultKind, value: string, type: "vt" | "stix") {
+    const name = kind === "url" ? this.getUrlHostname(value) || "url" : value;
     const files = [];
 
     if (type == "vt") {
-      const ips = this.vtResultsByIp.get(ip);
-      const ipObj: any = {};
+      const result = this.resultsFor(kind).get(value);
+      if (!result || result.hasData === false) return;
 
-      if (!ips || ips.hasData === false) return;
-
-      if (ips.ipResult) ipObj["IP Result"] = ips.ipResult.data;
-
-      while (
-        ips.relations?.communicatingFiles?.loading ||
-        ips.relations?.historicalSslCerts?.loading ||
-        ips.relations?.historicalWhois?.loading ||
-        ips.relations?.referrerFiles?.loading ||
-        ips.relations?.resolutions?.loading
-      ) {
+      // Wait for relations still loading so the file includes them.
+      while (Object.values(result.relations ?? {}).some((r: any) => r?.loading)) {
         await new Promise((resolve) => setTimeout(resolve, 100));
       }
 
-      if (ips.relations) {
-        if (ips.relations.communicatingFiles?.data)
-          ipObj["Communicating Files"] = ips.relations.communicatingFiles.data;
-
-        if (ips.relations.historicalSslCerts?.data)
-          ipObj["Historical SSL Certs"] = ips.relations.historicalSslCerts.data;
-
-        if (ips.relations.historicalWhois?.data)
-          ipObj["Historical Whois"] = ips.relations.historicalWhois.data;
-
-        if (ips.relations.referrerFiles?.data)
-          ipObj["Referral Files"] = ips.relations.referrerFiles.data;
-
-        if (ips.relations.resolutions?.data) ipObj["Resolutions"] = ips.relations.resolutions.data;
+      const vtData: any = {};
+      for (const [label, pick] of this.vtDownloadSections[kind]) {
+        const data = pick(result);
+        if (data) vtData[label] = data;
       }
 
-      if (Object.keys(ipObj).length > 0)
-        files.push({
-          name: `${ip}.json`,
-          data: JSON.stringify(ipObj),
-        });
+      if (Object.keys(vtData).length > 0)
+        files.push({ name: `${name}.json`, data: JSON.stringify(vtData) });
     } else if (type == "stix") {
-      const idsToAdd = this.ipStixObjectIds.get(ip) || [];
-
+      const idsToAdd = this.stixObjectIdsFor(kind).get(value) || [];
       const checkedObjects = this.allObjects.filter((o) => idsToAdd.includes(o.id));
-      const uncheckedObjects = this.ipExcludedObjectsStore.get(ip) || [];
-
+      const uncheckedObjects = this.excludedObjectsFor(kind).get(value) || [];
       const combinedObjects = [...checkedObjects, ...uncheckedObjects];
-
       const bundle = new Bundle(combinedObjects);
       bundle.id = `bundle--${v4()}`;
-
-      files.push({
-        name: `${ip}-stix.json`,
-        data: JSON.stringify(bundle),
-      });
+      files.push({ name: `${name}-stix.json`, data: JSON.stringify(bundle) });
     }
 
     if (files.length == 0) return;
-
-    this.downloadFiles(files, ip);
+    this.downloadFiles(files, value);
   }
 
-  async downloadByDomain(domain: string, type: "stix" | "vt") {
-    const files = [];
-
-    if (type == "vt") {
-      const domains = this.vtResultsByDomain.get(domain);
-      if (!domains || domains.hasData === false) return;
-
-      const domainObj: any = {};
-      if (domains.domainResult) domainObj["Domain Result"] = domains.domainResult.data;
-
-      const relations = domains.relations;
-      if (relations) {
-        while (
-          relations.resolutions?.loading ||
-          relations.subdomains?.loading ||
-          relations.communicatingFiles?.loading ||
-          relations.referrerFiles?.loading ||
-          relations.historicalWhois?.loading ||
-          relations.historicalSslCerts?.loading
-        ) {
-          await new Promise((resolve) => setTimeout(resolve, 100));
-        }
-        if (relations.resolutions?.data) domainObj["Resolutions"] = relations.resolutions.data;
-        if (relations.subdomains?.data) domainObj["Subdomains"] = relations.subdomains.data;
-        if (relations.communicatingFiles?.data)
-          domainObj["Communicating Files"] = relations.communicatingFiles.data;
-        if (relations.referrerFiles?.data)
-          domainObj["Referral Files"] = relations.referrerFiles.data;
-        if (relations.historicalWhois?.data)
-          domainObj["Historical Whois"] = relations.historicalWhois.data;
-        if (relations.historicalSslCerts?.data)
-          domainObj["Historical SSL Certs"] = relations.historicalSslCerts.data;
-      }
-
-      if (Object.keys(domainObj).length > 0)
-        files.push({ name: `${domain}.json`, data: JSON.stringify(domainObj) });
-    } else if (type == "stix") {
-      const idsToAdd = this.domainStixObjectIds.get(domain) || [];
-      const checkedObjects = this.allObjects.filter((o) => idsToAdd.includes(o.id));
-      const uncheckedObjects = this.domainExcludedObjectsStore.get(domain) || [];
-      const combinedObjects = [...checkedObjects, ...uncheckedObjects];
-      const bundle = new Bundle(combinedObjects);
-      bundle.id = `bundle--${v4()}`;
-      files.push({ name: `${domain}-stix.json`, data: JSON.stringify(bundle) });
-    }
-
-    if (files.length == 0) return;
-    this.downloadFiles(files, domain);
+  private stixObjectIdsFor(kind: ResultKind): Map<string, string[]> {
+    return {
+      hash: this.hashStixObjectIds,
+      ip: this.ipStixObjectIds,
+      domain: this.domainStixObjectIds,
+      url: this.urlStixObjectIds,
+    }[kind];
   }
 
-  async downloadByUrl(url: string, type: "stix" | "vt") {
-    const files = [];
-
-    if (type == "vt") {
-      const urlResult = this.vtResultsByUrl.get(url);
-      if (!urlResult || urlResult.hasData === false) return;
-
-      const urlObj: any = {};
-      if (urlResult.urlResult) urlObj["URL Result"] = urlResult.urlResult.data;
-
-      if (Object.keys(urlObj).length > 0)
-        files.push({
-          name: `${this.getUrlHostname(url) || "url"}.json`,
-          data: JSON.stringify(urlObj),
-        });
-    } else if (type == "stix") {
-      const idsToAdd = this.urlStixObjectIds.get(url) || [];
-      const checkedObjects = this.allObjects.filter((o) => idsToAdd.includes(o.id));
-      const uncheckedObjects = this.urlExcludedObjectsStore.get(url) || [];
-      const combinedObjects = [...checkedObjects, ...uncheckedObjects];
-      const bundle = new Bundle(combinedObjects);
-      bundle.id = `bundle--${v4()}`;
-      files.push({
-        name: `${this.getUrlHostname(url) || "url"}-stix.json`,
-        data: JSON.stringify(bundle),
-      });
-    }
-
-    if (files.length == 0) return;
-    this.downloadFiles(files, url);
+  private excludedObjectsFor(kind: ResultKind): Map<string, any[]> {
+    return {
+      hash: this.hashExcludedObjectsStore,
+      ip: this.ipExcludedObjectsStore,
+      domain: this.domainExcludedObjectsStore,
+      url: this.urlExcludedObjectsStore,
+    }[kind];
   }
 
   async downloadFiles(files: { data: BlobPart; name: string }[], _name: unknown) {
