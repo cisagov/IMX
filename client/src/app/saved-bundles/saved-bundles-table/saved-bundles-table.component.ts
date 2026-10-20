@@ -124,18 +124,18 @@ export class SavedBundlesTableComponent implements OnInit {
   private errorModal?: NgbModalRef;
 
   constructor(
-    public stixService: StixService,
+    private readonly stixService: StixService,
     private readonly router: Router,
     private readonly savedBundlesService: SavedBundlesService,
-    public matDialog: MatDialog,
-    public modalService: NgbModal,
-    public announcementService: AnnouncementService,
-    public envService: EnvService,
+    private readonly matDialog: MatDialog,
+    private readonly modalService: NgbModal,
+    private readonly announcementService: AnnouncementService,
+    private readonly envService: EnvService,
   ) {}
 
-  // Public Functions
+  // Protected Functions
 
-  public activateSave(state: "show" | "hide"): void {
+  protected activateSave(state: "show" | "hide"): void {
     switch (state) {
       case "show":
         this.isSaving = true;
@@ -146,21 +146,21 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public cancelBundleNameEdit(event: Event | null = null): void {
+  protected cancelBundleNameEdit(event: Event | null = null): void {
     this.editingIndex = -1;
     this.editingName = false;
     this.editingNameText = "";
     if (event) event.stopPropagation();
   }
 
-  public changeNewBundle(event: Event): void {
+  protected changeNewBundle(event: Event): void {
     this.newBundle.internal_status = this.eventValue(event);
     if (this.eventValue(event) === "") {
       this.newBundle.internal_status = "TBD";
     }
   }
 
-  public changeShowSavedBundles(i: number): void {
+  protected changeShowSavedBundles(i: number): void {
     if (this.bundleRowNumber === i) {
       this.bundleRowNumber = -1;
       this.currBundle = {};
@@ -170,7 +170,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async clearSearchCompletely(): Promise<void> {
+  protected async clearSearchCompletely(): Promise<void> {
     this.searchText = "";
     this.isSearching = false;
     this.currentPage = 1;
@@ -188,7 +188,7 @@ export class SavedBundlesTableComponent implements OnInit {
     );
   }
 
-  public continueOverwrite(bool: boolean): void {
+  protected continueOverwrite(bool: boolean): void {
     if (bool) {
       this.errorModal?.close("confirm");
     } else {
@@ -196,7 +196,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async copyBundle(obj: ProfileBundle): Promise<void> {
+  protected async copyBundle(obj: ProfileBundle): Promise<void> {
     await this.envService.checkAuth("/my-profile");
 
     let currentUser = this.envService.getUsername();
@@ -211,7 +211,7 @@ export class SavedBundlesTableComponent implements OnInit {
     await this.savedBundlesService.postSavedBundle(newObj);
   }
 
-  public async deleteBundle(obj: SelectedBundle): Promise<void> {
+  protected async deleteBundle(obj: SelectedBundle): Promise<void> {
     this.modalService.dismissAll();
     await this.envService.checkAuth("/my-profile");
     const dialogRef = this.matDialog.open(SavedBundlesDialogComponent, {
@@ -239,7 +239,7 @@ export class SavedBundlesTableComponent implements OnInit {
     });
   }
 
-  public async editBundle(obj: SelectedBundle): Promise<void> {
+  protected async editBundle(obj: SelectedBundle): Promise<void> {
     await this.envService.checkAuth("/my-profile");
     if (this.path === "bundle" || this.path === "guided") {
       let temp: SavedBundleEvent = {
@@ -271,14 +271,14 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public editBundleName(event: Event, i: number, bundleName: string): void {
+  protected editBundleName(event: Event, i: number, bundleName: string): void {
     this.editingIndex = i;
     this.editingName = true;
     this.editingNameText = bundleName;
     event.stopPropagation();
   }
 
-  public async internalStatusChange(event: Event, obj: SelectedBundle): Promise<void> {
+  protected async internalStatusChange(event: Event, obj: SelectedBundle): Promise<void> {
     let timestamp = new Date().toString();
     let timeArr = timestamp.split("(");
     let timezone = timeArr[1];
@@ -300,7 +300,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async loadBundle(obj: ProfileBundle): Promise<void> {
+  protected async loadBundle(obj: ProfileBundle): Promise<void> {
     if (obj._source?.bundle) {
       this.stixService.hasObjectsToLoad = true;
       this.stixService.objectsToLoad = [...obj._source.bundle];
@@ -315,7 +315,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public newBundleNameChange(event: Event): void {
+  protected newBundleNameChange(event: Event): void {
     if (this.eventValue(event) === "") {
       this.nameCheck = true;
       return;
@@ -331,7 +331,7 @@ export class SavedBundlesTableComponent implements OnInit {
     this.nameCheck = false;
   }
 
-  public async nextPage(direction: number | "left" | "right") {
+  protected async nextPage(direction: number | "left" | "right") {
     await this.envService.checkAuth("/my-profile");
     this.reset();
 
@@ -349,36 +349,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async ngOnInit(): Promise<void> {
-    this.currentSelection = this.envService.getUsername();
-    this.selectionOptions = [this.currentSelection];
-
-    if (this.envService.getUserArr.length === 0) {
-      await this.envService.waitUser();
-    }
-
-    this.pushSelectionOptions();
-    this.setColSpan();
-
-    let urlArr = window.location.href.split("/");
-    this.path = urlArr[urlArr.length - 1];
-    this.size = 10;
-
-    if (this.stixService.reportName && this.mode == "saving") {
-      this.searchText = "";
-      this.currentSelectedBundleName = this.stixService.reportName;
-    }
-    await this.nextPage(1);
-  }
-
-  public async onUserChange(_event: Event): Promise<void> {
-    this.bundleRowNumber = -1;
-    this.savedBundlesTable = [];
-    if (this.currentSelection.includes("group")) this.searchText = "";
-    this.nextPage(1);
-  }
-
-  public onSearchInput(): void {
+  protected onSearchInput(): void {
     clearTimeout(this.searchDebounceTimer);
     if (!this.searchText) {
       this.clearSearchCompletely();
@@ -390,7 +361,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }, 300);
   }
 
-  public async renameBundle(event: Event, bundle: ProfileBundle, modal: unknown): Promise<void> {
+  protected async renameBundle(event: Event, bundle: ProfileBundle, modal: unknown): Promise<void> {
     try {
       event.stopPropagation();
 
@@ -403,7 +374,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public saveBundle(newBundle: SelectedBundle, isNew: boolean, modal: unknown = null): void {
+  protected saveBundle(newBundle: SelectedBundle, isNew: boolean, modal: unknown = null): void {
     let temp: SavedBundleEvent = {
       status: "save",
       isNew: isNew,
@@ -428,7 +399,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async searchBundleName(modal: any): Promise<void> {
+  protected async searchBundleName(modal: any): Promise<void> {
     try {
       this.isFindingBundle = true;
       let isNew = false;
@@ -469,12 +440,12 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public selectCurrentBundle(obj: SelectedBundle): void {
+  protected selectCurrentBundle(obj: SelectedBundle): void {
     this.currentSelectedBundleName = savedBundleSource(obj).name;
     this.currentSelectedBundle = obj;
   }
 
-  public setSearchType(event: Event): void {
+  protected setSearchType(event: Event): void {
     const value = this.eventValue(event);
     if (value !== "name" && value !== "report") return;
     this.searchType = value;
@@ -483,7 +454,7 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  public async sortTable(col: string): Promise<void> {
+  protected async sortTable(col: string): Promise<void> {
     await this.envService.checkAuth("/my-profile");
     //Determine sort key
     if (this.sortKey === "") {
@@ -505,8 +476,39 @@ export class SavedBundlesTableComponent implements OnInit {
     this.sortProfile(col);
   }
 
-  public trimBundleName(): void {
+  protected trimBundleName(): void {
     this.currentSelectedBundleName = this.currentSelectedBundleName.trim();
+  }
+
+  // Public Functions
+
+  public async ngOnInit(): Promise<void> {
+    this.currentSelection = this.envService.getUsername();
+    this.selectionOptions = [this.currentSelection];
+
+    if (this.envService.getUserArr.length === 0) {
+      await this.envService.waitUser();
+    }
+
+    this.pushSelectionOptions();
+    this.setColSpan();
+
+    let urlArr = window.location.href.split("/");
+    this.path = urlArr[urlArr.length - 1];
+    this.size = 10;
+
+    if (this.stixService.reportName && this.mode == "saving") {
+      this.searchText = "";
+      this.currentSelectedBundleName = this.stixService.reportName;
+    }
+    await this.nextPage(1);
+  }
+
+  public async onUserChange(_event: Event): Promise<void> {
+    this.bundleRowNumber = -1;
+    this.savedBundlesTable = [];
+    if (this.currentSelection.includes("group")) this.searchText = "";
+    this.nextPage(1);
   }
 
   // Private Functions
