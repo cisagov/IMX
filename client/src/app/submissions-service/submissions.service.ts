@@ -24,7 +24,7 @@ export class SubmissionsService {
       this.httpClient.get(`${this.envService.imxServerUrl}/submissions/taxii`, options).subscribe({
         next: (data) => resolve(data),
         error: (err) => {
-          this.error = err.message || `Error Getting Page of Submissions`;
+          this.processError(err, `Error Getting Page of Submissions`);
           reject(err);
         },
       });
@@ -40,7 +40,7 @@ export class SubmissionsService {
         .subscribe({
           next: (data) => resolve(data),
           error: (err) => {
-            this.error = err.message || `Error Getting Submission: ${docID}`;
+            this.processError(err, `Error Getting Submission: ${docID}`);
             reject(err);
           },
         });
@@ -56,7 +56,7 @@ export class SubmissionsService {
         .subscribe({
           next: (data) => resolve(data),
           error: (err) => {
-            this.error = err.message || `Error Aggregating Submissions`;
+            this.processError(err, `Error Aggregating Submissions`);
             reject(err);
           },
         });
@@ -72,7 +72,7 @@ export class SubmissionsService {
         .subscribe({
           next: (data) => resolve(data),
           error: (err) => {
-            this.error = err.message || `Error Searching Submissions`;
+            this.processError(err, `Error Searching Submissions`);
             reject(err);
           },
         });
@@ -91,7 +91,7 @@ export class SubmissionsService {
       this.httpClient.get(`${this.envService.imxServerUrl}/submissions/misp`, options).subscribe({
         next: (data) => resolve(data),
         error: (err) => {
-          this.error = err.message || `Error Aggregating Submissions`;
+          this.processError(err, `Error Aggregating Submissions`);
           reject(err);
         },
       });
@@ -120,5 +120,10 @@ export class SubmissionsService {
     }
 
     return users;
+  }
+
+  private processError(err: any, defaultMessage: string): void {
+    if (err.status && err.status === 404) this.error = "";
+    else this.error = err.message || defaultMessage;
   }
 }
