@@ -473,6 +473,8 @@ export class SavedBundlesTableComponent implements OnInit {
       }
     }
 
+    console.log("COL");
+    console.log(col);
     this.sortProfile(col);
   }
 
@@ -719,13 +721,11 @@ export class SavedBundlesTableComponent implements OnInit {
         : await this.savedBundlesService.getSavedBundles(1, sortKey, this.currentSelection, query);
 
     if (!this.isSearching) {
-      if (result.hits) {
-        this.stixService.serverSavedBundles = result.hits;
-      }
+      this.savedBundlesTable = result.data.hits.hits;
     } else if (result.data?.hits) {
       this.savedBundlesTable = result.data.hits.hits;
-      this.totalPages = Math.ceil(result.data.hits.total.value / this.size);
     }
+    this.totalPages = Math.ceil(result.data.hits.total.value / this.size);
 
     this.isLoading = false;
   }

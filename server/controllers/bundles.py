@@ -10,9 +10,9 @@ from db import delete_doc, get_doc, post_doc, search_docs, update_doc
 _INDEX = "saved-bundles"
 
 
-def _get_sort_obj(sort: str) -> dict:
+def _get_sort_obj(sort: str) -> list:
     if sort == "na":
-        return {"@created_timestamp": "desc"}
+        return [{"@created_timestamp": "desc"}]
 
     parts = sort.split("-")
     if len(parts) not in {2, 3}:
@@ -23,9 +23,13 @@ def _get_sort_obj(sort: str) -> dict:
     if not field or direction not in {"asc", "desc"} or field_type not in {"string", "number", "date"}:
         raise HTTPException(status_code=400, detail="Invalid bundle sort field, direction, or type")
 
-    if field not in {"created", "modified", "@created_timestamp", "reportNo"} and field_type == "string":
+    if field not in {"@created_timestamp", "reportNo"} and field_type == "string":
         field = f"{field}.keyword"
-    return {field: direction}
+
+    value = {"order": direction}
+
+    res = [{field: value}]
+    return res
 
 
 async def delete_bundle(id: str) -> dict:
@@ -47,9 +51,9 @@ async def get_bundles(sort: str, from_: int, size: int, query: str, users_list: 
             else:
                 query_data[field] = decoded_query[field]
 
-    sort_obj: dict = _get_sort_obj(sort)
+    sort_list: list = _get_sort_obj(sort)
 
-    return await search_docs(_INDEX, query_data, from_=from_, size=size, sort=sort_obj)
+    return await search_docs(_INDEX, query_data, from_=from_, size=size, sort=sort_list)
 
 
 async def post_bundle(payload: dict, user_info: dict) -> dict:

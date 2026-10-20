@@ -204,7 +204,7 @@ class OpenSearchClient:
         query_data: dict[str, Any],
         from_: int = 0,
         size: int = 10,
-        sort: Any | None = None,
+        sort: list | None = None,
         allow_empty: bool | None = None,
     ) -> dict | None:
         search_data = {

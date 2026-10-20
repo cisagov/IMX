@@ -58,7 +58,7 @@ export class SavedBundlesService {
       const options = this.envService.getImxServerHttpOptions(params);
       const url = `${this.envService.imxServerUrl}/bundles`;
       this.httpClient.get(url, options).subscribe({
-        next: (data) => {
+        next: (data: any) => {
           resolve(data);
         },
         error: (err) => {
