@@ -125,6 +125,14 @@ export class TaxiiService {
 
   // Public Functions
 
+  public get contact(): string {
+    return this.currTaxiiServer.contact;
+  }
+
+  public get description(): string {
+    return this.currTaxiiServer.description;
+  }
+
   public getError(): string {
     return this.error || "";
   }
@@ -155,6 +163,10 @@ export class TaxiiService {
 
   public getSelectedTaxiiServerUrl(): string {
     return this.currTaxiiServer.url;
+  }
+
+  public get title(): string {
+    return this.currTaxiiServer.title;
   }
 
   public getWritableCollections(): any[] {

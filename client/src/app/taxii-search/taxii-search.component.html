@@ -14,16 +14,7 @@
     <div class="ms-4 me-4">
       @if (!selectedCollection && !globalSearch && !statusPage) {
         <app-taxii-info
-          [selectedColl]="selectedCollection"
-          [selectedRoot]="selectedRoot"
-          [roots]="roots"
-          [collections]="collections"
           [globalSearch]="globalSearch"
-          [serverInfo]="serverInfo"
-          (setServerInfo)="setServerInfo($event)"
-          (getAvailableAPIRoots)="getAvailableAPIRoots()"
-          (getAvailableCollections)="getAvailableCollections()"
-          (selectRoot)="selectRoot($event)"
           (selectCollection)="selectCollection($event)"
           (selectGlobalSearch)="selectGlobalSearch($event)"
           (selectStatus)="selectStatus($event)"

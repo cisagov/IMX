@@ -1,9 +1,10 @@
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from "@angular/core";
 import { faServer, faUserFriends, faList } from "@fortawesome/free-solid-svg-icons";
 import { faAngleDoubleRight } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "../stix-service.service";
 import { TaxiiCollection } from "../types/api";
 import { TaxiiDiscovery, TaxiiRootDetails } from "./types";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 @Component({
   selector: "app-taxii-search",
@@ -12,29 +13,32 @@ import { TaxiiDiscovery, TaxiiRootDetails } from "./types";
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./taxii-search.component.css", "../bundle/bundle.component.css"],
 })
-export class TaxiiSearchComponent implements OnInit {
-  faServer = faServer;
-  faUserFriends = faUserFriends;
-  faList = faList;
+export class TaxiiSearchComponent implements OnInit, OnDestroy {
+  protected readonly faServer = faServer;
+  protected readonly faUserFriends = faUserFriends;
+  protected readonly faList = faList;
+  protected readonly faRight = faAngleDoubleRight;
 
-  faRight = faAngleDoubleRight;
+  public selectedRoot = "";
+  public selectedCollection: TaxiiCollection | null = null;
+  public roots: TaxiiRootDetails[] = [];
+  public collections: Record<string, TaxiiCollection[]> = {};
+  public serverInfo: TaxiiDiscovery | null = null;
+  public globalSearch = false;
+  public statusPage = false;
 
-  selectedRoot = "";
-  selectedCollection: TaxiiCollection | null = null;
-
-  roots: TaxiiRootDetails[] = [];
-  collections: Record<string, TaxiiCollection[]> = {};
-
-  serverInfo: TaxiiDiscovery | null = null;
-
-  globalSearch = false;
-  statusPage = false;
-
-  constructor(public stixService: StixService) {}
+  constructor(
+    public stixService: StixService,
+    protected taxiiService: TaxiiService,
+  ) {}
 
   ngOnInit() {}
 
-  getAvailableAPIRoots() {
+  ngOnDestroy(): void {
+    this.taxiiService.resetSelections();
+  }
+
+  public getAvailableAPIRoots() {
     if (this.stixService.taxiiServerType == "ais") {
       this.roots = this.stixService.apiRootDetails.filter((a) => a["api-root"] != "ingest");
       return;
@@ -46,7 +50,7 @@ export class TaxiiSearchComponent implements OnInit {
     });
   }
 
-  getAvailableCollections() {
+  public getAvailableCollections() {
     this.collections = {};
     this.stixService.apiRoots2.forEach((root) => {
       root.collections.forEach((collection) => {
@@ -57,23 +61,23 @@ export class TaxiiSearchComponent implements OnInit {
     });
   }
 
-  setServerInfo(data: TaxiiDiscovery | null) {
+  public setServerInfo(data: TaxiiDiscovery | null) {
     this.serverInfo = data;
   }
 
-  selectRoot(root: string) {
+  public selectRoot(root: string) {
     this.selectedRoot = root;
   }
 
-  selectCollection(collection: TaxiiCollection | null) {
+  public selectCollection(collection: TaxiiCollection | null) {
     this.selectedCollection = collection;
   }
 
-  selectGlobalSearch(bool: boolean) {
+  public selectGlobalSearch(bool: boolean) {
     this.globalSearch = bool;
   }
 
-  selectStatus(bool: boolean) {
+  public selectStatus(bool: boolean) {
     this.statusPage = bool;
   }
 }
