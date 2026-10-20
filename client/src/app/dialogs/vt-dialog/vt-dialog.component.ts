@@ -28,7 +28,6 @@ import { IdentifyStixService } from "../copy-paste-dialog/identify-stix/identify
 import { VtSearchService } from "../vt-dialog/vt-search/vt-search.service";
 import { StixService } from "@app/stix-service.service";
 import { Bundle } from "../../models/bundle";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -37,58 +36,22 @@ import { EnvService } from "@app/env-service/env.service";
 import { COUNTRIES } from "@app/models/countries";
 import { v4 } from "uuid";
 import { toApiError } from "@app/types/api";
+import {
+  DomainRelationKey,
+  GroupSelectState,
+  IndicatorGroup,
+  IndicatorType,
+  IpRelationKey,
+  StixTypeGroup,
+  UrlRelationKey,
+  VtDomainResult,
+  VtHashResult,
+  VtHashSearchResult,
+  VtIpResult,
+  VtUrlResult,
+} from "./vt-dialog.types";
 
 export interface VtDataInput {}
-
-export type IndicatorType = "hash" | "ip" | "domain" | "url" | "other";
-export type GroupSelectState = "all" | "some" | "none";
-
-export interface StixTypeGroup {
-  type: string;
-  label: string;
-  collapseKey: string;
-  objects: any[];
-}
-
-export interface IndicatorGroup {
-  key: string;
-  type: IndicatorType;
-  value: string;
-  label: string;
-  typeBadge: string;
-  typeBadgeClass: string;
-  excluded: boolean;
-  visibleCount: number;
-  visibleSelectedCount: number;
-  selectState: GroupSelectState;
-  types: StixTypeGroup[];
-}
-
-type IpRelationKey =
-  | "resolutions"
-  | "communicatingFiles"
-  | "referrerFiles"
-  | "historicalWhois"
-  | "historicalSslCerts";
-type DomainRelationKey =
-  | "resolutions"
-  | "subdomains"
-  | "communicatingFiles"
-  | "referrerFiles"
-  | "historicalWhois"
-  | "historicalSslCerts";
-type UrlRelationKey = "servingIp" | "hostDomain";
-
-interface VtHashSearchResult {
-  success: boolean;
-  errors: string[];
-  fileIds: string[];
-  newFiles: StixObject[];
-  newIndicators: StixObject[];
-  newMalwareAnalyses: StixObject[];
-  newMalware: StixObject[];
-  vtData: { hash: string; hashResult: unknown; ttpResult: unknown; hasData: boolean };
-}
 
 @Component({
   selector: "app-vt-dialog",
@@ -196,15 +159,7 @@ export class VtDialogComponent {
   vtHashResult: any = {};
   vtTtpResult: any = {};
 
-  vtResultsByHash: Map<
-    string,
-    {
-      hash: string;
-      hashResult: any;
-      ttpResult: any;
-      hasData: boolean;
-    }
-  > = new Map();
+  vtResultsByHash: Map<string, VtHashResult> = new Map();
 
   expandedHashes: Set<string> = new Set();
   expandedWhoisRecords: Set<string> = new Set();
@@ -214,51 +169,7 @@ export class VtDialogComponent {
   selectedSigmaSeverityFilter: Map<string, string> = new Map();
   sigmaFullRules: Map<string, string> = new Map();
 
-  vtResultsByIp: Map<
-    string,
-    {
-      ip: string;
-      ipResult: any;
-      hasData: boolean;
-      relations?: {
-        resolutions?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        communicatingFiles?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        referrerFiles?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        historicalWhois?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        historicalSslCerts?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-      };
-    }
-  > = new Map();
+  vtResultsByIp: Map<string, VtIpResult> = new Map();
 
   expandedIps: Set<string> = new Set();
 
@@ -278,58 +189,7 @@ export class VtDialogComponent {
   private hashExcludedObjectsStore: Map<string, any[]> = new Map();
   hashIncluded: Map<string, boolean> = new Map();
 
-  vtResultsByDomain: Map<
-    string,
-    {
-      domain: string;
-      domainResult: any;
-      hasData: boolean;
-      relations?: {
-        resolutions?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        subdomains?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        communicatingFiles?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        referrerFiles?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        historicalWhois?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        historicalSslCerts?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-      };
-    }
-  > = new Map();
+  vtResultsByDomain: Map<string, VtDomainResult> = new Map();
 
   expandedDomains: Set<string> = new Set();
   domainResultTabs: Map<string, string> = new Map();
@@ -337,30 +197,7 @@ export class VtDialogComponent {
   private domainExcludedObjectsStore: Map<string, any[]> = new Map();
   domainIncluded: Map<string, boolean> = new Map();
 
-  vtResultsByUrl: Map<
-    string,
-    {
-      url: string;
-      urlResult: any;
-      hasData: boolean;
-      relations?: {
-        servingIp?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-        hostDomain?: {
-          data: any;
-          loading: boolean;
-          loadingMore: boolean;
-          error?: string;
-          cursor: string | null;
-        };
-      };
-    }
-  > = new Map();
+  vtResultsByUrl: Map<string, VtUrlResult> = new Map();
 
   expandedUrls: Set<string> = new Set();
   urlResultTabs: Map<string, string> = new Map();
@@ -390,14 +227,11 @@ export class VtDialogComponent {
 
   fileIds = [];
 
-  errorAnnouncements = [];
-
   constructor(
     @Optional() public dialogRef: MatDialogRef<VtDialogComponent>,
     @Optional() @Inject(MAT_DIALOG_DATA) public data: VtDataInput,
     private vtSearchService: VtSearchService,
     private stixService: StixService,
-    private http: HttpClient,
     private announcementService: AnnouncementService,
     private identifyStix: IdentifyStixService,
     private envService: EnvService,
@@ -2097,10 +1931,6 @@ export class VtDialogComponent {
       return componentDisplay;
     } else return component.name ? component.name : "<NO NAME>";
   }
-
-  headers = new HttpHeaders({
-    "Content-Type": "application/json",
-  });
 
   toggleHashExpansion(hash: string): void {
     if (this.expandedHashes.has(hash)) {
