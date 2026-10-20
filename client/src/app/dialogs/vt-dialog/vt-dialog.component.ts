@@ -26,6 +26,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { IdentifyStixService } from "../copy-paste-dialog/identify-stix/identify-stix.service";
 import { VtSearchService } from "../vt-dialog/vt-search/vt-search.service";
+import { VtStixFactoryService } from "./vt-stix-factory.service";
 import { StixService } from "@app/stix-service.service";
 import { Bundle } from "../../models/bundle";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
@@ -274,6 +275,7 @@ export class VtDialogComponent {
     private announcementService: AnnouncementService,
     private identifyStix: IdentifyStixService,
     private envService: EnvService,
+    private stixFactory: VtStixFactoryService,
   ) {}
 
   ngOnInit(): void {
@@ -837,7 +839,7 @@ export class VtDialogComponent {
             this.trackIpStixObject(result.vtData.ip, result.ipObj.id);
 
             // Create a simple IP indicator upfront; replaced by combined pDNS indicator when domains load
-            const simpleIpIndicator = this.createIpIndicatorObject(result.vtData.ip);
+            const simpleIpIndicator = this.stixFactory.createIpIndicatorObject(result.vtData.ip);
             this.allObjects.push(simpleIpIndicator);
             if (!this.parsedObjects["indicator"]) this.parsedObjects["indicator"] = [];
             this.parsedObjects["indicator"].push(simpleIpIndicator);
@@ -902,7 +904,9 @@ export class VtDialogComponent {
             this.addStixObject(result.domainObj);
             this.trackDomainStixObject(result.vtData.domain, result.domainObj.id);
 
-            const domainIndicator = this.createDomainSearchIndicatorObject(result.vtData.domain);
+            const domainIndicator = this.stixFactory.createDomainSearchIndicatorObject(
+              result.vtData.domain,
+            );
             this.addStixObject(domainIndicator);
             this.trackDomainStixObject(result.vtData.domain, domainIndicator.id);
           }
@@ -970,7 +974,7 @@ export class VtDialogComponent {
             this.addStixObject(result.urlObj);
             this.trackUrlStixObject(result.vtData.url, result.urlObj.id);
 
-            const urlIndicator = this.createUrlSearchIndicatorObject(result.vtData.url);
+            const urlIndicator = this.stixFactory.createUrlSearchIndicatorObject(result.vtData.url);
             this.addStixObject(urlIndicator);
             this.trackUrlStixObject(result.vtData.url, urlIndicator.id);
 
@@ -979,7 +983,7 @@ export class VtDialogComponent {
               this.addStixObject(result.finalUrlObj);
               this.trackUrlStixObject(result.vtData.url, result.finalUrlObj.id);
 
-              const finalRel = this.createRelationshipObject(
+              const finalRel = this.stixFactory.createRelationshipObject(
                 result.urlObj.id,
                 result.finalUrlObj.id,
                 "related-to",
@@ -989,8 +993,8 @@ export class VtDialogComponent {
             }
 
             // One malware-analysis per malicious/suspicious engine.
-            const malwareAnalyses = this.createUrlMalwareAnalysisObjects(
-              result.vtData.url,
+            const malwareAnalyses = this.stixFactory.createUrlMalwareAnalysisObjects(
+              this.getUrlDetectionResults(result.vtData.url),
               result.urlObj.id,
             );
             malwareAnalyses.forEach((ma) => {
@@ -1100,11 +1104,11 @@ export class VtDialogComponent {
 
         if (names.length > 1) {
           names.slice(1).forEach((name, i) => {
-            const newFileObj = this.createFileObject(obj, i, name, fileIds);
+            const newFileObj = this.stixFactory.createFileObject(obj, i, name, fileIds);
             newFiles.push(newFileObj);
           });
 
-          const indicators = this.createIndicators(names, indicatorPattern, obj.size);
+          const indicators = this.stixFactory.createIndicators(names, indicatorPattern, obj.size);
           newIndicators.push(...indicators);
         }
 
@@ -1121,7 +1125,11 @@ export class VtDialogComponent {
                 isMalicious = true;
               }
 
-              const malwareAnalysis = this.createMalwareAnalysisObject(i, chunk, fileIds);
+              const malwareAnalysis = this.stixFactory.createMalwareAnalysisObject(
+                i,
+                chunk,
+                fileIds,
+              );
               newMalwareAnalyses.push(malwareAnalysis);
             }
           });
@@ -1177,7 +1185,7 @@ export class VtDialogComponent {
         });
 
         if (kill_chain_phases.length > 0 || external_references.length > 0) {
-          const malwareObj = this.createMalwareObject(
+          const malwareObj = this.stixFactory.createMalwareObject(
             names,
             kill_chain_phases,
             external_references,
@@ -1217,188 +1225,6 @@ export class VtDialogComponent {
         },
       };
     }
-  }
-
-  private createFileObject(baseObject: any, index: number, name: string, fileIds: string[]): any {
-    const date = new Date();
-    const millSec = date.getMilliseconds();
-    date.setMilliseconds(millSec + index * 10);
-
-    const fileObject: any = {
-      type: "file",
-      spec_version: "2.1",
-      name: name,
-      hashes: { ...baseObject.hashes },
-      ctime: date.toISOString(),
-      mtime: date.toISOString(),
-      atime: date.toISOString(),
-    };
-
-    if (baseObject.size) {
-      fileObject.size = baseObject.size;
-    }
-
-    fileObject.id =
-      fileObject.type + "--" + this.stixService.getUUIDFrIdContributingPropertiesVT(fileObject);
-    fileIds.push(fileObject.id);
-
-    return fileObject;
-  }
-
-  private createIndicators(names: string[], indicatorPattern: string, size: number): any[] {
-    const indicators: any[] = [];
-
-    let indicatorPatternCombined = "(" + indicatorPattern + ")";
-    let indicatorPatternName = "";
-
-    for (const name of names) {
-      if (indicatorPatternName) {
-        indicatorPatternName += " OR ";
-      }
-
-      let patternName = name;
-      if (name.includes("'")) {
-        patternName = name.replace(/'/g, "\\'");
-      }
-
-      indicatorPatternName += `file:name = '${patternName}'`;
-    }
-
-    if (indicatorPatternName) {
-      indicatorPatternCombined += ` AND (${indicatorPatternName})`;
-    }
-    if (size) {
-      indicatorPatternCombined += ` AND (file:size = ${size})`;
-    }
-
-    const date = new Date();
-
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created: date.toISOString(),
-      modified: date.toISOString(),
-      valid_from: date.toISOString(),
-      indicator_types: ["malicious-activity"],
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      pattern: "[ " + indicatorPatternCombined + " ]",
-    };
-
-    if (names[0]) {
-      indicator.name = names[0];
-    }
-
-    indicator.id =
-      indicator.type + "--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-
-    indicators.push(indicator);
-    return indicators;
-  }
-
-  private createMalwareAnalysisObject(index: number, chunk: any, fileIds: string[]): any {
-    const date = new Date();
-    const millSec = date.getMilliseconds();
-    date.setMilliseconds(millSec + index * 10);
-
-    const malwareAnalysis: any = {
-      type: "malware-analysis",
-      spec_version: "2.1",
-      created: date.toISOString(),
-      modified: date.toISOString(),
-    };
-
-    if (chunk.engine_name) {
-      malwareAnalysis.product = chunk.engine_name.toLowerCase();
-    }
-
-    if (chunk.result) {
-      malwareAnalysis.result_name = chunk.result;
-    }
-
-    if (fileIds && fileIds.length > 0) {
-      malwareAnalysis.analysis_sco_refs = [...fileIds];
-    }
-
-    malwareAnalysis.id =
-      malwareAnalysis.type +
-      "--" +
-      this.stixService.getUUIDFrIdContributingProperties(malwareAnalysis);
-
-    return malwareAnalysis;
-  }
-
-  /** Builds one malware-analysis SDO per URL engine that reported malicious or suspicious,
-   *  each referencing the URL SCO. Harmless/undetected/type-unsupported engines are skipped. */
-  private createUrlMalwareAnalysisObjects(url: string, urlObjId: string): any[] {
-    const detections = this.getUrlDetectionResults(url).filter(
-      (d) => d.category === "malicious" || d.category === "suspicious",
-    );
-
-    return detections.map((chunk, index) => {
-      const date = new Date();
-      date.setMilliseconds(date.getMilliseconds() + index * 10);
-
-      const malwareAnalysis: any = {
-        type: "malware-analysis",
-        spec_version: "2.1",
-        created: date.toISOString(),
-        modified: date.toISOString(),
-      };
-
-      if (chunk.engine_name) malwareAnalysis.product = chunk.engine_name.toLowerCase();
-      if (chunk.category) malwareAnalysis.result = chunk.category;
-      if (chunk.result) malwareAnalysis.result_name = chunk.result;
-      malwareAnalysis.analysis_sco_refs = [urlObjId];
-
-      malwareAnalysis.id =
-        malwareAnalysis.type +
-        "--" +
-        this.stixService.getUUIDFrIdContributingProperties(malwareAnalysis);
-      return malwareAnalysis;
-    });
-  }
-
-  private createMalwareObject(
-    names: string[],
-    kill_chain_phases: any[],
-    external_references: any[],
-    fileIds: string[],
-  ): any {
-    const date = new Date();
-    const millSec = date.getMilliseconds();
-    date.setMilliseconds(millSec + 1 * 10);
-
-    const malwareObject: any = {
-      type: "malware",
-      spec_version: "2.1",
-      created: date.toISOString(),
-      modified: date.toISOString(),
-      is_family: false,
-    };
-
-    const name = names.length >= 1 ? names[0] : "";
-
-    if (name) {
-      malwareObject.name = name;
-    }
-
-    if (fileIds.length > 0) {
-      malwareObject.sample_refs = [...fileIds];
-    }
-
-    if (kill_chain_phases && kill_chain_phases.length > 0) {
-      malwareObject.kill_chain_phases = kill_chain_phases;
-    }
-
-    if (external_references && external_references.length > 0) {
-      malwareObject.external_references = external_references;
-    }
-
-    malwareObject.id =
-      malwareObject.type + "--" + this.stixService.getUUIDFrIdContributingProperties(malwareObject);
-
-    return malwareObject;
   }
 
   onConfirm() {
@@ -1584,11 +1410,14 @@ export class VtDialogComponent {
     // Build the replacement indicator
     let newIndicator: any;
     if (selectedHostnames.length > 0) {
-      newIndicator = this.createCombinedIpDomainIndicatorObject(ownerIp, selectedHostnames);
+      newIndicator = this.stixFactory.createCombinedIpDomainIndicatorObject(
+        ownerIp,
+        selectedHostnames,
+      );
       this.combinedIpPdnsIndicatorIds.set(ownerIp, newIndicator.id);
     } else {
       // No domains selected — revert to simple IP indicator
-      newIndicator = this.createIpIndicatorObject(ownerIp);
+      newIndicator = this.stixFactory.createIpIndicatorObject(ownerIp);
     }
 
     this.allObjects.push(newIndicator);
@@ -1623,7 +1452,7 @@ export class VtDialogComponent {
         .filter((id): id is string => !!id);
 
       for (const obsId of selectedObsIds) {
-        const rel = this.createRelationshipObject(newIndicator.id, obsId);
+        const rel = this.stixFactory.createRelationshipObject(newIndicator.id, obsId);
         this.allObjects.push(rel);
         if (!this.parsedObjects["relationship"]) this.parsedObjects["relationship"] = [];
         this.parsedObjects["relationship"].push(rel);
@@ -2381,11 +2210,11 @@ export class VtDialogComponent {
 
       if (vtIpResult && vtIpResult.data) {
         const ipType = detectIpType(ip);
-        ipObj = this.createIpObject(ip, ipType);
+        ipObj = this.stixFactory.createIpObject(ip, ipType);
 
         const rawWhois = vtIpResult.data.attributes?.whois;
         if (rawWhois?.trim()) {
-          whoisNoteObj = this.createWhoisNoteObject(
+          whoisNoteObj = this.stixFactory.createWhoisNoteObject(
             ip,
             ipObj.id,
             rawWhois,
@@ -2399,7 +2228,7 @@ export class VtDialogComponent {
         );
 
         const ipType = detectIpType(ip);
-        ipObj = this.createIpObject(ip, ipType);
+        ipObj = this.stixFactory.createIpObject(ip, ipType);
       }
 
       return {
@@ -2413,7 +2242,7 @@ export class VtDialogComponent {
       console.error(`Error in searchVtIp for ${ip}:`, e);
 
       const ipType = detectIpType(ip);
-      const ipObj = this.createIpObject(ip, ipType);
+      const ipObj = this.stixFactory.createIpObject(ip, ipType);
 
       return {
         success: false,
@@ -2445,7 +2274,7 @@ export class VtDialogComponent {
       };
 
       if (vtDomainResult && vtDomainResult.data) {
-        domainObj = this.createDomainSearchObject(domain);
+        domainObj = this.stixFactory.createDomainSearchObject(domain);
         const cert = vtDomainResult.data.attributes?.last_https_certificate;
         if (cert) {
           x509CertObj = this.createX509CertificateObject(cert);
@@ -2453,7 +2282,7 @@ export class VtDialogComponent {
 
         const rawWhois = vtDomainResult.data.attributes?.whois;
         if (rawWhois?.trim()) {
-          whoisNoteObj = this.createWhoisNoteObject(
+          whoisNoteObj = this.stixFactory.createWhoisNoteObject(
             domain,
             domainObj.id,
             rawWhois,
@@ -2465,13 +2294,13 @@ export class VtDialogComponent {
         errors.push(
           `No domain data returned from VirusTotal for ${domain}. We have generated a STIX object to be included in your report.`,
         );
-        domainObj = this.createDomainSearchObject(domain);
+        domainObj = this.stixFactory.createDomainSearchObject(domain);
       }
 
       return { success: true, errors, domainObj, x509CertObj, whoisNoteObj, vtData };
     } catch (e) {
       console.error(`Error in searchVtDomain for ${domain}:`, e);
-      const domainObj = this.createDomainSearchObject(domain);
+      const domainObj = this.stixFactory.createDomainSearchObject(domain);
 
       return {
         success: false,
@@ -2528,36 +2357,6 @@ export class VtDialogComponent {
     return x509Obj;
   }
 
-  private createDomainSearchObject(domain: string): any {
-    const domainObj: any = {
-      type: "domain-name",
-      spec_version: "2.1",
-      value: domain,
-    };
-    domainObj.id =
-      "domain-name--" + this.stixService.getUUIDFrIdContributingPropertiesVT(domainObj);
-    return domainObj;
-  }
-
-  private createDomainSearchIndicatorObject(domain: string): any {
-    const now = new Date().toISOString();
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: `Malicious Domain - ${domain}`,
-      indicator_types: ["malicious-activity"],
-      pattern: `[domain-name:value = '${domain}']`,
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
-  }
-
   private trackDomainStixObject(domain: string, objectId: string): void {
     const ids = this.domainStixObjectIds.get(domain) || [];
     ids.push(objectId);
@@ -2579,24 +2378,24 @@ export class VtDialogComponent {
       };
 
       if (vtUrlResult && vtUrlResult.data) {
-        urlObj = this.createUrlSearchObject(url);
+        urlObj = this.stixFactory.createUrlSearchObject(url);
       } else if (vtUrlResult && vtUrlResult.message) {
         console.info(vtUrlResult.message);
         errors.push(
           `No URL data returned from VirusTotal for ${url}. We have generated a STIX object to be included in your report.`,
         );
-        urlObj = this.createUrlSearchObject(url);
+        urlObj = this.stixFactory.createUrlSearchObject(url);
       }
 
       const finalUrl = vtUrlResult?.data?.attributes?.last_final_url;
       if (finalUrl && finalUrl !== url) {
-        finalUrlObj = this.createUrlSearchObject(finalUrl);
+        finalUrlObj = this.stixFactory.createUrlSearchObject(finalUrl);
       }
 
       return { success: true, errors, urlObj, finalUrlObj, vtData };
     } catch (e) {
       console.error(`Error in searchVtUrl for ${url}:`, e);
-      const urlObj = this.createUrlSearchObject(url);
+      const urlObj = this.stixFactory.createUrlSearchObject(url);
 
       return {
         success: false,
@@ -2606,35 +2405,6 @@ export class VtDialogComponent {
         vtData: { url: url, urlResult: null, hasData: false },
       };
     }
-  }
-
-  private createUrlSearchObject(url: string): any {
-    const urlObj: any = {
-      type: "url",
-      spec_version: "2.1",
-      value: url,
-    };
-    urlObj.id = "url--" + this.stixService.getUUIDFrIdContributingPropertiesVT(urlObj);
-    return urlObj;
-  }
-
-  private createUrlSearchIndicatorObject(url: string): any {
-    const now = new Date().toISOString();
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: `Malicious URL - ${url}`,
-      indicator_types: ["malicious-activity"],
-      pattern: `[url:value = '${url}']`,
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
   }
 
   private trackUrlStixObject(url: string, objectId: string): void {
@@ -2647,102 +2417,6 @@ export class VtDialogComponent {
     const ids = this.hashStixObjectIds.get(hash) || [];
     if (!ids.includes(objectId)) ids.push(objectId);
     this.hashStixObjectIds.set(hash, ids);
-  }
-
-  private createIpObject(ip: string, type: "ipv4-addr" | "ipv6-addr"): any {
-    const ipObj: any = {
-      type: type,
-      spec_version: "2.1",
-      value: ip,
-    };
-
-    ipObj.id = ipObj.type + "--" + this.stixService.getUUIDFrIdContributingPropertiesVT(ipObj);
-
-    return ipObj;
-  }
-
-  private createAutonomousSystemObject(asn: number, asOwner?: string, rir?: string): any {
-    const asObj: any = {
-      type: "autonomous-system",
-      spec_version: "2.1",
-      number: asn,
-    };
-    if (asOwner) asObj.name = asOwner;
-    if (rir) asObj.rir = rir;
-    asObj.id = "autonomous-system--" + this.stixService.getUUIDFrIdContributingPropertiesVT(asObj);
-    return asObj;
-  }
-
-  private createDomainObject(hostname: string, ipId: string): any {
-    const domainObj: any = {
-      type: "domain-name",
-      spec_version: "2.1",
-      value: hostname,
-      resolves_to_refs: [ipId],
-    };
-    domainObj.id =
-      "domain-name--" + this.stixService.getUUIDFrIdContributingPropertiesVT(domainObj);
-    return domainObj;
-  }
-
-  private createObservedDataObject(
-    objectRefs: string[],
-    date: number,
-    lastAnalysisStats?: any,
-    description?: string,
-    numberObserved?: number,
-  ): any {
-    const now = new Date().toISOString();
-    const observed = date ? new Date(date * 1000).toISOString() : now;
-    const obj: any = {
-      type: "observed-data",
-      spec_version: "2.1",
-      id:
-        "observed-data--" +
-        this.stixService.getUUIDFrIdContributingPropertiesVT({ type: "observed-data" }),
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      first_observed: observed,
-      last_observed: observed,
-      number_observed: numberObserved && numberObserved > 0 ? numberObserved : 1,
-      object_refs: [...objectRefs],
-    };
-    if (description) {
-      obj.description = description;
-    } else if (lastAnalysisStats) {
-      const malicious = lastAnalysisStats.malicious ?? 0;
-      const suspicious = lastAnalysisStats.suspicious ?? 0;
-      const total = Object.values(lastAnalysisStats).reduce(
-        (sum: number, v: any) => sum + (v ?? 0),
-        0,
-      );
-      obj.description = `VirusTotal passive DNS resolution. Domain threat score: ${malicious} malicious, ${suspicious} suspicious out of ${total} engines.`;
-    }
-    return obj;
-  }
-
-  // STIX 2.1 has no WHOIS object, so the raw registration blob is carried verbatim on a note
-  // referencing the domain-name / ip SCO the search already created.
-  private createWhoisNoteObject(
-    subjectValue: string,
-    subjectId: string,
-    rawWhois: string,
-    whoisDate?: number,
-  ): any {
-    const now = new Date().toISOString();
-    const note: any = {
-      type: "note",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      abstract: `WHOIS record for ${subjectValue}${whoisDate ? ` (${formatWhoisDate(whoisDate)})` : ""}`,
-      content: rawWhois.trim(),
-      object_refs: [subjectId],
-    };
-    note.id = "note--" + this.stixService.getUUIDFrIdContributingPropertiesVT(note);
-    return note;
   }
 
   // Note ids are random v4 (SDOs have no id-contributing properties), so dedup on the subject ref.
@@ -2762,82 +2436,24 @@ export class VtDialogComponent {
     }
   }
 
-  private createIdsIndicatorObject(rule: any): any {
-    const now = new Date().toISOString();
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: rule.rule_msg || `IDS Rule ${rule.rule_id}`,
-      description: `Source: ${rule.rule_source || "Unknown"}. Category: ${rule.rule_category || "Unknown"}. Severity: ${rule.alert_severity || "Unknown"}.`,
-      indicator_types: ["malicious-activity"],
-      pattern: rule.rule_raw.trim(),
-      pattern_type: "snort",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
-  }
-
-  private createSigmaIndicatorObject(rule: any): any {
-    const now = new Date().toISOString();
-    const fullYaml = this.sigmaFullRules.get(rule.rule_id);
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: rule.rule_title || `Sigma Rule ${rule.rule_id}`,
-      description: `Author: ${rule.rule_author || "Unknown"}. Source: ${rule.rule_source || "Unknown"}. Level: ${rule.rule_level || "Unknown"}.`,
-      indicator_types: ["malicious-activity"],
-      pattern: (fullYaml || rule.rule_title).trim(),
-      pattern_type: "sigma",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
-  }
-
   private createRuleIndicatorsForHash(hash: string): any[] {
     const indicators: any[] = [];
 
     const idsRules = this.getIdsResultsForHash(hash);
     for (const rule of idsRules) {
       if (rule.rule_raw) {
-        indicators.push(this.createIdsIndicatorObject(rule));
+        indicators.push(this.stixFactory.createIdsIndicatorObject(rule));
       }
     }
 
     const sigmaRules = this.getSigmaRulesForHash(hash);
     for (const rule of sigmaRules) {
-      indicators.push(this.createSigmaIndicatorObject(rule));
+      indicators.push(
+        this.stixFactory.createSigmaIndicatorObject(rule, this.sigmaFullRules.get(rule.rule_id)),
+      );
     }
 
     return indicators;
-  }
-
-  private createIpIndicatorObject(ip: string): any {
-    const now = new Date().toISOString();
-    const ipType = detectIpType(ip);
-    const scoType = ipType === "ipv6-addr" ? "ipv6-addr" : "ipv4-addr";
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: `Malicious IP - ${ip}`,
-      indicator_types: ["malicious-activity"],
-      pattern: `[${scoType}:value = '${ip}']`,
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
   }
 
   private createDomainIndicatorObject(
@@ -2873,26 +2489,6 @@ export class VtDialogComponent {
     return indicator;
   }
 
-  private createRelationshipObject(
-    sourceRef: string,
-    targetRef: string,
-    relationshipType = "based-on",
-  ): any {
-    const now = new Date().toISOString();
-    const rel: any = {
-      type: "relationship",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      relationship_type: relationshipType,
-      source_ref: sourceRef,
-      target_ref: targetRef,
-    };
-    rel.id = "relationship--" + this.stixService.getUUIDFrIdContributingPropertiesVT(rel);
-    return rel;
-  }
-
   private convertResolutionsToStixObjects(ip: string): void {
     const resolutions = this.getIpResolutions(ip);
     if (!resolutions.length) return;
@@ -2916,8 +2512,8 @@ export class VtDialogComponent {
       const lastAnalysisStats =
         resolution.attributes?.last_analysis_stats ??
         resolution.attributes?.host_name_last_analysis_stats;
-      const domainObj = this.createDomainObject(hostname, ipObj.id);
-      const observedObj = this.createObservedDataObject(
+      const domainObj = this.stixFactory.createDomainObject(hostname, ipObj.id);
+      const observedObj = this.stixFactory.createObservedDataObject(
         [ipObj.id, domainObj.id],
         resolution.attributes.date,
         lastAnalysisStats,
@@ -2977,7 +2573,7 @@ export class VtDialogComponent {
       }
 
       const ipType = detectIpType(ip);
-      const ipObj = this.createIpObject(ip, ipType);
+      const ipObj = this.stixFactory.createIpObject(ip, ipType);
       this.addStixObject(ipObj);
       this.trackDomainStixObject(domain, ipObj.id);
       newIpIds.push(ipObj.id);
@@ -3011,7 +2607,11 @@ export class VtDialogComponent {
       );
       if (existing) {
         converted.add(sha256);
-        const rel = this.createRelationshipObject(existing.id, domainObj.id, "communicates-with");
+        const rel = this.stixFactory.createRelationshipObject(
+          existing.id,
+          domainObj.id,
+          "communicates-with",
+        );
         this.addStixObject(rel);
         this.trackDomainStixObject(domain, rel.id);
         continue;
@@ -3025,7 +2625,11 @@ export class VtDialogComponent {
       this.addStixObject(fileObj);
       this.trackDomainStixObject(domain, fileObj.id);
 
-      const rel = this.createRelationshipObject(fileObj.id, domainObj.id, "communicates-with");
+      const rel = this.stixFactory.createRelationshipObject(
+        fileObj.id,
+        domainObj.id,
+        "communicates-with",
+      );
       this.addStixObject(rel);
       this.trackDomainStixObject(domain, rel.id);
 
@@ -3064,7 +2668,7 @@ export class VtDialogComponent {
       if (existingAs) {
         asObj = existingAs;
       } else {
-        asObj = this.createAutonomousSystemObject(
+        asObj = this.stixFactory.createAutonomousSystemObject(
           ipAttrs.asn,
           ipAttrs.as_owner,
           ipAttrs.regional_internet_registry,
@@ -3079,7 +2683,7 @@ export class VtDialogComponent {
       (o) => (o.type === "ipv4-addr" || o.type === "ipv6-addr") && o.value === ip,
     );
     if (!ipObj) {
-      ipObj = this.createIpObject(ip, detectIpType(ip));
+      ipObj = this.stixFactory.createIpObject(ip, detectIpType(ip));
       if (asObj) ipObj.belongs_to_refs = [asObj.id];
       this.addStixObject(ipObj);
       this.trackUrlStixObject(url, ipObj.id);
@@ -3098,7 +2702,7 @@ export class VtDialogComponent {
     if (hostIsDomain) {
       let domainObj = this.allObjects.find((o) => o.type === "domain-name" && o.value === hostname);
       if (!domainObj) {
-        domainObj = this.createDomainObject(hostname, ipObj.id);
+        domainObj = this.stixFactory.createDomainObject(hostname, ipObj.id);
         this.addStixObject(domainObj);
         this.trackUrlStixObject(url, domainObj.id);
       } else {
@@ -3139,7 +2743,7 @@ export class VtDialogComponent {
 
     // --- Observed-data grouping (carries the VT detection/serving-IP summary) ---
     const observedDate = attrs.last_analysis_date || attrs.last_submission_date;
-    const observedObj = this.createObservedDataObject(
+    const observedObj = this.stixFactory.createObservedDataObject(
       objectRefs,
       observedDate,
       undefined,
@@ -3154,7 +2758,11 @@ export class VtDialogComponent {
       (o) => o.type === "indicator" && o.pattern === `[url:value = '${url}']`,
     );
     if (indicatorObj) {
-      const rel = this.createRelationshipObject(indicatorObj.id, observedObj.id, "based-on");
+      const rel = this.stixFactory.createRelationshipObject(
+        indicatorObj.id,
+        observedObj.id,
+        "based-on",
+      );
       this.addStixObject(rel);
       this.trackUrlStixObject(url, rel.id);
     }
@@ -3261,7 +2869,10 @@ export class VtDialogComponent {
       );
     }
 
-    const combinedIndicator = this.createCombinedIpDomainIndicatorObject(ip, allDomains);
+    const combinedIndicator = this.stixFactory.createCombinedIpDomainIndicatorObject(
+      ip,
+      allDomains,
+    );
     this.allObjects.push(combinedIndicator);
     if (!this.parsedObjects["indicator"]) this.parsedObjects["indicator"] = [];
     this.parsedObjects["indicator"].push(combinedIndicator);
@@ -3280,7 +2891,7 @@ export class VtDialogComponent {
       id.startsWith("observed-data--"),
     );
     for (const obsId of observedIds) {
-      const rel = this.createRelationshipObject(combinedIndicator.id, obsId);
+      const rel = this.stixFactory.createRelationshipObject(combinedIndicator.id, obsId);
       this.allObjects.push(rel);
       if (!this.parsedObjects["relationship"]) this.parsedObjects["relationship"] = [];
       this.parsedObjects["relationship"].push(rel);
@@ -3289,33 +2900,6 @@ export class VtDialogComponent {
         this.selectedObjects.push(rel.id);
       }
     }
-  }
-
-  private createCombinedIpDomainIndicatorObject(ip: string, domains: string[]): any {
-    const now = new Date().toISOString();
-    const pattern = domains
-      .map(
-        (domain) =>
-          `[domain-name:value = '${domain}' AND domain-name.resolves_to_refs[*].value = '${ip}']`,
-      )
-      .join(" OR ");
-
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: `pDNS Resolutions - ${ip}`,
-      description: `Passive DNS resolutions observed for IP ${ip}.`,
-      indicator_types: ["malicious-activity"],
-      pattern,
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      valid_from: now,
-    };
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
   }
 
   toggleIpExpansion(ip: string): void {
