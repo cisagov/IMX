@@ -20,7 +20,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { EnvService } from "../env-service/env.service";
-import { LoggingService } from "../logging-service/logging.service";
 import { StixService } from "../stix-service.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
 import { toApiError, type TaxiiStatus } from "../types/api";
@@ -39,101 +38,54 @@ import {
   standalone: false,
 })
 export class UserDataComponent implements OnInit {
-  activeTab: string = "";
-  statusQueryError: string = "";
-  sortKey: string = "";
-  currentSelection: string = "";
+  protected faArrowRight = faArrowRight;
+  protected faArrowLeft = faArrowLeft;
+  protected faAngleUp = faAngleUp;
+  protected faAngleDown = faAngleDown;
+  protected faClock = faClock;
+  protected faStop = faStop;
+  protected faCheck = faCheck;
+  protected faDownload = faDownload;
+  protected faRight = faAngleDoubleRight;
+  protected faFile = faFile;
+  protected faCloud = faCloud;
+  protected faBell = faBell;
+  protected faSave = faSave;
+  protected faCaretDown = faCaretDown;
+  protected faCaretUp = faCaretUp;
+  protected faExternalLink = faExternalLinkAlt;
 
-  isLoading: boolean = false;
-  init: boolean = true;
-  initAuth: boolean = false;
+  protected activeTab: string = "";
+  protected sortKey: string = "";
+  protected currentSelection: string = "";
 
-  totalStatusPages: number = 1;
-  currentStatusPage: number = 1;
-  statusRowNumber: number = -1;
+  protected isLoading: boolean = false;
+  protected expandSidebar: boolean = false;
+  protected submissionExpanded: boolean = true;
 
-  statusQueryResults: Partial<TaxiiStatus> = {};
+  protected totalStatusPages: number = 1;
+  protected currentStatusPage: number = 1;
+  protected statusRowNumber: number = -1;
 
-  statusTable: Submission[] = [];
-  unsortedResults: Submission[] = [];
-  statusIDs: string[] = [];
-  selectionOptions: string[] = [];
+  protected statusQueryResults: Partial<TaxiiStatus> = {};
+  protected statusTable: Submission[] = [];
+  protected selectionOptions: string[] = [];
 
-  faArrowRight = faArrowRight;
-  faArrowLeft = faArrowLeft;
-  faAngleUp = faAngleUp;
-  faAngleDown = faAngleDown;
-  faClock = faClock;
-  faStop = faStop;
-  faCheck = faCheck;
-  faDownload = faDownload;
-  faRight = faAngleDoubleRight;
-  faFile = faFile;
-  faCloud = faCloud;
-  faBell = faBell;
-  faSave = faSave;
-  faCaretDown = faCaretDown;
-  faCaretUp = faCaretUp;
-  faExternalLink = faExternalLinkAlt;
+  private init: boolean = true;
+  private initAuth: boolean = false;
 
-  expandSidebar = false;
-  submissionExpanded = true;
+  private unsortedResults: Submission[] = [];
 
   constructor(
-    public stixService: StixService,
+    protected readonly submissions: SubmissionsService,
+    private readonly stixService: StixService,
     private readonly httpClient: HttpClient,
-    private readonly loggingService: LoggingService,
-    private readonly submissions: SubmissionsService,
     private readonly announcement: AnnouncementService,
     private readonly envService: EnvService,
     @Inject(DOCUMENT) private readonly document: Document,
   ) {}
 
-  private async getSubmissions() {
-    this.isLoading = true;
-    this.statusQueryResults = {};
-    this.unsortedResults = [];
-    this.statusTable = [];
-    this.statusIDs = [];
-    this.sortKey = "";
-    this.statusQueryError = "";
-    try {
-      await this.envService.checkAuth("/my-profile");
-      await this.getPage();
-      if (this.init && this.stixService.imxServerConnectionError !== "") this.activeTab = "bundles";
-      this.init = false;
-    } catch (error) {
-      this.statusQueryError = toApiError(error).message;
-    } finally {
-      this.isLoading = false;
-    }
-  }
-
-  private async getSavedBundles() {
-    this.isLoading = true;
-    await this.envService.checkAuth("/my-profile");
-    await this.stixService.getSavedBundles(1, "", undefined);
-    this.isLoading = false;
-  }
-
-  downloadSubmission(obj: Submission) {
-    let data = obj;
-
-    let file = new Blob([JSON.stringify(data)], { type: "text/plain" });
-    let a = document.createElement("a"),
-      url = URL.createObjectURL(file);
-    a.href = url;
-    a.download = obj.docName?.endsWith("json") ? obj.docName : "submission.json";
-    a.click();
-    a.remove();
-  }
-
-  async onUserChange(_event: Event) {
-    this.statusRowNumber = -1;
-    this.statusQueryResults = {};
-
-    this.getSubmissions();
-  }
+  // Public Functions
 
   async ngOnInit(): Promise<void> {
     this.currentSelection = this.envService.getUsername();
@@ -162,7 +114,9 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public changeStatusShow(i: number) {
+  // Protected Functions
+
+  protected changeStatusShow(i: number): void {
     if (this.statusRowNumber === i) {
       this.statusRowNumber = -1;
       this.statusQueryResults = {};
@@ -172,7 +126,67 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public async nextPage(direction: "left" | "right") {
+  protected clickSubmission(event: Event): void {
+    event.stopPropagation();
+
+    if (!this.expandSidebar) {
+      this.expandSidebar = true;
+      this.submissionExpanded = true;
+    } else {
+      this.submissionExpanded = !this.submissionExpanded;
+    }
+  }
+
+  protected enableSidebar(): void {
+    this.expandSidebar = true;
+  }
+
+  protected disableSidebar(): void {
+    this.expandSidebar = false;
+  }
+
+  protected downloadSubmission(obj: Submission): void {
+    let data = obj;
+
+    let file = new Blob([JSON.stringify(data)], { type: "text/plain" });
+    let a = document.createElement("a"),
+      url = URL.createObjectURL(file);
+    a.href = url;
+    a.download = obj.docName?.endsWith("json") ? obj.docName : "submission.json";
+    a.click();
+    a.remove();
+  }
+
+  protected getDate(
+    dateString: string | number | Date | undefined,
+    obj: Submission | null = null,
+  ): string {
+    if (!dateString && obj) dateString = obj.res.request_timestamp;
+
+    const date = new Date(dateString ?? "");
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  }
+
+  protected getTaxiiServer(server: string): string {
+    switch (server) {
+      case `${this.envService.getConfigObj("taxiiServer", "url")}`:
+        return "Default";
+      case `${this.envService.getConfigObj("aisTaxiiServer", "url")}`:
+        return "AIS";
+      default:
+        return server;
+    }
+  }
+
+  protected async nextPage(direction: "left" | "right"): Promise<void> {
     switch (direction) {
       case "right":
         this.currentStatusPage++;
@@ -184,7 +198,14 @@ export class UserDataComponent implements OnInit {
     this.getSubmissions();
   }
 
-  public setTab(tab: string) {
+  protected async onUserChange(_event: Event): Promise<void> {
+    this.statusRowNumber = -1;
+    this.statusQueryResults = {};
+
+    this.getSubmissions();
+  }
+
+  protected setTab(tab: string): void {
     if (this.activeTab === tab) return;
     this.activeTab = tab;
 
@@ -204,32 +225,7 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public getTaxiiServer(server: string) {
-    switch (server) {
-      case `${this.envService.getConfigObj("taxiiServer", "url")}`:
-        return "Default";
-      case `${this.envService.getConfigObj("aisTaxiiServer", "url")}`:
-        return "AIS";
-      default:
-        return server;
-    }
-  }
-
-  private refreshBeforeSort(table: string) {
-    this.statusRowNumber = -1;
-    if (!this.sortKey) {
-      this.sortKey = "";
-      this.unsortedResults = [];
-
-      if (table === "status") {
-        for (let status of this.statusTable) {
-          this.unsortedResults.push(status);
-        }
-      }
-    }
-  }
-
-  public sort(col: string, table: string) {
+  protected sort(col: string, table: string): void {
     if (this.statusTable.length === 0 && table === "status") return;
 
     this.refreshBeforeSort(table);
@@ -256,41 +252,33 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  private sortResultsDes(col: string, tableArray: Submission[], table: string) {
-    return table === "status" ? this.sortedSubmissions(tableArray, col, 1) : this.statusTable;
-  }
+  // Private Functions
 
-  private sortResultsAsc(col: string, tableArray: Submission[], table: string) {
-    return table === "status" ? this.sortedSubmissions(tableArray, col, -1) : this.statusTable;
-  }
+  private getObjRootCollection(obj: SubmissionHit): string {
+    let result = `${obj._source.root}/`;
 
-  private sortedSubmissions(rows: Submission[], column: string, direction: number): Submission[] {
-    const value = (row: Submission): string => {
-      switch (column) {
-        case "status":
-          return row.res.status;
-        case "document":
-          return row.docName;
-        case "taxii":
-          return row.taxiiServer;
-        case "user":
-          return row.user ?? "";
-        case "root_collection":
-          return row.root_collection ?? "";
-        case "created_timestamp":
-          return row["@created_timestamp"] ?? "";
-        case "updated_timestamp":
-          return row["@updated_timestamp"] ?? "";
-        default:
-          return "";
+    let isCollectionFound = false;
+    for (let root of this.stixService.apiRoots2) {
+      if (obj._source.root === root.title) {
+        for (let col of root.collections) {
+          if (obj._source.collection && col.id === submissionCollectionId(obj._source.collection)) {
+            result += `${col.title}`;
+            isCollectionFound = true;
+            break;
+          }
+        }
+        break;
       }
-    };
-    return rows.sort(
-      (a, b) => direction * value(a).localeCompare(value(b), undefined, { sensitivity: "base" }),
-    );
+    }
+
+    if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
+      result += submissionCollectionTitle(obj._source.collection);
+    }
+
+    return result;
   }
 
-  private async getPage() {
+  private async getPage(): Promise<void> {
     let page: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
 
     if (!page.hits) {
@@ -327,31 +315,50 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  getObjRootCollection(obj: SubmissionHit) {
-    let result = `${obj._source.root}/`;
+  private async getSubmissions(): Promise<void> {
+    this.isLoading = true;
+    this.statusQueryResults = {};
+    this.unsortedResults = [];
+    this.statusTable = [];
+    this.sortKey = "";
+    try {
+      await this.envService.checkAuth("/my-profile");
+      await this.getPage();
+      if (this.init && this.stixService.imxServerConnectionError !== "") this.activeTab = "bundles";
+      this.init = false;
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.isLoading = false;
+    }
+  }
 
-    let isCollectionFound = false;
-    for (let root of this.stixService.apiRoots2) {
-      if (obj._source.root === root.title) {
-        for (let col of root.collections) {
-          if (obj._source.collection && col.id === submissionCollectionId(obj._source.collection)) {
-            result += `${col.title}`;
-            isCollectionFound = true;
-            break;
-          }
-        }
+  private async getSavedBundles(): Promise<void> {
+    this.isLoading = true;
+    await this.envService.checkAuth("/my-profile");
+    await this.stixService.getSavedBundles(1, "", undefined);
+    this.isLoading = false;
+  }
+
+  private isTaxiiServerDisabled(url: string): boolean {
+    let splitUrl = url.split("/");
+    let index = 0;
+
+    for (let i = 0; i < splitUrl.length; i++) {
+      if (splitUrl[i] === "taxii") {
+        index = i - 1;
         break;
       }
     }
 
-    if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
-      result += submissionCollectionTitle(obj._source.collection);
+    for (let server of this.envService.getConfig("disabledTaxiiServers")) {
+      if (server.includes(splitUrl[index])) return true;
     }
 
-    return result;
+    return false;
   }
 
-  async pollAndPushStatus(obj: SubmissionHit, httpHeaders: HttpHeaders) {
+  private async pollAndPushStatus(obj: SubmissionHit, httpHeaders: HttpHeaders): Promise<void> {
     let isDisabled = this.isTaxiiServerDisabled(obj._source.url);
 
     if (
@@ -394,61 +401,51 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  isTaxiiServerDisabled(url: string) {
-    let splitUrl = url.split("/");
-    let index = 0;
+  private refreshBeforeSort(table: string): void {
+    this.statusRowNumber = -1;
+    if (!this.sortKey) {
+      this.sortKey = "";
+      this.unsortedResults = [];
 
-    for (let i = 0; i < splitUrl.length; i++) {
-      if (splitUrl[i] === "taxii") {
-        index = i - 1;
-        break;
+      if (table === "status") {
+        for (let status of this.statusTable) {
+          this.unsortedResults.push(status);
+        }
       }
     }
-
-    for (let server of this.envService.getConfig("disabledTaxiiServers")) {
-      if (server.includes(splitUrl[index])) return true;
-    }
-
-    return false;
   }
 
-  getDate(dateString: string | number | Date | undefined, obj: Submission | null = null) {
-    if (!dateString && obj) dateString = obj.res.request_timestamp;
-
-    const date = new Date(dateString ?? "");
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    const seconds = String(date.getSeconds()).padStart(2, "0");
-
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  private sortResultsDes(col: string, tableArray: Submission[], table: string): any {
+    return table === "status" ? this.sortedSubmissions(tableArray, col, 1) : this.statusTable;
   }
 
-  //Sidebar
-
-  toggleSidebar() {
-    this.expandSidebar = !this.expandSidebar;
+  private sortResultsAsc(col: string, tableArray: Submission[], table: string): any {
+    return table === "status" ? this.sortedSubmissions(tableArray, col, -1) : this.statusTable;
   }
 
-  enableSidebar() {
-    this.expandSidebar = true;
-  }
-
-  disableSidebar() {
-    this.expandSidebar = false;
-  }
-
-  clickSubmission(event: Event) {
-    event.stopPropagation();
-
-    if (!this.expandSidebar) {
-      this.expandSidebar = true;
-      this.submissionExpanded = true;
-    } else {
-      this.submissionExpanded = !this.submissionExpanded;
-    }
+  private sortedSubmissions(rows: Submission[], column: string, direction: number): Submission[] {
+    const value = (row: Submission): string => {
+      switch (column) {
+        case "status":
+          return row.res.status;
+        case "document":
+          return row.docName;
+        case "taxii":
+          return row.taxiiServer;
+        case "user":
+          return row.user ?? "";
+        case "root_collection":
+          return row.root_collection ?? "";
+        case "created_timestamp":
+          return row["@created_timestamp"] ?? "";
+        case "updated_timestamp":
+          return row["@updated_timestamp"] ?? "";
+        default:
+          return "";
+      }
+    };
+    return rows.sort(
+      (a, b) => direction * value(a).localeCompare(value(b), undefined, { sensitivity: "base" }),
+    );
   }
 }

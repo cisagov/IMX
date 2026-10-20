@@ -103,15 +103,15 @@
     }
 
     @if (
-      (activeTab == "submissions" && stixService.imxServerConnectionError != "") ||
-      (activeTab == "misp" && stixService.imxServerConnectionError != "" && !isLoading)
+      (activeTab == "submissions" && submissions.getError != "") ||
+      (activeTab == "misp" && submissions.getError != "" && !isLoading)
     ) {
       <div class="row-name ps-3 pt-3 text-center">
-        <span class="color-red">**{{ stixService.imxServerConnectionError }}**</span>
+        <span class="color-red">**{{ submissions.getError }}**</span>
       </div>
     }
 
-    @if (activeTab == "submissions" && stixService.imxServerConnectionError == "") {
+    @if (activeTab == "submissions" && submissions.getError == "") {
       <div class="row w-100" style="margin-top: 20px; overflow: auto">
         <div class="status-table w-100" style="margin-top: 10px; overflow: auto">
           @if (!isLoading) {
@@ -358,7 +358,7 @@
       </div>
     }
 
-    @if (activeTab == "misp" && stixService.imxServerConnectionError == "") {
+    @if (activeTab == "misp" && submissions.getError == "") {
       <div class="" style="margin-top: 20px">
         <app-misp-submission [selectionOptions]="selectionOptions"></app-misp-submission>
       </div>

@@ -100,7 +100,7 @@ export class SubmissionsService {
 
   // Public Functions
 
-  public getError(): string {
+  public get getError(): string {
     return this.error || "";
   }
 
