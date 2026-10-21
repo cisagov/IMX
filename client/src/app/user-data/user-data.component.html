@@ -76,21 +76,6 @@
         <fa-icon [icon]="faSave" class="sidebar-icon"></fa-icon>
         <span class="sidebar-label"> Saved Bundles </span>
       </div>
-      <div
-        title="Alert"
-        id="alerts-bundle-btn"
-        (click)="setTab('alerts')"
-        [ngClass]="{
-          'justify-content-center': !expandSidebar,
-          '': expandSidebar,
-          'expand-icon': expandSidebar,
-          active: activeTab === 'alerts',
-        }"
-        class="d-flex sidebar-item align-items-center"
-      >
-        <fa-icon [icon]="faBell" class="sidebar-icon"></fa-icon>
-        <span class="sidebar-label"> Alerts </span>
-      </div>
     </div>
   </div>
 
@@ -362,14 +347,6 @@
       <div class="row w-100" style="margin-top: 20px; overflow: auto">
         @if (!isLoading) {
           <app-saved-bundles-table class="w-100" [mode]="'basic'"></app-saved-bundles-table>
-        }
-      </div>
-    }
-
-    @if (activeTab == "alerts") {
-      <div class="row w-100" style="margin-top: 20px; overflow: auto">
-        @if (!isLoading) {
-          <app-alert-tab class="w-100"></app-alert-tab>
         }
       </div>
     }

@@ -99,11 +99,6 @@ export class MockStixService extends StixService {
     return of(new HttpResponse({ body: { founds: [] } }));
   }
 
-  override async getUnreadAlerts(): Promise<void> {
-    this.unreadAlerts = 0;
-    this.loadingAlerts = false;
-  }
-
   override bundle: Bundle = {
     type: "bundle",
     id: "",

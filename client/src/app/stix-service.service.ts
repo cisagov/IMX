@@ -35,7 +35,6 @@ import {
 import { isJsonObject, JsonObject } from "./types/domain";
 import { ProfileBundle, SavedBundle } from "./types/saved-bundles";
 import { AcsExtension, readAcsExtension, StixObject, TlpOption } from "./types/stix";
-import { AlertService } from "./user-data/alert-tab/alert-history/alert-service/alert.service";
 
 @Injectable({
   providedIn: "root",
@@ -230,7 +229,6 @@ export class StixService implements OnInit {
     private readonly loggingService: LoggingService,
     private readonly savedBundlesService: SavedBundlesService,
     private readonly submissions: SubmissionsService,
-    private readonly alertService: AlertService,
     private readonly envService: EnvService,
   ) {
     this.bundleObservable.subscribe((bundleObjects) => {
@@ -345,17 +343,6 @@ export class StixService implements OnInit {
       .then(() => {
         this.updateMarkingDef();
       });
-  }
-
-  async getUnreadAlerts() {
-    this.loadingAlerts = true;
-
-    let temp: any = await this.alertService.getUnreadAlerts();
-
-    if (temp.hits) {
-      this.unreadAlerts = temp.total.value;
-      this.loadingAlerts = false;
-    }
   }
 
   async getSavedBundles(page: number, sortKey: string, selection = "") {

@@ -489,8 +489,6 @@ export class BundleComponent implements OnInit {
 
     this.reportName = this.stixService.reportName;
 
-    this.stixService.getUnreadAlerts();
-
     this.setTlpOptions();
 
     if (this.showBundleObjectsSectionOnly) {
