@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import BackgroundTasks, Request
 
-from api.taxii import collections, discovery, publish, root_info, status
+from api.taxii import collection_info, collections, discovery, publish, root_info, status
 from controllers.taxii_submissions import post_taxii_submission, update_taxii_submission
 from controllers.user import format_user_profile
 from startup.auth import get_current_user
@@ -56,6 +56,12 @@ async def post_objects(bundle: dict, root_url: str, col_id: str, conf: dict, req
     user_info: dict = format_user_profile(get_current_user(req))
 
     if publish_res.get("status") in {"pending", "complete"}:
-        await post_taxii_submission(publish_res, user_info, conf, root_url, col_id, doc_name)
+        await post_taxii_submission(publish_res, user_info, conf, root_url, col_id, doc_name, req)
 
     return publish_res
+
+
+async def get_collection(conf: dict, req: Request, root_url: str, collection_id: str) -> dict:
+    collection_res: dict = await collection_info(conf, req, root_url, collection_id)
+    print(collection_res)
+    return collection_res

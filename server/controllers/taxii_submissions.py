@@ -1,10 +1,23 @@
 import json
 from datetime import datetime
 
+from fastapi import Request
+
+from api.taxii import collection_info
+from controllers.config import get_taxii_name_by_url
 from controllers.roots import get_name_from_url
 from db import aggregate_docs, get_doc, post_doc, search_docs, update_doc
 
 _INDEX: str = "submissions"
+
+
+def _check_doc_name(doc_name: str):
+    if doc_name.endswith("stix.json"):
+        return doc_name
+    elif doc_name.endswith(".json"):
+        doc_name = doc_name.removesuffix(".json")
+
+    return f"{doc_name}.stix.json"
 
 
 def _get_offset(page: int) -> int:
@@ -70,17 +83,19 @@ async def get_taxii_submissions(users_list: list, page: int) -> dict:
 
 
 async def post_taxii_submission(
-    submission: dict, user_info: dict, taxii_conf: dict, root_url: str, col_id: str, doc_name: str
+    submission: dict, user_info: dict, taxii_conf: dict, root_url: str, col_id: str, doc_name: str, req: Request
 ) -> None:
+    temp_url: str = str(taxii_conf.get("url"))
     document: dict = {
         "@created_timestamp": datetime.now().isoformat(),
         "res": json.dumps(submission),
         "taxiiServer": taxii_conf.get("url"),
+        "taxiiName": get_taxii_name_by_url(temp_url),
         "root": get_name_from_url(root_url),
-        "collection": col_id,
+        "collection": await collection_info(taxii_conf, req, root_url, col_id),
         "url": f"{root_url}status/{submission.get('id')}/",
         "user": user_info.get("username"),
-        "docName": doc_name,
+        "docName": _check_doc_name(doc_name),
         "status": submission.get("status"),
     }
 

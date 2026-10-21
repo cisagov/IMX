@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { Component, DOCUMENT, Inject, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { faBell } from "@fortawesome/free-regular-svg-icons";
 import {
@@ -22,6 +22,7 @@ import { AnnouncementService } from "../announcement-service/announcement-servic
 import { EnvService } from "../env-service/env.service";
 import { StixService } from "../stix-service.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { toApiError, type TaxiiStatus } from "../types/api";
 import {
   submissionCollectionId,
@@ -82,6 +83,7 @@ export class UserDataComponent implements OnInit {
     private readonly httpClient: HttpClient,
     private readonly announcement: AnnouncementService,
     private readonly envService: EnvService,
+    private readonly taxiiService: TaxiiService,
     @Inject(DOCUMENT) private readonly document: Document,
   ) {}
 
@@ -173,17 +175,6 @@ export class UserDataComponent implements OnInit {
     const seconds = String(date.getSeconds()).padStart(2, "0");
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-  }
-
-  protected getTaxiiServer(server: string): string {
-    switch (server) {
-      case `${this.envService.getConfigObj("taxiiServer", "url")}`:
-        return "Default";
-      case `${this.envService.getConfigObj("aisTaxiiServer", "url")}`:
-        return "AIS";
-      default:
-        return server;
-    }
   }
 
   protected async nextPage(direction: "left" | "right"): Promise<void> {
@@ -279,40 +270,52 @@ export class UserDataComponent implements OnInit {
   }
 
   private async getPage(): Promise<void> {
-    let page: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
-
-    if (!page.hits) {
-      let errorCode = page.status ? page.status : "0";
-      let errorMessage = page.message
-        ? page.message
-        : `Cannot connect to IMX Server at: ${this.envService.imxServerUrl} Please create a support request using the link in the bottom right for further assistance.`;
-      this.stixService.imxServerConnectionError = `Error code [${errorCode}]: ${errorMessage}`;
-      this.isLoading = false;
-      return;
-    }
-    this.stixService.imxServerConnectionError = "";
-
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", "application/taxii+json;version=2.1")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.stixService.taxiiServer.username + ":" + this.stixService.taxiiServer.password)}`,
-      );
+    const res: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+    const page: any = res.data;
 
     this.totalStatusPages = Math.ceil(page.total.value / 10);
     for (let obj of page.hits) {
       obj._source.root_collection = this.getObjRootCollection(obj);
 
       try {
-        await this.pollAndPushStatus(obj, httpHeaders);
+        await this.pollAndPushStatus(obj);
       } catch (e) {
-        console.debug(
+        console.error(
           `**Error Name: ${toApiError(e).name} Error Message ${toApiError(e).message}**`,
         );
         this.statusTable.push(obj._source);
       }
     }
+  }
+
+  private getRootUrlFromStatus(statusUrl: string): string {
+    const splitStr: string[] = statusUrl.split("/");
+    let res: string = `${splitStr[0]}//`;
+
+    let postCount: number = 2;
+    if (splitStr[splitStr.length - 1] === "") postCount = 3;
+
+    for (let i = 1; i < splitStr.length - postCount; i++) {
+      res += `${splitStr[i]}/`;
+    }
+
+    return res;
+  }
+
+  private async getSavedBundles(): Promise<void> {
+    this.isLoading = true;
+    await this.envService.checkAuth("/my-profile");
+    await this.stixService.getSavedBundles(1, "", undefined);
+    this.isLoading = false;
+  }
+
+  private getStatusIdFromUrl(statusUrl: string): string {
+    const splitStr: string[] = statusUrl.split("/");
+
+    let res: string = splitStr[splitStr.length - 1];
+    if (res === "") res = splitStr[splitStr.length - 2];
+
+    return res;
   }
 
   private async getSubmissions(): Promise<void> {
@@ -324,7 +327,7 @@ export class UserDataComponent implements OnInit {
     try {
       await this.envService.checkAuth("/my-profile");
       await this.getPage();
-      if (this.init && this.stixService.imxServerConnectionError !== "") this.activeTab = "bundles";
+      if (this.init && this.submissions.getError !== "") this.activeTab = "bundles";
       this.init = false;
     } catch (error) {
       console.error(error);
@@ -333,66 +336,27 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  private async getSavedBundles(): Promise<void> {
-    this.isLoading = true;
-    await this.envService.checkAuth("/my-profile");
-    await this.stixService.getSavedBundles(1, "", undefined);
-    this.isLoading = false;
-  }
-
-  private isTaxiiServerDisabled(url: string): boolean {
-    let splitUrl = url.split("/");
-    let index = 0;
-
-    for (let i = 0; i < splitUrl.length; i++) {
-      if (splitUrl[i] === "taxii") {
-        index = i - 1;
-        break;
-      }
-    }
-
-    for (let server of this.envService.getConfig("disabledTaxiiServers")) {
-      if (server.includes(splitUrl[index])) return true;
-    }
-
-    return false;
-  }
-
-  private async pollAndPushStatus(obj: SubmissionHit, httpHeaders: HttpHeaders): Promise<void> {
-    let isDisabled = this.isTaxiiServerDisabled(obj._source.url);
-
-    if (
-      (!isDisabled &&
-        obj._source.res.id !== "N/A" &&
-        obj._source.res.status === "pending" &&
-        (obj._source.taxiiServer === this.envService.getConfigObj("taxiiServer", "url") ||
-          obj._source.taxiiServer === this.envService.getConfigObj("aisTaxiiServer", "url") ||
-          obj._source.taxiiServer === this.stixService.taxiiServer.url)) ||
-      (obj._source.taxiiServer === this.envService.getConfigObj("aisTaxiiServer", "url") &&
-        obj._source.res.message &&
-        (obj._source.res.message.includes("cyberservices@cisa.dhs.gov") ||
-          obj._source.res.message.includes("Pending human review")))
-    ) {
-      this.httpClient.get<any>(obj._source.url, { headers: httpHeaders }).subscribe({
-        next: (data) => {
-          data["original_submission"] = obj._source.res.original_submission;
+  private async pollAndPushStatus(obj: SubmissionHit): Promise<void> {
+    if (obj._source.res.id !== "N/A" && obj._source.res.status === "pending") {
+      this.taxiiService
+        .status(
+          this.getStatusIdFromUrl(obj._source.url),
+          this.getRootUrlFromStatus(obj._source.url),
+          true,
+        )
+        .then((data) => {
           obj._source.res = data;
-
           this.statusTable.push(obj._source);
-          this.statusTable = this.sortResultsAsc("created_timestamp", this.statusTable, "status");
-        },
-        error: (err) => {
+        })
+        .catch((err) => {
           console.error(err);
-
-          console.debug(`**Error code: ${err.status}, URL: ${err.url}**`);
           this.statusTable.push(obj._source);
-        },
-      });
+        });
     } else {
-      if (obj._source.res.status === "pending" && !isDisabled) {
+      if (obj._source.res.status === "pending") {
         this.announcement.show(
-          "Cannot Poll Custom Taxii Server",
-          `Can only poll status of a Custom Taxii Server if currently connected. Try establishing a connection to the server with a red square and try again`,
+          "Cannot Poll Taxii Server",
+          `Cannot poll for Status ID at: ${obj._source.url}`,
           "warning",
           false,
         );

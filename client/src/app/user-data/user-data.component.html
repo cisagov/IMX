@@ -226,7 +226,7 @@
                           class="row-name"
                           (click)="changeStatusShow(i)"
                         >
-                          {{ obj.userID }}
+                          {{ obj.user }}
                         </td>
                         <td
                           style="
@@ -269,13 +269,7 @@
                           class="row-name"
                           (click)="changeStatusShow(i)"
                         >
-                          @if (
-                            getTaxiiServer(obj.taxiiServer) != "Default" &&
-                            getTaxiiServer(obj.taxiiServer) != "AIS"
-                          ) {
-                            <fa-icon [icon]="faStop" class="color-red"></fa-icon>
-                          }
-                          {{ getTaxiiServer(obj.taxiiServer) }}
+                          {{ obj.taxiiName || obj.type || obj.taxiiServer }}
                         </td>
                         <td
                           style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
