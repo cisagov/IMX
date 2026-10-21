@@ -21,7 +21,6 @@ import {
   faExclamationTriangle,
   faCheckCircle,
   faDownload,
-  faFileDownload,
   faCaretDown,
 } from "@fortawesome/free-solid-svg-icons";
 import { IdentifyStixService } from "../copy-paste-dialog/identify-stix/identify-stix.service";
@@ -53,38 +52,37 @@ import {
   VtUrlResult,
 } from "./vt-dialog.types";
 import {
+  aggregateTtps,
   cleanFilenames,
   consoleLevelBadgeClass,
   countryCodeToName,
   detectIpType,
-  extractRevFromRuleRaw,
   formatCertificateDN,
   formatFileSize,
   formatIsoDate,
   formatLastAnalysisDate,
   formatResolutionDate,
-  formatSigmaRuleForCopy,
   formatVtTimestampUtc,
   formatWhoisDate,
   getDetectionCategory,
   getDetectionDisplayText,
-  getHashType,
-  getIdsSeverityBadgeClass,
-  getSigmaSeverityBadgeClass,
+  getIdsResults,
+  getSigmaRules,
+  getSortedDetections,
   indicatorTypeBadge,
   indicatorTypeBadgeClass,
-  objectHasKeys,
   validateAndClassifyInputs,
 } from "./vt-dialog.utils";
+import { VtHashResultComponent } from "./results/vt-hash-result/vt-hash-result.component";
 
 export interface VtDataInput {}
 
 @Component({
   selector: "app-vt-dialog",
-  imports: [CommonModule, FormsModule, FontAwesomeModule],
+  imports: [CommonModule, FormsModule, FontAwesomeModule, VtHashResultComponent],
   templateUrl: "./vt-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: "./vt-dialog.component.css",
+  styleUrls: ["./vt-dialog.component.css", "./results/vt-results.css"],
 })
 export class VtDialogComponent {
   @Input() mode: "standalone" | "embedded" = "standalone";
@@ -104,7 +102,6 @@ export class VtDialogComponent {
   faExclamationTriangle = faExclamationTriangle;
   faCheckCircle = faCheckCircle;
   faChevronRight = faChevronRight;
-  faFileDownload = faFileDownload;
   faCaretDown = faCaretDown;
   faDownload = faDownload;
 
@@ -112,20 +109,14 @@ export class VtDialogComponent {
   consoleLevelBadgeClass = consoleLevelBadgeClass;
   detectIpType = detectIpType;
   formatCertificateDN = formatCertificateDN;
-  formatFileSize = formatFileSize;
   formatLastAnalysisDate = formatLastAnalysisDate;
   formatResolutionDate = formatResolutionDate;
   formatVtTimestampUtc = formatVtTimestampUtc;
   formatWhoisDate = formatWhoisDate;
   getDetectionCategory = getDetectionCategory;
   getDetectionDisplayText = getDetectionDisplayText;
-  getHashType = getHashType;
-  getIdsSeverityBadgeClass = getIdsSeverityBadgeClass;
-  getSigmaSeverityBadgeClass = getSigmaSeverityBadgeClass;
-  objectHasKeys = objectHasKeys;
 
   textBody: string = "";
-  lineCount = 0;
   linesMax = 100;
 
   isParsed: boolean = false;
@@ -149,14 +140,11 @@ export class VtDialogComponent {
   /** Separator for composite collapse keys — not ':' or '|', which appear in IPv6 addresses and URLs. */
   private static readonly CAT_SEP = "\u0001";
 
-  imxServerConnectionError: string = "";
-
   tab: string = "copy-paste";
   targetFile?: File;
   formData = new FormData();
   filePassword = "";
 
-  selectedFile = undefined;
   selectedFiles: File[] = [];
   acceptFileTypes = [
     ".json",
@@ -198,17 +186,10 @@ export class VtDialogComponent {
     ["note", "Note"],
   ];
 
-  vtHashResult: any = {};
-  vtTtpResult: any = {};
-
   vtResultsByHash: Map<string, VtHashResult> = new Map();
 
   expandedHashes: Set<string> = new Set();
   expandedWhoisRecords: Set<string> = new Set();
-  expandedIdsRules: Set<string> = new Set();
-  selectedIdsSeverityFilter: Map<string, string> = new Map();
-  expandedSigmaRules: Set<string> = new Set();
-  selectedSigmaSeverityFilter: Map<string, string> = new Map();
   sigmaFullRules: Map<string, string> = new Map();
 
   vtResultsByIp: Map<string, VtIpResult> = new Map();
@@ -264,10 +245,6 @@ export class VtDialogComponent {
       this.searchedUrlCount
     );
   }
-
-  isMalicious = false;
-
-  fileIds = [];
 
   constructor(
     @Optional() public dialogRef: MatDialogRef<VtDialogComponent>,
@@ -370,28 +347,8 @@ export class VtDialogComponent {
     }
   }
 
-  onNoClick(): void {
-    if (this.dialogRef) this.dialogRef.close();
-  }
-
   onX(): void {
     if (this.dialogRef) this.dialogRef.close();
-  }
-
-  setTab(tab: string) {
-    this.tab = tab;
-    switch (this.tab) {
-      case "copy-paste":
-        if (this.textBody === "") {
-          this.disableParse = true;
-          break;
-        }
-
-        this.disableParse = false;
-        break;
-      default:
-        this.disableParse = false;
-    }
   }
 
   onBack(): void {
@@ -413,10 +370,6 @@ export class VtDialogComponent {
     } else {
       this.disableParse = false;
     }
-  }
-
-  countLines(): void {
-    this.lineCount = this.textBody ? this.textBody.split("\n").length : 0;
   }
 
   onFileChanged(event: Event) {
@@ -513,7 +466,6 @@ export class VtDialogComponent {
 
       this.disableParse = false;
       this.extractionMessage = `Extracted ${unique.length} indicator${unique.length !== 1 ? "s" : ""} from ${current.name}`;
-      this.selectedFile = undefined;
       this.selectedFiles = [];
     } catch (e) {
       this.extractionError = toApiError(e).message;
@@ -1790,201 +1742,8 @@ export class VtDialogComponent {
     return this.vtResultsByHash.get(hash);
   }
 
-  // --- Crowdsourced IDS Rules helpers ---
-
-  getIdsStatsForHash(hash: string): { high: number; medium: number; low: number; info: number } {
-    const rules = this.getIdsResultsForHash(hash);
-    const stats = { high: 0, medium: 0, low: 0, info: 0 };
-    for (const rule of rules) {
-      const severity = rule.alert_severity?.toLowerCase();
-      if (typeof severity === "string" && Object.hasOwn(stats, severity)) {
-        stats[severity as keyof typeof stats]++;
-      }
-    }
-    return stats;
-  }
-
-  getIdsResultsForHash(hash: string): any[] {
-    const result = this.getVtResultForHash(hash);
-    const raw = result?.hashResult?.data?.attributes?.crowdsourced_ids_results ?? [];
-
-    // Deduplicate by rule_id — keep latest rev, merge all alert_context
-    const ruleMap = new Map<string, any>();
-    for (const rule of raw) {
-      const id = rule.rule_id;
-      if (!id) continue;
-      if (ruleMap.has(id)) {
-        const existing = ruleMap.get(id);
-        const newContexts = rule.alert_context ?? [];
-        existing.alert_context = [...(existing.alert_context ?? []), ...newContexts];
-        const existingRev = extractRevFromRuleRaw(existing.rule_raw);
-        const newRev = extractRevFromRuleRaw(rule.rule_raw);
-        if (newRev > existingRev) {
-          existing.rule_raw = rule.rule_raw;
-        }
-      } else {
-        ruleMap.set(id, { ...rule, alert_context: [...(rule.alert_context ?? [])] });
-      }
-    }
-    return Array.from(ruleMap.values());
-  }
-
-  getFilteredIdsResults(hash: string): any[] {
-    const allResults = this.getIdsResultsForHash(hash);
-    const activeFilter = this.getIdsSeverityFilter(hash);
-    if (activeFilter === "all") {
-      return allResults;
-    }
-    return allResults.filter((rule: any) => rule.alert_severity === activeFilter);
-  }
-
-  getIdsSeverityFilter(hash: string): string {
-    return this.selectedIdsSeverityFilter.get(hash) ?? "all";
-  }
-
-  setIdsSeverityFilter(hash: string, severity: string): void {
-    this.selectedIdsSeverityFilter.set(hash, severity);
-    // Collapse all expanded rules when filter changes
-    this.expandedIdsRules.clear();
-  }
-
-  getIdsRuleId(hash: string, index: number): string {
-    return hash + "-ids-" + index;
-  }
-
-  toggleIdsRule(ruleId: string): void {
-    if (this.expandedIdsRules.has(ruleId)) {
-      this.expandedIdsRules.delete(ruleId);
-    } else {
-      this.expandedIdsRules.add(ruleId);
-    }
-  }
-
-  isIdsRuleExpanded(ruleId: string): boolean {
-    return this.expandedIdsRules.has(ruleId);
-  }
-
-  getIdsTotalCount(hash: string): number {
-    const stats = this.getIdsStatsForHash(hash);
-    return stats.high + stats.medium + stats.low + stats.info;
-  }
-
-  async copyIdsRule(ruleRaw: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(ruleRaw);
-      this.announcementService.show("Copied", "IDS rule copied to clipboard", "success", false);
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = ruleRaw;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      this.announcementService.show("Copied", "IDS rule copied to clipboard", "success", false);
-    }
-  }
-
-  // --- Sigma Rules helpers ---
-
-  getSigmaRulesForHash(hash: string): any[] {
-    const result = this.getVtResultForHash(hash);
-    const raw = result?.hashResult?.data?.attributes?.sigma_analysis_results ?? [];
-
-    // Deduplicate by rule_id — merge all match_context
-    const ruleMap = new Map<string, any>();
-    for (const rule of raw) {
-      const id = rule.rule_id;
-      if (!id) continue;
-      if (ruleMap.has(id)) {
-        const existing = ruleMap.get(id);
-        const newContexts = rule.match_context ?? [];
-        existing.match_context = [...(existing.match_context ?? []), ...newContexts];
-      } else {
-        ruleMap.set(id, { ...rule, match_context: [...(rule.match_context ?? [])] });
-      }
-    }
-    return Array.from(ruleMap.values());
-  }
-
-  getSigmaRuleStats(hash: string): {
-    critical: number;
-    high: number;
-    medium: number;
-    low: number;
-    informational: number;
-  } {
-    const rules = this.getSigmaRulesForHash(hash);
-    const stats = { critical: 0, high: 0, medium: 0, low: 0, informational: 0 };
-    for (const rule of rules) {
-      const level = rule.rule_level?.toLowerCase();
-      if (typeof level === "string" && Object.hasOwn(stats, level)) {
-        stats[level as keyof typeof stats]++;
-      }
-    }
-    return stats;
-  }
-
-  getSigmaTotalCount(hash: string): number {
-    return this.getSigmaRulesForHash(hash).length;
-  }
-
-  getFilteredSigmaRules(hash: string): any[] {
-    const allRules = this.getSigmaRulesForHash(hash);
-    const activeFilter = this.getSigmaSeverityFilter(hash);
-    if (activeFilter === "all") {
-      return allRules;
-    }
-    return allRules.filter((rule: any) => rule.rule_level?.toLowerCase() === activeFilter);
-  }
-
-  getSigmaSeverityFilter(hash: string): string {
-    return this.selectedSigmaSeverityFilter.get(hash) ?? "all";
-  }
-
-  setSigmaSeverityFilter(hash: string, severity: string): void {
-    this.selectedSigmaSeverityFilter.set(hash, severity);
-    this.expandedSigmaRules.clear();
-  }
-
-  getSigmaRuleId(hash: string, index: number): string {
-    return hash + "-sigma-" + index;
-  }
-
-  toggleSigmaRule(ruleId: string): void {
-    if (this.expandedSigmaRules.has(ruleId)) {
-      this.expandedSigmaRules.delete(ruleId);
-    } else {
-      this.expandedSigmaRules.add(ruleId);
-    }
-  }
-
-  isSigmaRuleExpanded(ruleId: string): boolean {
-    return this.expandedSigmaRules.has(ruleId);
-  }
-
-  async copySigmaRule(rule: any): Promise<void> {
-    const fullRule = this.sigmaFullRules.get(rule.rule_id);
-    const text = fullRule ?? formatSigmaRuleForCopy(rule);
-    try {
-      await navigator.clipboard.writeText(text);
-      this.announcementService.show("Copied", "Sigma rule copied to clipboard", "success", false);
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      this.announcementService.show("Copied", "Sigma rule copied to clipboard", "success", false);
-    }
-  }
-
   async fetchAllSigmaRules(hash: string): Promise<void> {
-    const rules = this.getSigmaRulesForHash(hash);
+    const rules = getSigmaRules(this.vtResultsByHash.get(hash));
     const uniqueIds = [...new Set(rules.map((r) => r.rule_id).filter(Boolean))];
     const toFetch = uniqueIds.filter((id) => !this.sigmaFullRules.has(id));
     if (toFetch.length === 0) return;
@@ -2002,137 +1761,6 @@ export class VtDialogComponent {
         }
       }
     }
-  }
-
-  getSigmaFullRule(ruleId: string): string | null {
-    return this.sigmaFullRules.get(ruleId) ?? null;
-  }
-
-  objectEntries(obj: any): [string, any][] {
-    return obj ? Object.entries(obj) : [];
-  }
-
-  getSortedDetections(hash: string): any[] {
-    const vtResult = this.vtResultsByHash.get(hash);
-    if (!vtResult?.hashResult?.data?.attributes?.last_analysis_results) {
-      return [];
-    }
-
-    const results = Object.entries(vtResult.hashResult.data.attributes.last_analysis_results).map(
-      ([key, value]: [string, any]) => ({
-        key,
-        value,
-      }),
-    );
-
-    const categoryPriority: Record<string, number> = {
-      malicious: 0,
-      suspicious: 1,
-      error: 2,
-      clean: 3,
-    };
-
-    return results.sort((a, b) => {
-      const catA = getDetectionCategory(a.value?.result, a.value?.category);
-      const catB = getDetectionCategory(b.value?.result, b.value?.category);
-      const priorityA = categoryPriority[catA] ?? 3;
-      const priorityB = categoryPriority[catB] ?? 3;
-
-      if (priorityA !== priorityB) {
-        return priorityA - priorityB;
-      }
-      return (a.value?.engine_name || a.key).localeCompare(b.value?.engine_name || b.key);
-    });
-  }
-
-  getAggregatedTtpsForHash(hash: string): any[] {
-    const vtResult = this.vtResultsByHash.get(hash);
-    if (!vtResult || !vtResult.ttpResult?.data) {
-      return [];
-    }
-
-    // Map to track unique tactics by ID
-    const tacticsMap = new Map<string, any>();
-
-    // Iterate through all sandbox sources
-    Object.values(vtResult.ttpResult.data).forEach((source: any) => {
-      if (!source?.tactics?.length) return;
-
-      source.tactics.forEach((tactic: any) => {
-        if (!tactic.id) return;
-
-        // If tactic doesn't exist, add it
-        if (!tacticsMap.has(tactic.id)) {
-          tacticsMap.set(tactic.id, {
-            id: tactic.id,
-            name: tactic.name,
-            techniques: new Map<string, any>(),
-          });
-        }
-
-        // Add techniques to this tactic
-        const existingTactic = tacticsMap.get(tactic.id);
-        if (existingTactic && tactic.techniques?.length) {
-          tactic.techniques.forEach((technique: any) => {
-            if (technique.id && !existingTactic.techniques.has(technique.id)) {
-              existingTactic.techniques.set(technique.id, {
-                id: technique.id,
-                name: technique.name,
-              });
-            }
-          });
-        }
-      });
-    });
-
-    // Convert maps to arrays for template use
-    return Array.from(tacticsMap.values()).map((tactic) => ({
-      id: tactic.id,
-      name: tactic.name,
-      techniques: Array.from(tactic.techniques.values()),
-    }));
-  }
-
-  getAllAggregatedTtps(): any[] {
-    const tacticsMap = new Map<string, any>();
-
-    for (const vtResult of this.vtResultsByHash.values()) {
-      if (!vtResult?.ttpResult?.data) continue;
-
-      Object.values(vtResult.ttpResult.data).forEach((source: any) => {
-        if (!source?.tactics?.length) return;
-
-        source.tactics.forEach((tactic: any) => {
-          if (!tactic.id) return;
-
-          if (!tacticsMap.has(tactic.id)) {
-            tacticsMap.set(tactic.id, {
-              id: tactic.id,
-              name: tactic.name,
-              techniques: new Map<string, any>(),
-            });
-          }
-
-          const existingTactic = tacticsMap.get(tactic.id);
-          if (existingTactic && tactic.techniques?.length) {
-            tactic.techniques.forEach((technique: any) => {
-              if (technique.id && !existingTactic.techniques.has(technique.id)) {
-                existingTactic.techniques.set(technique.id, {
-                  id: technique.id,
-                  name: technique.name,
-                });
-              }
-            });
-          }
-        });
-      });
-    }
-
-    return Array.from(tacticsMap.values()).map((tactic) => ({
-      id: tactic.id,
-      name: tactic.name,
-      techniques: Array.from(tactic.techniques.values()),
-    }));
   }
 
   private async extractIndicatorsFromText(text: string): Promise<string | null> {
@@ -2441,14 +2069,14 @@ export class VtDialogComponent {
   private createRuleIndicatorsForHash(hash: string): any[] {
     const indicators: any[] = [];
 
-    const idsRules = this.getIdsResultsForHash(hash);
+    const idsRules = getIdsResults(this.vtResultsByHash.get(hash));
     for (const rule of idsRules) {
       if (rule.rule_raw) {
         indicators.push(this.stixFactory.createIdsIndicatorObject(rule));
       }
     }
 
-    const sigmaRules = this.getSigmaRulesForHash(hash);
+    const sigmaRules = getSigmaRules(this.vtResultsByHash.get(hash));
     for (const rule of sigmaRules) {
       indicators.push(
         this.stixFactory.createSigmaIndicatorObject(rule, this.sigmaFullRules.get(rule.rule_id)),
@@ -2456,39 +2084,6 @@ export class VtDialogComponent {
     }
 
     return indicators;
-  }
-
-  private createDomainIndicatorObject(
-    hostname: string,
-    resolutionDate: number,
-    lastAnalysisStats?: any,
-  ): any {
-    const now = new Date().toISOString();
-    const validFrom = resolutionDate ? new Date(resolutionDate * 1000).toISOString() : now;
-    const indicator: any = {
-      type: "indicator",
-      spec_version: "2.1",
-      created_by_ref: this.envService.getConfigObj("default_identity", "id"),
-      created: now,
-      modified: now,
-      name: `pDNS Domain - ${hostname}`,
-      indicator_types: ["malicious-activity"],
-      pattern: `[domain-name:value = '${hostname}']`,
-      pattern_type: "stix",
-      pattern_version: "2.1",
-      valid_from: validFrom,
-    };
-    if (lastAnalysisStats) {
-      const malicious = lastAnalysisStats.malicious ?? 0;
-      const suspicious = lastAnalysisStats.suspicious ?? 0;
-      const total = Object.values(lastAnalysisStats).reduce(
-        (sum: number, v: any) => sum + (v ?? 0),
-        0,
-      );
-      indicator.description = `VirusTotal passive DNS domain. Threat score: ${malicious} malicious, ${suspicious} suspicious out of ${total} engines.`;
-    }
-    indicator.id = "indicator--" + this.stixService.getUUIDFrIdContributingPropertiesVT(indicator);
-    return indicator;
   }
 
   private convertResolutionsToStixObjects(ip: string): void {
@@ -2988,16 +2583,6 @@ export class VtDialogComponent {
   getIpAttributes(ip: string): any {
     const vtResult = this.vtResultsByIp.get(ip);
     return vtResult?.ipResult?.data?.attributes || {};
-  }
-
-  hasRdapData(ip: string): boolean {
-    const attrs = this.getIpAttributes(ip);
-    return !!(attrs.rdap || attrs.regional_internet_registry);
-  }
-
-  getRdapData(ip: string): any {
-    const attrs = this.getIpAttributes(ip);
-    return attrs.rdap || null;
   }
 
   // ─── Relation loading (IP / domain / URL) ─────────────────────────────────
@@ -3767,7 +3352,7 @@ export class VtDialogComponent {
       lines.push(`File Name: ${cleanedNames.join(", ") || ""}`);
       lines.push(`File Type: ${attrs?.type_description || attrs?.type_tags?.join(", ") || ""}`);
 
-      const detections = this.getSortedDetections(hash);
+      const detections = getSortedDetections(this.vtResultsByHash.get(hash));
       const maliciousResults = detections
         .filter((d) => getDetectionCategory(d.value?.result, d.value?.category) === "malicious")
         .map((d) => d.value?.result)
@@ -3791,7 +3376,7 @@ export class VtDialogComponent {
       lines.push(`Activity: ${activityParts.join(", ")}`);
 
       const sigmaOrder = ["critical", "high", "medium"];
-      const sigmaRules = this.getSigmaRulesForHash(hash)
+      const sigmaRules = getSigmaRules(this.vtResultsByHash.get(hash))
         .filter((r: any) => sigmaOrder.includes(r.rule_level?.toLowerCase()))
         .sort(
           (a: any, b: any) =>
@@ -3807,7 +3392,7 @@ export class VtDialogComponent {
       }
 
       const idsOrder = ["high", "medium"];
-      const idsRules = this.getIdsResultsForHash(hash)
+      const idsRules = getIdsResults(this.vtResultsByHash.get(hash))
         .filter((r: any) => idsOrder.includes(r.alert_severity?.toLowerCase()))
         .sort(
           (a: any, b: any) =>
@@ -3826,7 +3411,7 @@ export class VtDialogComponent {
     }
 
     // Append aggregated Attack Patterns across all hashes
-    const allTtps = this.getAllAggregatedTtps();
+    const allTtps = aggregateTtps(this.vtResultsByHash.values());
     if (allTtps.length > 0) {
       lines.push("");
       lines.push("Attack Patterns:");

@@ -1,5 +1,5 @@
 import { COUNTRIES } from "@app/models/countries";
-import type { IndicatorType } from "./vt-dialog.types";
+import type { IndicatorType, VtHashResult } from "./vt-dialog.types";
 
 // Pure helpers for the VirusTotal dialog: no component state, safe to call from anywhere.
 
@@ -378,6 +378,128 @@ export function formatSigmaRuleForCopy(rule: any): string {
     }
   }
   return lines.join("\n");
+}
+
+// ─── Hash results ──────────────────────────────────────────────────────────────
+
+export function getIdsResults(result: VtHashResult | undefined): any[] {
+  const raw = result?.hashResult?.data?.attributes?.crowdsourced_ids_results ?? [];
+
+  // Deduplicate by rule_id — keep latest rev, merge all alert_context
+  const ruleMap = new Map<string, any>();
+  for (const rule of raw) {
+    const id = rule.rule_id;
+    if (!id) continue;
+    if (ruleMap.has(id)) {
+      const existing = ruleMap.get(id);
+      const newContexts = rule.alert_context ?? [];
+      existing.alert_context = [...(existing.alert_context ?? []), ...newContexts];
+      const existingRev = extractRevFromRuleRaw(existing.rule_raw);
+      const newRev = extractRevFromRuleRaw(rule.rule_raw);
+      if (newRev > existingRev) {
+        existing.rule_raw = rule.rule_raw;
+      }
+    } else {
+      ruleMap.set(id, { ...rule, alert_context: [...(rule.alert_context ?? [])] });
+    }
+  }
+  return Array.from(ruleMap.values());
+}
+
+export function getSigmaRules(result: VtHashResult | undefined): any[] {
+  const raw = result?.hashResult?.data?.attributes?.sigma_analysis_results ?? [];
+
+  // Deduplicate by rule_id — merge all match_context
+  const ruleMap = new Map<string, any>();
+  for (const rule of raw) {
+    const id = rule.rule_id;
+    if (!id) continue;
+    if (ruleMap.has(id)) {
+      const existing = ruleMap.get(id);
+      const newContexts = rule.match_context ?? [];
+      existing.match_context = [...(existing.match_context ?? []), ...newContexts];
+    } else {
+      ruleMap.set(id, { ...rule, match_context: [...(rule.match_context ?? [])] });
+    }
+  }
+  return Array.from(ruleMap.values());
+}
+
+/** Engine results ordered malicious → suspicious → error → clean, then by engine name. */
+export function getSortedDetections(result: VtHashResult | undefined): any[] {
+  if (!result?.hashResult?.data?.attributes?.last_analysis_results) {
+    return [];
+  }
+
+  const results = Object.entries(result.hashResult.data.attributes.last_analysis_results).map(
+    ([key, value]: [string, any]) => ({
+      key,
+      value,
+    }),
+  );
+
+  const categoryPriority: Record<string, number> = {
+    malicious: 0,
+    suspicious: 1,
+    error: 2,
+    clean: 3,
+  };
+
+  return results.sort((a, b) => {
+    const catA = getDetectionCategory(a.value?.result, a.value?.category);
+    const catB = getDetectionCategory(b.value?.result, b.value?.category);
+    const priorityA = categoryPriority[catA] ?? 3;
+    const priorityB = categoryPriority[catB] ?? 3;
+
+    if (priorityA !== priorityB) {
+      return priorityA - priorityB;
+    }
+    return (a.value?.engine_name || a.key).localeCompare(b.value?.engine_name || b.key);
+  });
+}
+
+/** Merges the MITRE tactics/techniques of every sandbox source across the given results,
+ *  deduplicated by id. */
+export function aggregateTtps(results: Iterable<VtHashResult | undefined>): any[] {
+  const tacticsMap = new Map<string, any>();
+
+  for (const vtResult of results) {
+    if (!vtResult?.ttpResult?.data) continue;
+
+    Object.values(vtResult.ttpResult.data).forEach((source: any) => {
+      if (!source?.tactics?.length) return;
+
+      source.tactics.forEach((tactic: any) => {
+        if (!tactic.id) return;
+
+        if (!tacticsMap.has(tactic.id)) {
+          tacticsMap.set(tactic.id, {
+            id: tactic.id,
+            name: tactic.name,
+            techniques: new Map<string, any>(),
+          });
+        }
+
+        const existingTactic = tacticsMap.get(tactic.id);
+        if (existingTactic && tactic.techniques?.length) {
+          tactic.techniques.forEach((technique: any) => {
+            if (technique.id && !existingTactic.techniques.has(technique.id)) {
+              existingTactic.techniques.set(technique.id, {
+                id: technique.id,
+                name: technique.name,
+              });
+            }
+          });
+        }
+      });
+    });
+  }
+
+  return Array.from(tacticsMap.values()).map((tactic) => ({
+    id: tactic.id,
+    name: tactic.name,
+    techniques: Array.from(tactic.techniques.values()),
+  }));
 }
 
 // ─── Formatting ────────────────────────────────────────────────────────────────

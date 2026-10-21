@@ -1,0 +1,587 @@
+<div class="dashboard-card main-card mb-3">
+  <div class="d-flex flex-column ps-4 pe-4 pb-3">
+    <div class="p-3 card-title card-header">
+      <div
+        (click)="expandedChange.emit(!expanded)"
+        class="d-flex justify-content-between cursor-pointer align-items-center"
+      >
+        <div class="ms-2 d-flex align-items-center">
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <input
+              type="checkbox"
+              class="form-check-input"
+              [checked]="included"
+              style="margin-top: 0; margin-right: 0"
+              (change)="includedChange.emit()"
+              title="Include in STIX objects"
+            />
+          </div>
+          <div>
+            <span class="badge bg-primary me-2">{{ getHashType(hash) }}</span>
+            <span class="hash-text me-3">{{ hash }}</span>
+            <span class="badge" [ngClass]="result.hasData ? 'bg-success' : 'bg-secondary'">
+              {{ result.hasData ? "Data Available" : "No Data" }}
+            </span>
+          </div>
+        </div>
+        <div class="d-flex align-items-center">
+          <!-- File metadata section -->
+          <div class="d-flex align-items-center me-3 file-metadata">
+            <div class="metadata-column">
+              <div class="metadata-label">Size</div>
+              <div class="metadata-value">
+                {{
+                  result.hashResult?.data?.attributes?.size
+                    ? formatFileSize(result.hashResult.data.attributes.size)
+                    : "N/A"
+                }}
+              </div>
+            </div>
+            <div class="metadata-column ms-4">
+              <div class="metadata-label">Last Analysis Date</div>
+              <div class="metadata-value">
+                {{
+                  result.hashResult?.data?.attributes?.last_analysis_date
+                    ? formatLastAnalysisDate(result.hashResult.data.attributes.last_analysis_date)
+                    : "N/A"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="vr mx-3"></div>
+
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <button
+              class="btn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Download"
+              title="Download"
+            >
+              <fa-icon [icon]="faDownload" class="sidebar-icon"></fa-icon>
+              <fa-icon
+                [icon]="faCaretDown"
+                class="ms-1"
+                style="font-size: 0.65em; color: #8d9498"
+              ></fa-icon>
+            </button>
+            <ul class="dropdown-menu">
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('vt')"
+                  >VT JSON</a
+                >
+              </li>
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('stix')"
+                  >STIX</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            class="btn"
+            [ngClass]="{
+              rotate: !expanded,
+              'rotate-back': expanded,
+            }"
+          >
+            <fa-icon class="sidebar-icon" [icon]="faAngleDoubleUp"></fa-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Collapsible content -->
+    @if (expanded) {
+      <div class="card-body pt-2">
+        @if (result.hasData) {
+          <!-- Hashes Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">Hashes:</h5>
+            <div class="vt-properties section-content">
+              @if (result.hashResult.data.attributes) {
+                @if (result.hashResult.data.attributes.md5) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">MD5:</span>
+                    <span class="vt-property-value">{{
+                      result.hashResult.data.attributes.md5
+                    }}</span>
+                  </div>
+                }
+                @if (result.hashResult.data.attributes.sha1) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">SHA1:</span>
+                    <span class="vt-property-value">{{
+                      result.hashResult.data.attributes.sha1
+                    }}</span>
+                  </div>
+                }
+                @if (result.hashResult.data.attributes.sha256) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">SHA256:</span>
+                    <span class="vt-property-value">{{
+                      result.hashResult.data.attributes.sha256
+                    }}</span>
+                  </div>
+                }
+                @if (result.hashResult.data.attributes.ssdeep) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">SSDEEP:</span>
+                    <span class="vt-property-value">{{
+                      result.hashResult.data.attributes.ssdeep
+                    }}</span>
+                  </div>
+                }
+              } @else {
+                <div class="vt-property-row">
+                  <b>No Hashes Found</b>
+                </div>
+              }
+            </div>
+          </div>
+          <!-- File Type Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">File Type:</h5>
+            <div class="vt-properties section-content">
+              @if (result.hashResult.data.attributes?.type_tags?.length) {
+                <div class="vt-property-row">
+                  <span class="vt-property-value">{{
+                    result.hashResult.data.attributes.type_tags.join(", ")
+                  }}</span>
+                </div>
+              } @else {
+                <div class="vt-property-row">
+                  <b>No Filetype Detected</b>
+                </div>
+              }
+            </div>
+          </div>
+          <!-- File Names Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">File Names:</h5>
+            @if (result.hashResult.data.attributes?.names?.length) {
+              <div
+                class="vt-properties p-2"
+                style="max-height: 300px; overflow-y: auto; border: 1px solid #dee2e6"
+              >
+                <div class="row g-1">
+                  @for (n of result.hashResult.data.attributes.names; track n) {
+                    <div class="col-md-6">
+                      <div class="vt-property-row">
+                        <span class="vt-property-value">{{ n }}</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <b>No File Names Found</b>
+                </div>
+              </div>
+            }
+          </div>
+          <!-- Detections Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">Detections:</h5>
+            @if (
+              result.hashResult.data.attributes?.last_analysis_results &&
+              objectHasKeys(
+                $safeNavigationMigration(result.hashResult.data.attributes?.last_analysis_results)
+              )
+            ) {
+              <div>
+                <div
+                  class="vt-properties p-2"
+                  style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6"
+                >
+                  <div class="row g-1">
+                    @for (item of sortedDetections(); track item.key) {
+                      <div class="col-md-6">
+                        <div class="vt-property-row">
+                          <span class="vt-property-label detections-width">{{
+                            item.value?.engine_name
+                          }}</span>
+                          <span
+                            class="vt-property-value d-flex align-items-center"
+                            [ngClass]="{
+                              clean:
+                                getDetectionCategory(
+                                  $safeNavigationMigration(item.value?.result),
+                                  $safeNavigationMigration(item.value?.category)
+                                ) === 'clean',
+                              malicious:
+                                getDetectionCategory(
+                                  $safeNavigationMigration(item.value?.result),
+                                  $safeNavigationMigration(item.value?.category)
+                                ) === 'malicious',
+                              suspicious:
+                                getDetectionCategory(
+                                  $safeNavigationMigration(item.value?.result),
+                                  $safeNavigationMigration(item.value?.category)
+                                ) === 'suspicious',
+                              error:
+                                getDetectionCategory(
+                                  $safeNavigationMigration(item.value?.result),
+                                  $safeNavigationMigration(item.value?.category)
+                                ) === 'error',
+                            }"
+                          >
+                            @if (
+                              getDetectionCategory(
+                                $safeNavigationMigration(item.value?.result),
+                                $safeNavigationMigration(item.value?.category)
+                              ) === "malicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(
+                                $safeNavigationMigration(item.value?.result),
+                                $safeNavigationMigration(item.value?.category)
+                              ) === "suspicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(
+                                $safeNavigationMigration(item.value?.result),
+                                $safeNavigationMigration(item.value?.category)
+                              ) === "error"
+                            ) {
+                              <fa-icon [icon]="faBan" class="detection-icon me-2"></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(
+                                $safeNavigationMigration(item.value?.result),
+                                $safeNavigationMigration(item.value?.category)
+                              ) === "clean"
+                            ) {
+                              <fa-icon [icon]="faCheckCircle" class="detection-icon me-2"></fa-icon>
+                            }
+                            {{
+                              getDetectionDisplayText(
+                                $safeNavigationMigration(item.value?.result),
+                                $safeNavigationMigration(item.value?.category)
+                              )
+                            }}
+                          </span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <div class="vt-properties">
+                <div class="vt-property-row">
+                  <b>No Detections Found</b>
+                </div>
+              </div>
+            }
+          </div>
+          <!-- TTPs Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">TTPs:</h5>
+            @if (ttps().length > 0) {
+              <div
+                class="vt-properties p-2"
+                style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6"
+              >
+                <div class="row g-1">
+                  @for (t of ttps(); track t.id) {
+                    <div class="col-md-6">
+                      <div class="mb-2">
+                        <div class="vt-property-row ms-2">
+                          <span class="vt-property-value"
+                            ><b>{{ t.name }}</b> {{ t.id }}</span
+                          >
+                        </div>
+                        @if (t.techniques?.length) {
+                          <div class="ms-4">
+                            @for (tech of t.techniques; track tech.id) {
+                              <div class="vt-property-row">
+                                <span class="vt-property-value"
+                                  >&nbsp;&nbsp; {{ tech.name }} {{ tech.id }}</span
+                                >
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <b>No TTPs Found</b>
+                </div>
+              </div>
+            }
+          </div>
+          <!-- Crowdsourced IDS Rules Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">
+              Crowdsourced IDS Rules:
+              @if (idsTotalCount() > 0) {
+                <span class="text-muted fw-normal fs-6 ms-2">({{ idsTotalCount() }})</span>
+              }
+            </h5>
+            @if (idsResults().length > 0) {
+              <!-- Severity filter tabs -->
+              <div class="ids-severity-tabs mb-3">
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="idsSeverityFilter === 'all'"
+                  (click)="setIdsSeverityFilter('all')"
+                >
+                  ALL {{ idsTotalCount() }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="idsSeverityFilter === 'high'"
+                  [disabled]="idsStats().high === 0"
+                  (click)="setIdsSeverityFilter('high')"
+                >
+                  HIGH {{ idsStats().high }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="idsSeverityFilter === 'medium'"
+                  [disabled]="idsStats().medium === 0"
+                  (click)="setIdsSeverityFilter('medium')"
+                >
+                  MEDIUM {{ idsStats().medium }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="idsSeverityFilter === 'low'"
+                  [disabled]="idsStats().low === 0"
+                  (click)="setIdsSeverityFilter('low')"
+                >
+                  LOW {{ idsStats().low }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="idsSeverityFilter === 'info'"
+                  [disabled]="idsStats().info === 0"
+                  (click)="setIdsSeverityFilter('info')"
+                >
+                  INFO {{ idsStats().info }}
+                </button>
+              </div>
+
+              <!-- Rules table -->
+              <div class="scrollable-table-container">
+                <table class="whois-table ids-rules-table">
+                  <thead>
+                    <tr>
+                      <th>Severity</th>
+                      <th>Rule</th>
+                      <th>Source</th>
+                      <th>Category</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (rule of filteredIdsResults(); track $index) {
+                      <tr class="whois-row" (click)="toggleIdsRule(getIdsRuleId(hash, $index))">
+                        <td>
+                          <fa-icon
+                            [icon]="faChevronRight"
+                            class="expand-toggle"
+                            [class.expanded]="isIdsRuleExpanded(getIdsRuleId(hash, $index))"
+                          ></fa-icon>
+                          <span [class]="getIdsSeverityBadgeClass(rule.alert_severity)">
+                            {{ rule.alert_severity | uppercase }}
+                          </span>
+                        </td>
+                        <td>{{ rule.rule_msg }}</td>
+                        <td>{{ rule.rule_source }}</td>
+                        <td>
+                          <em>{{ rule.rule_category }}</em>
+                        </td>
+                      </tr>
+                      @if (isIdsRuleExpanded(getIdsRuleId(hash, $index))) {
+                        <tr class="whois-expand-row">
+                          <td colspan="4">
+                            <div class="section-content p-3">
+                              <!-- Raw rule text -->
+                              <pre class="ids-rule-raw m-0">{{ rule.rule_raw }}</pre>
+
+                              <!-- Copy button -->
+                              <button
+                                class="btn btn-sm btn-outline-primary mt-2"
+                                (click)="copyIdsRule(rule.rule_raw); $event.stopPropagation()"
+                              >
+                                Copy Rule
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <b>No Crowdsourced IDS Rules Found</b>
+                </div>
+              </div>
+            }
+          </div>
+          <!-- Sigma Rules Section -->
+          <div class="vt-section mb-4">
+            <h5 class="vt-section-header mb-3">
+              Crowdsourced Sigma Rules:
+              @if (sigmaTotalCount() > 0) {
+                <span class="text-muted fw-normal fs-6 ms-2">({{ sigmaTotalCount() }})</span>
+              }
+            </h5>
+            @if (sigmaRules().length > 0) {
+              <!-- Severity filter tabs -->
+              <div class="ids-severity-tabs mb-3">
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'all'"
+                  (click)="setSigmaSeverityFilter('all')"
+                >
+                  ALL {{ sigmaTotalCount() }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'critical'"
+                  [disabled]="sigmaRuleStats().critical === 0"
+                  (click)="setSigmaSeverityFilter('critical')"
+                >
+                  CRITICAL {{ sigmaRuleStats().critical }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'high'"
+                  [disabled]="sigmaRuleStats().high === 0"
+                  (click)="setSigmaSeverityFilter('high')"
+                >
+                  HIGH {{ sigmaRuleStats().high }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'medium'"
+                  [disabled]="sigmaRuleStats().medium === 0"
+                  (click)="setSigmaSeverityFilter('medium')"
+                >
+                  MEDIUM {{ sigmaRuleStats().medium }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'low'"
+                  [disabled]="sigmaRuleStats().low === 0"
+                  (click)="setSigmaSeverityFilter('low')"
+                >
+                  LOW {{ sigmaRuleStats().low }}
+                </button>
+                <button
+                  class="ids-severity-tab"
+                  [class.active]="sigmaSeverityFilter === 'informational'"
+                  [disabled]="sigmaRuleStats().informational === 0"
+                  (click)="setSigmaSeverityFilter('informational')"
+                >
+                  INFO {{ sigmaRuleStats().informational }}
+                </button>
+              </div>
+
+              <!-- Sigma rules table -->
+              <div class="scrollable-table-container">
+                <table class="whois-table sigma-rules-table">
+                  <thead>
+                    <tr>
+                      <th>Severity</th>
+                      <th>Rule Title</th>
+                      <th>Author</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (rule of filteredSigmaRules(); track $index) {
+                      <tr class="whois-row" (click)="toggleSigmaRule(getSigmaRuleId(hash, $index))">
+                        <td>
+                          <fa-icon
+                            [icon]="faChevronRight"
+                            class="expand-toggle"
+                            [class.expanded]="isSigmaRuleExpanded(getSigmaRuleId(hash, $index))"
+                          ></fa-icon>
+                          <span [class]="getSigmaSeverityBadgeClass(rule.rule_level)">
+                            {{ rule.rule_level | uppercase }}
+                          </span>
+                        </td>
+                        <td>{{ rule.rule_title }}</td>
+                        <td>{{ rule.rule_author }}</td>
+                        <td>{{ rule.rule_source }}</td>
+                      </tr>
+                      @if (isSigmaRuleExpanded(getSigmaRuleId(hash, $index))) {
+                        <tr class="whois-expand-row">
+                          <td colspan="4">
+                            <div class="section-content p-3">
+                              <!-- Full YAML rule -->
+                              @if (getSigmaFullRule(rule.rule_id)) {
+                                <pre class="ids-rule-raw m-0">{{
+                                  getSigmaFullRule(rule.rule_id)
+                                }}</pre>
+                              } @else {
+                                <div class="text-muted">Rule definition not available</div>
+                              }
+
+                              <!-- Copy button -->
+                              <button
+                                class="btn btn-sm btn-outline-primary mt-2"
+                                (click)="copySigmaRule(rule); $event.stopPropagation()"
+                              >
+                                Copy Rule
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <b>No Sigma Rules Found</b>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="alert alert-warning">Invalid Hash. Please enter a valid hash.</div>
+        }
+      </div>
+    }
+  </div>
+</div>
