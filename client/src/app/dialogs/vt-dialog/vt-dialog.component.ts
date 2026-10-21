@@ -60,7 +60,6 @@ import {
   formatCertificateDN,
   formatFileSize,
   formatIsoDate,
-  formatLastAnalysisDate,
   formatResolutionDate,
   formatVtTimestampUtc,
   formatWhoisDate,
@@ -69,17 +68,27 @@ import {
   getIdsResults,
   getSigmaRules,
   getSortedDetections,
+  getWhoisEmail,
+  getWhoisOrganization,
+  getWhoisRawText,
   indicatorTypeBadge,
   indicatorTypeBadgeClass,
   validateAndClassifyInputs,
 } from "./vt-dialog.utils";
 import { VtHashResultComponent } from "./results/vt-hash-result/vt-hash-result.component";
+import { VtIpResultComponent } from "./results/vt-ip-result/vt-ip-result.component";
 
 export interface VtDataInput {}
 
 @Component({
   selector: "app-vt-dialog",
-  imports: [CommonModule, FormsModule, FontAwesomeModule, VtHashResultComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    FontAwesomeModule,
+    VtHashResultComponent,
+    VtIpResultComponent,
+  ],
   templateUrl: "./vt-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./vt-dialog.component.css", "./results/vt-results.css"],
@@ -107,14 +116,15 @@ export class VtDialogComponent {
 
   // Pure helpers from vt-dialog.utils, exposed for the template.
   consoleLevelBadgeClass = consoleLevelBadgeClass;
-  detectIpType = detectIpType;
   formatCertificateDN = formatCertificateDN;
-  formatLastAnalysisDate = formatLastAnalysisDate;
   formatResolutionDate = formatResolutionDate;
   formatVtTimestampUtc = formatVtTimestampUtc;
   formatWhoisDate = formatWhoisDate;
   getDetectionCategory = getDetectionCategory;
   getDetectionDisplayText = getDetectionDisplayText;
+  getWhoisEmail = getWhoisEmail;
+  getWhoisOrganization = getWhoisOrganization;
+  getWhoisRawText = getWhoisRawText;
 
   textBody: string = "";
   linesMax = 100;
@@ -2519,70 +2529,8 @@ export class VtDialogComponent {
     return this.vtResultsByIp.get(ip);
   }
 
-  hasIpSectionData(ip: string, section: "network" | "analysis"): boolean {
-    const vtResult = this.vtResultsByIp.get(ip);
-    if (!vtResult || !vtResult.ipResult?.data?.attributes) {
-      return false;
-    }
-
-    const attrs = vtResult.ipResult.data.attributes;
-
-    switch (section) {
-      case "network":
-        return !!(attrs.as_owner || attrs.asn || attrs.network || attrs.country);
-      case "analysis":
-        return !!attrs.last_analysis_stats;
-      default:
-        return false;
-    }
-  }
-
-  getIpDetectionResults(ip: string): any[] {
-    const vtResult = this.vtResultsByIp.get(ip);
-    if (!vtResult || !vtResult.ipResult?.data?.attributes?.last_analysis_results) {
-      return [];
-    }
-
-    const results = Object.entries(vtResult.ipResult.data.attributes.last_analysis_results).map(
-      ([key, value]: [string, any]) => ({
-        engine: key,
-        engine_name: value.engine_name,
-        result: value.result,
-        category: value.category,
-      }),
-    );
-
-    const categoryPriority: Record<string, number> = {
-      malicious: 0,
-      suspicious: 1,
-      error: 2,
-      clean: 3,
-    };
-
-    return results.sort((a, b) => {
-      const catA = getDetectionCategory(a.result, a.category);
-      const catB = getDetectionCategory(b.result, b.category);
-      const priorityA = categoryPriority[catA] ?? 3;
-      const priorityB = categoryPriority[catB] ?? 3;
-
-      if (priorityA !== priorityB) {
-        return priorityA - priorityB;
-      }
-      return (a.engine_name || a.engine).localeCompare(b.engine_name || b.engine);
-    });
-  }
-
-  setIpResultTab(ip: string, tab: string): void {
-    this.ipResultTabs.set(ip, tab);
-  }
-
   getIpResultTab(ip: string): string {
     return this.ipResultTabs.get(ip) || "detection";
-  }
-
-  getIpAttributes(ip: string): any {
-    const vtResult = this.vtResultsByIp.get(ip);
-    return vtResult?.ipResult?.data?.attributes || {};
   }
 
   // ─── Relation loading (IP / domain / URL) ─────────────────────────────────
@@ -2757,9 +2705,9 @@ export class VtDialogComponent {
     }
   }
 
-  onIpRelationsTabClick(ip: string): void {
-    this.setIpResultTab(ip, "relations");
-    this.loadAllRelations("ip", ip);
+  onIpTabChange(ip: string, tab: string): void {
+    this.ipResultTabs.set(ip, tab);
+    if (tab === "relations") this.loadAllRelations("ip", ip);
   }
 
   toggleWhoisRecord(id: string): void {
@@ -2772,38 +2720,6 @@ export class VtDialogComponent {
 
   isWhoisRecordExpanded(id: string): boolean {
     return this.expandedWhoisRecords.has(id);
-  }
-
-  getWhoisOrganization(record: any): string {
-    const map = record.attributes?.whois_map || {};
-    return (
-      map["org-name"] ||
-      map["OrgName"] ||
-      map["descr"] ||
-      map["Organization"] ||
-      map["organisation"] ||
-      ""
-    );
-  }
-
-  getWhoisEmail(record: any): string {
-    const map = record.attributes?.whois_map || {};
-    return (
-      map["OrgAbuseEmail"] ||
-      map["abuse-mailbox"] ||
-      map["OrgTechEmail"] ||
-      map["e-mail"] ||
-      map["Email"] ||
-      ""
-    );
-  }
-
-  getWhoisRawText(record: any): string {
-    const map = record.attributes?.whois_map;
-    if (!map) return "";
-    return Object.entries(map)
-      .map(([key, value]) => `${key}: ${value}`)
-      .join("\n");
   }
 
   isIpIncluded(ip: string): boolean {

@@ -502,6 +502,40 @@ export function aggregateTtps(results: Iterable<VtHashResult | undefined>): any[
   }));
 }
 
+// ─── WHOIS records ─────────────────────────────────────────────────────────────
+
+export function getWhoisOrganization(record: any): string {
+  const map = record.attributes?.whois_map || {};
+  return (
+    map["org-name"] ||
+    map["OrgName"] ||
+    map["descr"] ||
+    map["Organization"] ||
+    map["organisation"] ||
+    ""
+  );
+}
+
+export function getWhoisEmail(record: any): string {
+  const map = record.attributes?.whois_map || {};
+  return (
+    map["OrgAbuseEmail"] ||
+    map["abuse-mailbox"] ||
+    map["OrgTechEmail"] ||
+    map["e-mail"] ||
+    map["Email"] ||
+    ""
+  );
+}
+
+export function getWhoisRawText(record: any): string {
+  const map = record.attributes?.whois_map;
+  if (!map) return "";
+  return Object.entries(map)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join("\n");
+}
+
 // ─── Formatting ────────────────────────────────────────────────────────────────
 
 export function objectHasKeys(obj: any): boolean {
