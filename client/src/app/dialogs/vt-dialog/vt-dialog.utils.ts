@@ -1,5 +1,5 @@
 import { COUNTRIES } from "@app/models/countries";
-import type { IndicatorType, VtHashResult } from "./vt-dialog.types";
+import type { IndicatorType, VtHashResult, VtUrlResult } from "./vt-dialog.types";
 
 // Pure helpers for the VirusTotal dialog: no component state, safe to call from anywhere.
 
@@ -534,6 +534,73 @@ export function getWhoisRawText(record: any): string {
   return Object.entries(map)
     .map(([key, value]) => `${key}: ${value}`)
     .join("\n");
+}
+
+// ─── URL results ───────────────────────────────────────────────────────────────
+
+export function getUrlAttributes(result: VtUrlResult | undefined): any {
+  return result?.urlResult?.data?.attributes ?? null;
+}
+
+export function getUrlDetectionResults(result: VtUrlResult | undefined): any[] {
+  const attrs = getUrlAttributes(result);
+  if (!attrs?.last_analysis_results) return [];
+  return Object.entries(attrs.last_analysis_results)
+    .map(([engine, data]: [string, any]) => ({ engine, ...data }))
+    .sort((a, b) => {
+      const order: any = { malicious: 0, suspicious: 1, harmless: 2, undetected: 3 };
+      return (order[a.category] ?? 4) - (order[b.category] ?? 4);
+    });
+}
+
+export function getUrlAnalysisStats(result: VtUrlResult | undefined): {
+  malicious: number;
+  suspicious: number;
+  harmless: number;
+  undetected: number;
+  timeout: number;
+} {
+  const stats = getUrlAttributes(result)?.last_analysis_stats ?? {};
+  return {
+    malicious: stats.malicious ?? 0,
+    suspicious: stats.suspicious ?? 0,
+    harmless: stats.harmless ?? 0,
+    undetected: stats.undetected ?? 0,
+    timeout: stats.timeout ?? 0,
+  };
+}
+
+export function getUrlTotalEngines(result: VtUrlResult | undefined): number {
+  const s = getUrlAnalysisStats(result);
+  return s.malicious + s.suspicious + s.harmless + s.undetected + s.timeout;
+}
+
+export function getUrlFinalUrl(result: VtUrlResult | undefined): string {
+  return getUrlAttributes(result)?.last_final_url || result?.url || "";
+}
+
+export function getUrlHostname(result: VtUrlResult | undefined): string {
+  try {
+    return new URL(getUrlFinalUrl(result)).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** Serving IP from the servingIp relation, falling back to the URL report's own field. */
+export function getUrlServingIp(result: VtUrlResult | undefined): string {
+  const relData = result?.relations?.servingIp?.data?.data;
+  return (
+    relData?.id ||
+    relData?.attributes?.ip_address ||
+    getUrlAttributes(result)?.last_serving_ip_address ||
+    ""
+  );
+}
+
+export function getUrlCountry(result: VtUrlResult | undefined): string {
+  const servingCountry = result?.relations?.servingIp?.data?.data?.attributes?.country;
+  return countryCodeToName(servingCountry || getUrlAttributes(result)?.proxy_country);
 }
 
 // ─── Formatting ────────────────────────────────────────────────────────────────

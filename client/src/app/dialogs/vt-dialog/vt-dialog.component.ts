@@ -16,11 +16,8 @@ import {
   faArrowLeft,
   faFileImport,
   faFileUpload,
-  faAngleDoubleUp,
   faExclamationTriangle,
   faCheckCircle,
-  faDownload,
-  faCaretDown,
 } from "@fortawesome/free-solid-svg-icons";
 import { IdentifyStixService } from "../copy-paste-dialog/identify-stix/identify-stix.service";
 import { VtSearchService } from "../vt-dialog/vt-search/vt-search.service";
@@ -53,18 +50,20 @@ import {
 import {
   aggregateTtps,
   cleanFilenames,
-  consoleLevelBadgeClass,
   countryCodeToName,
   detectIpType,
-  formatFileSize,
   formatIsoDate,
-  formatResolutionDate,
-  formatVtTimestampUtc,
   getDetectionCategory,
-  getDetectionDisplayText,
   getIdsResults,
   getSigmaRules,
   getSortedDetections,
+  getUrlAnalysisStats,
+  getUrlAttributes,
+  getUrlCountry,
+  getUrlDetectionResults,
+  getUrlHostname,
+  getUrlServingIp,
+  getUrlTotalEngines,
   indicatorTypeBadge,
   indicatorTypeBadgeClass,
   validateAndClassifyInputs,
@@ -72,6 +71,7 @@ import {
 import { VtHashResultComponent } from "./results/vt-hash-result/vt-hash-result.component";
 import { VtIpResultComponent } from "./results/vt-ip-result/vt-ip-result.component";
 import { VtDomainResultComponent } from "./results/vt-domain-result/vt-domain-result.component";
+import { VtUrlResultComponent } from "./results/vt-url-result/vt-url-result.component";
 
 export interface VtDataInput {}
 
@@ -84,6 +84,7 @@ export interface VtDataInput {}
     VtHashResultComponent,
     VtIpResultComponent,
     VtDomainResultComponent,
+    VtUrlResultComponent,
   ],
   templateUrl: "./vt-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -103,18 +104,8 @@ export class VtDialogComponent {
   faArrowLeft = faArrowLeft;
   faFileImport = faFileImport;
   faFileUpload = faFileUpload;
-  faAngleDoubleUp = faAngleDoubleUp;
   faExclamationTriangle = faExclamationTriangle;
   faCheckCircle = faCheckCircle;
-  faCaretDown = faCaretDown;
-  faDownload = faDownload;
-
-  // Pure helpers from vt-dialog.utils, exposed for the template.
-  consoleLevelBadgeClass = consoleLevelBadgeClass;
-  formatResolutionDate = formatResolutionDate;
-  formatVtTimestampUtc = formatVtTimestampUtc;
-  getDetectionCategory = getDetectionCategory;
-  getDetectionDisplayText = getDetectionDisplayText;
 
   textBody: string = "";
   linesMax = 100;
@@ -947,7 +938,7 @@ export class VtDialogComponent {
 
             // One malware-analysis per malicious/suspicious engine.
             const malwareAnalyses = this.stixFactory.createUrlMalwareAnalysisObjects(
-              this.getUrlDetectionResults(result.vtData.url),
+              getUrlDetectionResults(this.vtResultsByUrl.get(result.vtData.url)),
               result.urlObj.id,
             );
             malwareAnalyses.forEach((ma) => {
@@ -2241,7 +2232,7 @@ export class VtDialogComponent {
     const urlObj = this.allObjects.find((o) => o.type === "url" && o.value === url);
     if (!urlObj) return;
 
-    const ip = this.getUrlServingIp(url);
+    const ip = getUrlServingIp(this.vtResultsByUrl.get(url));
     if (!ip) return;
 
     // Re-entrancy guard: only process a given serving IP once per URL.
@@ -2250,7 +2241,7 @@ export class VtDialogComponent {
     if (converted.has(ip)) return;
     converted.add(ip);
 
-    const attrs = this.getUrlAttributes(url) ?? {};
+    const attrs = getUrlAttributes(this.vtResultsByUrl.get(url)) ?? {};
     const ipAttrs = this.relation("url", url, "servingIp")?.data?.data?.attributes ?? {};
 
     const objectRefs: string[] = [urlObj.id];
@@ -2289,7 +2280,7 @@ export class VtDialogComponent {
     objectRefs.push(ipObj.id);
 
     // --- Resolved domain (only when the URL host is a hostname, not an IP literal) ---
-    const hostname = this.getUrlHostname(url);
+    const hostname = getUrlHostname(this.vtResultsByUrl.get(url));
     const hostIsDomain =
       !!hostname &&
       /[a-zA-Z]/.test(hostname) &&
@@ -2365,9 +2356,9 @@ export class VtDialogComponent {
   }
 
   private buildUrlObservedDescription(url: string, ip: string, ipAttrs: any): string {
-    const stats = this.getUrlAnalysisStats(url);
-    const total = this.getUrlTotalEngines(url);
-    const attrs = this.getUrlAttributes(url) ?? {};
+    const stats = getUrlAnalysisStats(this.vtResultsByUrl.get(url));
+    const total = getUrlTotalEngines(this.vtResultsByUrl.get(url));
+    const attrs = getUrlAttributes(this.vtResultsByUrl.get(url)) ?? {};
     const headers = attrs.last_http_response_headers ?? {};
     const contentType = headers["content-type"] || headers["Content-Type"] || "unknown";
     const code = attrs.last_http_response_code ?? "N/A";
@@ -2894,57 +2885,8 @@ export class VtDialogComponent {
     }
   }
 
-  // ─── URL Display Helpers ────────────────────────────────────────────────
+  // ─── URL Host Helpers ───────────────────────────────────────────────────
 
-  private getUrlAttributes(url: string): any {
-    return this.vtResultsByUrl.get(url)?.urlResult?.data?.attributes ?? null;
-  }
-
-  getUrlDetectionResults(url: string): any[] {
-    const attrs = this.getUrlAttributes(url);
-    if (!attrs?.last_analysis_results) return [];
-    return Object.entries(attrs.last_analysis_results)
-      .map(([engine, data]: [string, any]) => ({ engine, ...data }))
-      .sort((a, b) => {
-        const order: any = { malicious: 0, suspicious: 1, harmless: 2, undetected: 3 };
-        return (order[a.category] ?? 4) - (order[b.category] ?? 4);
-      });
-  }
-
-  getUrlAnalysisStats(url: string): {
-    malicious: number;
-    suspicious: number;
-    harmless: number;
-    undetected: number;
-    timeout: number;
-  } {
-    const stats = this.getUrlAttributes(url)?.last_analysis_stats ?? {};
-    return {
-      malicious: stats.malicious ?? 0,
-      suspicious: stats.suspicious ?? 0,
-      harmless: stats.harmless ?? 0,
-      undetected: stats.undetected ?? 0,
-      timeout: stats.timeout ?? 0,
-    };
-  }
-  getUrlMaliciousCount(url: string): number {
-    return this.getUrlAnalysisStats(url).malicious;
-  }
-  getUrlTotalEngines(url: string): number {
-    const s = this.getUrlAnalysisStats(url);
-    return s.malicious + s.suspicious + s.harmless + s.undetected + s.timeout;
-  }
-
-  getUrlFinalUrl(url: string): string {
-    return this.getUrlAttributes(url)?.last_final_url || url;
-  }
-  getUrlHostname(url: string): string {
-    try {
-      return new URL(this.getUrlFinalUrl(url)).hostname;
-    } catch {
-      return "";
-    }
-  }
   private getUrlSubmittedHost(url: string): string {
     try {
       return new URL(url).hostname;
@@ -2957,142 +2899,6 @@ export class VtDialogComponent {
     return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.startsWith("[");
   }
 
-  getUrlServingIp(url: string): string {
-    const relData = this.relation("url", url, "servingIp")?.data?.data;
-    return (
-      relData?.id ||
-      relData?.attributes?.ip_address ||
-      this.getUrlAttributes(url)?.last_serving_ip_address ||
-      ""
-    );
-  }
-  getUrlCountry(url: string): string {
-    const servingCountry = this.relation("url", url, "servingIp")?.data?.data?.attributes?.country;
-    return countryCodeToName(servingCountry || this.getUrlAttributes(url)?.proxy_country);
-  }
-  getUrlStatusCode(url: string): number | null {
-    return this.getUrlAttributes(url)?.last_http_response_code ?? null;
-  }
-  getUrlTitle(url: string): string {
-    return this.getUrlAttributes(url)?.title || "";
-  }
-
-  getUrlCategories(url: string): { vendor: string; category: string }[] {
-    const cats = this.getUrlAttributes(url)?.categories;
-    if (!cats) return [];
-    return Object.entries(cats).map(([vendor, category]: [string, any]) => ({ vendor, category }));
-  }
-  getUrlCategoryValues(url: string): string[] {
-    return [...new Set(this.getUrlCategories(url).map((c) => c.category))];
-  }
-  getUrlTags(url: string): string[] {
-    return this.getUrlAttributes(url)?.tags ?? [];
-  }
-
-  getUrlHtmlMeta(url: string): { name: string; value: string }[] {
-    const meta = this.getUrlAttributes(url)?.html_meta;
-    if (!meta) return [];
-    return Object.entries(meta).map(([name, values]: [string, any]) => ({
-      name,
-      value: Array.isArray(values) ? values.join(", ") : String(values),
-    }));
-  }
-  getUrlTrackers(url: string): string[] {
-    const trackers = this.getUrlAttributes(url)?.trackers;
-    return trackers ? Object.keys(trackers) : [];
-  }
-
-  getUrlFirstSubmission(url: string): number | null {
-    return this.getUrlAttributes(url)?.first_submission_date ?? null;
-  }
-  getUrlLastSubmission(url: string): number | null {
-    return this.getUrlAttributes(url)?.last_submission_date ?? null;
-  }
-  getUrlLastAnalysis(url: string): number | null {
-    return this.getUrlAttributes(url)?.last_analysis_date ?? null;
-  }
-
-  getUrlResponseHeaders(url: string): { name: string; value: string }[] {
-    const headers = this.getUrlAttributes(url)?.last_http_response_headers;
-    if (!headers) return [];
-    return Object.entries(headers).map(([name, value]: [string, any]) => ({
-      name,
-      value: String(value),
-    }));
-  }
-  getUrlBodyLength(url: string): number | null {
-    return this.getUrlAttributes(url)?.last_http_response_content_length ?? null;
-  }
-  getUrlResponseSizeDisplay(url: string): string {
-    const len = this.getUrlBodyLength(url);
-    return len === null ? "N/A" : formatFileSize(len);
-  }
-
-  getUrlWebTechnologies(url: string): { technology: string; version: string }[] {
-    const raw = this.getUrlAttributes(url)?.["web_technologies"];
-    if (!raw) return [];
-    const out: { technology: string; version: string }[] = [];
-    for (const [technology, entries] of Object.entries(raw as Record<string, any>)) {
-      const versions = Array.isArray(entries) ? entries : [entries];
-      const version = versions
-        .map((e: any) => e?.version)
-        .filter(Boolean)
-        .join(", ");
-      out.push({ technology, version: version || "-" });
-    }
-    return out;
-  }
-
-  getUrlCookieCount(url: string): number {
-    const cookies = this.getUrlAttributes(url)?.last_http_response_cookies;
-    return cookies ? Object.keys(cookies).length : 0;
-  }
-
-  getUrlJavascriptVariables(url: string): { name: string; type: string; value: string }[] {
-    const vars = this.getUrlAttributes(url)?.javascript_variables;
-    if (!Array.isArray(vars)) return [];
-    return vars.map((v: any) => ({
-      name: v?.name ?? "-",
-      type: v?.type ?? "-",
-      value: v?.value == null ? "-" : String(v.value),
-    }));
-  }
-
-  getUrlHttpTransactions(url: string): {
-    url: string;
-    status: number | null;
-    contentType: string;
-    malicious: number;
-    total: number;
-    date: number | null;
-  }[] {
-    const attrs = this.getUrlAttributes(url);
-    if (!attrs) return [];
-    const headers = attrs.last_http_response_headers ?? {};
-    return [
-      {
-        url: this.getUrlFinalUrl(url),
-        status: attrs.last_http_response_code ?? null,
-        contentType: headers["content-type"] || headers["Content-Type"] || "",
-        malicious: this.getUrlMaliciousCount(url),
-        total: this.getUrlTotalEngines(url),
-        date: attrs.last_analysis_date ?? null,
-      },
-    ];
-  }
-
-  getUrlConsoleMessages(
-    url: string,
-  ): { sourceFile: string; source: string; level: string; message: string }[] {
-    const msgs = this.getUrlAttributes(url)?.console_messages;
-    if (!Array.isArray(msgs)) return [];
-    return msgs.map((m: any) => ({
-      sourceFile: m?.source_file ?? "",
-      source: "Javascript",
-      level: (m?.level ?? "").replace("LOG_LEVEL_", "").toLowerCase() || "-",
-      message: m?.content ?? "",
-    }));
-  }
   // ─── Intel Summary ───────────────────────────────────────────────────────
 
   getIntelSummaryText(): string {
@@ -3152,18 +2958,18 @@ export class VtDialogComponent {
       const vtResult = this.getVtResultForUrl(url);
       if (!vtResult?.hasData) continue;
 
-      const maliciousCount = this.getUrlMaliciousCount(url);
+      const maliciousCount = getUrlAnalysisStats(this.vtResultsByUrl.get(url)).malicious;
       let vendorNote = "";
       if (maliciousCount > 0) {
         vendorNote = `flagged as malicious by ${maliciousCount} third party security vendor${maliciousCount !== 1 ? "s" : ""}`;
-      } else if (this.getUrlTotalEngines(url) > 0) {
+      } else if (getUrlTotalEngines(this.vtResultsByUrl.get(url)) > 0) {
         vendorNote = "not flagged as malicious by third party security vendors";
       }
 
       lines.push(`URL: ${url}`);
 
       if (this.isIpHostedUrl(url)) {
-        lines.push(`Geolocation: ${this.getUrlCountry(url) || "N/A"}`);
+        lines.push(`Geolocation: ${getUrlCountry(this.vtResultsByUrl.get(url)) || "N/A"}`);
         lines.push(
           `Organization: ${this.relation("url", url, "servingIp")?.data?.data?.attributes?.as_owner || ""}`,
         );
@@ -3174,7 +2980,7 @@ export class VtDialogComponent {
         );
       } else {
         const hostAttrs = this.relation("url", url, "hostDomain")?.data?.data?.attributes;
-        lines.push(`Host IP: ${this.getUrlServingIp(url)}`);
+        lines.push(`Host IP: ${getUrlServingIp(this.vtResultsByUrl.get(url))}`);
         lines.push(`Created Date: ${formatIsoDate(hostAttrs?.creation_date)}`);
         lines.push(`Registrant:`);
         lines.push(`JARM Fingerprint: ${hostAttrs?.jarm || "N/A"}`);
@@ -3334,7 +3140,7 @@ export class VtDialogComponent {
   /** Downloads the raw VT JSON ("vt") or a STIX bundle of the indicator's objects ("stix"),
    *  including objects the user unchecked. */
   async download(kind: ResultKind, value: string, type: "vt" | "stix") {
-    const name = kind === "url" ? this.getUrlHostname(value) || "url" : value;
+    const name = kind === "url" ? getUrlHostname(this.vtResultsByUrl.get(value)) || "url" : value;
     const files = [];
 
     if (type == "vt") {
