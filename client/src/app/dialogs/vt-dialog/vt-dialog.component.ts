@@ -58,7 +58,6 @@ import {
   getSigmaRules,
   getSortedDetections,
   getUrlAnalysisStats,
-  getUrlAttributes,
   getUrlCountry,
   getUrlDetectionResults,
   getUrlHostname,
@@ -711,7 +710,10 @@ export class VtDialogComponent {
           // Create STIX Indicator SDOs for IDS and Sigma rules
           for (const result of results) {
             if (result && result.success && result.vtData?.hash) {
-              const ruleIndicators = this.createRuleIndicatorsForHash(result.vtData.hash);
+              const ruleIndicators = this.stixFactory.createRuleIndicators(
+                this.vtResultsByHash.get(result.vtData.hash),
+                this.sigmaFullRules,
+              );
               ruleIndicators.forEach((ind) => {
                 this.addStixObject(ind);
                 this.trackHashStixObject(result.vtData.hash, ind.id);
@@ -1897,7 +1899,7 @@ export class VtDialogComponent {
         domainObj = this.stixFactory.createDomainSearchObject(domain);
         const cert = vtDomainResult.data.attributes?.last_https_certificate;
         if (cert) {
-          x509CertObj = this.createX509CertificateObject(cert);
+          x509CertObj = this.stixFactory.createX509CertificateObject(cert);
         }
 
         const rawWhois = vtDomainResult.data.attributes?.whois;
@@ -1931,50 +1933,6 @@ export class VtDialogComponent {
         vtData: { domain: domain, domainResult: null, hasData: false },
       };
     }
-  }
-
-  private createX509CertificateObject(cert: any): any {
-    const formatDistinguishedName = (dnObj: any): string =>
-      Object.entries(dnObj || {})
-        .map(([k, v]) => `${k}=${v}`)
-        .join(", ");
-
-    const formatValidityDate = (dateStr: string): string =>
-      dateStr ? dateStr.replace(" ", "T").replace(/(\d{2}:\d{2}:\d{2})$/, "$1Z") : dateStr;
-
-    const x509Obj: any = {
-      type: "x509-certificate",
-      spec_version: "2.1",
-    };
-
-    if (cert.thumbprint || cert.thumbprint_sha256) {
-      x509Obj.hashes = {};
-      if (cert.thumbprint) x509Obj.hashes["SHA-1"] = cert.thumbprint;
-      if (cert.thumbprint_sha256) x509Obj.hashes["SHA-256"] = cert.thumbprint_sha256;
-    }
-
-    if (cert.version) x509Obj.version = cert.version.replace(/^V/i, "");
-    if (cert.serial_number) x509Obj.serial_number = cert.serial_number;
-    if (cert.issuer) x509Obj.issuer = formatDistinguishedName(cert.issuer);
-    if (cert.subject) x509Obj.subject = formatDistinguishedName(cert.subject);
-    if (cert.validity?.not_before)
-      x509Obj.validity_not_before = formatValidityDate(cert.validity.not_before);
-    if (cert.validity?.not_after)
-      x509Obj.validity_not_after = formatValidityDate(cert.validity.not_after);
-
-    if (cert.public_key?.algorithm) {
-      x509Obj.subject_public_key_algorithm = cert.public_key.algorithm;
-    }
-    if (cert.public_key?.rsa?.modulus) {
-      x509Obj.subject_public_key_modulus = cert.public_key.rsa.modulus;
-    }
-    if (cert.public_key?.rsa?.exponent) {
-      x509Obj.subject_public_key_exponent = parseInt(cert.public_key.rsa.exponent, 16);
-    }
-
-    x509Obj.id =
-      "x509-certificate--" + this.stixService.getUUIDFrIdContributingPropertiesVT(x509Obj);
-    return x509Obj;
   }
 
   private trackDomainStixObject(domain: string, objectId: string): void {
@@ -2056,26 +2014,6 @@ export class VtDialogComponent {
     }
   }
 
-  private createRuleIndicatorsForHash(hash: string): any[] {
-    const indicators: any[] = [];
-
-    const idsRules = getIdsResults(this.vtResultsByHash.get(hash));
-    for (const rule of idsRules) {
-      if (rule.rule_raw) {
-        indicators.push(this.stixFactory.createIdsIndicatorObject(rule));
-      }
-    }
-
-    const sigmaRules = getSigmaRules(this.vtResultsByHash.get(hash));
-    for (const rule of sigmaRules) {
-      indicators.push(
-        this.stixFactory.createSigmaIndicatorObject(rule, this.sigmaFullRules.get(rule.rule_id)),
-      );
-    }
-
-    return indicators;
-  }
-
   private convertResolutionsToStixObjects(ip: string): void {
     const resolutions = this.relationItems("ip", ip, "resolutions");
     if (!resolutions.length) return;
@@ -2088,24 +2026,14 @@ export class VtDialogComponent {
     if (!this.convertedDomains.has(ip)) {
       this.convertedDomains.set(ip, new Set());
     }
-    const converted = this.convertedDomains.get(ip)!;
+    const pairs = this.stixFactory.buildIpResolutionObjects(
+      ipObj,
+      resolutions,
+      this.convertedDomains.get(ip)!,
+    );
 
-    let anyNewDomains = false;
-
-    for (const resolution of resolutions) {
-      const hostname = resolution.attributes?.host_name;
-      if (!hostname || converted.has(hostname)) continue;
-
-      const lastAnalysisStats =
-        resolution.attributes?.last_analysis_stats ??
-        resolution.attributes?.host_name_last_analysis_stats;
-      const domainObj = this.stixFactory.createDomainObject(hostname, ipObj.id);
-      const observedObj = this.stixFactory.createObservedDataObject(
-        [ipObj.id, domainObj.id],
-        resolution.attributes.date,
-        lastAnalysisStats,
-      );
-
+    // Not addStixObject: resolution objects are only pre-selected while Select All is on.
+    for (const { domainObj, observedObj } of pairs) {
       this.allObjects.push(domainObj);
       this.allObjects.push(observedObj);
 
@@ -2121,13 +2049,10 @@ export class VtDialogComponent {
 
       this.trackIpStixObject(ip, domainObj.id);
       this.trackIpStixObject(ip, observedObj.id);
-
-      converted.add(hostname);
-      anyNewDomains = true;
     }
 
     // Build/update combined pDNS indicator whenever new domains are processed
-    if (anyNewDomains) {
+    if (pairs.length) {
       this.updateCombinedIpDomainIndicator(ip);
     }
   }
@@ -2142,34 +2067,15 @@ export class VtDialogComponent {
     if (!this.convertedDomainResolutionIps.has(domain)) {
       this.convertedDomainResolutionIps.set(domain, new Set());
     }
-    const converted = this.convertedDomainResolutionIps.get(domain)!;
-
-    const newIpIds: string[] = [];
-
-    for (const resolution of resolutions) {
-      const ip = resolution.attributes?.ip_address;
-      if (!ip || converted.has(ip)) continue;
-
-      const existing = this.allObjects.find(
-        (o) => (o.type === "ipv4-addr" || o.type === "ipv6-addr") && o.value === ip,
-      );
-      if (existing) {
-        if (!newIpIds.includes(existing.id)) newIpIds.push(existing.id);
-        converted.add(ip);
-        continue;
-      }
-
-      const ipType = detectIpType(ip);
-      const ipObj = this.stixFactory.createIpObject(ip, ipType);
-      this.addStixObject(ipObj);
-      this.trackDomainStixObject(domain, ipObj.id);
-      newIpIds.push(ipObj.id);
-      converted.add(ip);
-    }
-
-    if (newIpIds.length) {
-      const existing: string[] = domainObj.resolves_to_refs || [];
-      domainObj.resolves_to_refs = Array.from(new Set([...existing, ...newIpIds]));
+    const objs = this.stixFactory.buildDomainResolutionObjects(
+      domainObj,
+      resolutions,
+      this.allObjects,
+      this.convertedDomainResolutionIps.get(domain)!,
+    );
+    for (const obj of objs) {
+      this.addStixObject(obj);
+      this.trackDomainStixObject(domain, obj.id);
     }
   }
 
@@ -2183,205 +2089,33 @@ export class VtDialogComponent {
     if (!this.convertedDomainCommunicatingFileHashes.has(domain)) {
       this.convertedDomainCommunicatingFileHashes.set(domain, new Set());
     }
-    const converted = this.convertedDomainCommunicatingFileHashes.get(domain)!;
-
-    for (const file of files) {
-      const sha256 = file.attributes?.sha256;
-      if (!sha256 || converted.has(sha256)) continue;
-
-      const existing = this.allObjects.find(
-        (o) => o.type === "file" && o.hashes?.["SHA-256"] === sha256,
-      );
-      if (existing) {
-        converted.add(sha256);
-        const rel = this.stixFactory.createRelationshipObject(
-          existing.id,
-          domainObj.id,
-          "communicates-with",
-        );
-        this.addStixObject(rel);
-        this.trackDomainStixObject(domain, rel.id);
-        continue;
-      }
-
-      const fileObj: any = { type: "file", spec_version: "2.1", hashes: { "SHA-256": sha256 } };
-      if (file.attributes?.names?.[0]) fileObj.name = file.attributes.names[0];
-      if (file.attributes?.size != null) fileObj.size = file.attributes.size;
-      fileObj.id = "file--" + this.stixService.getUUIDFrIdContributingPropertiesVT(fileObj);
-
-      this.addStixObject(fileObj);
-      this.trackDomainStixObject(domain, fileObj.id);
-
-      const rel = this.stixFactory.createRelationshipObject(
-        fileObj.id,
-        domainObj.id,
-        "communicates-with",
-      );
-      this.addStixObject(rel);
-      this.trackDomainStixObject(domain, rel.id);
-
-      converted.add(sha256);
+    const objs = this.stixFactory.buildDomainCommunicatingFileObjects(
+      domainObj,
+      files,
+      this.allObjects,
+      this.convertedDomainCommunicatingFileHashes.get(domain)!,
+    );
+    for (const obj of objs) {
+      this.addStixObject(obj);
+      this.trackDomainStixObject(domain, obj.id);
     }
   }
 
-  /** Builds STIX objects from a URL's serving-IP relation and response attributes:
-   *  the serving ipv4/6-addr, its autonomous-system, the resolved domain-name, the HTTPS
-   *  x509-certificate, the response-body file, and an observed-data grouping them with the URL.
-   *  SCOs are deduped against the bundle so an address reached by multiple paths appears once. */
   private convertUrlServingIpToStixObjects(url: string): void {
     const urlObj = this.allObjects.find((o) => o.type === "url" && o.value === url);
     if (!urlObj) return;
 
-    const ip = getUrlServingIp(this.vtResultsByUrl.get(url));
-    if (!ip) return;
-
-    // Re-entrancy guard: only process a given serving IP once per URL.
     if (!this.convertedUrlServingIps.has(url)) this.convertedUrlServingIps.set(url, new Set());
-    const converted = this.convertedUrlServingIps.get(url)!;
-    if (converted.has(ip)) return;
-    converted.add(ip);
-
-    const attrs = getUrlAttributes(this.vtResultsByUrl.get(url)) ?? {};
-    const ipAttrs = this.relation("url", url, "servingIp")?.data?.data?.attributes ?? {};
-
-    const objectRefs: string[] = [urlObj.id];
-
-    // --- Autonomous System (created first so the IP can reference it) ---
-    let asObj: any = null;
-    if (ipAttrs.asn != null) {
-      const existingAs = this.allObjects.find(
-        (o) => o.type === "autonomous-system" && o.number === ipAttrs.asn,
-      );
-      if (existingAs) {
-        asObj = existingAs;
-      } else {
-        asObj = this.stixFactory.createAutonomousSystemObject(
-          ipAttrs.asn,
-          ipAttrs.as_owner,
-          ipAttrs.regional_internet_registry,
-        );
-        this.addStixObject(asObj);
-        this.trackUrlStixObject(url, asObj.id);
-      }
-    }
-
-    // --- Serving IP (deduped: may already exist from an IP search, a domain resolution, or the URL host literal) ---
-    let ipObj = this.allObjects.find(
-      (o) => (o.type === "ipv4-addr" || o.type === "ipv6-addr") && o.value === ip,
+    const objs = this.stixFactory.buildUrlServingIpObjects(
+      urlObj,
+      this.vtResultsByUrl.get(url),
+      this.allObjects,
+      this.convertedUrlServingIps.get(url)!,
     );
-    if (!ipObj) {
-      ipObj = this.stixFactory.createIpObject(ip, detectIpType(ip));
-      if (asObj) ipObj.belongs_to_refs = [asObj.id];
-      this.addStixObject(ipObj);
-      this.trackUrlStixObject(url, ipObj.id);
-    } else if (asObj && !ipObj.belongs_to_refs?.includes(asObj.id)) {
-      ipObj.belongs_to_refs = Array.from(new Set([...(ipObj.belongs_to_refs || []), asObj.id]));
+    for (const obj of objs) {
+      this.addStixObject(obj);
+      this.trackUrlStixObject(url, obj.id);
     }
-    objectRefs.push(ipObj.id);
-
-    // --- Resolved domain (only when the URL host is a hostname, not an IP literal) ---
-    const hostname = getUrlHostname(this.vtResultsByUrl.get(url));
-    const hostIsDomain =
-      !!hostname &&
-      /[a-zA-Z]/.test(hostname) &&
-      !hostname.includes(":") &&
-      !hostname.startsWith("[");
-    if (hostIsDomain) {
-      let domainObj = this.allObjects.find((o) => o.type === "domain-name" && o.value === hostname);
-      if (!domainObj) {
-        domainObj = this.stixFactory.createDomainObject(hostname, ipObj.id);
-        this.addStixObject(domainObj);
-        this.trackUrlStixObject(url, domainObj.id);
-      } else {
-        domainObj.resolves_to_refs = Array.from(
-          new Set([...(domainObj.resolves_to_refs || []), ipObj.id]),
-        );
-      }
-      objectRefs.push(domainObj.id);
-    }
-
-    // --- HTTPS certificate (lives on the serving-IP object; absent for plain-HTTP URLs) ---
-    const cert = ipAttrs.last_https_certificate;
-    if (cert) {
-      const x509Obj = this.createX509CertificateObject(cert);
-      if (!this.allObjects.some((o) => o.id === x509Obj.id)) {
-        this.addStixObject(x509Obj);
-        this.trackUrlStixObject(url, x509Obj.id);
-      }
-      objectRefs.push(x509Obj.id);
-    }
-
-    // --- Response body file ---
-    const bodySha256 = attrs.last_http_response_content_sha256;
-    if (bodySha256) {
-      let fileObj = this.allObjects.find(
-        (o) => o.type === "file" && o.hashes?.["SHA-256"] === bodySha256,
-      );
-      if (!fileObj) {
-        fileObj = { type: "file", spec_version: "2.1", hashes: { "SHA-256": bodySha256 } };
-        if (attrs.last_http_response_content_length != null)
-          fileObj.size = attrs.last_http_response_content_length;
-        fileObj.id = "file--" + this.stixService.getUUIDFrIdContributingPropertiesVT(fileObj);
-        this.addStixObject(fileObj);
-        this.trackUrlStixObject(url, fileObj.id);
-      }
-      objectRefs.push(fileObj.id);
-    }
-
-    // --- Observed-data grouping (carries the VT detection/serving-IP summary) ---
-    const observedDate = attrs.last_analysis_date || attrs.last_submission_date;
-    const observedObj = this.stixFactory.createObservedDataObject(
-      objectRefs,
-      observedDate,
-      undefined,
-      this.buildUrlObservedDescription(url, ip, ipAttrs),
-      attrs.times_submitted,
-    );
-    this.addStixObject(observedObj);
-    this.trackUrlStixObject(url, observedObj.id);
-
-    // --- Indicator --based-on--> observed-data ---
-    const indicatorObj = this.allObjects.find(
-      (o) => o.type === "indicator" && o.pattern === `[url:value = '${url}']`,
-    );
-    if (indicatorObj) {
-      const rel = this.stixFactory.createRelationshipObject(
-        indicatorObj.id,
-        observedObj.id,
-        "based-on",
-      );
-      this.addStixObject(rel);
-      this.trackUrlStixObject(url, rel.id);
-    }
-  }
-
-  private buildUrlObservedDescription(url: string, ip: string, ipAttrs: any): string {
-    const stats = getUrlAnalysisStats(this.vtResultsByUrl.get(url));
-    const total = getUrlTotalEngines(this.vtResultsByUrl.get(url));
-    const attrs = getUrlAttributes(this.vtResultsByUrl.get(url)) ?? {};
-    const headers = attrs.last_http_response_headers ?? {};
-    const contentType = headers["content-type"] || headers["Content-Type"] || "unknown";
-    const code = attrs.last_http_response_code ?? "N/A";
-    const length = attrs.last_http_response_content_length ?? "unknown";
-
-    let desc = `VirusTotal URL analysis. ${stats.malicious} malicious, ${stats.suspicious} suspicious out of ${total} engines.`;
-    desc += ` HTTP ${code}, content-type ${contentType}, ${length} bytes.`;
-
-    const asParts: string[] = [];
-    if (ipAttrs.asn != null) asParts.push(`AS${ipAttrs.asn}`);
-    if (ipAttrs.as_owner) asParts.push(ipAttrs.as_owner);
-    if (ipAttrs.country) asParts.push(ipAttrs.country);
-    desc += asParts.length ? ` Served by ${ip} (${asParts.join(" ")}).` : ` Served by ${ip}.`;
-
-    const ipStats = ipAttrs.last_analysis_stats;
-    if (ipStats && (ipStats.malicious || ipStats.suspicious)) {
-      desc += ` Serving IP scored ${ipStats.malicious ?? 0} malicious, ${ipStats.suspicious ?? 0} suspicious.`;
-    }
-
-    if (Array.isArray(attrs.threat_names) && attrs.threat_names.length) {
-      desc += ` Threat names: ${attrs.threat_names.join(", ")}.`;
-    }
-    return desc;
   }
 
   private trackIpStixObject(ip: string, id: string): void {

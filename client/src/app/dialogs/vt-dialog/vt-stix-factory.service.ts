@@ -1,7 +1,18 @@
 import { Injectable } from "@angular/core";
 import { StixService } from "@app/stix-service.service";
 import { EnvService } from "@app/env-service/env.service";
-import { detectIpType, formatWhoisDate } from "./vt-dialog.utils";
+import { VtHashResult, VtUrlResult } from "./vt-dialog.types";
+import {
+  detectIpType,
+  formatWhoisDate,
+  getIdsResults,
+  getSigmaRules,
+  getUrlAnalysisStats,
+  getUrlAttributes,
+  getUrlHostname,
+  getUrlServingIp,
+  getUrlTotalEngines,
+} from "./vt-dialog.utils";
 
 /** Builds the STIX objects the VirusTotal dialog adds to the bundle. Returns objects only;
  *  tracking which indicator owns which object stays with the dialog. */
@@ -467,5 +478,327 @@ export class VtStixFactoryService {
     };
     rel.id = "relationship--" + this.stixService.getUUIDFrIdContributingPropertiesVT(rel);
     return rel;
+  }
+
+  createX509CertificateObject(cert: any): any {
+    const formatDistinguishedName = (dnObj: any): string =>
+      Object.entries(dnObj || {})
+        .map(([k, v]) => `${k}=${v}`)
+        .join(", ");
+
+    const formatValidityDate = (dateStr: string): string =>
+      dateStr ? dateStr.replace(" ", "T").replace(/(\d{2}:\d{2}:\d{2})$/, "$1Z") : dateStr;
+
+    const x509Obj: any = {
+      type: "x509-certificate",
+      spec_version: "2.1",
+    };
+
+    if (cert.thumbprint || cert.thumbprint_sha256) {
+      x509Obj.hashes = {};
+      if (cert.thumbprint) x509Obj.hashes["SHA-1"] = cert.thumbprint;
+      if (cert.thumbprint_sha256) x509Obj.hashes["SHA-256"] = cert.thumbprint_sha256;
+    }
+
+    if (cert.version) x509Obj.version = cert.version.replace(/^V/i, "");
+    if (cert.serial_number) x509Obj.serial_number = cert.serial_number;
+    if (cert.issuer) x509Obj.issuer = formatDistinguishedName(cert.issuer);
+    if (cert.subject) x509Obj.subject = formatDistinguishedName(cert.subject);
+    if (cert.validity?.not_before)
+      x509Obj.validity_not_before = formatValidityDate(cert.validity.not_before);
+    if (cert.validity?.not_after)
+      x509Obj.validity_not_after = formatValidityDate(cert.validity.not_after);
+
+    if (cert.public_key?.algorithm) {
+      x509Obj.subject_public_key_algorithm = cert.public_key.algorithm;
+    }
+    if (cert.public_key?.rsa?.modulus) {
+      x509Obj.subject_public_key_modulus = cert.public_key.rsa.modulus;
+    }
+    if (cert.public_key?.rsa?.exponent) {
+      x509Obj.subject_public_key_exponent = parseInt(cert.public_key.rsa.exponent, 16);
+    }
+
+    x509Obj.id =
+      "x509-certificate--" + this.stixService.getUUIDFrIdContributingPropertiesVT(x509Obj);
+    return x509Obj;
+  }
+
+  /** File SCO identified by SHA-256 alone (relation files, URL response bodies). */
+  createVtFileObject(sha256: string, name?: string, size?: number): any {
+    const fileObj: any = { type: "file", spec_version: "2.1", hashes: { "SHA-256": sha256 } };
+    if (name) fileObj.name = name;
+    if (size != null) fileObj.size = size;
+    fileObj.id = "file--" + this.stixService.getUUIDFrIdContributingPropertiesVT(fileObj);
+    return fileObj;
+  }
+
+  /** One indicator per IDS rule with raw text and per Sigma rule (full YAML when fetched). */
+  createRuleIndicators(
+    result: VtHashResult | undefined,
+    sigmaFullRules: Map<string, string>,
+  ): any[] {
+    const indicators: any[] = [];
+
+    for (const rule of getIdsResults(result)) {
+      if (rule.rule_raw) {
+        indicators.push(this.createIdsIndicatorObject(rule));
+      }
+    }
+
+    for (const rule of getSigmaRules(result)) {
+      indicators.push(this.createSigmaIndicatorObject(rule, sigmaFullRules.get(rule.rule_id)));
+    }
+
+    return indicators;
+  }
+
+  // ─── VT relation conversion ──────────────────────────────────────────────────
+  // Each builder takes the relation data plus the indicator's `converted` set (values already
+  // turned into STIX, updated here) and returns only the new objects, in the order to add them.
+
+  /** A domain-name and an observed-data per newly seen pDNS hostname of an IP. */
+  buildIpResolutionObjects(
+    ipObj: any,
+    resolutions: any[],
+    converted: Set<string>,
+  ): { domainObj: any; observedObj: any }[] {
+    const out: { domainObj: any; observedObj: any }[] = [];
+
+    for (const resolution of resolutions) {
+      const hostname = resolution.attributes?.host_name;
+      if (!hostname || converted.has(hostname)) continue;
+
+      const lastAnalysisStats =
+        resolution.attributes?.last_analysis_stats ??
+        resolution.attributes?.host_name_last_analysis_stats;
+      const domainObj = this.createDomainObject(hostname, ipObj.id);
+      const observedObj = this.createObservedDataObject(
+        [ipObj.id, domainObj.id],
+        resolution.attributes.date,
+        lastAnalysisStats,
+      );
+      out.push({ domainObj, observedObj });
+      converted.add(hostname);
+    }
+
+    return out;
+  }
+
+  /** New IP SCOs for a domain's pDNS resolutions. Mutates `domainObj.resolves_to_refs` to
+   *  include both new IPs and IPs already in `existing`. */
+  buildDomainResolutionObjects(
+    domainObj: any,
+    resolutions: any[],
+    existing: any[],
+    converted: Set<string>,
+  ): any[] {
+    const out: any[] = [];
+    const newIpIds: string[] = [];
+
+    for (const resolution of resolutions) {
+      const ip = resolution.attributes?.ip_address;
+      if (!ip || converted.has(ip)) continue;
+
+      const existingIp = existing.find(
+        (o) => (o.type === "ipv4-addr" || o.type === "ipv6-addr") && o.value === ip,
+      );
+      if (existingIp) {
+        if (!newIpIds.includes(existingIp.id)) newIpIds.push(existingIp.id);
+        converted.add(ip);
+        continue;
+      }
+
+      const ipObj = this.createIpObject(ip, detectIpType(ip));
+      out.push(ipObj);
+      newIpIds.push(ipObj.id);
+      converted.add(ip);
+    }
+
+    if (newIpIds.length) {
+      const refs: string[] = domainObj.resolves_to_refs || [];
+      domainObj.resolves_to_refs = Array.from(new Set([...refs, ...newIpIds]));
+    }
+
+    return out;
+  }
+
+  /** File SCOs (reusing files already in `existing`) plus a `communicates-with`
+   *  relationship from each file to the domain. */
+  buildDomainCommunicatingFileObjects(
+    domainObj: any,
+    files: any[],
+    existing: any[],
+    converted: Set<string>,
+  ): any[] {
+    const out: any[] = [];
+
+    for (const file of files) {
+      const sha256 = file.attributes?.sha256;
+      if (!sha256 || converted.has(sha256)) continue;
+
+      let fileObj = existing.find((o) => o.type === "file" && o.hashes?.["SHA-256"] === sha256);
+      if (!fileObj) {
+        fileObj = this.createVtFileObject(
+          sha256,
+          file.attributes?.names?.[0],
+          file.attributes?.size,
+        );
+        out.push(fileObj);
+      }
+      out.push(this.createRelationshipObject(fileObj.id, domainObj.id, "communicates-with"));
+
+      converted.add(sha256);
+    }
+
+    return out;
+  }
+
+  /** Builds STIX objects from a URL's serving-IP relation and response attributes:
+   *  the serving ipv4/6-addr, its autonomous-system, the resolved domain-name, the HTTPS
+   *  x509-certificate, the response-body file, and an observed-data grouping them with the URL.
+   *  SCOs are deduped against `existing` so an address reached by multiple paths appears once;
+   *  existing IP / domain SCOs get their `belongs_to_refs` / `resolves_to_refs` extended in place. */
+  buildUrlServingIpObjects(
+    urlObj: any,
+    result: VtUrlResult | undefined,
+    existing: any[],
+    converted: Set<string>,
+  ): any[] {
+    const url = urlObj.value;
+    const ip = getUrlServingIp(result);
+    // Re-entrancy guard: only process a given serving IP once per URL.
+    if (!ip || converted.has(ip)) return [];
+    converted.add(ip);
+
+    const out: any[] = [];
+    const attrs = getUrlAttributes(result) ?? {};
+    const ipAttrs = result?.relations?.servingIp?.data?.data?.attributes ?? {};
+
+    const objectRefs: string[] = [urlObj.id];
+
+    // --- Autonomous System (created first so the IP can reference it) ---
+    let asObj: any = null;
+    if (ipAttrs.asn != null) {
+      asObj = existing.find((o) => o.type === "autonomous-system" && o.number === ipAttrs.asn);
+      if (!asObj) {
+        asObj = this.createAutonomousSystemObject(
+          ipAttrs.asn,
+          ipAttrs.as_owner,
+          ipAttrs.regional_internet_registry,
+        );
+        out.push(asObj);
+      }
+    }
+
+    // --- Serving IP (deduped: may already exist from an IP search, a domain resolution, or the URL host literal) ---
+    let ipObj = existing.find(
+      (o) => (o.type === "ipv4-addr" || o.type === "ipv6-addr") && o.value === ip,
+    );
+    if (!ipObj) {
+      ipObj = this.createIpObject(ip, detectIpType(ip));
+      if (asObj) ipObj.belongs_to_refs = [asObj.id];
+      out.push(ipObj);
+    } else if (asObj && !ipObj.belongs_to_refs?.includes(asObj.id)) {
+      ipObj.belongs_to_refs = Array.from(new Set([...(ipObj.belongs_to_refs || []), asObj.id]));
+    }
+    objectRefs.push(ipObj.id);
+
+    // --- Resolved domain (only when the URL host is a hostname, not an IP literal) ---
+    const hostname = getUrlHostname(result);
+    const hostIsDomain =
+      !!hostname &&
+      /[a-zA-Z]/.test(hostname) &&
+      !hostname.includes(":") &&
+      !hostname.startsWith("[");
+    if (hostIsDomain) {
+      let domainObj = existing.find((o) => o.type === "domain-name" && o.value === hostname);
+      if (!domainObj) {
+        domainObj = this.createDomainObject(hostname, ipObj.id);
+        out.push(domainObj);
+      } else {
+        domainObj.resolves_to_refs = Array.from(
+          new Set([...(domainObj.resolves_to_refs || []), ipObj.id]),
+        );
+      }
+      objectRefs.push(domainObj.id);
+    }
+
+    // --- HTTPS certificate (lives on the serving-IP object; absent for plain-HTTP URLs) ---
+    const cert = ipAttrs.last_https_certificate;
+    if (cert) {
+      const x509Obj = this.createX509CertificateObject(cert);
+      if (!existing.some((o) => o.id === x509Obj.id)) out.push(x509Obj);
+      objectRefs.push(x509Obj.id);
+    }
+
+    // --- Response body file ---
+    const bodySha256 = attrs.last_http_response_content_sha256;
+    if (bodySha256) {
+      let fileObj = existing.find((o) => o.type === "file" && o.hashes?.["SHA-256"] === bodySha256);
+      if (!fileObj) {
+        fileObj = this.createVtFileObject(
+          bodySha256,
+          undefined,
+          attrs.last_http_response_content_length,
+        );
+        out.push(fileObj);
+      }
+      objectRefs.push(fileObj.id);
+    }
+
+    // --- Observed-data grouping (carries the VT detection/serving-IP summary) ---
+    const observedDate = attrs.last_analysis_date || attrs.last_submission_date;
+    const observedObj = this.createObservedDataObject(
+      objectRefs,
+      observedDate,
+      undefined,
+      this.buildUrlObservedDescription(result, ip, ipAttrs),
+      attrs.times_submitted,
+    );
+    out.push(observedObj);
+
+    // --- Indicator --based-on--> observed-data ---
+    const indicatorObj = existing.find(
+      (o) => o.type === "indicator" && o.pattern === `[url:value = '${url}']`,
+    );
+    if (indicatorObj) {
+      out.push(this.createRelationshipObject(indicatorObj.id, observedObj.id, "based-on"));
+    }
+
+    return out;
+  }
+
+  private buildUrlObservedDescription(
+    result: VtUrlResult | undefined,
+    ip: string,
+    ipAttrs: any,
+  ): string {
+    const stats = getUrlAnalysisStats(result);
+    const total = getUrlTotalEngines(result);
+    const attrs = getUrlAttributes(result) ?? {};
+    const headers = attrs.last_http_response_headers ?? {};
+    const contentType = headers["content-type"] || headers["Content-Type"] || "unknown";
+    const code = attrs.last_http_response_code ?? "N/A";
+    const length = attrs.last_http_response_content_length ?? "unknown";
+
+    let desc = `VirusTotal URL analysis. ${stats.malicious} malicious, ${stats.suspicious} suspicious out of ${total} engines.`;
+    desc += ` HTTP ${code}, content-type ${contentType}, ${length} bytes.`;
+
+    const asParts: string[] = [];
+    if (ipAttrs.asn != null) asParts.push(`AS${ipAttrs.asn}`);
+    if (ipAttrs.as_owner) asParts.push(ipAttrs.as_owner);
+    if (ipAttrs.country) asParts.push(ipAttrs.country);
+    desc += asParts.length ? ` Served by ${ip} (${asParts.join(" ")}).` : ` Served by ${ip}.`;
+
+    const ipStats = ipAttrs.last_analysis_stats;
+    if (ipStats && (ipStats.malicious || ipStats.suspicious)) {
+      desc += ` Serving IP scored ${ipStats.malicious ?? 0} malicious, ${ipStats.suspicious ?? 0} suspicious.`;
+    }
+
+    if (Array.isArray(attrs.threat_names) && attrs.threat_names.length) {
+      desc += ` Threat names: ${attrs.threat_names.join(", ")}.`;
+    }
+    return desc;
   }
 }
