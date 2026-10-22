@@ -16,7 +16,6 @@ import {
   faArrowLeft,
   faFileImport,
   faFileUpload,
-  faChevronRight,
   faAngleDoubleUp,
   faExclamationTriangle,
   faCheckCircle,
@@ -57,26 +56,22 @@ import {
   consoleLevelBadgeClass,
   countryCodeToName,
   detectIpType,
-  formatCertificateDN,
   formatFileSize,
   formatIsoDate,
   formatResolutionDate,
   formatVtTimestampUtc,
-  formatWhoisDate,
   getDetectionCategory,
   getDetectionDisplayText,
   getIdsResults,
   getSigmaRules,
   getSortedDetections,
-  getWhoisEmail,
-  getWhoisOrganization,
-  getWhoisRawText,
   indicatorTypeBadge,
   indicatorTypeBadgeClass,
   validateAndClassifyInputs,
 } from "./vt-dialog.utils";
 import { VtHashResultComponent } from "./results/vt-hash-result/vt-hash-result.component";
 import { VtIpResultComponent } from "./results/vt-ip-result/vt-ip-result.component";
+import { VtDomainResultComponent } from "./results/vt-domain-result/vt-domain-result.component";
 
 export interface VtDataInput {}
 
@@ -88,6 +83,7 @@ export interface VtDataInput {}
     FontAwesomeModule,
     VtHashResultComponent,
     VtIpResultComponent,
+    VtDomainResultComponent,
   ],
   templateUrl: "./vt-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -110,21 +106,15 @@ export class VtDialogComponent {
   faAngleDoubleUp = faAngleDoubleUp;
   faExclamationTriangle = faExclamationTriangle;
   faCheckCircle = faCheckCircle;
-  faChevronRight = faChevronRight;
   faCaretDown = faCaretDown;
   faDownload = faDownload;
 
   // Pure helpers from vt-dialog.utils, exposed for the template.
   consoleLevelBadgeClass = consoleLevelBadgeClass;
-  formatCertificateDN = formatCertificateDN;
   formatResolutionDate = formatResolutionDate;
   formatVtTimestampUtc = formatVtTimestampUtc;
-  formatWhoisDate = formatWhoisDate;
   getDetectionCategory = getDetectionCategory;
   getDetectionDisplayText = getDetectionDisplayText;
-  getWhoisEmail = getWhoisEmail;
-  getWhoisOrganization = getWhoisOrganization;
-  getWhoisRawText = getWhoisRawText;
 
   textBody: string = "";
   linesMax = 100;
@@ -199,7 +189,6 @@ export class VtDialogComponent {
   vtResultsByHash: Map<string, VtHashResult> = new Map();
 
   expandedHashes: Set<string> = new Set();
-  expandedWhoisRecords: Set<string> = new Set();
   sigmaFullRules: Map<string, string> = new Map();
 
   vtResultsByIp: Map<string, VtIpResult> = new Map();
@@ -2710,18 +2699,6 @@ export class VtDialogComponent {
     if (tab === "relations") this.loadAllRelations("ip", ip);
   }
 
-  toggleWhoisRecord(id: string): void {
-    if (this.expandedWhoisRecords.has(id)) {
-      this.expandedWhoisRecords.delete(id);
-    } else {
-      this.expandedWhoisRecords.add(id);
-    }
-  }
-
-  isWhoisRecordExpanded(id: string): boolean {
-    return this.expandedWhoisRecords.has(id);
-  }
-
   isIpIncluded(ip: string): boolean {
     return this.ipIncluded.get(ip) ?? true;
   }
@@ -2786,10 +2763,6 @@ export class VtDialogComponent {
     this.rebuildGroupedView();
   }
 
-  onDomainRelationsTabClick(domain: string): void {
-    this.setDomainResultTab(domain, "relations");
-  }
-
   // ─── Domain Tab & Expansion ─────────────────────────────────────────────
 
   getDomainsWithResults(): string[] {
@@ -2849,52 +2822,6 @@ export class VtDialogComponent {
     }
 
     this.rebuildGroupedView();
-  }
-
-  // ─── Domain Display Helpers ─────────────────────────────────────────────
-
-  getDomainDetectionResults(domain: string): any[] {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    if (!vtResult?.domainResult?.data?.attributes?.last_analysis_results) return [];
-    const results = vtResult.domainResult.data.attributes.last_analysis_results;
-    return Object.entries(results)
-      .map(([engine, data]: [string, any]) => ({ engine, ...data }))
-      .sort((a, b) => {
-        const order: any = { malicious: 0, suspicious: 1, harmless: 2, undetected: 3 };
-        return (order[a.category] ?? 4) - (order[b.category] ?? 4);
-      });
-  }
-
-  getDomainCategories(domain: string): { vendor: string; category: string }[] {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    const cats = vtResult?.domainResult?.data?.attributes?.categories;
-    if (!cats) return [];
-    return Object.entries(cats).map(([vendor, category]: [string, any]) => ({ vendor, category }));
-  }
-
-  getDomainPopularityRanks(domain: string): { source: string; rank: number }[] {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    const ranks = vtResult?.domainResult?.data?.attributes?.popularity_ranks;
-    if (!ranks) return [];
-    return Object.entries(ranks).map(([source, data]: [string, any]) => ({
-      source,
-      rank: data.rank,
-    }));
-  }
-
-  getDomainDnsRecords(domain: string): any[] {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    return vtResult?.domainResult?.data?.attributes?.last_dns_records ?? [];
-  }
-
-  getDomainWhois(domain: string): string {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    return vtResult?.domainResult?.data?.attributes?.whois ?? "";
-  }
-
-  getDomainLastHttpsCertificate(domain: string): any {
-    const vtResult = this.vtResultsByDomain.get(domain);
-    return vtResult?.domainResult?.data?.attributes?.last_https_certificate ?? null;
   }
 
   // ─── URL Tab & Expansion ────────────────────────────────────────────────

@@ -11,24 +11,27 @@ import {
   faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons";
 import { IpRelationKey, RelationState, VtIpResult } from "../../vt-dialog.types";
+import { VtHistoricalWhoisComponent } from "../shared/vt-historical-whois/vt-historical-whois.component";
+import { VtHttpsCertificateComponent } from "../shared/vt-https-certificate/vt-https-certificate.component";
 import {
   detectIpType,
-  formatCertificateDN,
   formatLastAnalysisDate,
   formatResolutionDate,
   formatWhoisDate,
   getDetectionCategory,
   getDetectionDisplayText,
-  getWhoisEmail,
-  getWhoisOrganization,
-  getWhoisRawText,
 } from "../../vt-dialog.utils";
 
 /** One IP address's VirusTotal panel: detections, details (RDAP, certificate, WHOIS) and
  *  relations. Relation data is loaded by the dialog; this panel only renders it. */
 @Component({
   selector: "app-vt-ip-result",
-  imports: [CommonModule, FontAwesomeModule],
+  imports: [
+    CommonModule,
+    FontAwesomeModule,
+    VtHistoricalWhoisComponent,
+    VtHttpsCertificateComponent,
+  ],
   templateUrl: "./vt-ip-result.component.html",
   styleUrl: "../vt-results.css",
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -57,15 +60,11 @@ export class VtIpResultComponent {
   faExclamationTriangle = faExclamationTriangle;
 
   detectIpType = detectIpType;
-  formatCertificateDN = formatCertificateDN;
   formatLastAnalysisDate = formatLastAnalysisDate;
   formatResolutionDate = formatResolutionDate;
   formatWhoisDate = formatWhoisDate;
   getDetectionCategory = getDetectionCategory;
   getDetectionDisplayText = getDetectionDisplayText;
-  getWhoisEmail = getWhoisEmail;
-  getWhoisOrganization = getWhoisOrganization;
-  getWhoisRawText = getWhoisRawText;
 
   private expandedWhoisRecords: Set<string> = new Set();
 

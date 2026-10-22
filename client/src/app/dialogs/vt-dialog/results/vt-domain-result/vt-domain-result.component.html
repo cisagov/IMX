@@ -1,0 +1,1199 @@
+<div class="dashboard-card main-card mb-3">
+  <div class="d-flex flex-column ps-4 pe-4 pb-3">
+    <div class="p-3 card-title card-header">
+      <div
+        (click)="expandedChange.emit(!expanded)"
+        class="d-flex justify-content-between cursor-pointer align-items-center"
+      >
+        <div class="ms-2 d-flex align-items-center">
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <input
+              type="checkbox"
+              class="form-check-input"
+              [checked]="included"
+              style="margin-top: 0; margin-right: 0"
+              (change)="includedChange.emit()"
+              title="Include in STIX objects"
+            />
+          </div>
+          <div>
+            <span class="badge bg-info me-2">Domain</span>
+            <span class="hash-text me-3">{{ domain }}</span>
+            <span class="badge" [ngClass]="result.hasData ? 'bg-success' : 'bg-secondary'">
+              {{ result.hasData ? "Data Available" : "No Data" }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center">
+          <div class="d-flex align-items-center me-3 file-metadata">
+            <div class="metadata-column">
+              <div class="metadata-label">Registrar</div>
+              <div class="metadata-value">
+                {{ result.domainResult?.data?.attributes?.registrar || "N/A" }}
+              </div>
+            </div>
+            <div class="metadata-column ms-1">
+              <div class="metadata-label">Last Analysis Date</div>
+              <div class="metadata-value">
+                {{
+                  result.domainResult?.data?.attributes?.last_analysis_date
+                    ? formatResolutionDate(result.domainResult.data.attributes.last_analysis_date)
+                    : "N/A"
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div class="vr mx-3"></div>
+
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <button
+              class="btn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Download"
+              title="Download"
+            >
+              <fa-icon [icon]="faDownload" class="sidebar-icon"></fa-icon>
+              <fa-icon
+                [icon]="faCaretDown"
+                class="ms-1"
+                style="font-size: 0.65em; color: #8d9498"
+              ></fa-icon>
+            </button>
+            <ul class="dropdown-menu">
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('vt')"
+                  >VT JSON</a
+                >
+              </li>
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('stix')"
+                  >STIX</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            class="btn"
+            [ngClass]="{
+              rotate: !expanded,
+              'rotate-back': expanded,
+            }"
+          >
+            <fa-icon class="sidebar-icon" [icon]="faAngleDoubleUp"></fa-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (expanded) {
+      <ul class="nav nav-underline ms-3 ip-result-tabs">
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'detection' }"
+            (click)="tabChange.emit('detection')"
+            >Detection</a
+          >
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'details' }"
+            (click)="tabChange.emit('details')"
+            >Details</a
+          >
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'relations' }"
+            (click)="tabChange.emit('relations')"
+            >Relations</a
+          >
+        </li>
+      </ul>
+
+      <div class="card-body pt-2">
+        @if (result.hasData) {
+          <!-- DOMAIN DETECTION TAB -->
+          @if (tab === "detection") {
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">Analysis Summary:</h5>
+              @if (result.domainResult.data.attributes?.last_analysis_stats) {
+                <div class="vt-properties section-content">
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Malicious:</span>
+                    <span class="vt-property-value text-danger">{{
+                      result.domainResult.data.attributes.last_analysis_stats.malicious || 0
+                    }}</span>
+                  </div>
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Suspicious:</span>
+                    <span class="vt-property-value text-warning">{{
+                      result.domainResult.data.attributes.last_analysis_stats.suspicious || 0
+                    }}</span>
+                  </div>
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Clean:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.last_analysis_stats.harmless || 0
+                    }}</span>
+                  </div>
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Undetected:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.last_analysis_stats.undetected || 0
+                    }}</span>
+                  </div>
+                </div>
+              } @else {
+                <div class="section-content">
+                  <p class="text-muted mb-0">No analysis summary available</p>
+                </div>
+              }
+            </div>
+
+            @if (detectionResults().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Detections:</h5>
+                <div
+                  class="vt-properties section-content"
+                  style="max-height: 400px; overflow-y: auto"
+                >
+                  <div class="row g-1">
+                    @for (detection of detectionResults(); track detection.engine) {
+                      <div class="col-md-6">
+                        <div class="vt-property-row">
+                          <span class="vt-property-label detections-width">{{
+                            detection.engine_name
+                          }}</span>
+                          <span
+                            class="vt-property-value d-flex align-items-center"
+                            [ngClass]="{
+                              clean:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'clean',
+                              malicious:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'malicious',
+                              suspicious:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'suspicious',
+                              error:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'error',
+                            }"
+                          >
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) ===
+                              "malicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) ===
+                              "suspicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) === "error"
+                            ) {
+                              <fa-icon [icon]="faBan" class="detection-icon me-2"></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) === "clean"
+                            ) {
+                              <fa-icon [icon]="faCheckCircle" class="detection-icon me-2"></fa-icon>
+                            }
+                            {{ getDetectionDisplayText(detection.result, detection.category) }}
+                          </span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- DOMAIN DETAILS TAB -->
+          @if (tab === "details") {
+            <!-- Basic Properties -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">Basic Properties:</h5>
+              <div class="vt-properties section-content">
+                @if (result.domainResult.data.attributes?.registrar) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Registrar:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.registrar
+                    }}</span>
+                  </div>
+                }
+                @if (result.domainResult.data.attributes?.creation_date) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Creation Date:</span>
+                    <span class="vt-property-value">{{
+                      formatResolutionDate(result.domainResult.data.attributes.creation_date)
+                    }}</span>
+                  </div>
+                }
+                @if (result.domainResult.data.attributes?.last_update_date) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Last Updated:</span>
+                    <span class="vt-property-value">{{
+                      formatResolutionDate(result.domainResult.data.attributes.last_update_date)
+                    }}</span>
+                  </div>
+                }
+                @if (
+                  $safeNavigationMigration(result.domainResult.data.attributes?.reputation) !==
+                  undefined
+                ) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Reputation:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.reputation
+                    }}</span>
+                  </div>
+                }
+                @if (result.domainResult.data.attributes?.tags?.length > 0) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Tags:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.tags.join(", ")
+                    }}</span>
+                  </div>
+                }
+                @if (result.domainResult.data.attributes?.jarm) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">JARM Fingerprint:</span>
+                    <span class="vt-property-value" style="word-break: break-all">{{
+                      result.domainResult.data.attributes.jarm
+                    }}</span>
+                  </div>
+                }
+                @if (result.domainResult.data.attributes?.country) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Country:</span>
+                    <span class="vt-property-value">{{
+                      result.domainResult.data.attributes.country
+                    }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Categories -->
+            @if (categories().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Categories:</h5>
+                <div class="vt-properties section-content">
+                  @for (cat of categories(); track cat.vendor) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">{{ cat.vendor }}:</span>
+                      <span class="vt-property-value">{{ cat.category }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Popularity Ranks -->
+            @if (popularityRanks().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Popularity Ranks:</h5>
+                <div class="vt-properties section-content">
+                  @for (rank of popularityRanks(); track rank.source) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">{{ rank.source }}:</span>
+                      <span class="vt-property-value">#{{ rank.rank }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Last DNS Records -->
+            @if (dnsRecords().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Last DNS Records:</h5>
+                <div class="dns-records-container">
+                  <table class="dns-records-table">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>TTL</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (record of dnsRecords(); track $index) {
+                        <tr>
+                          <td>{{ record.type }}</td>
+                          <td>{{ record.ttl }}</td>
+                          <td style="word-break: break-all">{{ record.value }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            <!-- Last HTTPS Certificate -->
+            @if (lastHttpsCertificate()) {
+              <app-vt-https-certificate
+                [cert]="lastHttpsCertificate()"
+                [certDate]="result.domainResult?.data?.attributes?.last_https_certificate_date"
+              />
+            }
+
+            <!-- Registration Data (RDAP) Section -->
+            @if (result.domainResult.data.attributes?.rdap) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Registration Data (RDAP):</h5>
+                <div class="vt-properties rdap-content" style="max-height: 450px; overflow-y: auto">
+                  <!-- Name -->
+                  @if (result.domainResult.data.attributes.rdap?.name) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Name:</span>
+                      <span class="vt-property-value">{{
+                        result.domainResult.data.attributes.rdap.name
+                      }}</span>
+                    </div>
+                  }
+                  <!-- Handle -->
+                  @if (result.domainResult.data.attributes.rdap?.handle) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Handle:</span>
+                      <span class="vt-property-value">{{
+                        result.domainResult.data.attributes.rdap.handle
+                      }}</span>
+                    </div>
+                  }
+                  <!-- Events -->
+                  @if (result.domainResult.data.attributes.rdap?.events?.length) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Events:</span>
+                      <span class="vt-property-value">
+                        @for (
+                          event of result.domainResult.data.attributes.rdap.events;
+                          track event
+                        ) {
+                          <div class="rdap-event">
+                            <span class="rdap-event-action">{{ event.event_action }}:</span>
+                            <span class="rdap-event-date">{{ event.event_date }}</span>
+                          </div>
+                        }
+                      </span>
+                    </div>
+                  }
+                  <!-- Status -->
+                  @if (result.domainResult.data.attributes.rdap?.status?.length) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Status:</span>
+                      <span class="vt-property-value">{{
+                        result.domainResult.data.attributes.rdap.status.join(", ")
+                      }}</span>
+                    </div>
+                  }
+                  <!-- Entities -->
+                  @if (result.domainResult.data.attributes.rdap?.entities?.length) {
+                    <div class="vt-property-row rdap-entities-section">
+                      <span class="vt-property-label">Entities:</span>
+                      <span class="vt-property-value">
+                        @for (
+                          entity of result.domainResult.data.attributes.rdap.entities;
+                          track entity
+                        ) {
+                          <div class="rdap-entity">
+                            <div class="rdap-entity-header">
+                              Entity
+                              {{ entity.handle || entity.vcardArray?.[1]?.[0]?.[3] || "Unknown" }}
+                            </div>
+                            @if (entity.handle) {
+                              <div class="rdap-entity-row">
+                                <span class="rdap-entity-label">Handle:</span>
+                                <span>{{ entity.handle }}</span>
+                              </div>
+                            }
+                            @if (entity.publicIds?.length) {
+                              @for (pid of entity.publicIds; track pid) {
+                                <div class="rdap-entity-row">
+                                  <span class="rdap-entity-label">{{ pid.type }}:</span>
+                                  <span>{{ pid.identifier }}</span>
+                                </div>
+                              }
+                            }
+                            @if (entity.roles?.length) {
+                              <div class="rdap-entity-row">
+                                <span class="rdap-entity-label">Roles:</span>
+                                <span>{{ entity.roles.join(", ") }}</span>
+                              </div>
+                            }
+                            @if (entity.remarks?.length) {
+                              <div class="rdap-entity-row">
+                                <span class="rdap-entity-label">Remarks:</span>
+                                <span>
+                                  @for (remark of entity.remarks; track remark) {
+                                    <div>
+                                      {{ remark.description?.join(" ") || remark }}
+                                    </div>
+                                  }
+                                </span>
+                              </div>
+                            }
+                            @if (entity.links?.length) {
+                              <div class="rdap-entity-row">
+                                <span class="rdap-entity-label">Links:</span>
+                                <span>
+                                  @for (link of entity.links; track link) {
+                                    <div>
+                                      <a
+                                        [href]="link.href || link"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        >{{ link.href || link }}</a
+                                      >
+                                    </div>
+                                  }
+                                </span>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </span>
+                    </div>
+                  }
+                  <!-- Nameservers -->
+                  @if (result.domainResult.data.attributes.rdap?.nameservers?.length) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Nameservers:</span>
+                      <span class="vt-property-value">
+                        @for (
+                          ns of result.domainResult.data.attributes.rdap.nameservers;
+                          track ns
+                        ) {
+                          <div>{{ ns.ldh_name || ns.unicode_name || ns }}</div>
+                        }
+                      </span>
+                    </div>
+                  }
+                  <!-- DNSSEC -->
+                  @if (result.domainResult.data.attributes.rdap?.secureDNS) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">DNSSEC:</span>
+                      <span class="vt-property-value"
+                        >Delegation signed:
+                        {{
+                          result.domainResult.data.attributes.rdap.secureDNS.delegationSigned
+                            ? "Yes"
+                            : "No"
+                        }}</span
+                      >
+                    </div>
+                  }
+                  <!-- Conformance -->
+                  @if (result.domainResult.data.attributes.rdap?.rdap_conformance?.length) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Conformance:</span>
+                      <span class="vt-property-value">
+                        @for (
+                          conf of result.domainResult.data.attributes.rdap.rdap_conformance;
+                          track conf
+                        ) {
+                          <div>{{ conf }}</div>
+                        }
+                      </span>
+                    </div>
+                  }
+                  <!-- Whois Server -->
+                  @if (result.domainResult.data.attributes.rdap?.port43) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Whois Server:</span>
+                      <span class="vt-property-value">{{
+                        result.domainResult.data.attributes.rdap.port43
+                      }}</span>
+                    </div>
+                  }
+                  <!-- Links -->
+                  @if (result.domainResult.data.attributes.rdap?.links?.length) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Links:</span>
+                      <span class="vt-property-value">
+                        @for (link of result.domainResult.data.attributes.rdap.links; track link) {
+                          <div>
+                            <a
+                              [href]="link.href || link"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              >{{ link.href || link }}</a
+                            >
+                          </div>
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- WHOIS Lookup -->
+            @if (whois()) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">
+                  Whois Lookup:
+                  @if (result.domainResult?.data?.attributes?.whois_date) {
+                    <span class="whois-date"
+                      >({{ formatWhoisDate(result.domainResult.data.attributes.whois_date) }})</span
+                    >
+                  }
+                </h5>
+                <pre class="whois-content">{{ whois() }}</pre>
+              </div>
+            }
+          }
+
+          <!-- DOMAIN RELATIONS TAB -->
+          @if (tab === "relations") {
+            @if (relationsLoading) {
+              <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status">
+                  <span class="visually-hidden">Loading...</span>
+                </div>
+                <div class="text-muted mt-2">Loading relations data...</div>
+              </div>
+            } @else {
+              <!-- Passive DNS Replication (Resolutions) -->
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Passive DNS Replication</h5>
+
+                @if (relation("resolutions")?.loading) {
+                  <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="text-muted mt-2">Loading resolutions...</div>
+                  </div>
+                } @else if (relation("resolutions")?.error) {
+                  <div class="alert alert-warning mb-0">
+                    {{ relation("resolutions")?.error }}
+                  </div>
+                } @else if (relationItems("resolutions").length > 0) {
+                  <div class="vt-properties section-content">
+                    <!-- Summary -->
+                    <div class="vt-property-row mb-2">
+                      <span class="vt-property-label">Total IPs:</span>
+                      <span class="vt-property-value">
+                        <strong>{{
+                          relation("resolutions")?.cursor
+                            ? "More than " + relationItems("resolutions").length
+                            : relationItems("resolutions").length
+                        }}</strong>
+                        @if (relation("resolutions")?.cursor) {
+                          <span class="text-muted ms-2"
+                            >(Showing most recent {{ relationItems("resolutions").length }})</span
+                          >
+                        }
+                      </span>
+                    </div>
+
+                    <div class="resolutions-list mt-3">
+                      @for (resolution of relationItems("resolutions"); track $index) {
+                        <div class="vt-property-row">
+                          <div class="d-flex justify-content-between align-items-start w-100">
+                            <div>
+                              <span class="vt-property-label d-block">
+                                {{
+                                  resolution.attributes?.ip_address ||
+                                    resolution.attributes?.host_name ||
+                                    "N/A"
+                                }}
+                              </span>
+                              <div class="text-muted small">
+                                Last resolved:
+                                {{
+                                  resolution.attributes?.date
+                                    ? formatResolutionDate(resolution.attributes.date)
+                                    : "N/A"
+                                }}
+                              </div>
+                            </div>
+                            <div class="text-end ms-3">
+                              @if (
+                                resolution.attributes?.host_name_last_analysis_stats ||
+                                resolution.attributes?.ip_address_last_analysis_stats
+                              ) {
+                                @let stats =
+                                  resolution.attributes.ip_address_last_analysis_stats ||
+                                  resolution.attributes.host_name_last_analysis_stats;
+                                <span
+                                  class="badge"
+                                  [ngClass]="{
+                                    'bg-danger': stats.malicious > 0,
+                                    'bg-warning': stats.suspicious > 0 && stats.malicious === 0,
+                                    'bg-success': stats.malicious === 0 && stats.suspicious === 0,
+                                  }"
+                                >
+                                  {{ stats.malicious || 0 }}/{{
+                                    (stats.malicious || 0) +
+                                      (stats.suspicious || 0) +
+                                      (stats.undetected || 0) +
+                                      (stats.harmless || 0)
+                                  }}
+                                  detections
+                                </span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (relation("resolutions")?.cursor) {
+                    <div class="text-center mt-3">
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="loadMore.emit('resolutions')"
+                        [disabled]="relation('resolutions')?.loadingMore"
+                      >
+                        @if (relation("resolutions")?.loadingMore) {
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                          ></span>
+                          Loading...
+                        } @else {
+                          Load More (40)
+                        }
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="alert alert-info mb-0">
+                    No passive DNS data available for this domain.
+                  </div>
+                }
+              </div>
+
+              <!-- Subdomains -->
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Subdomains</h5>
+
+                @if (relation("subdomains")?.loading) {
+                  <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="text-muted mt-2">Loading subdomains...</div>
+                  </div>
+                } @else if (relation("subdomains")?.error) {
+                  <div class="alert alert-warning mb-0">
+                    {{ relation("subdomains")?.error }}
+                  </div>
+                } @else if (relationItems("subdomains").length > 0) {
+                  <div class="vt-properties section-content">
+                    <!-- Summary -->
+                    <div class="vt-property-row mb-2">
+                      <span class="vt-property-label">Total Subdomains:</span>
+                      <span class="vt-property-value">
+                        <strong>{{
+                          relation("subdomains")?.cursor
+                            ? "More than " + relationItems("subdomains").length
+                            : relationItems("subdomains").length
+                        }}</strong>
+                        @if (relation("subdomains")?.cursor) {
+                          <span class="text-muted ms-2"
+                            >(Showing most recent {{ relationItems("subdomains").length }})</span
+                          >
+                        }
+                      </span>
+                    </div>
+
+                    <div class="resolutions-list mt-3">
+                      @for (sub of relationItems("subdomains"); track sub.id) {
+                        <div class="vt-property-row">
+                          <span class="vt-property-label d-block">{{ sub.id }}</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (relation("subdomains")?.cursor) {
+                    <div class="text-center mt-3">
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="loadMore.emit('subdomains')"
+                        [disabled]="relation('subdomains')?.loadingMore"
+                      >
+                        @if (relation("subdomains")?.loadingMore) {
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                          ></span>
+                          Loading...
+                        } @else {
+                          Load More (40)
+                        }
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="alert alert-info mb-0">
+                    No subdomains data available for this domain.
+                  </div>
+                }
+              </div>
+
+              <!-- Communicating Files -->
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Communicating Files</h5>
+
+                @if (relation("communicatingFiles")?.loading) {
+                  <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="text-muted mt-2">Loading communicating files...</div>
+                  </div>
+                } @else if (relation("communicatingFiles")?.error) {
+                  <div class="alert alert-warning mb-0">
+                    {{ relation("communicatingFiles")?.error }}
+                  </div>
+                } @else if (relationItems("communicatingFiles").length > 0) {
+                  <div class="vt-properties section-content">
+                    <!-- Summary -->
+                    <div class="vt-property-row mb-2">
+                      <span class="vt-property-label">Total Files:</span>
+                      <span class="vt-property-value">
+                        <strong>{{
+                          relation("communicatingFiles")?.cursor
+                            ? "More than " + relationItems("communicatingFiles").length
+                            : relationItems("communicatingFiles").length
+                        }}</strong>
+                        @if (relation("communicatingFiles")?.cursor) {
+                          <span class="text-muted ms-2"
+                            >(Showing most recent
+                            {{ relationItems("communicatingFiles").length }})</span
+                          >
+                        }
+                      </span>
+                    </div>
+
+                    <div class="resolutions-list mt-3">
+                      @for (file of relationItems("communicatingFiles"); track file.id) {
+                        <div class="vt-property-row">
+                          <div class="d-flex flex-column w-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                              <div class="flex-grow-1">
+                                <span class="vt-property-label d-block">
+                                  {{
+                                    file.attributes?.meaningful_name ||
+                                      file.attributes?.names?.[0] ||
+                                      "Unknown"
+                                  }}
+                                </span>
+                                <small class="text-muted d-block">{{
+                                  file.attributes?.sha256
+                                }}</small>
+                                @if (file.attributes?.type_description) {
+                                  <small class="text-muted">
+                                    <strong>Type:</strong>
+                                    {{ file.attributes?.type_description }}
+                                  </small>
+                                }
+                              </div>
+                              <div class="text-end ms-3">
+                                @if (file.attributes?.last_analysis_stats) {
+                                  <span
+                                    class="badge"
+                                    [ngClass]="{
+                                      'bg-danger':
+                                        file.attributes.last_analysis_stats.malicious > 0,
+                                      'bg-warning':
+                                        file.attributes.last_analysis_stats.suspicious > 0 &&
+                                        file.attributes.last_analysis_stats.malicious === 0,
+                                      'bg-success':
+                                        file.attributes.last_analysis_stats.malicious === 0 &&
+                                        file.attributes.last_analysis_stats.suspicious === 0,
+                                    }"
+                                  >
+                                    {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
+                                      (file.attributes.last_analysis_stats.malicious || 0) +
+                                        (file.attributes.last_analysis_stats.suspicious || 0) +
+                                        (file.attributes.last_analysis_stats.undetected || 0) +
+                                        (file.attributes.last_analysis_stats.harmless || 0)
+                                    }}
+                                    detections
+                                  </span>
+                                }
+                                <div class="text-muted small mt-1">
+                                  Size:
+                                  {{
+                                    file.attributes?.size
+                                      ? (file.attributes.size / 1024).toFixed(2) + " KB"
+                                      : "N/A"
+                                  }}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (relation("communicatingFiles")?.cursor) {
+                    <div class="text-center mt-3">
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="loadMore.emit('communicatingFiles')"
+                        [disabled]="relation('communicatingFiles')?.loadingMore"
+                      >
+                        @if (relation("communicatingFiles")?.loadingMore) {
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                          ></span>
+                          Loading...
+                        } @else {
+                          Load More (40)
+                        }
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="alert alert-info mb-0">
+                    No communicating files data available for this domain.
+                  </div>
+                }
+              </div>
+
+              <!-- Referrer Files -->
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Files Referring</h5>
+
+                @if (relation("referrerFiles")?.loading) {
+                  <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="text-muted mt-2">Loading referrer files...</div>
+                  </div>
+                } @else if (relation("referrerFiles")?.error) {
+                  <div class="alert alert-warning mb-0">
+                    {{ relation("referrerFiles")?.error }}
+                  </div>
+                } @else if (relationItems("referrerFiles").length > 0) {
+                  <div class="vt-properties section-content">
+                    <!-- Summary -->
+                    <div class="vt-property-row mb-2">
+                      <span class="vt-property-label">Total Files:</span>
+                      <span class="vt-property-value">
+                        <strong>{{
+                          relation("referrerFiles")?.cursor
+                            ? "More than " + relationItems("referrerFiles").length
+                            : relationItems("referrerFiles").length
+                        }}</strong>
+                        @if (relation("referrerFiles")?.cursor) {
+                          <span class="text-muted ms-2"
+                            >(Showing most recent {{ relationItems("referrerFiles").length }})</span
+                          >
+                        }
+                      </span>
+                    </div>
+
+                    <div class="resolutions-list mt-3">
+                      @for (file of relationItems("referrerFiles"); track file.id) {
+                        <div class="vt-property-row">
+                          <div class="d-flex flex-column w-100">
+                            <div class="d-flex justify-content-between align-items-start">
+                              <div class="flex-grow-1">
+                                <span class="vt-property-label d-block">
+                                  {{
+                                    file.attributes?.meaningful_name ||
+                                      file.attributes?.names?.[0] ||
+                                      "Unknown"
+                                  }}
+                                </span>
+                                <small class="text-muted d-block">{{
+                                  file.attributes?.sha256
+                                }}</small>
+                                @if (file.attributes?.type_description) {
+                                  <small class="text-muted">
+                                    <strong>Type:</strong>
+                                    {{ file.attributes?.type_description }}
+                                  </small>
+                                }
+                              </div>
+                              <div class="text-end ms-3">
+                                @if (file.attributes?.last_analysis_stats) {
+                                  <span
+                                    class="badge"
+                                    [ngClass]="{
+                                      'bg-danger':
+                                        file.attributes.last_analysis_stats.malicious > 0,
+                                      'bg-warning':
+                                        file.attributes.last_analysis_stats.suspicious > 0 &&
+                                        file.attributes.last_analysis_stats.malicious === 0,
+                                      'bg-success':
+                                        file.attributes.last_analysis_stats.malicious === 0 &&
+                                        file.attributes.last_analysis_stats.suspicious === 0,
+                                    }"
+                                  >
+                                    {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
+                                      (file.attributes.last_analysis_stats.malicious || 0) +
+                                        (file.attributes.last_analysis_stats.suspicious || 0) +
+                                        (file.attributes.last_analysis_stats.undetected || 0) +
+                                        (file.attributes.last_analysis_stats.harmless || 0)
+                                    }}
+                                    detections
+                                  </span>
+                                }
+                                <div class="text-muted small mt-1">
+                                  Size:
+                                  {{
+                                    file.attributes?.size
+                                      ? (file.attributes.size / 1024).toFixed(2) + " KB"
+                                      : "N/A"
+                                  }}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (relation("referrerFiles")?.cursor) {
+                    <div class="text-center mt-3">
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="loadMore.emit('referrerFiles')"
+                        [disabled]="relation('referrerFiles')?.loadingMore"
+                      >
+                        @if (relation("referrerFiles")?.loadingMore) {
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                          ></span>
+                          Loading...
+                        } @else {
+                          Load More (40)
+                        }
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="alert alert-info mb-0">
+                    No referrer files data available for this domain.
+                  </div>
+                }
+              </div>
+
+              <!-- Historical WHOIS -->
+              <app-vt-historical-whois
+                [relation]="relation('historicalWhois')"
+                subject="domain"
+                (loadMore)="loadMore.emit('historicalWhois')"
+              />
+
+              <!-- Historical SSL Certificates -->
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">
+                  Historical SSL Certificates
+                  @if (relationItems("historicalSslCerts").length > 0) {
+                    <span class="text-muted fw-normal fs-6 ms-2"
+                      >({{
+                        relation("historicalSslCerts")?.cursor
+                          ? "More than " + relationItems("historicalSslCerts").length
+                          : relationItems("historicalSslCerts").length
+                      }})</span
+                    >
+                  }
+                </h5>
+
+                @if (relation("historicalSslCerts")?.loading) {
+                  <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <div class="text-muted mt-2">Loading historical SSL certificates...</div>
+                  </div>
+                } @else if (relation("historicalSslCerts")?.error) {
+                  <div class="alert alert-warning mb-0">
+                    {{ relation("historicalSslCerts")?.error }}
+                  </div>
+                } @else if (relationItems("historicalSslCerts").length > 0) {
+                  <div class="scrollable-table-container">
+                    <table class="whois-table">
+                      <thead>
+                        <tr>
+                          <th>First Seen</th>
+                          <th>Subject</th>
+                          <th>Thumbprint</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (cert of relationItems("historicalSslCerts"); track cert.id) {
+                          <tr class="whois-row" (click)="toggleWhoisRecord(cert.id)">
+                            <td>
+                              <fa-icon
+                                [icon]="faChevronRight"
+                                class="expand-toggle"
+                                [class.expanded]="isWhoisRecordExpanded(cert.id)"
+                              ></fa-icon>
+                              {{
+                                cert.attributes?.first_submission_date
+                                  ? formatResolutionDate(cert.attributes.first_submission_date)
+                                  : "—"
+                              }}
+                            </td>
+                            <td>{{ cert.attributes?.subject?.CN || "N/A" }}</td>
+                            <td style="word-break: break-all; max-width: 200px">
+                              {{
+                                cert.attributes?.thumbprint_sha256
+                                  ? cert.attributes.thumbprint_sha256.substring(0, 16) + "..."
+                                  : "N/A"
+                              }}
+                            </td>
+                          </tr>
+                          @if (isWhoisRecordExpanded(cert.id)) {
+                            <tr class="whois-expand-row">
+                              <td colspan="3">
+                                <div class="p-2">
+                                  @if (cert.attributes?.subject?.CN) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Subject CN:</span
+                                      ><span class="vt-property-value">{{
+                                        cert.attributes.subject.CN
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.issuer) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Issuer:</span
+                                      ><span class="vt-property-value">{{
+                                        formatCertificateDN(cert.attributes.issuer)
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.validity?.not_before) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Valid From:</span
+                                      ><span class="vt-property-value">{{
+                                        cert.attributes.validity.not_before
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.validity?.not_after) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Valid Until:</span
+                                      ><span class="vt-property-value">{{
+                                        cert.attributes.validity.not_after
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.serial_number) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Serial Number:</span
+                                      ><span
+                                        class="vt-property-value"
+                                        style="word-break: break-all"
+                                        >{{ cert.attributes.serial_number }}</span
+                                      >
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.thumbprint_sha256) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">SHA-256:</span
+                                      ><span
+                                        class="vt-property-value"
+                                        style="word-break: break-all"
+                                        >{{ cert.attributes.thumbprint_sha256 }}</span
+                                      >
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.signature_algorithm) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Signature Algorithm:</span
+                                      ><span class="vt-property-value">{{
+                                        cert.attributes.signature_algorithm
+                                      }}</span>
+                                    </div>
+                                  }
+                                </div>
+                              </td>
+                            </tr>
+                          }
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  @if (relation("historicalSslCerts")?.cursor) {
+                    <div class="text-center mt-3">
+                      <button
+                        class="btn btn-outline-primary btn-sm"
+                        (click)="loadMore.emit('historicalSslCerts')"
+                        [disabled]="relation('historicalSslCerts')?.loadingMore"
+                      >
+                        @if (relation("historicalSslCerts")?.loadingMore) {
+                          <span
+                            class="spinner-border spinner-border-sm me-2"
+                            role="status"
+                            aria-hidden="true"
+                          ></span>
+                          Loading...
+                        } @else {
+                          Load More (40)
+                        }
+                      </button>
+                    </div>
+                  }
+                } @else {
+                  <div class="alert alert-info mb-0">
+                    No historical SSL certificates data available for this domain.
+                  </div>
+                }
+              </div>
+            }
+          }
+        } @else {
+          <div class="alert alert-warning">No data found for this domain.</div>
+        }
+      </div>
+    }
+  </div>
+</div>
