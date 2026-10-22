@@ -30,6 +30,7 @@ export class TaxiiService {
   private writableRoots: any[] = [];
 
   private loading: boolean = false;
+  private querying: boolean = false;
 
   // API Calls
 
@@ -149,6 +150,10 @@ export class TaxiiService {
     return this.currTaxiiServer.required ? this.currTaxiiServer.required : [];
   }
 
+  public getRoots(): any {
+    return this.currTaxiiServer.roots;
+  }
+
   public getSelectedApiRoot(): string {
     return this.selectedApiRoot;
   }
@@ -179,6 +184,10 @@ export class TaxiiService {
 
   public isLoading(): boolean {
     return this.loading;
+  }
+
+  public isQuerying(): boolean {
+    return this.querying;
   }
 
   public async reconnect(): Promise<void> {

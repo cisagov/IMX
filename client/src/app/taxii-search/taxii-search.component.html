@@ -1,5 +1,5 @@
 <div class="body">
-  @if (stixService.isLoading) {
+  @if (taxiiService.isLoading()) {
     <div class="container-fluid h-100 p-3">
       <div class="d-flex flex-column align-items-center justify-content-center h-100">
         <div
@@ -31,17 +31,7 @@
         ></app-taxii-submissions>
       } @else if (selectedCollection || globalSearch) {
         <app-taxii-query
-          [selectedColl]="selectedCollection"
-          [selectedRoot]="selectedRoot"
-          [roots]="roots"
-          [collections]="collections"
           [globalSearch]="globalSearch"
-          [serverInfo]="serverInfo"
-          (setServerInfo)="setServerInfo($event)"
-          (getAvailableAPIRoots)="getAvailableAPIRoots()"
-          (getAvailableCollections)="getAvailableCollections()"
-          (selectRoot)="selectRoot($event)"
-          (selectCollection)="selectCollection($event)"
           (selectGlobalSearch)="selectGlobalSearch($event)"
         ></app-taxii-query>
       }

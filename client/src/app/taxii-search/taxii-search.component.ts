@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy, OnDestroy } from "@angular/core";
+import { Component, ChangeDetectionStrategy, OnDestroy } from "@angular/core";
 import { faServer, faUserFriends, faList } from "@fortawesome/free-solid-svg-icons";
 import { faAngleDoubleRight } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "../stix-service.service";
@@ -13,7 +13,7 @@ import { TaxiiService } from "@app/taxii-service/taxii.service";
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./taxii-search.component.css", "../bundle/bundle.component.css"],
 })
-export class TaxiiSearchComponent implements OnInit, OnDestroy {
+export class TaxiiSearchComponent implements OnDestroy {
   protected readonly faServer = faServer;
   protected readonly faUserFriends = faUserFriends;
   protected readonly faList = faList;
@@ -28,11 +28,9 @@ export class TaxiiSearchComponent implements OnInit, OnDestroy {
   public statusPage = false;
 
   constructor(
-    public stixService: StixService,
     protected taxiiService: TaxiiService,
+    public stixService: StixService,
   ) {}
-
-  ngOnInit() {}
 
   ngOnDestroy(): void {
     this.taxiiService.resetSelections();
@@ -59,10 +57,6 @@ export class TaxiiSearchComponent implements OnInit, OnDestroy {
         this.collections[root["apiPath"]].push(collection);
       });
     });
-  }
-
-  public setServerInfo(data: TaxiiDiscovery | null) {
-    this.serverInfo = data;
   }
 
   public selectRoot(root: string) {
