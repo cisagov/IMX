@@ -1473,25 +1473,25 @@ export class VtDialogComponent {
         type: "hash",
         values: this.getHashesWithResults(),
         ids: this.hashStixObjectIds,
-        included: (v) => this.isHashIncluded(v),
+        included: (v) => this.isIncluded("hash", v),
       },
       {
         type: "ip",
         values: this.getIpsWithResults(),
         ids: this.ipStixObjectIds,
-        included: (v) => this.isIpIncluded(v),
+        included: (v) => this.isIncluded("ip", v),
       },
       {
         type: "domain",
         values: this.getDomainsWithResults(),
         ids: this.domainStixObjectIds,
-        included: (v) => this.isDomainIncluded(v),
+        included: (v) => this.isIncluded("domain", v),
       },
       {
         type: "url",
         values: this.getUrlsWithResults(),
         ids: this.urlStixObjectIds,
-        included: (v) => this.isUrlIncluded(v),
+        included: (v) => this.isIncluded("url", v),
       },
     ];
 
@@ -2424,17 +2424,20 @@ export class VtDialogComponent {
     if (tab === "relations") this.loadAllRelations("ip", ip);
   }
 
-  isIpIncluded(ip: string): boolean {
-    return this.ipIncluded.get(ip) ?? true;
+  // ─── Include/Exclude ────────────────────────────────────────────────────
+
+  isIncluded(kind: ResultKind, value: string): boolean {
+    return this.includedFor(kind).get(value) ?? true;
   }
 
-  toggleIpIncluded(ip: string): void {
-    const currentlyIncluded = this.isIpIncluded(ip);
-    if (currentlyIncluded) {
-      this.ipIncluded.set(ip, false);
-      const idsToRemove = this.ipStixObjectIds.get(ip) || [];
+  toggleIncluded(kind: ResultKind, value: string): void {
+    const included = this.includedFor(kind);
+    const excludedStore = this.excludedObjectsFor(kind);
+    if (this.isIncluded(kind, value)) {
+      included.set(value, false);
+      const idsToRemove = this.stixObjectIdsFor(kind).get(value) || [];
       const removedObjs = this.allObjects.filter((o) => idsToRemove.includes(o.id));
-      this.ipExcludedObjectsStore.set(ip, removedObjs);
+      excludedStore.set(value, removedObjs);
       this.allObjects = this.allObjects.filter((o) => !idsToRemove.includes(o.id));
       for (const type of Object.keys(this.parsedObjects)) {
         this.parsedObjects[type] = this.parsedObjects[type].filter(
@@ -2443,46 +2446,14 @@ export class VtDialogComponent {
         if (this.parsedObjects[type].length === 0) delete this.parsedObjects[type];
       }
     } else {
-      this.ipIncluded.set(ip, true);
-      const toRestore = this.ipExcludedObjectsStore.get(ip) || [];
+      included.set(value, true);
+      const toRestore = excludedStore.get(value) || [];
       for (const obj of toRestore) {
         this.allObjects.push(obj);
         if (!this.parsedObjects[obj.type]) this.parsedObjects[obj.type] = [];
         this.parsedObjects[obj.type].push(obj);
       }
-      this.ipExcludedObjectsStore.delete(ip);
-    }
-
-    this.rebuildGroupedView();
-  }
-
-  isHashIncluded(hash: string): boolean {
-    return this.hashIncluded.get(hash) ?? true;
-  }
-
-  toggleHashIncluded(hash: string): void {
-    const currentlyIncluded = this.isHashIncluded(hash);
-    if (currentlyIncluded) {
-      this.hashIncluded.set(hash, false);
-      const idsToRemove = this.hashStixObjectIds.get(hash) || [];
-      const removedObjs = this.allObjects.filter((o) => idsToRemove.includes(o.id));
-      this.hashExcludedObjectsStore.set(hash, removedObjs);
-      this.allObjects = this.allObjects.filter((o) => !idsToRemove.includes(o.id));
-      for (const type of Object.keys(this.parsedObjects)) {
-        this.parsedObjects[type] = this.parsedObjects[type].filter(
-          (o: any) => !idsToRemove.includes(o.id),
-        );
-        if (this.parsedObjects[type].length === 0) delete this.parsedObjects[type];
-      }
-    } else {
-      this.hashIncluded.set(hash, true);
-      const toRestore = this.hashExcludedObjectsStore.get(hash) || [];
-      for (const obj of toRestore) {
-        this.allObjects.push(obj);
-        if (!this.parsedObjects[obj.type]) this.parsedObjects[obj.type] = [];
-        this.parsedObjects[obj.type].push(obj);
-      }
-      this.hashExcludedObjectsStore.delete(hash);
+      excludedStore.delete(value);
     }
 
     this.rebuildGroupedView();
@@ -2515,40 +2486,6 @@ export class VtDialogComponent {
     return this.domainResultTabs.get(domain) || "detection";
   }
 
-  // ─── Domain Include/Exclude ─────────────────────────────────────────────
-
-  isDomainIncluded(domain: string): boolean {
-    return this.domainIncluded.get(domain) ?? true;
-  }
-
-  toggleDomainIncluded(domain: string): void {
-    const currentlyIncluded = this.isDomainIncluded(domain);
-    if (currentlyIncluded) {
-      this.domainIncluded.set(domain, false);
-      const idsToRemove = this.domainStixObjectIds.get(domain) || [];
-      const removedObjs = this.allObjects.filter((o) => idsToRemove.includes(o.id));
-      this.domainExcludedObjectsStore.set(domain, removedObjs);
-      this.allObjects = this.allObjects.filter((o) => !idsToRemove.includes(o.id));
-      for (const type of Object.keys(this.parsedObjects)) {
-        this.parsedObjects[type] = this.parsedObjects[type].filter(
-          (o: any) => !idsToRemove.includes(o.id),
-        );
-        if (this.parsedObjects[type].length === 0) delete this.parsedObjects[type];
-      }
-    } else {
-      this.domainIncluded.set(domain, true);
-      const toRestore = this.domainExcludedObjectsStore.get(domain) || [];
-      for (const obj of toRestore) {
-        this.allObjects.push(obj);
-        if (!this.parsedObjects[obj.type]) this.parsedObjects[obj.type] = [];
-        this.parsedObjects[obj.type].push(obj);
-      }
-      this.domainExcludedObjectsStore.delete(domain);
-    }
-
-    this.rebuildGroupedView();
-  }
-
   // ─── URL Tab & Expansion ────────────────────────────────────────────────
 
   getUrlsWithResults(): string[] {
@@ -2574,40 +2511,6 @@ export class VtDialogComponent {
   }
   getUrlResultTab(url: string): string {
     return this.urlResultTabs.get(url) || "summary";
-  }
-
-  // ─── URL Include/Exclude ────────────────────────────────────────────────
-
-  isUrlIncluded(url: string): boolean {
-    return this.urlIncluded.get(url) ?? true;
-  }
-
-  toggleUrlIncluded(url: string): void {
-    const currentlyIncluded = this.isUrlIncluded(url);
-    if (currentlyIncluded) {
-      this.urlIncluded.set(url, false);
-      const idsToRemove = this.urlStixObjectIds.get(url) || [];
-      const removedObjs = this.allObjects.filter((o) => idsToRemove.includes(o.id));
-      this.urlExcludedObjectsStore.set(url, removedObjs);
-      this.allObjects = this.allObjects.filter((o) => !idsToRemove.includes(o.id));
-      for (const type of Object.keys(this.parsedObjects)) {
-        this.parsedObjects[type] = this.parsedObjects[type].filter(
-          (o: any) => !idsToRemove.includes(o.id),
-        );
-        if (this.parsedObjects[type].length === 0) delete this.parsedObjects[type];
-      }
-    } else {
-      this.urlIncluded.set(url, true);
-      const toRestore = this.urlExcludedObjectsStore.get(url) || [];
-      for (const obj of toRestore) {
-        this.allObjects.push(obj);
-        if (!this.parsedObjects[obj.type]) this.parsedObjects[obj.type] = [];
-        this.parsedObjects[obj.type].push(obj);
-      }
-      this.urlExcludedObjectsStore.delete(url);
-    }
-
-    this.rebuildGroupedView();
   }
 
   async loadAllUrlRelations(url: string): Promise<void> {
@@ -2914,6 +2817,15 @@ export class VtDialogComponent {
       ip: this.ipStixObjectIds,
       domain: this.domainStixObjectIds,
       url: this.urlStixObjectIds,
+    }[kind];
+  }
+
+  private includedFor(kind: ResultKind): Map<string, boolean> {
+    return {
+      hash: this.hashIncluded,
+      ip: this.ipIncluded,
+      domain: this.domainIncluded,
+      url: this.urlIncluded,
     }[kind];
   }
 
