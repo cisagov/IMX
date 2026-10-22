@@ -65,14 +65,20 @@ export class EnvService {
       this.httpClient.get<Record<string, any>>(`${this.imxServerUrl}/config`, options).subscribe({
         next: (res) => {
           for (let field in res) {
-            if (field === "user") {
-              this.user = res[field];
-              continue;
-            } else if (field === "user_list") {
-              this.userArr = res[field];
-              continue;
+            switch (field) {
+              case "user":
+                this.user = res[field];
+                break;
+              case "user_list":
+                this.userArr = res[field];
+                break;
+              case "last_access":
+                const tempDate = new Date(res[field]);
+                this.config["last_access"] = tempDate.toString();
+                break;
+              default:
+                this.config[field] = res[field];
             }
-            this.config[field] = res[field];
           }
 
           resolve();
