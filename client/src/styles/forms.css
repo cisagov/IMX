@@ -36,6 +36,25 @@
   line-height: 1.45;
 }
 
+.imx-form-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.imx-form-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.imx-form-content {
+  min-width: 0;
+}
+
 .imx-form-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -135,6 +154,17 @@
   color: var(--imx-text);
 }
 
+/* Existing field components share the section card typography. */
+.imx-form-fields .input-header {
+  font-weight: 500;
+  color: var(--imx-text);
+}
+
+.imx-form-fields .input-header fa-icon,
+.imx-form-fields fa-icon.input-header {
+  color: var(--imx-text-muted);
+}
+
 .imx-required {
   color: var(--imx-danger);
 }
@@ -173,6 +203,20 @@
 .imx-form-page .form-control[readonly] {
   background-color: var(--imx-surface-inert) !important;
   color: var(--imx-text-muted) !important;
+}
+
+.imx-form-page textarea.form-control {
+  min-height: 6rem;
+}
+
+.imx-form-page .warning-message {
+  color: var(--imx-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.imx-form-page .invalid-input {
+  border-color: var(--imx-danger) !important;
 }
 
 .imx-autocomplete.mat-mdc-autocomplete-panel {
@@ -375,6 +419,7 @@
   bottom: 0;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
   margin: 1.5rem -3rem 0;
@@ -415,4 +460,44 @@
 
 .imx-mono {
   font-family: var(--bs-font-monospace);
+}
+
+@media (max-width: 991.98px) {
+  .imx-rail {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .imx-rail-heading {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .imx-form-page {
+    padding: 1rem 1rem 0;
+  }
+
+  .imx-card-header,
+  .imx-card-body {
+    padding: 1rem;
+  }
+
+  .imx-field-head {
+    flex-wrap: wrap;
+  }
+
+  .imx-action-bar {
+    margin-right: -1rem;
+    margin-left: -1rem;
+    padding: 0.75rem 1rem;
+  }
+}
+
+@media (hover: none) {
+  .imx-item-actions {
+    opacity: 1;
+  }
 }

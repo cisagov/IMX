@@ -1448,16 +1448,7 @@ export class IncidentCoreObjectComponent implements OnInit {
   }
 
   scrollTo(rowName: string): void {
-    const htmlElement = document.getElementById(rowName);
-    if (!htmlElement) return;
-    const position = htmlElement.getBoundingClientRect().top;
-
-    if (position > 84 && position < window.screen.height - 43) return;
-
-    htmlElement.scrollIntoView();
-    if (position < 84) {
-      window.scrollBy({ top: position - 85 });
-    }
+    document.getElementById(rowName)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   openExtension() {

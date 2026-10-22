@@ -105,6 +105,58 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   question_type = "";
   faHeart = faHeart;
 
+  get formSections() {
+    if (this.stixService.guidedUI) {
+      return [{ id: "guided", label: "", questions: this.questions }];
+    }
+
+    const sections = [
+      { id: "identification", label: "Identification", questions: [] as QuestionBase<any>[] },
+      { id: "common", label: "Common Properties", questions: [] as QuestionBase<any>[] },
+      { id: "pattern", label: "Pattern", questions: [] as QuestionBase<any>[] },
+      {
+        id: "properties",
+        label: `${this.displayName} Properties`,
+        questions: [] as QuestionBase<any>[],
+      },
+      { id: "linked", label: "Linked Objects", questions: [] as QuestionBase<any>[] },
+    ];
+
+    for (const question of this.questions) {
+      let section = "properties";
+      if (["id", "type", "spec_version", "created", "modified"].includes(question.key)) {
+        section = "identification";
+      } else if (
+        ["name", "description", "confidence", "lang", "created_by_ref", "revoked"].includes(
+          question.key,
+        )
+      ) {
+        section = "common";
+      } else if (
+        this.question_type === "indicator" &&
+        ["pattern", "pattern_type", "pattern_version", "valid_from", "valid_until"].includes(
+          question.key,
+        )
+      ) {
+        section = "pattern";
+      } else if (question.key.endsWith("_ref") || question.key.endsWith("_refs")) {
+        section = "linked";
+      }
+      sections.find((item) => item.id === section)!.questions.push(question);
+    }
+
+    return sections.filter(
+      (section) =>
+        section.questions.length > 0 ||
+        (section.id === "properties" && ["incident", "malware"].includes(this.question_type)),
+    );
+  }
+
+  onSectionClick(event: Event, id: string) {
+    event.preventDefault();
+    document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   originalData: Record<string, unknown> = {};
   currentData: Record<string, unknown> = {};
 
@@ -305,7 +357,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           this.topColumnProperties = "col-12";
           break;
         case 2:
-          this.topColumnProperties = "col-6";
+          this.topColumnProperties = "col-md-6";
           break;
       }
 
@@ -489,7 +541,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
   addObject(modal: unknown, data = null) {
     this.envService.checkAuth(window.location.pathname);
     if (this.revoked) {
-      this.modalService.open(modal);
+      this.modalService.open(modal, { windowClass: "imx-modal" });
     } else {
       this.addComponent(data);
     }

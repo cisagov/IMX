@@ -114,26 +114,6 @@ export class CustomObjectComponent implements OnInit {
 
   prevObj: CustomObjectDraft | undefined;
 
-  sdoProperties = [
-    { name: "Object Marking References", row: "OMRrow" },
-    { name: "Labels", row: "labelsRow" },
-    { name: "Confidence", row: "confidenceRow" },
-    { name: "Created by ref", row: "createdByRefRow" },
-    { name: "Language", row: "languageRow" },
-    { name: "Revoked", row: "revokedRow" },
-    { name: "Custom Properties", row: "customRow" },
-    { name: "Granular Markings", row: "GMrow" },
-    { name: "External References", row: "ERrow" },
-    { name: "Extensions", row: "EXrow" },
-  ];
-  scoProperties = [
-    { name: "Defanged", row: "defangedRow" },
-    { name: "Custom Properties", row: "customRow" },
-    { name: "Granular Markings", row: "GMrow" },
-    { name: "External References", row: "ERrow" },
-    { name: "Extensions", row: "EXrow" },
-  ];
-
   deletable_notes: Set<string> = new Set();
   notes = "";
   new_notes = "";
@@ -371,11 +351,11 @@ export class CustomObjectComponent implements OnInit {
   }
 
   openTooltipModal(modal: unknown) {
-    this.modalRef = this.modalService.open(modal);
+    this.modalRef = this.modalService.open(modal, { windowClass: "imx-modal" });
   }
 
   openLargeSubModal(modal: unknown) {
-    this.modalRef = this.modalService.open(modal, { size: "xl" });
+    this.modalRef = this.modalService.open(modal, { size: "xl", windowClass: "imx-modal" });
   }
 
   closeTooltip() {
@@ -1005,16 +985,7 @@ export class CustomObjectComponent implements OnInit {
   }
 
   scrollTo(rowName: string): void {
-    const htmlElement = document.getElementById(rowName);
-    if (!htmlElement) return;
-    const position = htmlElement.getBoundingClientRect().top;
-
-    if (position > 84 && position < window.screen.height - 43) return;
-
-    htmlElement.scrollIntoView();
-    if (position < 84) {
-      window.scrollBy({ top: position - 85 });
-    }
+    document.getElementById(rowName)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   //New Object
