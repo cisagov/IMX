@@ -220,6 +220,157 @@ export class VtStixFactoryService {
     return indicator;
   }
 
+  /** File, indicator, malware-analysis and malware objects for one hash search. Mutates the parsed
+   *  file `obj` in place (name, size, hashes, timestamps, id) so its id matches the VT data. */
+  buildHashSearchObjects(
+    obj: any,
+    vtHashResult: any,
+    vtTtpResult: any,
+  ): {
+    fileIds: string[];
+    newFiles: any[];
+    newIndicators: any[];
+    newMalwareAnalyses: any[];
+    newMalware: any[];
+  } {
+    let names: string[] = [];
+    const fileIds: string[] = [];
+    let indicatorPattern = "";
+    let isMalicious = false;
+
+    const newFiles: any[] = [];
+    const newIndicators: any[] = [];
+    const newMalwareAnalyses: any[] = [];
+    const newMalware: any[] = [];
+
+    // Get VT Hash values
+    if (vtHashResult && vtHashResult.data && vtHashResult.data.attributes) {
+      const vtHashTypes = ["md5", "sha1", "sha256", "ssdeep"];
+      const stixHashTypes = ["MD5", "SHA-1", "SHA-256", "SSDEEP"];
+      names = vtHashResult.data.attributes.names || [];
+
+      if (names.length >= 1) {
+        obj.name = names[0];
+      }
+
+      if (vtHashResult.data.attributes.size) {
+        obj.size = vtHashResult.data.attributes.size;
+      }
+
+      vtHashTypes.forEach((vtHashType, i) => {
+        if (vtHashResult.data.attributes[vtHashType]) {
+          const hashExists = Object.values(obj.hashes).includes(
+            vtHashResult.data.attributes[vtHashType],
+          );
+          if (!hashExists) {
+            obj.hashes[stixHashTypes[i]] = vtHashResult.data.attributes[vtHashType];
+          }
+
+          if (i > 0) {
+            indicatorPattern += " OR ";
+          }
+          indicatorPattern += `file:hashes.'${stixHashTypes[i]}' = '${obj.hashes[stixHashTypes[i]]}'`;
+        }
+      });
+
+      const date = new Date();
+      obj["ctime"] = date.toISOString();
+      obj["mtime"] = date.toISOString();
+      obj["atime"] = date.toISOString();
+
+      obj.id = obj.type + "--" + this.stixService.getUUIDFrIdContributingPropertiesVT(obj);
+
+      fileIds.push(obj.id);
+
+      if (names.length > 1) {
+        names.slice(1).forEach((name, i) => {
+          const newFileObj = this.createFileObject(obj, i, name, fileIds);
+          newFiles.push(newFileObj);
+        });
+
+        const indicators = this.createIndicators(names, indicatorPattern, obj.size);
+        newIndicators.push(...indicators);
+      }
+
+      if (vtHashResult.data.attributes.last_analysis_results) {
+        const chunks = vtHashResult.data.attributes.last_analysis_results;
+        Object.values(chunks).forEach((chunk: any, i) => {
+          if (
+            chunk &&
+            chunk.category &&
+            !chunk.category.includes("undetected") &&
+            !chunk.category.includes("type-unsupported")
+          ) {
+            if (chunk.category.includes("malicious")) {
+              isMalicious = true;
+            }
+
+            const malwareAnalysis = this.createMalwareAnalysisObject(i, chunk, fileIds);
+            newMalwareAnalyses.push(malwareAnalysis);
+          }
+        });
+      }
+    }
+
+    const kill_chain_phases: any[] = [];
+    const external_references: any[] = [];
+
+    if (vtTtpResult && vtTtpResult.data && isMalicious) {
+      Object.keys(vtTtpResult.data).forEach((key) => {
+        if (vtTtpResult.data[key] && vtTtpResult.data[key].tactics) {
+          vtTtpResult.data[key].tactics.forEach((ta: any) => {
+            if (ta.name) {
+              const phase_object = {
+                kill_chain_name: "mitre-attack",
+                phase_name: ta.name.toLowerCase().replaceAll(" ", "-"),
+              };
+
+              const exists = kill_chain_phases.some(
+                (phase) => JSON.stringify(phase) === JSON.stringify(phase_object),
+              );
+              if (!exists) {
+                kill_chain_phases.push(phase_object);
+              }
+
+              if (ta.techniques && ta.techniques.length > 0) {
+                ta.techniques.forEach((tq: any) => {
+                  const urlResource = tq.id.split(".").join("/");
+
+                  const newObj = {
+                    external_id: tq.name,
+                    source_name: "mitre_attack",
+                    url: "https://attack.mitre.org/techniques/" + urlResource,
+                  };
+
+                  const exists = external_references.some(
+                    (ref) => JSON.stringify(ref) === JSON.stringify(newObj),
+                  );
+                  if (!exists) {
+                    external_references.push(newObj);
+                  }
+                });
+              }
+            }
+          });
+        }
+      });
+
+      if (kill_chain_phases.length > 0 || external_references.length > 0) {
+        const malwareObj = this.createMalwareObject(
+          names,
+          kill_chain_phases,
+          external_references,
+          fileIds,
+        );
+        newMalware.push(malwareObj);
+      }
+    } else if (vtTtpResult && vtTtpResult.message) {
+      console.info("TTP data not available:", vtTtpResult.message);
+    }
+
+    return { fileIds, newFiles, newIndicators, newMalwareAnalyses, newMalware };
+  }
+
   // ─── IP / domain / URL observables ───────────────────────────────────────────
 
   createIpObject(ip: string, type: "ipv4-addr" | "ipv6-addr"): any {
