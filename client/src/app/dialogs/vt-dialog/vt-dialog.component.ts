@@ -562,17 +562,17 @@ export class VtDialogComponent {
     try {
       // --- IP Processing ---
       if (classification.ips.length > 0) {
-        await this.handleIpSearch(classification.ips);
+        await this.handleSearch("ip", classification.ips);
       }
 
       // --- Domain Processing ---
       if (classification.domains.length > 0) {
-        await this.handleDomainSearch(classification.domains);
+        await this.handleSearch("domain", classification.domains);
       }
 
       // --- URL Processing ---
       if (classification.urls.length > 0) {
-        await this.handleUrlSearch(classification.urls);
+        await this.handleSearch("url", classification.urls);
       }
 
       // --- Hash Processing ---
@@ -741,8 +741,39 @@ export class VtDialogComponent {
     }
   }
 
-  async handleIpSearch(ips: string[]): Promise<void> {
-    const promises = ips.map((ip) => this.searchVtIp(ip));
+  /** What differs per indicator kind in handleSearch. */
+  private readonly searchConfig: Record<
+    RelationKind,
+    {
+      label: string;
+      search: (value: string) => Promise<any>;
+      loadRelations: (value: string) => Promise<void>;
+      addObjects: (result: any) => void;
+    }
+  > = {
+    ip: {
+      label: "IP",
+      search: (ip) => this.searchVtIp(ip),
+      loadRelations: (ip) => this.loadAllRelations("ip", ip),
+      addObjects: (result) => this.addIpSearchObjects(result),
+    },
+    domain: {
+      label: "domain",
+      search: (domain) => this.searchVtDomain(domain),
+      loadRelations: (domain) => this.loadAllRelations("domain", domain),
+      addObjects: (result) => this.addDomainSearchObjects(result),
+    },
+    url: {
+      label: "URL",
+      search: (url) => this.searchVtUrl(url),
+      loadRelations: (url) => this.loadAllUrlRelations(url),
+      addObjects: (result) => this.addUrlSearchObjects(result),
+    },
+  };
+
+  async handleSearch(kind: RelationKind, values: string[]): Promise<void> {
+    const config = this.searchConfig[kind];
+    const promises = values.map((value) => config.search(value));
 
     try {
       const results = await Promise.all(promises);
@@ -752,38 +783,15 @@ export class VtDialogComponent {
       results.forEach((result) => {
         if (result && result.success) {
           if (result.vtData) {
-            this.vtResultsByIp.set(result.vtData.ip, {
-              ip: result.vtData.ip,
-              ipResult: result.vtData.ipResult,
-              hasData: result.vtData.hasData,
-            });
+            const value = result.vtData[kind];
+            this.resultsWithRelations(kind).set(value, { ...result.vtData });
 
             if (result.vtData.hasData) {
-              relationPromises.push(this.loadAllRelations("ip", result.vtData.ip));
+              relationPromises.push(config.loadRelations(value));
             }
           }
 
-          if (result.ipObj) {
-            this.allObjects.push(result.ipObj);
-            if (this.parsedObjects[result.ipObj.type]) {
-              this.parsedObjects[result.ipObj.type].push(result.ipObj);
-            } else {
-              this.parsedObjects[result.ipObj.type] = [result.ipObj];
-            }
-            this.trackIpStixObject(result.vtData.ip, result.ipObj.id);
-
-            // Create a simple IP indicator upfront; replaced by combined pDNS indicator when domains load
-            const simpleIpIndicator = this.stixFactory.createIpIndicatorObject(result.vtData.ip);
-            this.allObjects.push(simpleIpIndicator);
-            if (!this.parsedObjects["indicator"]) this.parsedObjects["indicator"] = [];
-            this.parsedObjects["indicator"].push(simpleIpIndicator);
-            this.trackIpStixObject(result.vtData.ip, simpleIpIndicator.id);
-          }
-
-          if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
-            this.addStixObject(result.whoisNoteObj);
-            this.trackIpStixObject(result.vtData.ip, result.whoisNoteObj.id);
-          }
+          config.addObjects(result);
         }
       });
 
@@ -802,165 +810,95 @@ export class VtDialogComponent {
         );
       }
     } catch (error) {
-      console.error("Error processing VT IP results:", error);
+      console.error(`Error processing VT ${config.label} results:`, error);
       this.announcementService.show(
         "Processing Error",
-        "An error occurred while processing VirusTotal IP results",
+        `An error occurred while processing VirusTotal ${config.label} results`,
         "error",
         false,
       );
     }
   }
 
-  async handleDomainSearch(domains: string[]): Promise<void> {
-    const promises = domains.map((domain) => this.searchVtDomain(domain));
-
-    try {
-      const results = await Promise.all(promises);
-
-      const relationPromises: Promise<void>[] = [];
-
-      results.forEach((result) => {
-        if (result && result.success) {
-          if (result.vtData) {
-            this.vtResultsByDomain.set(result.vtData.domain, {
-              domain: result.vtData.domain,
-              domainResult: result.vtData.domainResult,
-              hasData: result.vtData.hasData,
-            });
-
-            if (result.vtData.hasData) {
-              relationPromises.push(this.loadAllRelations("domain", result.vtData.domain));
-            }
-          }
-
-          if (result.domainObj) {
-            this.addStixObject(result.domainObj);
-            this.trackDomainStixObject(result.vtData.domain, result.domainObj.id);
-
-            const domainIndicator = this.stixFactory.createDomainSearchIndicatorObject(
-              result.vtData.domain,
-            );
-            this.addStixObject(domainIndicator);
-            this.trackDomainStixObject(result.vtData.domain, domainIndicator.id);
-          }
-
-          if (result.x509CertObj) {
-            this.addStixObject(result.x509CertObj);
-            this.trackDomainStixObject(result.vtData.domain, result.x509CertObj.id);
-          }
-
-          if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
-            this.addStixObject(result.whoisNoteObj);
-            this.trackDomainStixObject(result.vtData.domain, result.whoisNoteObj.id);
-          }
-        }
-      });
-
-      await Promise.all(relationPromises);
-
-      const allErrors = results
-        .filter((r) => r && r.errors && r.errors.length > 0)
-        .flatMap((r) => r.errors);
-
-      if (allErrors.length > 0) {
-        this.announcementService.show(
-          "VirusTotal Data Not Found",
-          allErrors.join("\n\n"),
-          "error",
-          false,
-        );
+  private addIpSearchObjects(result: any): void {
+    if (result.ipObj) {
+      this.allObjects.push(result.ipObj);
+      if (this.parsedObjects[result.ipObj.type]) {
+        this.parsedObjects[result.ipObj.type].push(result.ipObj);
+      } else {
+        this.parsedObjects[result.ipObj.type] = [result.ipObj];
       }
-    } catch (error) {
-      console.error("Error processing VT domain results:", error);
-      this.announcementService.show(
-        "Processing Error",
-        "An error occurred while processing VirusTotal domain results",
-        "error",
-        false,
-      );
+      this.trackIpStixObject(result.vtData.ip, result.ipObj.id);
+
+      // Create a simple IP indicator upfront; replaced by combined pDNS indicator when domains load
+      const simpleIpIndicator = this.stixFactory.createIpIndicatorObject(result.vtData.ip);
+      this.allObjects.push(simpleIpIndicator);
+      if (!this.parsedObjects["indicator"]) this.parsedObjects["indicator"] = [];
+      this.parsedObjects["indicator"].push(simpleIpIndicator);
+      this.trackIpStixObject(result.vtData.ip, simpleIpIndicator.id);
+    }
+
+    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
+      this.addStixObject(result.whoisNoteObj);
+      this.trackIpStixObject(result.vtData.ip, result.whoisNoteObj.id);
     }
   }
 
-  async handleUrlSearch(urls: string[]): Promise<void> {
-    const promises = urls.map((url) => this.searchVtUrl(url));
+  private addDomainSearchObjects(result: any): void {
+    if (result.domainObj) {
+      this.addStixObject(result.domainObj);
+      this.trackDomainStixObject(result.vtData.domain, result.domainObj.id);
 
-    try {
-      const results = await Promise.all(promises);
-
-      const relationPromises: Promise<void>[] = [];
-
-      results.forEach((result) => {
-        if (result && result.success) {
-          if (result.vtData) {
-            this.vtResultsByUrl.set(result.vtData.url, {
-              url: result.vtData.url,
-              urlResult: result.vtData.urlResult,
-              hasData: result.vtData.hasData,
-            });
-
-            if (result.vtData.hasData) {
-              relationPromises.push(this.loadAllUrlRelations(result.vtData.url));
-            }
-          }
-
-          if (result.urlObj) {
-            this.addStixObject(result.urlObj);
-            this.trackUrlStixObject(result.vtData.url, result.urlObj.id);
-
-            const urlIndicator = this.stixFactory.createUrlSearchIndicatorObject(result.vtData.url);
-            this.addStixObject(urlIndicator);
-            this.trackUrlStixObject(result.vtData.url, urlIndicator.id);
-
-            // Distinct final URL (redirect target) as its own SCO, linked to the submitted URL.
-            if (result.finalUrlObj) {
-              this.addStixObject(result.finalUrlObj);
-              this.trackUrlStixObject(result.vtData.url, result.finalUrlObj.id);
-
-              const finalRel = this.stixFactory.createRelationshipObject(
-                result.urlObj.id,
-                result.finalUrlObj.id,
-                "related-to",
-              );
-              this.addStixObject(finalRel);
-              this.trackUrlStixObject(result.vtData.url, finalRel.id);
-            }
-
-            // One malware-analysis per malicious/suspicious engine.
-            const malwareAnalyses = this.stixFactory.createUrlMalwareAnalysisObjects(
-              getUrlDetectionResults(this.vtResultsByUrl.get(result.vtData.url)),
-              result.urlObj.id,
-            );
-            malwareAnalyses.forEach((ma) => {
-              this.addStixObject(ma);
-              this.trackUrlStixObject(result.vtData.url, ma.id);
-            });
-          }
-        }
-      });
-
-      await Promise.all(relationPromises);
-
-      const allErrors = results
-        .filter((r) => r && r.errors && r.errors.length > 0)
-        .flatMap((r) => r.errors);
-
-      if (allErrors.length > 0) {
-        this.announcementService.show(
-          "VirusTotal Data Not Found",
-          allErrors.join("\n\n"),
-          "error",
-          false,
-        );
-      }
-    } catch (error) {
-      console.error("Error processing VT URL results:", error);
-      this.announcementService.show(
-        "Processing Error",
-        "An error occurred while processing VirusTotal URL results",
-        "error",
-        false,
+      const domainIndicator = this.stixFactory.createDomainSearchIndicatorObject(
+        result.vtData.domain,
       );
+      this.addStixObject(domainIndicator);
+      this.trackDomainStixObject(result.vtData.domain, domainIndicator.id);
+    }
+
+    if (result.x509CertObj) {
+      this.addStixObject(result.x509CertObj);
+      this.trackDomainStixObject(result.vtData.domain, result.x509CertObj.id);
+    }
+
+    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
+      this.addStixObject(result.whoisNoteObj);
+      this.trackDomainStixObject(result.vtData.domain, result.whoisNoteObj.id);
+    }
+  }
+
+  private addUrlSearchObjects(result: any): void {
+    if (result.urlObj) {
+      this.addStixObject(result.urlObj);
+      this.trackUrlStixObject(result.vtData.url, result.urlObj.id);
+
+      const urlIndicator = this.stixFactory.createUrlSearchIndicatorObject(result.vtData.url);
+      this.addStixObject(urlIndicator);
+      this.trackUrlStixObject(result.vtData.url, urlIndicator.id);
+
+      // Distinct final URL (redirect target) as its own SCO, linked to the submitted URL.
+      if (result.finalUrlObj) {
+        this.addStixObject(result.finalUrlObj);
+        this.trackUrlStixObject(result.vtData.url, result.finalUrlObj.id);
+
+        const finalRel = this.stixFactory.createRelationshipObject(
+          result.urlObj.id,
+          result.finalUrlObj.id,
+          "related-to",
+        );
+        this.addStixObject(finalRel);
+        this.trackUrlStixObject(result.vtData.url, finalRel.id);
+      }
+
+      // One malware-analysis per malicious/suspicious engine.
+      const malwareAnalyses = this.stixFactory.createUrlMalwareAnalysisObjects(
+        getUrlDetectionResults(this.vtResultsByUrl.get(result.vtData.url)),
+        result.urlObj.id,
+      );
+      malwareAnalyses.forEach((ma) => {
+        this.addStixObject(ma);
+        this.trackUrlStixObject(result.vtData.url, ma.id);
+      });
     }
   }
 
