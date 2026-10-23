@@ -14,7 +14,13 @@ local formatters = new Mapping<String, Step> {
     prefix = runtime
     // Preserve Copier answer serialization and Helm templates.
     // The release tool owns CHANGELOG.md formatting.
-    exclude = List("CHANGELOG.md", ".copier-answers.yml", "chart/templates/**")
+    exclude = List(
+      "CHANGELOG.md",
+      ".copier-answers.yml",
+      "**/.mise/locks/**",
+      "**/pnpm-lock.yaml",
+      "chart/templates/**"
+    )
   }
 }
 local linters = new Mapping<String, Step> {
