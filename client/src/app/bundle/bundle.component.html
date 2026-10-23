@@ -1680,9 +1680,9 @@
                     ngbDropdownToggle
                     [disabled]="taxiiService.selectedApiRoot === ''"
                   >
-                    @if (taxiiService.selectedCollection) {
+                    @if (taxiiService.selectedCollectionTitle) {
                       <span>
-                        {{ taxiiService.selectedCollection }}
+                        {{ taxiiService.selectedCollectionTitle }}
                       </span>
                     }
                   </button>
@@ -1793,9 +1793,9 @@
                     ngbDropdownToggle
                     [disabled]="!selectedAPIRoot"
                   >
-                    @if (taxiiService.selectedCollection) {
+                    @if (taxiiService.selectedCollectionTitle) {
                       <span>
-                        {{ taxiiService.selectedCollection }}
+                        {{ taxiiService.selectedCollectionTitle }}
                       </span>
                     }
                   </button>

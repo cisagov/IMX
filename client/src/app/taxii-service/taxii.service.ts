@@ -22,7 +22,7 @@ export class TaxiiService {
   private _error: string = "";
   private _selectedTaxiiServer: string = "";
   private _selectedApiRoot: string = "";
-  private _selectedCollection: string = "";
+  private _selectedCollection: any = {};
 
   private _readableCollections: any[] = [];
   private _readableRoots: any[] = [];
@@ -157,8 +157,12 @@ export class TaxiiService {
     return this._selectedApiRoot;
   }
 
-  public get selectedCollection(): string {
+  public get selectedCollection(): any {
     return this._selectedCollection;
+  }
+
+  public get selectedCollectionTitle(): string {
+    return this._selectedCollection.title;
   }
 
   public get selectedTaxiiServer(): string {
@@ -192,12 +196,12 @@ export class TaxiiService {
   }
 
   public resetSelections(): void {
-    this._selectedCollection = "";
+    this._selectedCollection = {};
     this._selectedApiRoot = "";
   }
 
   public selectCollection(collection: any): void {
-    this._selectedCollection = collection.title;
+    this._selectedCollection = collection;
   }
 
   public selectRoot(root: any): void {
@@ -210,7 +214,7 @@ export class TaxiiService {
   private formatCollections(root: any): void {
     this._writableCollections = [];
     this._readableCollections = [];
-    this._selectedCollection = "";
+    this._selectedCollection = {};
 
     for (let key in root.collections) {
       const collection = root.collections[key];
@@ -350,7 +354,7 @@ export class TaxiiService {
 
     this._selectedTaxiiServer = target;
     this._selectedApiRoot = "";
-    this._selectedCollection = "";
+    this._selectedCollection = {};
     this._error = "";
 
     localStorage.setItem("selectedTaxiiServer", target);

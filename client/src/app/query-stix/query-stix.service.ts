@@ -53,7 +53,7 @@ export class TAXIIClientService {
         id: id,
         modified: modified,
         root_url: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
-        col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
+        col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollectionTitle].id}`,
         target: this.taxiiService.selectedTaxiiServer,
       };
       this.http.post(url, payload, options).subscribe({
@@ -87,7 +87,7 @@ export class TAXIIClientService {
           target: this.taxiiService.selectedTaxiiServer,
           query: args.query,
           root_url: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
-          col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
+          col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollectionTitle].id}`,
         };
 
     return new Promise((resolve, reject) => {
@@ -118,7 +118,7 @@ export class TAXIIClientService {
         : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
       col_id: collection
         ? collection
-        : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
+        : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollectionTitle].id}`,
       query: query,
     };
 

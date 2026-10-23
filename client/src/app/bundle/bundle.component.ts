@@ -2644,7 +2644,7 @@ export class BundleComponent implements OnInit {
       if (
         this.reportName === "" ||
         this.taxiiService.selectedApiRoot === "" ||
-        this.taxiiService.selectedCollection === ""
+        this.taxiiService.selectedCollectionTitle === ""
       ) {
         return true;
       }

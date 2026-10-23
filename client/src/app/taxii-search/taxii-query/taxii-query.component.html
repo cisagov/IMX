@@ -37,6 +37,7 @@
                   <span class="imx-item-secondary">Collection: </span>
                   <select
                     [ngModel]="taxiiService.selectedCollection"
+                    (ngModelChange)="onCollectionChange($event)"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >

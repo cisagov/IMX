@@ -1163,6 +1163,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     return this.selectedOptions.has(type);
   }
 
+  protected onCollectionChange(value: any) {
+    this.taxiiService.selectCollection(value);
+  }
+
   /**
    * Check whether omit checkbox is checked or unchecked
    * @param value HTML Event of the checkbox
