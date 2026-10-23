@@ -15,6 +15,7 @@ interface QueryStixArg {
 }
 
 interface GlobalSearchBody {
+  query: string;
   from: number;
   size: string;
 }
@@ -47,10 +48,13 @@ export class TAXIIClientService {
   public deleteStix(id: number, modified: number): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     return new Promise((resolve, reject) => {
-      const url = `${this.envService.imxServerUrl}/taxii/delete-stix`;
+      const url = `${this.envService.imxServerUrl}/taxii/delete/stix`;
       const payload = {
         id: id,
         modified: modified,
+        root_url: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
+        col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
+        target: this.taxiiService.selectedTaxiiServer,
       };
       this.http.post(url, payload, options).subscribe({
         next: (res) => {
@@ -70,13 +74,14 @@ export class TAXIIClientService {
   public queryStix(args: QueryStixArg): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     const url = args.globalSearchEnabled
-      ? `${this.envService.imxServerUrl}/taxii/query-stix-global`
-      : `${this.envService.imxServerUrl}/taxii/query-stix`;
+      ? `${this.envService.imxServerUrl}/taxii/query/global`
+      : `${this.envService.imxServerUrl}/taxii/query/stix`;
     const payload = args.globalSearchEnabled
       ? {
           target: this.taxiiService.selectedTaxiiServer,
           query: args.query,
           body: args.global,
+          root_url: this.taxiiService.selectedTaxiiServerUrl.replace("taxii/v2.1-os", ""),
         }
       : {
           target: this.taxiiService.selectedTaxiiServer,
@@ -104,11 +109,13 @@ export class TAXIIClientService {
     collection = null,
   ): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
-    const url = `${this.envService.imxServerUrl}/taxii/query-stix-manifests`;
+    const url = `${this.envService.imxServerUrl}/taxii/query/manifests`;
 
     const payload = {
       target: this.taxiiService.selectedTaxiiServer,
-      root_url: apiRoot ? apiRoot : this.taxiiService.selectedApiRoot,
+      root_url: apiRoot
+        ? `${this.taxiiService.roots[apiRoot].url}`
+        : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
       col_id: collection
         ? collection
         : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,

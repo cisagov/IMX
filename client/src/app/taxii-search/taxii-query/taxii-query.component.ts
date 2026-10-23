@@ -124,6 +124,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   protected addFilters: boolean = false;
   protected localTimezone: string = "";
   protected selectedObjects: string[] = [];
+  protected selectedCollection: any;
 
   private selectedOptions = new Set<string>();
   private activeMenuItem: any = "objects";
@@ -165,8 +166,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
     this.existingCISAIdentity = this.envService.getConfigObj("default_identity", "id");
     this.isAllCheckboxSelected = false;
-
-    this.typeOptions.sort(function (a, b) {
+    this.selectedCollection = this.typeOptions.sort(function (a, b) {
       let nameA = a.toLowerCase(),
         nameB = b.toLowerCase();
       if (nameA < nameB)
@@ -809,7 +809,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
           this.objectReturnedCount = 0;
 
           try {
-            if (resp.body["objects"]) {
+            if (resp["objects"]) {
               this.objectsQueryResults = new Array();
               this.manifestsQueryResults = new Array();
               this.publishedDict = {};
@@ -817,17 +817,17 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
               await this.getPublishedDate();
 
               if (this.isOmitRevoked == true) {
-                for (let i = 0; i < resp.body["objects"].length; i++) {
-                  if (resp.body["objects"][i]["revoked"] !== true) {
-                    this.objectsQueryResults.push(resp.body["objects"][i]);
-                    this.publishedDict[resp.body["objects"][i].id] = this.objectsCount;
+                for (let i = 0; i < resp["objects"].length; i++) {
+                  if (resp["objects"][i]["revoked"] !== true) {
+                    this.objectsQueryResults.push(resp["objects"][i]);
+                    this.publishedDict[resp["objects"][i].id] = this.objectsCount;
                     this.objectsCount++;
                   }
                 }
               } else {
-                for (let i = 0; i < resp.body["objects"].length; i++) {
-                  this.objectsQueryResults.push(resp.body["objects"][i]);
-                  this.publishedDict[resp.body["objects"][i].id] = this.objectsCount;
+                for (let i = 0; i < resp["objects"].length; i++) {
+                  this.objectsQueryResults.push(resp["objects"][i]);
+                  this.publishedDict[resp["objects"][i].id] = this.objectsCount;
                   this.objectsCount++;
                 }
               }
@@ -836,10 +836,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
               this.disableExport = false;
               this.isLoadingStixNext = false;
 
-              if (resp.body["more"] && resp.body["more"] === true) {
-                this.queryParams.more = resp.body["more"];
-                if (resp.body["next"]) {
-                  this.queryParams.next = resp.body["next"];
+              if (resp["more"] && resp["more"] === true) {
+                this.queryParams.more = resp["more"];
+                if (resp["next"]) {
+                  this.queryParams.next = resp["next"];
                 } else if (resp.headers.get("X-TAXII-Date-Added-Last")) {
                   this.queryParams.date_added_last = resp.headers.get("X-TAXII-Date-Added-Last");
                 }
@@ -892,9 +892,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
         try {
           const resp: any = await this.queryService.queryStix({
-            query: "",
+            query: this.queryString,
             globalSearchEnabled: true,
             global: {
+              query: this.globalQueryBody,
               from: (this.globalSearchPage - 1) * Number(this.queryParams.limit),
               size: this.queryParams.limit,
             },
@@ -902,40 +903,36 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
           this.objectReturnedCount = 0;
           try {
-            if (resp?.body?.founds) {
+            if (resp?.founds) {
               this.objectsQueryResults = new Array();
               this.manifestsQueryResults = new Array();
               this.publishedDict = {};
 
               if (this.isOmitRevoked == true) {
-                for (let i = 0; i < resp.body.founds.length; i++) {
-                  if (typeof resp.body.founds[i].object["revoked"] !== "undefined") {
-                    if (resp.body.founds[i].object["revoked"] !== true) {
-                      this.objectsQueryResults.push(resp.body.founds[i].object);
-                      this.publishedDict[resp.body.founds[i].object.id] = this.objectsCount;
+                for (let i = 0; i < resp.founds.length; i++) {
+                  if (typeof resp.founds[i].object["revoked"] !== "undefined") {
+                    if (resp.founds[i].object["revoked"] !== true) {
+                      this.objectsQueryResults.push(resp.founds[i].object);
+                      this.publishedDict[resp.founds[i].object.id] = this.objectsCount;
                       this.objectsCount++;
                       try {
-                        for (const apiRoot in resp.body.founds[i].fcPairs) {
-                          for (const collection of resp.body.founds[i].fcPairs[apiRoot]) {
+                        for (const apiRoot in resp.founds[i].fcPairs) {
+                          for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                             try {
                               const manifestResp: any = await this.queryService.queryStixManifests(
-                                "?match[id]=" + resp.body.founds[i].object.id,
+                                "?match[id]=" + resp.founds[i].object.id,
                                 apiRoot,
                                 collection,
                               );
 
                               try {
-                                if (manifestResp.body["objects"]) {
-                                  for (let j = 0; j < manifestResp.body["objects"].length; j++) {
-                                    let localDate = new Date(
-                                      manifestResp.body["objects"][j].date_added,
-                                    );
-                                    manifestResp.body["objects"][j].localDate = localDate
+                                if (manifestResp["objects"]) {
+                                  for (let j = 0; j < manifestResp["objects"].length; j++) {
+                                    let localDate = new Date(manifestResp["objects"][j].date_added);
+                                    manifestResp["objects"][j].localDate = localDate
                                       .toString()
                                       .replace(/GMT.*/g, "");
-                                    this.manifestsQueryResults.push(
-                                      manifestResp.body["objects"][j],
-                                    );
+                                    this.manifestsQueryResults.push(manifestResp["objects"][j]);
                                   }
                                 } else {
                                   this.manifestsQueryError =
@@ -967,29 +964,27 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                       }
                     }
                   } else {
-                    this.objectsQueryResults.push(resp.body.founds[i].object);
-                    this.publishedDict[resp.body.founds[i].object.id] = this.objectsCount;
+                    this.objectsQueryResults.push(resp.founds[i].object);
+                    this.publishedDict[resp.founds[i].object.id] = this.objectsCount;
                     this.objectsCount++;
                     try {
-                      for (const apiRoot in resp.body.founds[i].fcPairs) {
-                        for (const collection of resp.body.founds[i].fcPairs[apiRoot]) {
+                      for (const apiRoot in resp.founds[i].fcPairs) {
+                        for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                           try {
                             const manifestResp: any = await this.queryService.queryStixManifests(
-                              "?match[id]=" + resp.body.founds[i].object.id,
+                              "?match[id]=" + resp.founds[i].object.id,
                               apiRoot,
                               collection,
                             );
 
                             try {
-                              if (manifestResp.body["objects"]) {
-                                for (let j = 0; j < manifestResp.body["objects"].length; j++) {
-                                  let localDate = new Date(
-                                    manifestResp.body["objects"][j].date_added,
-                                  );
-                                  manifestResp.body["objects"][j].localDate = localDate
+                              if (manifestResp["objects"]) {
+                                for (let j = 0; j < manifestResp["objects"].length; j++) {
+                                  let localDate = new Date(manifestResp["objects"][j].date_added);
+                                  manifestResp["objects"][j].localDate = localDate
                                     .toString()
                                     .replace(/GMT.*/g, "");
-                                  this.manifestsQueryResults.push(manifestResp.body["objects"][j]);
+                                  this.manifestsQueryResults.push(manifestResp["objects"][j]);
                                 }
                               } else {
                                 this.manifestsQueryError =
@@ -1022,17 +1017,17 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                   }
                 }
               } else {
-                for (let i = 0; i < resp.body.founds.length; i++) {
-                  this.objectsQueryResults.push(resp.body.founds[i].object);
-                  this.publishedDict[resp.body.founds[i].object.id] = this.objectsCount;
+                for (let i = 0; i < resp.founds.length; i++) {
+                  this.objectsQueryResults.push(resp.founds[i].object);
+                  this.publishedDict[resp.founds[i].object.id] = this.objectsCount;
                   this.objectsCount++;
 
                   try {
-                    for (const apiRoot in resp.body.founds[i].fcPairs) {
-                      for (const collection of resp.body.founds[i].fcPairs[apiRoot]) {
+                    for (const apiRoot in resp.founds[i].fcPairs) {
+                      for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                         try {
                           const manifestResp: any = await this.queryService.queryStixManifests(
-                            "?match[id]=" + resp.body.founds[i].object.id,
+                            "?match[id]=" + resp.founds[i].object.id,
                             apiRoot,
                             collection,
                           );
@@ -1040,15 +1035,13 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                           this.objectReturnedCount++;
 
                           try {
-                            if (manifestResp.body["objects"]) {
-                              for (let j = 0; j < manifestResp.body["objects"].length; j++) {
-                                let localDate = new Date(
-                                  manifestResp.body["objects"][j].date_added,
-                                );
-                                manifestResp.body["objects"][j].localDate = localDate
+                            if (manifestResp["objects"]) {
+                              for (let j = 0; j < manifestResp["objects"].length; j++) {
+                                let localDate = new Date(manifestResp["objects"][j].date_added);
+                                manifestResp["objects"][j].localDate = localDate
                                   .toString()
                                   .replace(/GMT.*/g, "");
-                                this.manifestsQueryResults.push(manifestResp.body["objects"][j]);
+                                this.manifestsQueryResults.push(manifestResp["objects"][j]);
                               }
                             } else {
                               this.manifestsQueryError =
@@ -1090,8 +1083,8 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                 }
               }
               if (
-                resp.body["total"] &&
-                this.globalSearchPage * Number(this.queryParams.limit) < resp.body["total"]
+                resp["total"] &&
+                this.globalSearchPage * Number(this.queryParams.limit) < resp["total"]
               ) {
                 this.queryParams.more = true;
               } else {
@@ -1430,12 +1423,12 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
       console.info("Manifest Resp:", manifestResp);
       try {
-        if (manifestResp.body["objects"]) {
-          for (let j = 0; j < manifestResp.body["objects"].length; j++) {
-            let localDate = new Date(manifestResp.body["objects"][j].date_added);
-            manifestResp.body["objects"][j].localDate = localDate.toString().replace(/GMT.*/g, "");
+        if (manifestResp["objects"]) {
+          for (let j = 0; j < manifestResp["objects"].length; j++) {
+            let localDate = new Date(manifestResp["objects"][j].date_added);
+            manifestResp["objects"][j].localDate = localDate.toString().replace(/GMT.*/g, "");
             this.isLoadingStix = false;
-            return this.manifestsQueryResults.push(manifestResp.body["objects"][j]);
+            return this.manifestsQueryResults.push(manifestResp["objects"][j]);
           }
           this.isLoadingStix = false;
           return "succeeded";
@@ -1571,8 +1564,8 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
         })
         .then((resp) => {
           let obj = undefined;
-          if (resp.body["objects"]) {
-            obj = resp.body["objects"][0];
+          if (resp["objects"]) {
+            obj = resp["objects"][0];
           }
           if (sendToBundle) {
             if (obj) this.stixService.objectsToLoad.push(obj);

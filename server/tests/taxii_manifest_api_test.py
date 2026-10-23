@@ -30,7 +30,7 @@ async def test_manifest_api_uses_metadata_endpoint_and_preserves_query_values(mo
     params = "?" + urlencode({"added_after": timestamp, "limit": 64}) if timestamp else ""
 
     result = await manifests(
-        config, request, "https://taxii.example/api/collections/collection-id" + trailing_slash, params
+        config, request, "https://taxii.example/api/collections/", "collection-id" + trailing_slash, params
     )
 
     assert result is envelope
