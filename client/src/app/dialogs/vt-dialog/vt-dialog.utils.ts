@@ -1,5 +1,11 @@
 import { COUNTRIES } from "@app/models/countries";
-import type { IndicatorType, VtHashResult, VtUrlResult } from "./vt-dialog.types";
+import type {
+  IndicatorType,
+  VtDomainResult,
+  VtHashResult,
+  VtIpResult,
+  VtUrlResult,
+} from "./vt-dialog.types";
 
 // Pure helpers for the VirusTotal dialog: no component state, safe to call from anywhere.
 
@@ -601,6 +607,196 @@ export function getUrlServingIp(result: VtUrlResult | undefined): string {
 export function getUrlCountry(result: VtUrlResult | undefined): string {
   const servingCountry = result?.relations?.servingIp?.data?.data?.attributes?.country;
   return countryCodeToName(servingCountry || getUrlAttributes(result)?.proxy_country);
+}
+
+export function getUrlSubmittedHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+export function isIpHostedUrl(url: string): boolean {
+  const host = getUrlSubmittedHost(url);
+  return /^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || host.startsWith("[");
+}
+
+// ─── Intel summary ─────────────────────────────────────────────────────────────
+
+/** Plain-text analyst summary of every indicator with VT data, plus aggregated ATT&CK patterns. */
+export function buildIntelSummaryText(results: {
+  ip: Map<string, VtIpResult>;
+  domain: Map<string, VtDomainResult>;
+  url: Map<string, VtUrlResult>;
+  hash: Map<string, VtHashResult>;
+}): string {
+  const lines: string[] = [];
+
+  for (const [ip, vtResult] of results.ip) {
+    if (!vtResult?.hasData) continue;
+    const attrs = vtResult.ipResult?.data?.attributes;
+
+    const maliciousCount = attrs?.last_analysis_stats?.malicious || 0;
+    let vendorNote = "";
+    if (maliciousCount > 0) {
+      vendorNote = `flagged as malicious by ${maliciousCount} third party security vendor${maliciousCount !== 1 ? "s" : ""}`;
+    } else if (attrs?.last_analysis_stats) {
+      vendorNote = "not flagged as malicious by third party security vendors";
+    }
+
+    lines.push(`IP Address: ${ip}`);
+    lines.push(`Geolocation: ${countryCodeToName(attrs?.country) || "N/A"}`);
+    lines.push(`Organization: ${attrs?.as_owner || ""}`);
+    lines.push(`Domains Hosted:`);
+    lines.push(`pDNS Resolutions:`);
+    lines.push(`JARM fingerprint: ${attrs?.jarm || "N/A"}`);
+    lines.push(`Activity: ${vendorNote}`);
+    lines.push("");
+  }
+
+  for (const [domain, vtResult] of results.domain) {
+    if (!vtResult?.hasData) continue;
+    const attrs = vtResult.domainResult?.data?.attributes;
+
+    const maliciousCount = attrs?.last_analysis_stats?.malicious || 0;
+    let vendorNote = "";
+    if (maliciousCount > 0) {
+      vendorNote = `flagged as malicious by ${maliciousCount} third party security vendor${maliciousCount !== 1 ? "s" : ""}`;
+    } else if (attrs?.last_analysis_stats) {
+      vendorNote = "not flagged as malicious by third party security vendors";
+    }
+
+    const aRecords = (attrs?.last_dns_records ?? [])
+      .filter((r: any) => r.type === "A")
+      .map((r: any) => r.value)
+      .join(", ");
+
+    lines.push(`Domain: ${domain}`);
+    lines.push(`Host IP: ${aRecords}`);
+    lines.push(`Created Date: ${formatIsoDate(attrs?.creation_date)}`);
+    lines.push(`Registrant:`);
+    lines.push(`JARM Fingerprint: ${attrs?.jarm || "N/A"}`);
+    lines.push(`Activity: ${vendorNote}`);
+    lines.push("");
+  }
+
+  for (const [url, vtResult] of results.url) {
+    if (!vtResult?.hasData) continue;
+
+    const maliciousCount = getUrlAnalysisStats(vtResult).malicious;
+    let vendorNote = "";
+    if (maliciousCount > 0) {
+      vendorNote = `flagged as malicious by ${maliciousCount} third party security vendor${maliciousCount !== 1 ? "s" : ""}`;
+    } else if (getUrlTotalEngines(vtResult) > 0) {
+      vendorNote = "not flagged as malicious by third party security vendors";
+    }
+
+    lines.push(`URL: ${url}`);
+
+    if (isIpHostedUrl(url)) {
+      lines.push(`Geolocation: ${getUrlCountry(vtResult) || "N/A"}`);
+      lines.push(
+        `Organization: ${vtResult.relations?.servingIp?.data?.data?.attributes?.as_owner || ""}`,
+      );
+      lines.push(`Domains Hosted:`);
+      lines.push(`pDNS Resolutions:`);
+      lines.push(
+        `JARM fingerprint: ${vtResult.relations?.servingIp?.data?.data?.attributes?.jarm || "N/A"}`,
+      );
+    } else {
+      const hostAttrs = vtResult.relations?.hostDomain?.data?.data?.attributes;
+      lines.push(`Host IP: ${getUrlServingIp(vtResult)}`);
+      lines.push(`Created Date: ${formatIsoDate(hostAttrs?.creation_date)}`);
+      lines.push(`Registrant:`);
+      lines.push(`JARM Fingerprint: ${hostAttrs?.jarm || "N/A"}`);
+    }
+
+    lines.push(`Activity: ${vendorNote}`);
+    lines.push("");
+  }
+
+  for (const [hash, vtResult] of results.hash) {
+    if (!vtResult?.hasData) continue;
+    const attrs = vtResult.hashResult?.data?.attributes;
+
+    const sha256 = attrs?.sha256 || hash;
+    lines.push(`File: [SHA256: ${sha256.toUpperCase()}]`);
+    const cleanedNames = cleanFilenames(attrs?.names || []);
+    lines.push(`File Name: ${cleanedNames.join(", ") || ""}`);
+    lines.push(`File Type: ${attrs?.type_description || attrs?.type_tags?.join(", ") || ""}`);
+
+    const detections = getSortedDetections(vtResult);
+    const maliciousResults = detections
+      .filter((d) => getDetectionCategory(d.value?.result, d.value?.category) === "malicious")
+      .map((d) => d.value?.result)
+      .filter((r) => r && r.toLowerCase() !== "malicious");
+    const uniqueDetections = [...new Set(maliciousResults)];
+    lines.push(`Detection: ${uniqueDetections.join("; ")}`);
+
+    const activityParts: string[] = [];
+    const trustedOrg = attrs?.trusted_verdict?.organization;
+    if (trustedOrg) {
+      activityParts.push(`This file is published by a renown company (${trustedOrg})`);
+    }
+    const hashMaliciousCount = attrs?.last_analysis_stats?.malicious || 0;
+    if (hashMaliciousCount > 0) {
+      activityParts.push(
+        `flagged as malicious by ${hashMaliciousCount} third party security vendor${hashMaliciousCount !== 1 ? "s" : ""}`,
+      );
+    } else if (attrs?.last_analysis_stats) {
+      activityParts.push("not flagged as malicious by security vendors");
+    }
+    lines.push(`Activity: ${activityParts.join(", ")}`);
+
+    const sigmaOrder = ["critical", "high", "medium"];
+    const sigmaRules = getSigmaRules(vtResult)
+      .filter((r: any) => sigmaOrder.includes(r.rule_level?.toLowerCase()))
+      .sort(
+        (a: any, b: any) =>
+          sigmaOrder.indexOf(a.rule_level?.toLowerCase()) -
+          sigmaOrder.indexOf(b.rule_level?.toLowerCase()),
+      )
+      .slice(0, 100);
+    if (sigmaRules.length > 0) {
+      lines.push(`Sigma Rules:`);
+      for (const rule of sigmaRules) {
+        lines.push(`- ${rule.rule_title}`);
+      }
+    }
+
+    const idsOrder = ["high", "medium"];
+    const idsRules = getIdsResults(vtResult)
+      .filter((r: any) => idsOrder.includes(r.alert_severity?.toLowerCase()))
+      .sort(
+        (a: any, b: any) =>
+          idsOrder.indexOf(a.alert_severity?.toLowerCase()) -
+          idsOrder.indexOf(b.alert_severity?.toLowerCase()),
+      )
+      .slice(0, 100);
+    if (idsRules.length > 0) {
+      lines.push(`IDS Rules:`);
+      for (const rule of idsRules) {
+        lines.push(`- ${rule.rule_msg}`);
+      }
+    }
+
+    lines.push("");
+  }
+
+  // Append aggregated Attack Patterns across all hashes
+  const allTtps = aggregateTtps(results.hash.values());
+  if (allTtps.length > 0) {
+    lines.push("");
+    lines.push("Attack Patterns:");
+    for (const tactic of allTtps) {
+      for (const tech of tactic.techniques || []) {
+        lines.push(`${tactic.name} / ${tech.name} [${tech.id}] (ENT)`);
+      }
+    }
+  }
+
+  return lines.join("\n").trimEnd();
 }
 
 // ─── Formatting ────────────────────────────────────────────────────────────────
