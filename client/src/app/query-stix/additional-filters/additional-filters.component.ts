@@ -204,7 +204,7 @@ export class AdditionalFiltersComponent implements OnInit {
       }
 
       this.attributes = this.attributes.concat(["marking_ref", "object_marking_refs"]);
-      this.attributes.sort();
+      this.attributes.sort((left, right) => left.localeCompare(right));
 
       this.sign = "=";
     }
