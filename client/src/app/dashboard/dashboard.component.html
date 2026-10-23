@@ -18,17 +18,17 @@
                   <div class="side-card-item">
                     <div class="mb-3">TAXII Status</div>
                     <div class="mb-1">
-                      @if (taxiiService.isLoading()) {
+                      @if (taxiiService.loading) {
                         <span
                           class="spinner-grow spinner-grow-sm"
                           role="status"
                           aria-hidden="true"
                         ></span>
                       }
-                      @if (!taxiiService.isLoading() && this.taxiiService.getError() !== "") {
+                      @if (!taxiiService.loading && this.taxiiService.error !== "") {
                         <fa-icon [icon]="faCircle" class="color-red"></fa-icon>
                       }
-                      @if (!taxiiService.isLoading() && this.taxiiService.getError() === "") {
+                      @if (!taxiiService.loading && this.taxiiService.error === "") {
                         <fa-icon [icon]="faCircle" class="color-green"></fa-icon>
                       }
                     </div>
@@ -36,12 +36,12 @@
                       (click)="serverSettingsChanged()"
                       [icon]="faUndo"
                       class="bundle-icon mt-1 mb-3"
-                      [ngClass]="{ 'cursor-pointer': !taxiiService.isLoading() }"
+                      [ngClass]="{ 'cursor-pointer': !taxiiService.loading }"
                     ></fa-icon>
 
                     <select
                       [(ngModel)]="taxiiServerSelection"
-                      [disabled]="taxiiService.isLoading()"
+                      [disabled]="taxiiService.loading"
                       (ngModelChange)="serverSettingsChanged()"
                       class="form-select dashboard-select"
                     >

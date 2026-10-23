@@ -74,13 +74,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
   @Output() public selectGlobalSearch: EventEmitter<any>;
 
-  @ViewChild("viewContainerRef", { read: ViewContainerRef })
-  private VCR!: ViewContainerRef;
-
-  private activeMenuItem: any = "objects";
-  private openNewWindow: boolean = true;
-
-  protected isAdmin = false;
+  @ViewChild("viewContainerRef", { read: ViewContainerRef }) protected VCR!: ViewContainerRef;
 
   protected readonly faLink = faLink;
   protected readonly faArrowRight = faArrowRight;
@@ -100,14 +94,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   protected readonly scoList = SCO_LIST;
 
   protected existingCISAIdentity = "";
-
   protected readonly versions = ["last", "first", "all", "<value>"];
   protected isSpecificVersion: boolean = false;
-
   protected isOmitRevoked = false;
-
-  private selectedOptions = new Set<string>();
-
   protected queryParams: QueryParams = {
     addedAfter: "",
     limit: this.envService.getConfig("queryResultLimit") + "",
@@ -120,53 +109,43 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     more: false,
     date_added_last: "",
   };
-
   protected objectsQueryResults: any[] = [];
-
-  private nextAddedAfter: string = "";
   protected exportObjects: any[] = [];
   protected loadingExport: boolean = false;
   protected disableExport: boolean = true;
-
   protected isLoadingStix = false;
+  protected objectsQueryErrorURL = "";
+  protected sortKey = "";
+  protected isAllCheckboxSelected = false;
+  protected componentsReferences = Array<ComponentRef<AdditionalFiltersComponent>>();
+  protected manifestsQueryResults: any[] = [];
+  protected isLoadingStixNext = false;
+  protected manifestsQueryError = "";
+  protected addFilters: boolean = false;
+  protected localTimezone: string = "";
+  protected selectedObjects: string[] = [];
+
+  private selectedOptions = new Set<string>();
+  private activeMenuItem: any = "objects";
+  private openNewWindow: boolean = true;
+  private nextAddedAfter: string = "";
   private objectsCount: number = 0;
   private unsortedQueryResults: any[] = [];
   private objectsQueryError = "";
-  protected objectsQueryErrorURL = "";
-  protected sortKey = "";
   private objectReturnedCount: number = 0;
-
-  protected isAllCheckboxSelected = false;
-
   private globalSearchTerm = "";
   private globalSearchPage = 1;
   private globalQueryBody = "";
-
   private queryString = "";
-
   private child_unique_key: number = 0;
-  protected componentsReferences = Array<ComponentRef<AdditionalFiltersComponent>>();
-
-  protected manifestsQueryResults: any[] = [];
-
   private publishedDict: Record<string, number> = {};
 
-  protected isLoadingStixNext = false;
-
-  protected manifestsQueryError = "";
-
-  protected addFilters: boolean = false;
-
-  protected localTimezone: string = "";
-
-  protected selectedObjects: string[] = [];
-
   constructor(
-    private readonly announcementService: AnnouncementService,
     protected readonly authService: AuthService,
     protected readonly stixService: StixService,
     protected readonly taxiiService: TaxiiService,
     protected readonly queryService: TAXIIClientService,
+    private readonly announcementService: AnnouncementService,
     private readonly dateTimeAdapter: DateTimeAdapter<any>,
     private readonly envService: EnvService,
     private readonly relationshipDialog: MatDialog,
@@ -197,7 +176,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
       return 0; //default return value (no sorting)
     });
 
-    if (this.taxiiService.getSelectedTaxiiServer() == "ais") {
+    if (this.taxiiService.selectedTaxiiServer == "ais") {
       this.queryParams.limit = "";
     }
   }
@@ -242,6 +221,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   protected back() {
+    this.taxiiService.resetSelections();
     this.selectGlobalSearch.emit(false);
   }
 
@@ -511,7 +491,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
       this.exportObjects.push(object);
     }
 
-    if (this.taxiiService.getSelectedTaxiiServer() == "ais" && this.nextAddedAfter !== "") {
+    if (this.taxiiService.selectedTaxiiServer == "ais" && this.nextAddedAfter !== "") {
       this.queryParams.addedAfter = `${this.nextAddedAfter}`;
     }
 

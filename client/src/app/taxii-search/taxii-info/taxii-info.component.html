@@ -1,4 +1,4 @@
-@if (taxiiService.isLoading()) {
+@if (taxiiService.loading) {
   <div class="container-fluid h-100 p-3">
     <div class="d-flex flex-column align-items-center justify-content-center h-100">
       <div
@@ -42,7 +42,7 @@
             <div class="mt-2">
               <select
                 [(ngModel)]="taxiiServerSelection"
-                [disabled]="taxiiService.isLoading()"
+                [disabled]="taxiiService.loading"
                 (ngModelChange)="changeServer()"
                 class="form-select taxii-select w-auto tertiary"
               >
@@ -60,7 +60,7 @@
             </div>
             <div>
               <h4 class="text-center">
-                {{ taxiiService.getReadableRoots().length }}
+                {{ taxiiService.readableRoots.length }}
               </h4>
               <span class="imx-item-secondary">API Roots</span>
             </div>
@@ -113,9 +113,9 @@
             <span class="imx-card-title"> API Roots </span>
           </div>
           <div class="imx-card-body card-height">
-            @if (taxiiService.getReadableRoots().length > 0) {
+            @if (taxiiService.readableRoots.length > 0) {
               <div class="list-group list-group-flush imx-item-list">
-                @for (root of taxiiService.getReadableRoots(); track root; let i = $index) {
+                @for (root of taxiiService.readableRoots; track root; let i = $index) {
                   <div class="list-group-item cursor-pointer" (click)="selectApiRoot(root)">
                     <div class="imx-item" id="root_list{{ i }}">
                       <span class="imx-item-text">
@@ -157,25 +157,23 @@
           </div>
 
           <div class="imx-card-body card-height">
-            @if (!taxiiService.getSelectedApiRoot()) {
+            @if (!taxiiService.selectedApiRoot) {
               <div class="imx-empty">
                 <span>Select API Root</span>
               </div>
             } @else if (
-              !taxiiService.getReadableCollections() ||
-              taxiiService.getReadableCollections().length == 0
+              !taxiiService.readableCollections || taxiiService.readableCollections.length == 0
             ) {
               <div class="imx-empty">
                 <span>No Collection Available</span>
               </div>
             } @else {
               <div class="list-group list-group-flush imx-item-list">
-                @for (
-                  coll of taxiiService.getReadableCollections();
-                  track coll.id;
-                  let i = $index
-                ) {
-                  <div class="list-group-item cursor-pointer" (click)="selectCollection.emit(coll)">
+                @for (coll of taxiiService.readableCollections; track coll.id; let i = $index) {
+                  <div
+                    class="list-group-item cursor-pointer"
+                    (click)="taxiiService.selectCollection(coll)"
+                  >
                     <div class="imx-item" id="coll_list{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ coll.title }}</span>

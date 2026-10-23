@@ -2321,7 +2321,7 @@ export class BundleComponent implements OnInit {
 
       if (
         componentDisplay === "Federal and non-Federal Entities" &&
-        this.taxiiService.getSelectedTaxiiServer() === "ais"
+        this.taxiiService.selectedTaxiiServer === "ais"
       )
         componentDisplay = "Federal and CISCP";
     }
@@ -2643,13 +2643,13 @@ export class BundleComponent implements OnInit {
     if (this.modalCurrentStep === 2) {
       if (
         this.reportName === "" ||
-        this.taxiiService.getSelectedApiRoot() === "" ||
-        this.taxiiService.getSelectedCollection() === ""
+        this.taxiiService.selectedApiRoot === "" ||
+        this.taxiiService.selectedCollection === ""
       ) {
         return true;
       }
     } else if (this.modalCurrentStep === 0) {
-      let result = !this.requiredCheckAll(this.taxiiService.getRequired(), "");
+      let result = !this.requiredCheckAll(this.taxiiService.required, "");
       return result;
     }
     return false;
@@ -2659,7 +2659,7 @@ export class BundleComponent implements OnInit {
     let tempBundle: Bundle = JSON.parse(JSON.stringify(this.stixService.bundle));
     tempBundle.objects = [...tempBundle.objects, ...this.stixService.customObjects];
 
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais")
+    if (this.taxiiService.selectedTaxiiServer === "ais")
       tempBundle.objects.forEach((obj) => delete obj.granular_markings);
 
     if (this.loadingBundle) {
@@ -2788,7 +2788,7 @@ export class BundleComponent implements OnInit {
     try {
       await this.envService.checkAuth("/bundle");
       await this.taxiiService.reconnect();
-      const required = this.taxiiService.getRequired();
+      const required = this.taxiiService.required;
 
       let passesRequiredCheck = required.length === 0;
       if (!passesRequiredCheck) {
@@ -2947,7 +2947,7 @@ export class BundleComponent implements OnInit {
     for (let elem of currCustomObjs) {
       result.objects.push(elem);
     }
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais") {
+    if (this.taxiiService.selectedTaxiiServer === "ais") {
       for (let obj of result.objects) {
         if (obj.granular_markings) delete obj.granular_markings;
       }
@@ -4286,7 +4286,7 @@ export class BundleComponent implements OnInit {
   }
 
   apiRootsPublishTo() {
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais2") {
+    if (this.taxiiService.selectedTaxiiServer === "ais2") {
       this.apiRoots = this.AIS_COLLECTIONS.filter((root) =>
         root.collections.some((collection) => collection.can_write),
       );

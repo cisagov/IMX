@@ -49,7 +49,7 @@ export class TaxiiInfoComponent implements OnInit {
   }
 
   public ngOnInit() {
-    this.taxiiServerSelection = this.taxiiService.getSelectedTaxiiServer();
+    this.taxiiServerSelection = this.taxiiService.selectedTaxiiServer;
   }
 
   protected async changeServer(): Promise<void> {

@@ -74,15 +74,15 @@ export class TAXIIClientService {
       : `${this.envService.imxServerUrl}/taxii/query-stix`;
     const payload = args.globalSearchEnabled
       ? {
-          target: this.taxiiService.getSelectedTaxiiServer(),
+          target: this.taxiiService.selectedTaxiiServer,
           query: args.query,
           body: args.global,
         }
       : {
-          target: this.taxiiService.getSelectedTaxiiServer(),
+          target: this.taxiiService.selectedTaxiiServer,
           query: args.query,
-          root_url: `${this.taxiiService.getRoots()[this.taxiiService.getSelectedApiRoot()].url}`,
-          col_id: `${this.taxiiService.getRoots()[this.taxiiService.getSelectedApiRoot()].collections[this.taxiiService.getSelectedCollection()].id}`,
+          root_url: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].url}`,
+          col_id: `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
         };
 
     return new Promise((resolve, reject) => {
@@ -107,11 +107,11 @@ export class TAXIIClientService {
     const url = `${this.envService.imxServerUrl}/taxii/query-stix-manifests`;
 
     const payload = {
-      target: this.taxiiService.getSelectedTaxiiServer(),
-      root_url: apiRoot ? apiRoot : this.taxiiService.getSelectedApiRoot(),
+      target: this.taxiiService.selectedTaxiiServer,
+      root_url: apiRoot ? apiRoot : this.taxiiService.selectedApiRoot,
       col_id: collection
         ? collection
-        : `${this.taxiiService.getRoots()[this.taxiiService.getSelectedApiRoot()].collections[this.taxiiService.getSelectedCollection()].id}`,
+        : `${this.taxiiService.roots[this.taxiiService.selectedApiRoot].collections[this.taxiiService.selectedCollection].id}`,
       query: query,
     };
 

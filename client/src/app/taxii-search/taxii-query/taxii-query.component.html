@@ -23,28 +23,25 @@
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">API Root: </span>
                   <select
-                    [ngModel]="taxiiService.getSelectedApiRoot()"
+                    [ngModel]="taxiiService.selectedApiRoot"
                     disabled
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option [value]="taxiiService.getSelectedApiRoot()">
-                      {{ taxiiService.getSelectedApiRoot() }}
+                    <option [value]="taxiiService.selectedApiRoot">
+                      {{ taxiiService.selectedApiRoot }}
                     </option>
                   </select>
                 </div>
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">Collection: </span>
                   <select
-                    [ngModel]="taxiiService.getSelectedCollection()"
+                    [ngModel]="taxiiService.selectedCollection"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
                     <option disabled>Select Collection</option>
-                    @for (
-                      collection of taxiiService.getReadableCollections();
-                      track collection.id
-                    ) {
+                    @for (collection of taxiiService.readableCollections; track collection.id) {
                       <option [ngValue]="collection">{{ collection.title }}</option>
                     }
                   </select>
