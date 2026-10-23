@@ -95,7 +95,8 @@ local formatters = new Mapping<String, Step> {
     exclude = List(
       "CHANGELOG.md",
       ".copier-answers.yml",
-      ".mise/locks/**",
+      "**/.mise/locks/**",
+      "**/pnpm-lock.yaml",
       "chart/templates/**",
       ".gitlab/ci/generated.yml"
     ) + componentExcludes
