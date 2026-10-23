@@ -71,6 +71,7 @@ import { VtHashResultComponent } from "./results/vt-hash-result/vt-hash-result.c
 import { VtIpResultComponent } from "./results/vt-ip-result/vt-ip-result.component";
 import { VtDomainResultComponent } from "./results/vt-domain-result/vt-domain-result.component";
 import { VtUrlResultComponent } from "./results/vt-url-result/vt-url-result.component";
+import { VtStixObjectsComponent } from "./vt-stix-objects/vt-stix-objects.component";
 
 export interface VtDataInput {}
 
@@ -84,6 +85,7 @@ export interface VtDataInput {}
     VtIpResultComponent,
     VtDomainResultComponent,
     VtUrlResultComponent,
+    VtStixObjectsComponent,
   ],
   templateUrl: "./vt-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -115,17 +117,13 @@ export class VtDialogComponent {
   parsedObjects: any = {};
   allObjects: any[] = [];
   selectedObjects: any = {};
-  showId: string = "";
   activeTab = "jsonViewer";
   isLoading: boolean = false;
   isExtracting: boolean = false;
   extractionMessage: string = "";
   extractionError: string = "";
-  collapsedCategories: Set<string> = new Set();
 
   groupedView: IndicatorGroup[] = [];
-  collapsedIndicators: Set<string> = new Set();
-  private knownCategoryKeys: Set<string> = new Set();
   private suppressGroupedRebuild = false;
   /** Separator for composite collapse keys — not ':' or '|', which appear in IPv6 addresses and URLs. */
   private static readonly CAT_SEP = "\u0001";
@@ -502,9 +500,6 @@ export class VtDialogComponent {
     this.urlExcludedObjectsStore.clear();
     this.convertedUrlServingIps.clear();
     this.groupedView = [];
-    this.collapsedIndicators.clear();
-    this.collapsedCategories.clear();
-    this.knownCategoryKeys.clear();
 
     let classification = validateAndClassifyInputs(this.textBody.toString());
 
@@ -1417,39 +1412,6 @@ export class VtDialogComponent {
     return this.selectedObjects?.includes(id);
   }
 
-  changeShow(id: string) {
-    if (this.showId === id) {
-      this.showId = "";
-      return;
-    }
-
-    this.showId = id;
-  }
-
-  toggleCategory(categoryKey: string) {
-    if (this.collapsedCategories.has(categoryKey)) {
-      this.collapsedCategories.delete(categoryKey);
-    } else {
-      this.collapsedCategories.add(categoryKey);
-    }
-  }
-
-  isCategoryCollapsed(categoryKey: string): boolean {
-    return this.collapsedCategories.has(categoryKey);
-  }
-
-  toggleIndicatorSection(key: string) {
-    if (this.collapsedIndicators.has(key)) {
-      this.collapsedIndicators.delete(key);
-    } else {
-      this.collapsedIndicators.add(key);
-    }
-  }
-
-  isIndicatorCollapsed(key: string): boolean {
-    return this.collapsedIndicators.has(key);
-  }
-
   /** Rebuilds the STIX Objects tab view model from allObjects plus the live indicator tracking maps.
    *  Must be called after anything that mutates allObjects, parsedObjects or selectedObjects —
    *  rebuildIndicatorForIp in particular destroys and recreates object ids. */
@@ -1524,9 +1486,6 @@ export class VtDialogComponent {
     }
 
     this.groupedView = groups.filter((g) => g.excluded || g.visibleCount > 0);
-
-    // Drop a JSON panel left open on an object that no longer exists.
-    if (this.showId && !objById.has(String(this.showId))) this.showId = "";
   }
 
   private buildIndicatorGroup(
@@ -1555,10 +1514,6 @@ export class VtDialogComponent {
       if (!bucket || bucket.length === 0) continue;
 
       const collapseKey = `${key}${VtDialogComponent.CAT_SEP}${stixType}`;
-      if (!this.knownCategoryKeys.has(collapseKey)) {
-        this.knownCategoryKeys.add(collapseKey);
-        this.collapsedCategories.add(collapseKey);
-      }
 
       types.push({ type: stixType, label, collapseKey, objects: bucket });
       visibleCount += bucket.length;
@@ -1617,101 +1572,6 @@ export class VtDialogComponent {
       default:
         return [];
     }
-  }
-
-  getComponentDisplay(component: any): string {
-    if (component.type) {
-      let componentDisplay = "";
-      switch (component.type) {
-        case "malware-analysis": {
-          componentDisplay = component.id;
-          break;
-        }
-        case "artifact": {
-          if (component.payload_bin) componentDisplay = component.payload_bin;
-          else componentDisplay = component.url;
-          break;
-        }
-        case "autonomous-system": {
-          componentDisplay = `${component.number} ${component.name ? "(" + component.name + ")" : ""}`;
-          break;
-        }
-        case "directory": {
-          componentDisplay = component.path;
-          break;
-        }
-        case "email-message": {
-          componentDisplay = `${component.subject ? component.subject : `No Subject Included: (${component.id})`}`;
-          break;
-        }
-        case "file": {
-          if (component.name) componentDisplay = component.name;
-          else if (component.hashes)
-            componentDisplay = `${Object.keys(component.hashes)[0]}: ${component.hashes[Object.keys(component.hashes)[0]]}`;
-          else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        case "domain-name":
-        case "email-addr":
-        case "url":
-        case "ipv4-addr":
-        case "ipv6-addr":
-        case "mac-addr": {
-          componentDisplay = component.value;
-          break;
-        }
-        case "mutex":
-        case "software": {
-          componentDisplay = component.name;
-          break;
-        }
-        case "process": {
-          if (component.pid) componentDisplay = component.pid;
-          else if (component.cwd) componentDisplay = component.cwd;
-          else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        case "relationship": {
-          if (component.source_ref && component.target_ref) {
-            let sourceRefObject = this.stixService.bundle.objects.filter(
-                (obj) => obj.id === component.source_ref,
-              ),
-              targetRefObject = this.stixService.bundle.objects.filter(
-                (obj) => obj.id === component.target_ref,
-              );
-            if (sourceRefObject.length > 0 && targetRefObject.length > 0)
-              componentDisplay = `${this.getComponentDisplay(sourceRefObject[0])} -> ${this.getComponentDisplay(targetRefObject[0])}`;
-            else componentDisplay = `<NO NAME> (${component.id})`;
-          } else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        case "user-account": {
-          if (component.user_id) componentDisplay = component.user_id;
-          else if (component.account_login) componentDisplay = component.account_login;
-          else if (component.display_name) componentDisplay = component.display_name;
-          else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        case "windows-registry-key": {
-          if (component.key) componentDisplay = component.key;
-          else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        case "x509-certificate": {
-          if (component.subject) componentDisplay = component.subject;
-          else if (component.serial_number) componentDisplay = component.serial_number;
-          else if (component.hashes)
-            componentDisplay = `${Object.keys(component.hashes)[0]}: ${component.hashes[Object.keys(component.hashes)[0]]}`;
-          else if (component.issuer) componentDisplay = component.issuer;
-          else componentDisplay = `<NO NAME> (${component.id})`;
-          break;
-        }
-        default:
-          return component.name ? component.name : `<NO NAME> (${component.id})`;
-      }
-
-      return componentDisplay;
-    } else return component.name ? component.name : "<NO NAME>";
   }
 
   toggleHashExpansion(hash: string): void {
