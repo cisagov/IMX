@@ -13,6 +13,7 @@ import {
 import { DomainRelationKey, RelationState, VtDomainResult } from "../../vt-dialog.types";
 import { VtHistoricalWhoisComponent } from "../shared/vt-historical-whois/vt-historical-whois.component";
 import { VtHttpsCertificateComponent } from "../shared/vt-https-certificate/vt-https-certificate.component";
+import { VtRelationSectionComponent } from "../shared/vt-relation-section/vt-relation-section.component";
 import {
   formatCertificateDN,
   formatResolutionDate,
@@ -30,6 +31,7 @@ import {
     FontAwesomeModule,
     VtHistoricalWhoisComponent,
     VtHttpsCertificateComponent,
+    VtRelationSectionComponent,
   ],
   templateUrl: "./vt-domain-result.component.html",
   styleUrl: "../vt-results.css",

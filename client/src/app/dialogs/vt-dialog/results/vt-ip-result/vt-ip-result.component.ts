@@ -13,6 +13,7 @@ import {
 import { IpRelationKey, RelationState, VtIpResult } from "../../vt-dialog.types";
 import { VtHistoricalWhoisComponent } from "../shared/vt-historical-whois/vt-historical-whois.component";
 import { VtHttpsCertificateComponent } from "../shared/vt-https-certificate/vt-https-certificate.component";
+import { VtRelationSectionComponent } from "../shared/vt-relation-section/vt-relation-section.component";
 import {
   detectIpType,
   formatLastAnalysisDate,
@@ -31,6 +32,7 @@ import {
     FontAwesomeModule,
     VtHistoricalWhoisComponent,
     VtHttpsCertificateComponent,
+    VtRelationSectionComponent,
   ],
   templateUrl: "./vt-ip-result.component.html",
   styleUrl: "../vt-results.css",

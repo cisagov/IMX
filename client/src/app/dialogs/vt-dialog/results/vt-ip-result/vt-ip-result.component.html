@@ -620,369 +620,206 @@
                 </div>
               } @else {
                 <!-- Passive DNS Replication Section -->
-                <div class="vt-section mb-4">
-                  <h5 class="vt-section-header mb-3">Passive DNS Replication</h5>
-
-                  @if (relation("resolutions")?.loading) {
-                    <div class="text-center py-3">
-                      <div class="spinner-border spinner-border-sm text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                      </div>
-                      <div class="text-muted mt-2">Loading DNS resolutions...</div>
-                    </div>
-                  } @else if (relation("resolutions")?.error) {
-                    <div class="alert alert-warning mb-0">
-                      {{ relation("resolutions")?.error }}
-                    </div>
-                  } @else if (relationItems("resolutions").length > 0) {
-                    <div class="vt-properties section-content">
-                      <!-- Summary -->
-                      <div class="vt-property-row mb-2">
-                        <span class="vt-property-label">Total Domains:</span>
-                        <span class="vt-property-value">
-                          <strong>{{
-                            relation("resolutions")?.data?.meta?.cursor
-                              ? "More than " + relationItems("resolutions").length
-                              : relationItems("resolutions").length
-                          }}</strong>
-                          @if (relation("resolutions")?.data?.meta?.cursor) {
-                            <span class="text-muted ms-2"
-                              >(Showing most recent {{ relationItems("resolutions").length }})</span
-                            >
-                          }
-                        </span>
-                      </div>
-
-                      <!-- Domain List -->
-                      <div class="resolutions-list mt-3">
-                        @for (resolution of relationItems("resolutions"); track resolution.id) {
-                          <div class="vt-property-row">
-                            <div class="d-flex justify-content-between align-items-start w-100">
-                              <div>
-                                <span class="vt-property-label d-block">
-                                  {{ resolution.attributes.host_name }}
-                                </span>
-                                <div class="text-muted small">
-                                  Last resolved:
-                                  {{ formatResolutionDate(resolution.attributes.date) }}
-                                </div>
-                              </div>
-                              <div class="text-end ms-3">
-                                @if (resolution.attributes?.host_name_last_analysis_stats) {
-                                  <span
-                                    class="badge"
-                                    [ngClass]="{
-                                      'bg-danger':
-                                        resolution.attributes.host_name_last_analysis_stats
-                                          .malicious > 0,
-                                      'bg-warning':
-                                        resolution.attributes.host_name_last_analysis_stats
-                                          .suspicious > 0 &&
-                                        resolution.attributes.host_name_last_analysis_stats
-                                          .malicious === 0,
-                                      'bg-success':
-                                        resolution.attributes.host_name_last_analysis_stats
-                                          .malicious === 0 &&
-                                        resolution.attributes.host_name_last_analysis_stats
-                                          .suspicious === 0,
-                                    }"
-                                  >
-                                    {{
-                                      resolution.attributes.host_name_last_analysis_stats
-                                        .malicious || 0
-                                    }}/{{
-                                      (resolution.attributes.host_name_last_analysis_stats
-                                        .malicious || 0) +
-                                        (resolution.attributes.host_name_last_analysis_stats
-                                          .suspicious || 0) +
-                                        (resolution.attributes.host_name_last_analysis_stats
-                                          .undetected || 0) +
-                                        (resolution.attributes.host_name_last_analysis_stats
-                                          .harmless || 0)
-                                    }}
-                                    detections
-                                  </span>
-                                }
-                              </div>
+                <app-vt-relation-section
+                  heading="Passive DNS Replication"
+                  [relation]="relation('resolutions')"
+                  loadingText="Loading DNS resolutions..."
+                  emptyText="No DNS resolution data available for this IP address."
+                  countLabel="Total Domains"
+                  (loadMore)="loadMore.emit('resolutions')"
+                >
+                  <!-- Domain List -->
+                  <div class="resolutions-list mt-3">
+                    @for (resolution of relationItems("resolutions"); track resolution.id) {
+                      <div class="vt-property-row">
+                        <div class="d-flex justify-content-between align-items-start w-100">
+                          <div>
+                            <span class="vt-property-label d-block">
+                              {{ resolution.attributes.host_name }}
+                            </span>
+                            <div class="text-muted small">
+                              Last resolved:
+                              {{ formatResolutionDate(resolution.attributes.date) }}
                             </div>
                           </div>
-                        }
-                      </div>
-
-                      <!-- Load More Button -->
-                      @if (relation("resolutions")?.cursor) {
-                        <div class="text-center mt-3">
-                          <button
-                            class="btn btn-outline-primary btn-sm"
-                            (click)="loadMore.emit('resolutions')"
-                            [disabled]="relation('resolutions')?.loadingMore"
-                          >
-                            @if (relation("resolutions")?.loadingMore) {
+                          <div class="text-end ms-3">
+                            @if (resolution.attributes?.host_name_last_analysis_stats) {
                               <span
-                                class="spinner-border spinner-border-sm me-2"
-                                role="status"
-                                aria-hidden="true"
-                              ></span>
-                              Loading...
-                            } @else {
-                              Load More (40)
+                                class="badge"
+                                [ngClass]="{
+                                  'bg-danger':
+                                    resolution.attributes.host_name_last_analysis_stats.malicious >
+                                    0,
+                                  'bg-warning':
+                                    resolution.attributes.host_name_last_analysis_stats.suspicious >
+                                      0 &&
+                                    resolution.attributes.host_name_last_analysis_stats
+                                      .malicious === 0,
+                                  'bg-success':
+                                    resolution.attributes.host_name_last_analysis_stats
+                                      .malicious === 0 &&
+                                    resolution.attributes.host_name_last_analysis_stats
+                                      .suspicious === 0,
+                                }"
+                              >
+                                {{
+                                  resolution.attributes.host_name_last_analysis_stats.malicious ||
+                                    0
+                                }}/{{
+                                  (resolution.attributes.host_name_last_analysis_stats.malicious ||
+                                    0) +
+                                    (resolution.attributes.host_name_last_analysis_stats
+                                      .suspicious || 0) +
+                                    (resolution.attributes.host_name_last_analysis_stats
+                                      .undetected || 0) +
+                                    (resolution.attributes.host_name_last_analysis_stats.harmless ||
+                                      0)
+                                }}
+                                detections
+                              </span>
                             }
-                          </button>
+                          </div>
                         </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="alert alert-info mb-0">
-                      No DNS resolution data available for this IP address.
-                    </div>
-                  }
-                </div>
+                      </div>
+                    }
+                  </div>
+                </app-vt-relation-section>
 
                 <!-- Communicating Files Section -->
-                <div class="vt-section mb-4">
-                  <h5 class="vt-section-header mb-3">Communicating Files</h5>
-
-                  @if (relation("communicatingFiles")?.loading) {
-                    <div class="text-center py-3">
-                      <div class="spinner-border spinner-border-sm text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                      </div>
-                      <div class="text-muted mt-2">Loading communicating files...</div>
-                    </div>
-                  } @else if (relation("communicatingFiles")?.error) {
-                    <div class="alert alert-warning mb-0">
-                      {{ relation("communicatingFiles")?.error }}
-                    </div>
-                  } @else if (relationItems("communicatingFiles").length > 0) {
-                    <div class="vt-properties section-content">
-                      <!-- Summary -->
-                      <div class="vt-property-row mb-2">
-                        <span class="vt-property-label">Total Files:</span>
-                        <span class="vt-property-value">
-                          <strong>{{
-                            relation("communicatingFiles")?.cursor
-                              ? "More than " + relationItems("communicatingFiles").length
-                              : relationItems("communicatingFiles").length
-                          }}</strong>
-                          @if (relation("communicatingFiles")?.cursor) {
-                            <span class="text-muted ms-2"
-                              >(Showing most recent
-                              {{ relationItems("communicatingFiles").length }})</span
-                            >
-                          }
-                        </span>
-                      </div>
-
-                      <!-- Files List -->
-                      <div class="resolutions-list mt-3">
-                        @for (file of relationItems("communicatingFiles"); track file.id) {
-                          <div class="vt-property-row">
-                            <div class="d-flex flex-column w-100">
-                              <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                  <span class="vt-property-label d-block">
-                                    {{ file.attributes?.meaningful_name || "Unknown file" }}
-                                  </span>
-                                  <small class="text-muted d-block">{{
-                                    file.attributes?.sha256
-                                  }}</small>
-                                  @if (file.attributes?.type_description) {
-                                    <small class="text-muted">
-                                      <strong>Type:</strong>
-                                      {{ file.attributes?.type_description }}
-                                    </small>
-                                  }
-                                </div>
-                                <div class="text-end ms-3">
-                                  @if (file.attributes?.last_analysis_stats) {
-                                    <span
-                                      class="badge"
-                                      [ngClass]="{
-                                        'bg-danger':
-                                          file.attributes.last_analysis_stats.malicious > 0,
-                                        'bg-warning':
-                                          file.attributes.last_analysis_stats.suspicious > 0 &&
-                                          file.attributes.last_analysis_stats.malicious === 0,
-                                        'bg-success':
-                                          file.attributes.last_analysis_stats.malicious === 0 &&
-                                          file.attributes.last_analysis_stats.suspicious === 0,
-                                      }"
-                                    >
-                                      {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
-                                        (file.attributes.last_analysis_stats.malicious || 0) +
-                                          (file.attributes.last_analysis_stats.suspicious || 0) +
-                                          (file.attributes.last_analysis_stats.undetected || 0) +
-                                          (file.attributes.last_analysis_stats.harmless || 0)
-                                      }}
-                                      detections
-                                    </span>
-                                  }
-                                  <div class="text-muted small mt-1">
-                                    Size:
-                                    {{
-                                      file.attributes?.size
-                                        ? (file.attributes.size / 1024).toFixed(2) + " KB"
-                                        : "N/A"
-                                    }}
-                                  </div>
-                                </div>
+                <app-vt-relation-section
+                  heading="Communicating Files"
+                  [relation]="relation('communicatingFiles')"
+                  loadingText="Loading communicating files..."
+                  emptyText="No communicating files data available for this IP address."
+                  countLabel="Total Files"
+                  (loadMore)="loadMore.emit('communicatingFiles')"
+                >
+                  <!-- Files List -->
+                  <div class="resolutions-list mt-3">
+                    @for (file of relationItems("communicatingFiles"); track file.id) {
+                      <div class="vt-property-row">
+                        <div class="d-flex flex-column w-100">
+                          <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                              <span class="vt-property-label d-block">
+                                {{ file.attributes?.meaningful_name || "Unknown file" }}
+                              </span>
+                              <small class="text-muted d-block">{{
+                                file.attributes?.sha256
+                              }}</small>
+                              @if (file.attributes?.type_description) {
+                                <small class="text-muted">
+                                  <strong>Type:</strong>
+                                  {{ file.attributes?.type_description }}
+                                </small>
+                              }
+                            </div>
+                            <div class="text-end ms-3">
+                              @if (file.attributes?.last_analysis_stats) {
+                                <span
+                                  class="badge"
+                                  [ngClass]="{
+                                    'bg-danger': file.attributes.last_analysis_stats.malicious > 0,
+                                    'bg-warning':
+                                      file.attributes.last_analysis_stats.suspicious > 0 &&
+                                      file.attributes.last_analysis_stats.malicious === 0,
+                                    'bg-success':
+                                      file.attributes.last_analysis_stats.malicious === 0 &&
+                                      file.attributes.last_analysis_stats.suspicious === 0,
+                                  }"
+                                >
+                                  {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
+                                    (file.attributes.last_analysis_stats.malicious || 0) +
+                                      (file.attributes.last_analysis_stats.suspicious || 0) +
+                                      (file.attributes.last_analysis_stats.undetected || 0) +
+                                      (file.attributes.last_analysis_stats.harmless || 0)
+                                  }}
+                                  detections
+                                </span>
+                              }
+                              <div class="text-muted small mt-1">
+                                Size:
+                                {{
+                                  file.attributes?.size
+                                    ? (file.attributes.size / 1024).toFixed(2) + " KB"
+                                    : "N/A"
+                                }}
                               </div>
                             </div>
                           </div>
-                        }
-                      </div>
-
-                      <!-- Load More Button -->
-                      @if (relation("communicatingFiles")?.cursor) {
-                        <div class="text-center mt-3">
-                          <button
-                            class="btn btn-outline-primary btn-sm"
-                            (click)="loadMore.emit('communicatingFiles')"
-                            [disabled]="relation('communicatingFiles')?.loadingMore"
-                          >
-                            @if (relation("communicatingFiles")?.loadingMore) {
-                              <span
-                                class="spinner-border spinner-border-sm me-2"
-                                role="status"
-                                aria-hidden="true"
-                              ></span>
-                              Loading...
-                            } @else {
-                              Load More (40)
-                            }
-                          </button>
                         </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="alert alert-info mb-0">
-                      No communicating files data available for this IP address.
-                    </div>
-                  }
-                </div>
+                      </div>
+                    }
+                  </div>
+                </app-vt-relation-section>
 
                 <!-- Files Referring Section -->
-                <div class="vt-section mb-4">
-                  <h5 class="vt-section-header mb-3">Files Referring</h5>
-
-                  @if (relation("referrerFiles")?.loading) {
-                    <div class="text-center py-3">
-                      <div class="spinner-border spinner-border-sm text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                      </div>
-                      <div class="text-muted mt-2">Loading referrer files...</div>
-                    </div>
-                  } @else if (relation("referrerFiles")?.error) {
-                    <div class="alert alert-warning mb-0">
-                      {{ relation("referrerFiles")?.error }}
-                    </div>
-                  } @else if (relationItems("referrerFiles").length > 0) {
-                    <div class="vt-properties section-content">
-                      <!-- Summary -->
-                      <div class="vt-property-row mb-2">
-                        <span class="vt-property-label">Total Files:</span>
-                        <span class="vt-property-value">
-                          <strong>{{
-                            relation("referrerFiles")?.cursor
-                              ? "More than " + relationItems("referrerFiles").length
-                              : relationItems("referrerFiles").length
-                          }}</strong>
-                          @if (relation("referrerFiles")?.cursor) {
-                            <span class="text-muted ms-2"
-                              >(Showing most recent
-                              {{ relationItems("referrerFiles").length }})</span
-                            >
-                          }
-                        </span>
-                      </div>
-
-                      <!-- Files List -->
-                      <div class="resolutions-list mt-3">
-                        @for (file of relationItems("referrerFiles"); track file.id) {
-                          <div class="vt-property-row">
-                            <div class="d-flex flex-column w-100">
-                              <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                  <span class="vt-property-label d-block">
-                                    {{ file.attributes?.meaningful_name || "Unknown file" }}
-                                  </span>
-                                  <small class="text-muted d-block">{{
-                                    file.attributes?.sha256
-                                  }}</small>
-                                  @if (file.attributes?.type_description) {
-                                    <small class="text-muted">
-                                      <strong>Type:</strong>
-                                      {{ file.attributes?.type_description }}
-                                    </small>
-                                  }
-                                </div>
-                                <div class="text-end ms-3">
-                                  @if (file.attributes?.last_analysis_stats) {
-                                    <span
-                                      class="badge"
-                                      [ngClass]="{
-                                        'bg-danger':
-                                          file.attributes.last_analysis_stats.malicious > 0,
-                                        'bg-warning':
-                                          file.attributes.last_analysis_stats.suspicious > 0 &&
-                                          file.attributes.last_analysis_stats.malicious === 0,
-                                        'bg-success':
-                                          file.attributes.last_analysis_stats.malicious === 0 &&
-                                          file.attributes.last_analysis_stats.suspicious === 0,
-                                      }"
-                                    >
-                                      {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
-                                        (file.attributes.last_analysis_stats.malicious || 0) +
-                                          (file.attributes.last_analysis_stats.suspicious || 0) +
-                                          (file.attributes.last_analysis_stats.undetected || 0) +
-                                          (file.attributes.last_analysis_stats.harmless || 0)
-                                      }}
-                                      detections
-                                    </span>
-                                  }
-                                  <div class="text-muted small mt-1">
-                                    Size:
-                                    {{
-                                      file.attributes?.size
-                                        ? (file.attributes.size / 1024).toFixed(2) + " KB"
-                                        : "N/A"
-                                    }}
-                                  </div>
-                                </div>
+                <app-vt-relation-section
+                  heading="Files Referring"
+                  [relation]="relation('referrerFiles')"
+                  loadingText="Loading referrer files..."
+                  emptyText="No referrer files data available for this IP address."
+                  countLabel="Total Files"
+                  (loadMore)="loadMore.emit('referrerFiles')"
+                >
+                  <!-- Files List -->
+                  <div class="resolutions-list mt-3">
+                    @for (file of relationItems("referrerFiles"); track file.id) {
+                      <div class="vt-property-row">
+                        <div class="d-flex flex-column w-100">
+                          <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                              <span class="vt-property-label d-block">
+                                {{ file.attributes?.meaningful_name || "Unknown file" }}
+                              </span>
+                              <small class="text-muted d-block">{{
+                                file.attributes?.sha256
+                              }}</small>
+                              @if (file.attributes?.type_description) {
+                                <small class="text-muted">
+                                  <strong>Type:</strong>
+                                  {{ file.attributes?.type_description }}
+                                </small>
+                              }
+                            </div>
+                            <div class="text-end ms-3">
+                              @if (file.attributes?.last_analysis_stats) {
+                                <span
+                                  class="badge"
+                                  [ngClass]="{
+                                    'bg-danger': file.attributes.last_analysis_stats.malicious > 0,
+                                    'bg-warning':
+                                      file.attributes.last_analysis_stats.suspicious > 0 &&
+                                      file.attributes.last_analysis_stats.malicious === 0,
+                                    'bg-success':
+                                      file.attributes.last_analysis_stats.malicious === 0 &&
+                                      file.attributes.last_analysis_stats.suspicious === 0,
+                                  }"
+                                >
+                                  {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
+                                    (file.attributes.last_analysis_stats.malicious || 0) +
+                                      (file.attributes.last_analysis_stats.suspicious || 0) +
+                                      (file.attributes.last_analysis_stats.undetected || 0) +
+                                      (file.attributes.last_analysis_stats.harmless || 0)
+                                  }}
+                                  detections
+                                </span>
+                              }
+                              <div class="text-muted small mt-1">
+                                Size:
+                                {{
+                                  file.attributes?.size
+                                    ? (file.attributes.size / 1024).toFixed(2) + " KB"
+                                    : "N/A"
+                                }}
                               </div>
                             </div>
                           </div>
-                        }
-                      </div>
-
-                      <!-- Load More Button -->
-                      @if (relation("referrerFiles")?.cursor) {
-                        <div class="text-center mt-3">
-                          <button
-                            class="btn btn-outline-primary btn-sm"
-                            (click)="loadMore.emit('referrerFiles')"
-                            [disabled]="relation('referrerFiles')?.loadingMore"
-                          >
-                            @if (relation("referrerFiles")?.loadingMore) {
-                              <span
-                                class="spinner-border spinner-border-sm me-2"
-                                role="status"
-                                aria-hidden="true"
-                              ></span>
-                              Loading...
-                            } @else {
-                              Load More (40)
-                            }
-                          </button>
                         </div>
-                      }
-                    </div>
-                  } @else {
-                    <div class="alert alert-info mb-0">
-                      No referrer files data available for this IP address.
-                    </div>
-                  }
-                </div>
+                      </div>
+                    }
+                  </div>
+                </app-vt-relation-section>
 
                 <!-- Historical WHOIS Section -->
                 <app-vt-historical-whois
@@ -992,160 +829,113 @@
                 />
 
                 <!-- Historical SSL Certificates Section -->
-                <div class="vt-section mb-4">
-                  <h5 class="vt-section-header mb-3">
-                    Historical SSL Certificates
-                    @if (relationItems("historicalSslCerts").length > 0) {
-                      <span class="text-muted fw-normal fs-6 ms-2"
-                        >({{
-                          relation("historicalSslCerts")?.cursor
-                            ? "More than " + relationItems("historicalSslCerts").length
-                            : relationItems("historicalSslCerts").length
-                        }})</span
-                      >
-                    }
-                  </h5>
-
-                  @if (relation("historicalSslCerts")?.loading) {
-                    <div class="text-center py-3">
-                      <div class="spinner-border spinner-border-sm text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                      </div>
-                      <div class="text-muted mt-2">Loading historical SSL certificates...</div>
-                    </div>
-                  } @else if (relation("historicalSslCerts")?.error) {
-                    <div class="alert alert-warning mb-0">
-                      {{ relation("historicalSslCerts")?.error }}
-                    </div>
-                  } @else if (relationItems("historicalSslCerts").length > 0) {
-                    <div class="scrollable-table-container">
-                      <table class="whois-table">
-                        <thead>
-                          <tr>
-                            <th>First Seen</th>
-                            <th class="text-center">Subject</th>
-                            <th class="text-center">Thumbprint</th>
+                <app-vt-relation-section
+                  heading="Historical SSL Certificates"
+                  [relation]="relation('historicalSslCerts')"
+                  loadingText="Loading historical SSL certificates..."
+                  emptyText="No historical SSL certificate data available for this IP address."
+                  (loadMore)="loadMore.emit('historicalSslCerts')"
+                >
+                  <div class="scrollable-table-container">
+                    <table class="whois-table">
+                      <thead>
+                        <tr>
+                          <th>First Seen</th>
+                          <th class="text-center">Subject</th>
+                          <th class="text-center">Thumbprint</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (cert of relationItems("historicalSslCerts"); track cert.id) {
+                          <tr class="whois-row" (click)="toggleWhoisRecord(cert.id)">
+                            <td>
+                              <fa-icon
+                                [icon]="faChevronRight"
+                                class="expand-toggle"
+                                [class.expanded]="isWhoisRecordExpanded(cert.id)"
+                              ></fa-icon>
+                              {{
+                                cert.attributes?.first_seen_date
+                                  ? (cert.attributes.first_seen_date * 1000 | date: "yyyy-MM-dd")
+                                  : "—"
+                              }}
+                            </td>
+                            <td>{{ cert.attributes?.subject?.CN || "—" }}</td>
+                            <td>
+                              <span class="text-muted small font-monospace">{{
+                                cert.attributes?.thumbprint || "—"
+                              }}</span>
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          @for (cert of relationItems("historicalSslCerts"); track cert.id) {
-                            <tr class="whois-row" (click)="toggleWhoisRecord(cert.id)">
-                              <td>
-                                <fa-icon
-                                  [icon]="faChevronRight"
-                                  class="expand-toggle"
-                                  [class.expanded]="isWhoisRecordExpanded(cert.id)"
-                                ></fa-icon>
-                                {{
-                                  cert.attributes?.first_seen_date
-                                    ? (cert.attributes.first_seen_date * 1000 | date: "yyyy-MM-dd")
-                                    : "—"
-                                }}
-                              </td>
-                              <td>{{ cert.attributes?.subject?.CN || "—" }}</td>
-                              <td>
-                                <span class="text-muted small font-monospace">{{
-                                  cert.attributes?.thumbprint || "—"
-                                }}</span>
+                          @if (isWhoisRecordExpanded(cert.id)) {
+                            <tr class="whois-expand-row">
+                              <td colspan="3">
+                                <div class="section-content">
+                                  @if (cert.attributes?.subject) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Subject CN:</span>
+                                      <span class="vt-property-value">{{
+                                        cert.attributes.subject.CN || "—"
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.issuer) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Issuer:</span>
+                                      <span class="vt-property-value">{{
+                                        cert.attributes.issuer.CN || cert.attributes.issuer.O || "—"
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.validity) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Valid From:</span>
+                                      <span class="vt-property-value">{{
+                                        cert.attributes.validity.not_before || "—"
+                                      }}</span>
+                                    </div>
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Valid Until:</span>
+                                      <span class="vt-property-value">{{
+                                        cert.attributes.validity.not_after || "—"
+                                      }}</span>
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.serial_number) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Serial Number:</span>
+                                      <span
+                                        class="vt-property-value text-muted small font-monospace"
+                                        >{{ cert.attributes.serial_number }}</span
+                                      >
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.thumbprint_sha256) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">SHA-256 Thumbprint:</span>
+                                      <span
+                                        class="vt-property-value text-muted small font-monospace"
+                                        >{{ cert.attributes.thumbprint_sha256 }}</span
+                                      >
+                                    </div>
+                                  }
+                                  @if (cert.attributes?.cert_signature?.signature_algorithm) {
+                                    <div class="vt-property-row">
+                                      <span class="vt-property-label">Signature Algorithm:</span>
+                                      <span class="vt-property-value">{{
+                                        cert.attributes.cert_signature.signature_algorithm
+                                      }}</span>
+                                    </div>
+                                  }
+                                </div>
                               </td>
                             </tr>
-                            @if (isWhoisRecordExpanded(cert.id)) {
-                              <tr class="whois-expand-row">
-                                <td colspan="3">
-                                  <div class="section-content">
-                                    @if (cert.attributes?.subject) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Subject CN:</span>
-                                        <span class="vt-property-value">{{
-                                          cert.attributes.subject.CN || "—"
-                                        }}</span>
-                                      </div>
-                                    }
-                                    @if (cert.attributes?.issuer) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Issuer:</span>
-                                        <span class="vt-property-value">{{
-                                          cert.attributes.issuer.CN ||
-                                            cert.attributes.issuer.O ||
-                                            "—"
-                                        }}</span>
-                                      </div>
-                                    }
-                                    @if (cert.attributes?.validity) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Valid From:</span>
-                                        <span class="vt-property-value">{{
-                                          cert.attributes.validity.not_before || "—"
-                                        }}</span>
-                                      </div>
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Valid Until:</span>
-                                        <span class="vt-property-value">{{
-                                          cert.attributes.validity.not_after || "—"
-                                        }}</span>
-                                      </div>
-                                    }
-                                    @if (cert.attributes?.serial_number) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Serial Number:</span>
-                                        <span
-                                          class="vt-property-value text-muted small font-monospace"
-                                          >{{ cert.attributes.serial_number }}</span
-                                        >
-                                      </div>
-                                    }
-                                    @if (cert.attributes?.thumbprint_sha256) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">SHA-256 Thumbprint:</span>
-                                        <span
-                                          class="vt-property-value text-muted small font-monospace"
-                                          >{{ cert.attributes.thumbprint_sha256 }}</span
-                                        >
-                                      </div>
-                                    }
-                                    @if (cert.attributes?.cert_signature?.signature_algorithm) {
-                                      <div class="vt-property-row">
-                                        <span class="vt-property-label">Signature Algorithm:</span>
-                                        <span class="vt-property-value">{{
-                                          cert.attributes.cert_signature.signature_algorithm
-                                        }}</span>
-                                      </div>
-                                    }
-                                  </div>
-                                </td>
-                              </tr>
-                            }
                           }
-                        </tbody>
-                      </table>
-                    </div>
-
-                    @if (relation("historicalSslCerts")?.cursor) {
-                      <div class="text-center mt-3">
-                        <button
-                          class="btn btn-outline-primary btn-sm"
-                          (click)="loadMore.emit('historicalSslCerts')"
-                          [disabled]="relation('historicalSslCerts')?.loadingMore"
-                        >
-                          @if (relation("historicalSslCerts")?.loadingMore) {
-                            <span
-                              class="spinner-border spinner-border-sm me-2"
-                              role="status"
-                              aria-hidden="true"
-                            ></span>
-                            Loading...
-                          } @else {
-                            Load More (40)
-                          }
-                        </button>
-                      </div>
-                    }
-                  } @else {
-                    <div class="alert alert-info mb-0">
-                      No historical SSL certificate data available for this IP address.
-                    </div>
-                  }
-                </div>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </app-vt-relation-section>
               }
             </div>
           }

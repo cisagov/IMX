@@ -4,11 +4,12 @@ import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { RelationState } from "../../../vt-dialog.types";
 import { getWhoisEmail, getWhoisOrganization, getWhoisRawText } from "../../../vt-dialog.utils";
+import { VtRelationSectionComponent } from "../vt-relation-section/vt-relation-section.component";
 
 /** "Historical Whois Lookups" relation section shared by the IP and domain panels. */
 @Component({
   selector: "app-vt-historical-whois",
-  imports: [CommonModule, FontAwesomeModule],
+  imports: [CommonModule, FontAwesomeModule, VtRelationSectionComponent],
   templateUrl: "./vt-historical-whois.component.html",
   styleUrl: "../../vt-results.css",
   changeDetection: ChangeDetectionStrategy.Eager,
