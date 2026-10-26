@@ -22,3 +22,8 @@ allowBuilds:
   "@parcel/watcher": true
   lmdb: true
   msgpackr-extract: true
+
+# Monaco pins a vulnerable sanitizer; keep its DOMPurify dependency on the patched 3.x line.
+# GHSA-cg2g-xh64-v4q7 and GHSA-mrv2-3pqr-j5jr.
+overrides:
+  "dompurify@<3.4.17": "^3.4.17"

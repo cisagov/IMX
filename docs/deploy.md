@@ -60,9 +60,18 @@ their names. Run the alternative stack separately from the default stack.
 Use `AUTH_MODE=none` for local unauthenticated operation. For OIDC, configure
 `AUTH_MODE=oidc`, `OIDC_PROVIDER`, `OIDC_ISSUER` and `OIDC_CLIENT_ID` for the API,
 and `OIDC_ENABLE=true`, `OIDC_CLIENT_SECRET`, `OIDC_SESSION_SECRET`,
-`OIDC_REDIRECT_URI` and `OIDC_SSL_VERIFY` for OpenResty. The redirect base URI
-must match the externally reachable client URL. Application settings and available
+`OIDC_REDIRECT_URI` for OpenResty. The issuer and externally reachable redirect
+base URI must use HTTPS. Application settings and available
 features are documented in [the API guide](../server/README.md).
+
+OpenResty verifies identity-provider certificates using
+`/etc/ssl/certs/ca-certificates.crt`. For private CAs, mount an approved bundle
+containing the required public and private trust anchors at that path.
+
+The API verifies OIDC discovery, signing-key and Keycloak server certificates.
+For a private identity-provider CA, mount an approved CA bundle and set
+`SSL_CERT_FILE` to its container path, or use an OpenSSL-hashed `SSL_CERT_DIR`.
+The mounted bundle must include all required public and private trust anchors.
 
 ## Operations-owned Helm configuration
 

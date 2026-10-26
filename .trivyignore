@@ -1,6 +1,0 @@
-# DS-0026: healthchecks handled at the orchestration layer.
-DS-0026
-
-# KSV-0020, KSV-0021: UID/GID left unpinned for the platform to assign.
-KSV-0020
-KSV-0021

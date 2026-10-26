@@ -79,10 +79,6 @@ class Settings(BaseSettings):
         default=["RS256"],
         description="Allowed JWT algorithms for OIDC validation",
     )
-    oidc_ssl: bool = Field(
-        default=True,
-        description="Whether to validate OIDC SSL certificates.",
-    )
 
     # --- Logging Configuration ---
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(

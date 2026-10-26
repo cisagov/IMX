@@ -74,9 +74,11 @@ and dependency changes can affect files that were not edited.
 Git pre-commit hooks use staged changes and the same check definitions. They
 also guard the main branch and scan staged changes with Betterleaks. Fixes block
 the commit until you review and stage them. Commit messages are validated by the
-commit-msg hook. Branch and commit-message policies do not run during a full
-repository audit. Dedicated CI security jobs retain their complete scans and
-redacted reports.
+commit-msg hook, which allows Git's normal message while a merge is in progress.
+Squash commits still require a Conventional Commit message. CI checks ordinary
+and squash commits and skips merge commits. Branch and commit-message policies
+do not run during a full repository audit. Dedicated CI security jobs retain
+their complete scans and redacted reports.
 
 After dependency setup, `hk check --pr` is an optional changed-file check for a
 local branch; it does not replace the full audit. In monorepos, root hk checks

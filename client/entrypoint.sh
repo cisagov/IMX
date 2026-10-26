@@ -6,8 +6,9 @@ NGINX_RESOLVER=${NGINX_RESOLVER:-$(awk '/^nameserver / { print $2; exit }' /etc/
 export NGINX_RESOLVER
 
 # Substitute only deployment variables; preserve nginx variables.
-envsubst '${NGINX_RESOLVER}' < /usr/local/openresty/nginx/conf/nginx.conf.template > /usr/local/openresty/nginx/conf/nginx.conf
-envsubst '${NGINX_RESOLVER}' < /etc/nginx/conf.d/oidc.conf.template > /etc/nginx/conf.d/oidc.conf
+mkdir -p /tmp/nginx
+envsubst '${NGINX_RESOLVER}' < /usr/local/openresty/nginx/conf/nginx.conf.template > /tmp/nginx.conf
+envsubst '${NGINX_RESOLVER}' < /etc/nginx/conf.d/oidc.conf.template > /tmp/oidc.conf
 
 # Execute the command (nginx) as the non-root user
-exec /usr/local/openresty/bin/openresty -g "daemon off;"
+exec /usr/local/openresty/bin/openresty -c /tmp/nginx.conf -g "daemon off;"
