@@ -191,7 +191,7 @@ class Settings(BaseSettings):
         description="Base64-encoded key for VT authentication",
     )
     vt_ssl: bool = Field(
-        default=False,
+        default=True,
         description="Whether to validate VT SSL certificates.",
     )
 
