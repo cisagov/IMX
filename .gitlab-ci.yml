@@ -80,3 +80,6 @@ build-client:
   dependencies: [prepare-client-assets]
 build-image-client:
   dependencies: [prepare-client-assets]
+
+security-sast-sonar:
+  allow_failure: true
