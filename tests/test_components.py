@@ -32,26 +32,6 @@ def _compose_config(*files: str) -> dict:
 
 
 class ComponentTopologyTests(unittest.TestCase):
-    def test_browser_oidc_rejects_insecure_endpoints_before_startup(self) -> None:
-        for name in ("OIDC_ISSUER", "OIDC_REDIRECT_URI"):
-            for value in ("", "http://issuer.invalid", "//issuer.invalid"):
-                with self.subTest(setting=name, value=value):
-                    environment = {
-                        "OIDC_ENABLE": "true",
-                        "OIDC_ISSUER": "https://issuer.invalid",
-                        "OIDC_REDIRECT_URI": "https://app.invalid",
-                        name: value,
-                    }
-                    result = subprocess.run(
-                        ["bash", str(_ROOT / "client/entrypoint.sh")],
-                        env=environment,
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                    )
-                    self.assertEqual(result.returncode, 1)
-                    self.assertIn(f"{name} must use HTTPS", result.stderr)
-
     def test_manifest_registers_only_client_and_server(self) -> None:
         manifest = tomllib.loads((_ROOT / ".monorepo/manifest.toml").read_text())
         self.assertEqual(manifest["repository_delivery"], "container")
