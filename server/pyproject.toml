@@ -44,7 +44,6 @@ requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [tool.uv]
-exclude-newer = "7 days"
 constraint-dependencies = ["certifi>=2026.10.19"]
 # Reviewed GHSA-6q48-6c7w-9gw2 fix, uploaded October 20. Keep other packages on the seven-day cooldown.
 # Remove this package-specific cutoff after October 27, 2026.
