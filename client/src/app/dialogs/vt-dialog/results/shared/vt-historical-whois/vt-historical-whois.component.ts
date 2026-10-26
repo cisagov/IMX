@@ -21,19 +21,19 @@ export class VtHistoricalWhoisComponent {
   @Input({ required: true }) subject!: string;
   @Output() loadMore = new EventEmitter<void>();
 
-  faChevronRight = faChevronRight;
+  protected readonly faChevronRight = faChevronRight;
 
-  getWhoisEmail = getWhoisEmail;
-  getWhoisOrganization = getWhoisOrganization;
-  getWhoisRawText = getWhoisRawText;
+  protected readonly getWhoisEmail = getWhoisEmail;
+  protected readonly getWhoisOrganization = getWhoisOrganization;
+  protected readonly getWhoisRawText = getWhoisRawText;
 
   private expandedWhoisRecords: Set<string> = new Set();
 
-  get items(): any[] {
+  protected get items(): any[] {
     return this.relation?.data?.data ?? [];
   }
 
-  toggleWhoisRecord(id: string): void {
+  protected toggleWhoisRecord(id: string): void {
     if (this.expandedWhoisRecords.has(id)) {
       this.expandedWhoisRecords.delete(id);
     } else {
@@ -41,7 +41,7 @@ export class VtHistoricalWhoisComponent {
     }
   }
 
-  isWhoisRecordExpanded(id: string): boolean {
+  protected isWhoisRecordExpanded(id: string): boolean {
     return this.expandedWhoisRecords.has(id);
   }
 }

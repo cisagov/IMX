@@ -48,69 +48,69 @@ export class VtUrlResultComponent {
   @Output() tabChange = new EventEmitter<string>();
   @Output() download = new EventEmitter<"vt" | "stix">();
 
-  faAngleDoubleUp = faAngleDoubleUp;
-  faBan = faBan;
-  faCaretDown = faCaretDown;
-  faCheckCircle = faCheckCircle;
-  faDownload = faDownload;
-  faExclamationTriangle = faExclamationTriangle;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faBan = faBan;
+  protected readonly faCaretDown = faCaretDown;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faDownload = faDownload;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  consoleLevelBadgeClass = consoleLevelBadgeClass;
-  formatResolutionDate = formatResolutionDate;
-  formatVtTimestampUtc = formatVtTimestampUtc;
-  getDetectionCategory = getDetectionCategory;
-  getDetectionDisplayText = getDetectionDisplayText;
+  protected readonly consoleLevelBadgeClass = consoleLevelBadgeClass;
+  protected readonly formatResolutionDate = formatResolutionDate;
+  protected readonly formatVtTimestampUtc = formatVtTimestampUtc;
+  protected readonly getDetectionCategory = getDetectionCategory;
+  protected readonly getDetectionDisplayText = getDetectionDisplayText;
 
   private get attributes(): any {
     return getUrlAttributes(this.result);
   }
 
-  detectionResults(): any[] {
+  protected detectionResults(): any[] {
     return getUrlDetectionResults(this.result);
   }
 
-  analysisStats() {
+  protected analysisStats() {
     return getUrlAnalysisStats(this.result);
   }
-  maliciousCount(): number {
+  protected maliciousCount(): number {
     return this.analysisStats().malicious;
   }
-  totalEngines(): number {
+  protected totalEngines(): number {
     return getUrlTotalEngines(this.result);
   }
 
-  finalUrl(): string {
+  protected finalUrl(): string {
     return getUrlFinalUrl(this.result);
   }
-  hostname(): string {
+  protected hostname(): string {
     return getUrlHostname(this.result);
   }
-  servingIp(): string {
+  protected servingIp(): string {
     return getUrlServingIp(this.result);
   }
-  country(): string {
+  protected country(): string {
     return getUrlCountry(this.result);
   }
-  statusCode(): number | null {
+  protected statusCode(): number | null {
     return this.attributes?.last_http_response_code ?? null;
   }
-  title(): string {
+  protected title(): string {
     return this.attributes?.title || "";
   }
 
-  categories(): { vendor: string; category: string }[] {
+  protected categories(): { vendor: string; category: string }[] {
     const cats = this.attributes?.categories;
     if (!cats) return [];
     return Object.entries(cats).map(([vendor, category]: [string, any]) => ({ vendor, category }));
   }
-  categoryValues(): string[] {
+  protected categoryValues(): string[] {
     return [...new Set(this.categories().map((c) => c.category))];
   }
-  tags(): string[] {
+  protected tags(): string[] {
     return this.attributes?.tags ?? [];
   }
 
-  htmlMeta(): { name: string; value: string }[] {
+  protected htmlMeta(): { name: string; value: string }[] {
     const meta = this.attributes?.html_meta;
     if (!meta) return [];
     return Object.entries(meta).map(([name, values]: [string, any]) => ({
@@ -118,22 +118,22 @@ export class VtUrlResultComponent {
       value: Array.isArray(values) ? values.join(", ") : String(values),
     }));
   }
-  trackers(): string[] {
+  protected trackers(): string[] {
     const trackers = this.attributes?.trackers;
     return trackers ? Object.keys(trackers) : [];
   }
 
-  firstSubmission(): number | null {
+  protected firstSubmission(): number | null {
     return this.attributes?.first_submission_date ?? null;
   }
-  lastSubmission(): number | null {
+  protected lastSubmission(): number | null {
     return this.attributes?.last_submission_date ?? null;
   }
-  lastAnalysis(): number | null {
+  protected lastAnalysis(): number | null {
     return this.attributes?.last_analysis_date ?? null;
   }
 
-  responseHeaders(): { name: string; value: string }[] {
+  protected responseHeaders(): { name: string; value: string }[] {
     const headers = this.attributes?.last_http_response_headers;
     if (!headers) return [];
     return Object.entries(headers).map(([name, value]: [string, any]) => ({
@@ -141,12 +141,12 @@ export class VtUrlResultComponent {
       value: String(value),
     }));
   }
-  responseSizeDisplay(): string {
+  protected responseSizeDisplay(): string {
     const len = this.attributes?.last_http_response_content_length ?? null;
     return len === null ? "N/A" : formatFileSize(len);
   }
 
-  webTechnologies(): { technology: string; version: string }[] {
+  protected webTechnologies(): { technology: string; version: string }[] {
     const raw = this.attributes?.["web_technologies"];
     if (!raw) return [];
     const out: { technology: string; version: string }[] = [];
@@ -161,12 +161,12 @@ export class VtUrlResultComponent {
     return out;
   }
 
-  cookieCount(): number {
+  protected cookieCount(): number {
     const cookies = this.attributes?.last_http_response_cookies;
     return cookies ? Object.keys(cookies).length : 0;
   }
 
-  javascriptVariables(): { name: string; type: string; value: string }[] {
+  protected javascriptVariables(): { name: string; type: string; value: string }[] {
     const vars = this.attributes?.javascript_variables;
     if (!Array.isArray(vars)) return [];
     return vars.map((v: any) => ({
@@ -176,7 +176,7 @@ export class VtUrlResultComponent {
     }));
   }
 
-  httpTransactions(): {
+  protected httpTransactions(): {
     url: string;
     status: number | null;
     contentType: string;
@@ -199,7 +199,12 @@ export class VtUrlResultComponent {
     ];
   }
 
-  consoleMessages(): { sourceFile: string; source: string; level: string; message: string }[] {
+  protected consoleMessages(): {
+    sourceFile: string;
+    source: string;
+    level: string;
+    message: string;
+  }[] {
     const msgs = this.attributes?.console_messages;
     if (!Array.isArray(msgs)) return [];
     return msgs.map((m: any) => ({

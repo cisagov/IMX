@@ -17,6 +17,6 @@ export class VtHttpsCertificateComponent {
   /** VT `last_https_certificate_date` (Unix seconds). */
   @Input() certDate?: number;
 
-  formatCertificateDN = formatCertificateDN;
-  formatWhoisDate = formatWhoisDate;
+  protected readonly formatCertificateDN = formatCertificateDN;
+  protected readonly formatWhoisDate = formatWhoisDate;
 }

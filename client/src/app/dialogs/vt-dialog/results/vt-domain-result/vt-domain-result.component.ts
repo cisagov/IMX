@@ -52,19 +52,19 @@ export class VtDomainResultComponent {
   @Output() loadMore = new EventEmitter<DomainRelationKey>();
   @Output() download = new EventEmitter<"vt" | "stix">();
 
-  faAngleDoubleUp = faAngleDoubleUp;
-  faBan = faBan;
-  faCaretDown = faCaretDown;
-  faCheckCircle = faCheckCircle;
-  faChevronRight = faChevronRight;
-  faDownload = faDownload;
-  faExclamationTriangle = faExclamationTriangle;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faBan = faBan;
+  protected readonly faCaretDown = faCaretDown;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faChevronRight = faChevronRight;
+  protected readonly faDownload = faDownload;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  formatCertificateDN = formatCertificateDN;
-  formatResolutionDate = formatResolutionDate;
-  formatWhoisDate = formatWhoisDate;
-  getDetectionCategory = getDetectionCategory;
-  getDetectionDisplayText = getDetectionDisplayText;
+  protected readonly formatCertificateDN = formatCertificateDN;
+  protected readonly formatResolutionDate = formatResolutionDate;
+  protected readonly formatWhoisDate = formatWhoisDate;
+  protected readonly getDetectionCategory = getDetectionCategory;
+  protected readonly getDetectionDisplayText = getDetectionDisplayText;
 
   private expandedWhoisRecords: Set<string> = new Set();
 
@@ -72,15 +72,15 @@ export class VtDomainResultComponent {
     return this.result.domainResult?.data?.attributes;
   }
 
-  relation(key: DomainRelationKey): RelationState | undefined {
+  protected relation(key: DomainRelationKey): RelationState | undefined {
     return this.result.relations?.[key];
   }
 
-  relationItems(key: DomainRelationKey): any[] {
+  protected relationItems(key: DomainRelationKey): any[] {
     return this.relation(key)?.data?.data ?? [];
   }
 
-  detectionResults(): any[] {
+  protected detectionResults(): any[] {
     if (!this.attributes?.last_analysis_results) return [];
     const results = this.attributes.last_analysis_results;
     return Object.entries(results)
@@ -91,13 +91,13 @@ export class VtDomainResultComponent {
       });
   }
 
-  categories(): { vendor: string; category: string }[] {
+  protected categories(): { vendor: string; category: string }[] {
     const cats = this.attributes?.categories;
     if (!cats) return [];
     return Object.entries(cats).map(([vendor, category]: [string, any]) => ({ vendor, category }));
   }
 
-  popularityRanks(): { source: string; rank: number }[] {
+  protected popularityRanks(): { source: string; rank: number }[] {
     const ranks = this.attributes?.popularity_ranks;
     if (!ranks) return [];
     return Object.entries(ranks).map(([source, data]: [string, any]) => ({
@@ -106,19 +106,19 @@ export class VtDomainResultComponent {
     }));
   }
 
-  dnsRecords(): any[] {
+  protected dnsRecords(): any[] {
     return this.attributes?.last_dns_records ?? [];
   }
 
-  whois(): string {
+  protected whois(): string {
     return this.attributes?.whois ?? "";
   }
 
-  lastHttpsCertificate(): any {
+  protected lastHttpsCertificate(): any {
     return this.attributes?.last_https_certificate ?? null;
   }
 
-  toggleWhoisRecord(id: string): void {
+  protected toggleWhoisRecord(id: string): void {
     if (this.expandedWhoisRecords.has(id)) {
       this.expandedWhoisRecords.delete(id);
     } else {
@@ -126,7 +126,7 @@ export class VtDomainResultComponent {
     }
   }
 
-  isWhoisRecordExpanded(id: string): boolean {
+  protected isWhoisRecordExpanded(id: string): boolean {
     return this.expandedWhoisRecords.has(id);
   }
 }

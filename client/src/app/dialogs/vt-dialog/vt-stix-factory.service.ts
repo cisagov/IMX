@@ -1,6 +1,7 @@
 import { Injectable } from "@angular/core";
 import { StixService } from "@app/stix-service.service";
 import { EnvService } from "@app/env-service/env.service";
+import type { StixObject } from "../../types/stix";
 import { VtHashResult, VtUrlResult } from "./vt-dialog.types";
 import {
   detectIpType,
@@ -21,8 +22,8 @@ import {
 })
 export class VtStixFactoryService {
   constructor(
-    private stixService: StixService,
-    private envService: EnvService,
+    private readonly stixService: StixService,
+    private readonly envService: EnvService,
   ) {}
 
   private get createdByRef(): any {
@@ -31,7 +32,12 @@ export class VtStixFactoryService {
 
   // ─── Hash search ─────────────────────────────────────────────────────────────
 
-  createFileObject(baseObject: any, index: number, name: string, fileIds: string[]): any {
+  private createFileObject(
+    baseObject: any,
+    index: number,
+    name: string,
+    fileIds: string[],
+  ): StixObject {
     const date = new Date();
     const millSec = date.getMilliseconds();
     date.setMilliseconds(millSec + index * 10);
@@ -57,7 +63,7 @@ export class VtStixFactoryService {
     return fileObject;
   }
 
-  createIndicators(names: string[], indicatorPattern: string, size: number): any[] {
+  private createIndicators(names: string[], indicatorPattern: string, size: number): StixObject[] {
     const indicators: any[] = [];
 
     let indicatorPatternCombined = "(" + indicatorPattern + ")";
@@ -108,7 +114,7 @@ export class VtStixFactoryService {
     return indicators;
   }
 
-  createMalwareAnalysisObject(index: number, chunk: any, fileIds: string[]): any {
+  private createMalwareAnalysisObject(index: number, chunk: any, fileIds: string[]): StixObject {
     const date = new Date();
     const millSec = date.getMilliseconds();
     date.setMilliseconds(millSec + index * 10);
@@ -140,12 +146,12 @@ export class VtStixFactoryService {
     return malwareAnalysis;
   }
 
-  createMalwareObject(
+  private createMalwareObject(
     names: string[],
     kill_chain_phases: any[],
     external_references: any[],
     fileIds: string[],
-  ): any {
+  ): StixObject {
     const date = new Date();
     const millSec = date.getMilliseconds();
     date.setMilliseconds(millSec + 1 * 10);
@@ -182,7 +188,7 @@ export class VtStixFactoryService {
     return malwareObject;
   }
 
-  createIdsIndicatorObject(rule: any): any {
+  private createIdsIndicatorObject(rule: any): StixObject {
     const now = new Date().toISOString();
     const indicator: any = {
       type: "indicator",
@@ -201,7 +207,7 @@ export class VtStixFactoryService {
     return indicator;
   }
 
-  createSigmaIndicatorObject(rule: any, fullYaml?: string): any {
+  private createSigmaIndicatorObject(rule: any, fullYaml?: string): StixObject {
     const now = new Date().toISOString();
     const indicator: any = {
       type: "indicator",
@@ -222,16 +228,16 @@ export class VtStixFactoryService {
 
   /** File, indicator, malware-analysis and malware objects for one hash search. Mutates the parsed
    *  file `obj` in place (name, size, hashes, timestamps, id) so its id matches the VT data. */
-  buildHashSearchObjects(
+  public buildHashSearchObjects(
     obj: any,
     vtHashResult: any,
     vtTtpResult: any,
   ): {
     fileIds: string[];
-    newFiles: any[];
-    newIndicators: any[];
-    newMalwareAnalyses: any[];
-    newMalware: any[];
+    newFiles: StixObject[];
+    newIndicators: StixObject[];
+    newMalwareAnalyses: StixObject[];
+    newMalware: StixObject[];
   } {
     let names: string[] = [];
     const fileIds: string[] = [];
@@ -373,7 +379,7 @@ export class VtStixFactoryService {
 
   // ─── IP / domain / URL observables ───────────────────────────────────────────
 
-  createIpObject(ip: string, type: "ipv4-addr" | "ipv6-addr"): any {
+  public createIpObject(ip: string, type: "ipv4-addr" | "ipv6-addr"): StixObject {
     const ipObj: any = {
       type: type,
       spec_version: "2.1",
@@ -385,7 +391,7 @@ export class VtStixFactoryService {
     return ipObj;
   }
 
-  createAutonomousSystemObject(asn: number, asOwner?: string, rir?: string): any {
+  private createAutonomousSystemObject(asn: number, asOwner?: string, rir?: string): StixObject {
     const asObj: any = {
       type: "autonomous-system",
       spec_version: "2.1",
@@ -397,7 +403,7 @@ export class VtStixFactoryService {
     return asObj;
   }
 
-  createDomainObject(hostname: string, ipId: string): any {
+  private createDomainObject(hostname: string, ipId: string): StixObject {
     const domainObj: any = {
       type: "domain-name",
       spec_version: "2.1",
@@ -409,7 +415,7 @@ export class VtStixFactoryService {
     return domainObj;
   }
 
-  createDomainSearchObject(domain: string): any {
+  public createDomainSearchObject(domain: string): StixObject {
     const domainObj: any = {
       type: "domain-name",
       spec_version: "2.1",
@@ -420,7 +426,7 @@ export class VtStixFactoryService {
     return domainObj;
   }
 
-  createUrlSearchObject(url: string): any {
+  public createUrlSearchObject(url: string): StixObject {
     const urlObj: any = {
       type: "url",
       spec_version: "2.1",
@@ -432,7 +438,7 @@ export class VtStixFactoryService {
 
   // ─── Indicators ──────────────────────────────────────────────────────────────
 
-  createDomainSearchIndicatorObject(domain: string): any {
+  public createDomainSearchIndicatorObject(domain: string): StixObject {
     const now = new Date().toISOString();
     const indicator: any = {
       type: "indicator",
@@ -451,7 +457,7 @@ export class VtStixFactoryService {
     return indicator;
   }
 
-  createUrlSearchIndicatorObject(url: string): any {
+  public createUrlSearchIndicatorObject(url: string): StixObject {
     const now = new Date().toISOString();
     const indicator: any = {
       type: "indicator",
@@ -470,7 +476,7 @@ export class VtStixFactoryService {
     return indicator;
   }
 
-  createIpIndicatorObject(ip: string): any {
+  public createIpIndicatorObject(ip: string): StixObject {
     const now = new Date().toISOString();
     const ipType = detectIpType(ip);
     const scoType = ipType === "ipv6-addr" ? "ipv6-addr" : "ipv4-addr";
@@ -491,7 +497,7 @@ export class VtStixFactoryService {
     return indicator;
   }
 
-  createCombinedIpDomainIndicatorObject(ip: string, domains: string[]): any {
+  public createCombinedIpDomainIndicatorObject(ip: string, domains: string[]): StixObject {
     const now = new Date().toISOString();
     const pattern = domains
       .map(
@@ -522,7 +528,7 @@ export class VtStixFactoryService {
 
   /** Builds one malware-analysis SDO per URL engine that reported malicious or suspicious,
    *  each referencing the URL SCO. Harmless/undetected/type-unsupported engines are skipped. */
-  createUrlMalwareAnalysisObjects(detectionResults: any[], urlObjId: string): any[] {
+  public createUrlMalwareAnalysisObjects(detectionResults: any[], urlObjId: string): StixObject[] {
     const detections = detectionResults.filter(
       (d) => d.category === "malicious" || d.category === "suspicious",
     );
@@ -551,13 +557,13 @@ export class VtStixFactoryService {
     });
   }
 
-  createObservedDataObject(
+  private createObservedDataObject(
     objectRefs: string[],
     date: number,
     lastAnalysisStats?: any,
     description?: string,
     numberObserved?: number,
-  ): any {
+  ): StixObject {
     const now = new Date().toISOString();
     const observed = date ? new Date(date * 1000).toISOString() : now;
     const obj: any = {
@@ -590,12 +596,12 @@ export class VtStixFactoryService {
 
   // STIX 2.1 has no WHOIS object, so the raw registration blob is carried verbatim on a note
   // referencing the domain-name / ip SCO the search already created.
-  createWhoisNoteObject(
+  public createWhoisNoteObject(
     subjectValue: string,
     subjectId: string,
     rawWhois: string,
     whoisDate?: number,
-  ): any {
+  ): StixObject {
     const now = new Date().toISOString();
     const note: any = {
       type: "note",
@@ -611,11 +617,11 @@ export class VtStixFactoryService {
     return note;
   }
 
-  createRelationshipObject(
+  public createRelationshipObject(
     sourceRef: string,
     targetRef: string,
     relationshipType = "based-on",
-  ): any {
+  ): StixObject {
     const now = new Date().toISOString();
     const rel: any = {
       type: "relationship",
@@ -631,7 +637,7 @@ export class VtStixFactoryService {
     return rel;
   }
 
-  createX509CertificateObject(cert: any): any {
+  public createX509CertificateObject(cert: any): StixObject {
     const formatDistinguishedName = (dnObj: any): string =>
       Object.entries(dnObj || {})
         .map(([k, v]) => `${k}=${v}`)
@@ -676,7 +682,7 @@ export class VtStixFactoryService {
   }
 
   /** File SCO identified by SHA-256 alone (relation files, URL response bodies). */
-  createVtFileObject(sha256: string, name?: string, size?: number): any {
+  private createVtFileObject(sha256: string, name?: string, size?: number): StixObject {
     const fileObj: any = { type: "file", spec_version: "2.1", hashes: { "SHA-256": sha256 } };
     if (name) fileObj.name = name;
     if (size != null) fileObj.size = size;
@@ -685,11 +691,11 @@ export class VtStixFactoryService {
   }
 
   /** One indicator per IDS rule with raw text and per Sigma rule (full YAML when fetched). */
-  createRuleIndicators(
+  public createRuleIndicators(
     result: VtHashResult | undefined,
     sigmaFullRules: Map<string, string>,
-  ): any[] {
-    const indicators: any[] = [];
+  ): StixObject[] {
+    const indicators: StixObject[] = [];
 
     for (const rule of getIdsResults(result)) {
       if (rule.rule_raw) {
@@ -709,12 +715,12 @@ export class VtStixFactoryService {
   // turned into STIX, updated here) and returns only the new objects, in the order to add them.
 
   /** A domain-name and an observed-data per newly seen pDNS hostname of an IP. */
-  buildIpResolutionObjects(
-    ipObj: any,
+  public buildIpResolutionObjects(
+    ipObj: StixObject,
     resolutions: any[],
     converted: Set<string>,
-  ): { domainObj: any; observedObj: any }[] {
-    const out: { domainObj: any; observedObj: any }[] = [];
+  ): { domainObj: StixObject; observedObj: StixObject }[] {
+    const out: { domainObj: StixObject; observedObj: StixObject }[] = [];
 
     for (const resolution of resolutions) {
       const hostname = resolution.attributes?.host_name;
@@ -738,13 +744,13 @@ export class VtStixFactoryService {
 
   /** New IP SCOs for a domain's pDNS resolutions. Mutates `domainObj.resolves_to_refs` to
    *  include both new IPs and IPs already in `existing`. */
-  buildDomainResolutionObjects(
+  public buildDomainResolutionObjects(
     domainObj: any,
     resolutions: any[],
-    existing: any[],
+    existing: StixObject[],
     converted: Set<string>,
-  ): any[] {
-    const out: any[] = [];
+  ): StixObject[] {
+    const out: StixObject[] = [];
     const newIpIds: string[] = [];
 
     for (const resolution of resolutions) {
@@ -776,13 +782,13 @@ export class VtStixFactoryService {
 
   /** File SCOs (reusing files already in `existing`) plus a `communicates-with`
    *  relationship from each file to the domain. */
-  buildDomainCommunicatingFileObjects(
-    domainObj: any,
+  public buildDomainCommunicatingFileObjects(
+    domainObj: StixObject,
     files: any[],
-    existing: any[],
+    existing: StixObject[],
     converted: Set<string>,
-  ): any[] {
-    const out: any[] = [];
+  ): StixObject[] {
+    const out: StixObject[] = [];
 
     for (const file of files) {
       const sha256 = file.attributes?.sha256;
@@ -810,12 +816,12 @@ export class VtStixFactoryService {
    *  x509-certificate, the response-body file, and an observed-data grouping them with the URL.
    *  SCOs are deduped against `existing` so an address reached by multiple paths appears once;
    *  existing IP / domain SCOs get their `belongs_to_refs` / `resolves_to_refs` extended in place. */
-  buildUrlServingIpObjects(
-    urlObj: any,
+  public buildUrlServingIpObjects(
+    urlObj: StixObject,
     result: VtUrlResult | undefined,
     existing: any[],
     converted: Set<string>,
-  ): any[] {
+  ): StixObject[] {
     const url = urlObj.value;
     const ip = getUrlServingIp(result);
     // Re-entrancy guard: only process a given serving IP once per URL.

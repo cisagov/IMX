@@ -30,12 +30,12 @@ export class VtStixObjectsComponent implements OnChanges {
   @Output() objectToggle = new EventEmitter<string>();
   @Output() groupToggle = new EventEmitter<IndicatorGroup>();
 
-  showId = "";
+  protected showId = "";
   /** Categories start collapsed, so track the ones the user opened. */
   private expandedCategories: Set<string> = new Set();
   private collapsedIndicators: Set<string> = new Set();
 
-  constructor(private stixService: StixService) {}
+  constructor(private readonly stixService: StixService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     // Drop a JSON panel left open on an object that no longer exists.
@@ -47,11 +47,11 @@ export class VtStixObjectsComponent implements OnChanges {
     }
   }
 
-  isSelected(id: string): boolean {
+  protected isSelected(id: string): boolean {
     return this.selectedIds?.includes(id);
   }
 
-  changeShow(id: string) {
+  protected changeShow(id: string) {
     if (this.showId === id) {
       this.showId = "";
       return;
@@ -60,7 +60,7 @@ export class VtStixObjectsComponent implements OnChanges {
     this.showId = id;
   }
 
-  toggleCategory(categoryKey: string) {
+  protected toggleCategory(categoryKey: string) {
     if (this.expandedCategories.has(categoryKey)) {
       this.expandedCategories.delete(categoryKey);
     } else {
@@ -68,11 +68,11 @@ export class VtStixObjectsComponent implements OnChanges {
     }
   }
 
-  isCategoryCollapsed(categoryKey: string): boolean {
+  protected isCategoryCollapsed(categoryKey: string): boolean {
     return !this.expandedCategories.has(categoryKey);
   }
 
-  toggleIndicatorSection(key: string) {
+  protected toggleIndicatorSection(key: string) {
     if (this.collapsedIndicators.has(key)) {
       this.collapsedIndicators.delete(key);
     } else {
@@ -80,11 +80,11 @@ export class VtStixObjectsComponent implements OnChanges {
     }
   }
 
-  isIndicatorCollapsed(key: string): boolean {
+  protected isIndicatorCollapsed(key: string): boolean {
     return this.collapsedIndicators.has(key);
   }
 
-  getComponentDisplay(component: any): string {
+  protected getComponentDisplay(component: any): string {
     if (component.type) {
       let componentDisplay = "";
       switch (component.type) {

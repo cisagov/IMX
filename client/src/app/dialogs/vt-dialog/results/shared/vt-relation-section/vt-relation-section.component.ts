@@ -21,7 +21,7 @@ export class VtRelationSectionComponent {
   @Input() countLabel?: string;
   @Output() loadMore = new EventEmitter<void>();
 
-  get items(): any[] {
+  protected get items(): any[] {
     return this.relation?.data?.data ?? [];
   }
 }

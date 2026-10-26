@@ -48,45 +48,45 @@ export class VtHashResultComponent {
   @Output() expandedChange = new EventEmitter<boolean>();
   @Output() download = new EventEmitter<"vt" | "stix">();
 
-  faAngleDoubleUp = faAngleDoubleUp;
-  faBan = faBan;
-  faCaretDown = faCaretDown;
-  faCheckCircle = faCheckCircle;
-  faChevronRight = faChevronRight;
-  faDownload = faDownload;
-  faExclamationTriangle = faExclamationTriangle;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faBan = faBan;
+  protected readonly faCaretDown = faCaretDown;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faChevronRight = faChevronRight;
+  protected readonly faDownload = faDownload;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  formatFileSize = formatFileSize;
-  formatLastAnalysisDate = formatLastAnalysisDate;
-  getDetectionCategory = getDetectionCategory;
-  getDetectionDisplayText = getDetectionDisplayText;
-  getHashType = getHashType;
-  getIdsSeverityBadgeClass = getIdsSeverityBadgeClass;
-  getSigmaSeverityBadgeClass = getSigmaSeverityBadgeClass;
-  objectHasKeys = objectHasKeys;
+  protected readonly formatFileSize = formatFileSize;
+  protected readonly formatLastAnalysisDate = formatLastAnalysisDate;
+  protected readonly getDetectionCategory = getDetectionCategory;
+  protected readonly getDetectionDisplayText = getDetectionDisplayText;
+  protected readonly getHashType = getHashType;
+  protected readonly getIdsSeverityBadgeClass = getIdsSeverityBadgeClass;
+  protected readonly getSigmaSeverityBadgeClass = getSigmaSeverityBadgeClass;
+  protected readonly objectHasKeys = objectHasKeys;
 
-  idsSeverityFilter = "all";
-  sigmaSeverityFilter = "all";
+  protected idsSeverityFilter = "all";
+  protected sigmaSeverityFilter = "all";
   private expandedIdsRules: Set<string> = new Set();
   private expandedSigmaRules: Set<string> = new Set();
 
-  constructor(private announcementService: AnnouncementService) {}
+  constructor(private readonly announcementService: AnnouncementService) {}
 
-  sortedDetections(): any[] {
+  protected sortedDetections(): any[] {
     return getSortedDetections(this.result);
   }
 
-  ttps(): any[] {
+  protected ttps(): any[] {
     return aggregateTtps([this.result]);
   }
 
   // --- Crowdsourced IDS Rules helpers ---
 
-  idsResults(): any[] {
+  protected idsResults(): any[] {
     return getIdsResults(this.result);
   }
 
-  idsStats(): { high: number; medium: number; low: number; info: number } {
+  protected idsStats(): { high: number; medium: number; low: number; info: number } {
     const rules = this.idsResults();
     const stats = { high: 0, medium: 0, low: 0, info: 0 };
     for (const rule of rules) {
@@ -98,7 +98,7 @@ export class VtHashResultComponent {
     return stats;
   }
 
-  filteredIdsResults(): any[] {
+  protected filteredIdsResults(): any[] {
     const allResults = this.idsResults();
     if (this.idsSeverityFilter === "all") {
       return allResults;
@@ -106,17 +106,17 @@ export class VtHashResultComponent {
     return allResults.filter((rule: any) => rule.alert_severity === this.idsSeverityFilter);
   }
 
-  setIdsSeverityFilter(severity: string): void {
+  protected setIdsSeverityFilter(severity: string): void {
     this.idsSeverityFilter = severity;
     // Collapse all expanded rules when filter changes
     this.expandedIdsRules.clear();
   }
 
-  getIdsRuleId(hash: string, index: number): string {
+  protected getIdsRuleId(hash: string, index: number): string {
     return hash + "-ids-" + index;
   }
 
-  toggleIdsRule(ruleId: string): void {
+  protected toggleIdsRule(ruleId: string): void {
     if (this.expandedIdsRules.has(ruleId)) {
       this.expandedIdsRules.delete(ruleId);
     } else {
@@ -124,16 +124,16 @@ export class VtHashResultComponent {
     }
   }
 
-  isIdsRuleExpanded(ruleId: string): boolean {
+  protected isIdsRuleExpanded(ruleId: string): boolean {
     return this.expandedIdsRules.has(ruleId);
   }
 
-  idsTotalCount(): number {
+  protected idsTotalCount(): number {
     const stats = this.idsStats();
     return stats.high + stats.medium + stats.low + stats.info;
   }
 
-  async copyIdsRule(ruleRaw: string): Promise<void> {
+  protected async copyIdsRule(ruleRaw: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(ruleRaw);
       this.announcementService.show("Copied", "IDS rule copied to clipboard", "success", false);
@@ -152,11 +152,11 @@ export class VtHashResultComponent {
 
   // --- Sigma Rules helpers ---
 
-  sigmaRules(): any[] {
+  protected sigmaRules(): any[] {
     return getSigmaRules(this.result);
   }
 
-  sigmaRuleStats(): {
+  protected sigmaRuleStats(): {
     critical: number;
     high: number;
     medium: number;
@@ -174,11 +174,11 @@ export class VtHashResultComponent {
     return stats;
   }
 
-  sigmaTotalCount(): number {
+  protected sigmaTotalCount(): number {
     return this.sigmaRules().length;
   }
 
-  filteredSigmaRules(): any[] {
+  protected filteredSigmaRules(): any[] {
     const allRules = this.sigmaRules();
     if (this.sigmaSeverityFilter === "all") {
       return allRules;
@@ -188,16 +188,16 @@ export class VtHashResultComponent {
     );
   }
 
-  setSigmaSeverityFilter(severity: string): void {
+  protected setSigmaSeverityFilter(severity: string): void {
     this.sigmaSeverityFilter = severity;
     this.expandedSigmaRules.clear();
   }
 
-  getSigmaRuleId(hash: string, index: number): string {
+  protected getSigmaRuleId(hash: string, index: number): string {
     return hash + "-sigma-" + index;
   }
 
-  toggleSigmaRule(ruleId: string): void {
+  protected toggleSigmaRule(ruleId: string): void {
     if (this.expandedSigmaRules.has(ruleId)) {
       this.expandedSigmaRules.delete(ruleId);
     } else {
@@ -205,11 +205,11 @@ export class VtHashResultComponent {
     }
   }
 
-  isSigmaRuleExpanded(ruleId: string): boolean {
+  protected isSigmaRuleExpanded(ruleId: string): boolean {
     return this.expandedSigmaRules.has(ruleId);
   }
 
-  async copySigmaRule(rule: any): Promise<void> {
+  protected async copySigmaRule(rule: any): Promise<void> {
     const fullRule = this.sigmaFullRules.get(rule.rule_id);
     const text = fullRule ?? formatSigmaRuleForCopy(rule);
     try {
@@ -228,7 +228,7 @@ export class VtHashResultComponent {
     }
   }
 
-  getSigmaFullRule(ruleId: string): string | null {
+  protected getSigmaFullRule(ruleId: string): string | null {
     return this.sigmaFullRules.get(ruleId) ?? null;
   }
 }

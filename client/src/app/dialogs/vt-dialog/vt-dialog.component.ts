@@ -41,11 +41,16 @@ import {
   RelationState,
   ResultKind,
   StixTypeGroup,
+  VtDialogCache,
   VtDomainResult,
+  VtDomainSearchResult,
   VtHashResult,
   VtHashSearchResult,
   VtIpResult,
+  VtIpSearchResult,
+  VtRelationSearchResult,
   VtUrlResult,
+  VtUrlSearchResult,
 } from "./vt-dialog.types";
 import {
   buildIntelSummaryText,
@@ -88,46 +93,46 @@ export class VtDialogComponent {
   @Input() mode: "standalone" | "embedded" = "standalone";
   @Input() preloadIndicator: string = "";
   @Input() preloadType: "hash" | "ip" | "domain" | "url" | null = null;
-  @Input() cachedData: any = null;
-  @Output() stixObjectsSelected = new EventEmitter<any[]>();
-  @Output() vtDataLoaded = new EventEmitter<any>();
+  @Input() cachedData: VtDialogCache | null = null;
+  @Output() stixObjectsSelected = new EventEmitter<StixObject[]>();
+  @Output() vtDataLoaded = new EventEmitter<VtDialogCache>();
 
-  faBan = faBan;
-  faCheck = faCheck;
-  faPlay = faPlay;
-  faArrowLeft = faArrowLeft;
-  faFileImport = faFileImport;
-  faFileUpload = faFileUpload;
-  faExclamationTriangle = faExclamationTriangle;
-  faCheckCircle = faCheckCircle;
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faPlay = faPlay;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faFileImport = faFileImport;
+  protected readonly faFileUpload = faFileUpload;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
+  protected readonly faCheckCircle = faCheckCircle;
 
-  textBody: string = "";
-  linesMax = 100;
+  protected textBody: string = "";
+  private readonly linesMax = 100;
 
-  isParsed: boolean = false;
-  isConfirm: boolean = false;
-  selectAll: boolean = false;
-  parsedObjects: any = {};
-  allObjects: any[] = [];
-  selectedObjects: any = {};
-  activeTab = "jsonViewer";
-  isLoading: boolean = false;
-  isExtracting: boolean = false;
-  extractionMessage: string = "";
-  extractionError: string = "";
+  protected isParsed: boolean = false;
+  protected isConfirm: boolean = false;
+  protected selectAll: boolean = false;
+  private parsedObjects: Record<string, StixObject[]> = {};
+  private allObjects: StixObject[] = [];
+  protected selectedObjects: string[] = [];
+  protected activeTab = "jsonViewer";
+  protected isLoading: boolean = false;
+  protected isExtracting: boolean = false;
+  protected extractionMessage: string = "";
+  protected extractionError: string = "";
 
-  groupedView: IndicatorGroup[] = [];
+  protected groupedView: IndicatorGroup[] = [];
   private suppressGroupedRebuild = false;
   /** Separator for composite collapse keys — not ':' or '|', which appear in IPv6 addresses and URLs. */
   private static readonly CAT_SEP = "\u0001";
 
-  tab: string = "copy-paste";
-  targetFile?: File;
-  formData = new FormData();
-  filePassword = "";
+  protected tab: string = "copy-paste";
+  private targetFile?: File;
+  private formData = new FormData();
+  protected filePassword = "";
 
-  selectedFiles: File[] = [];
-  acceptFileTypes = [
+  protected selectedFiles: File[] = [];
+  private readonly acceptFileTypes = [
     ".json",
     ".txt",
     ".xml",
@@ -140,14 +145,14 @@ export class VtDialogComponent {
     ".xlsx",
     ".rtf",
   ];
-  acceptFileString = this.acceptFileTypes.join(",");
+  protected readonly acceptFileString = this.acceptFileTypes.join(",");
 
-  tempBundle = new Bundle([]);
-  disableParse = true;
+  private tempBundle = new Bundle([]);
+  protected disableParse = true;
 
-  responseTab = "textResponse";
+  protected responseTab = "textResponse";
 
-  objects2DArray = [
+  private readonly objects2DArray = [
     ["artifact", "Artifact"],
     ["directory", "Directory"],
     ["domain-name", "Domain Name"],
@@ -167,16 +172,16 @@ export class VtDialogComponent {
     ["note", "Note"],
   ];
 
-  vtResultsByHash: Map<string, VtHashResult> = new Map();
+  private vtResultsByHash: Map<string, VtHashResult> = new Map();
 
-  expandedHashes: Set<string> = new Set();
-  sigmaFullRules: Map<string, string> = new Map();
+  private expandedHashes: Set<string> = new Set();
+  protected sigmaFullRules: Map<string, string> = new Map();
 
-  vtResultsByIp: Map<string, VtIpResult> = new Map();
+  private vtResultsByIp: Map<string, VtIpResult> = new Map();
 
-  expandedIps: Set<string> = new Set();
+  private expandedIps: Set<string> = new Set();
 
-  ipResultTabs: Map<string, string> = new Map();
+  private ipResultTabs: Map<string, string> = new Map();
 
   private convertedDomains: Map<string, Set<string>> = new Map();
   private convertedDomainResolutionIps: Map<string, Set<string>> = new Map();
@@ -185,39 +190,39 @@ export class VtDialogComponent {
   private createdIpIndicators: Set<string> = new Set();
   private combinedIpPdnsIndicatorIds: Map<string, string> = new Map();
   private ipStixObjectIds: Map<string, string[]> = new Map();
-  private ipExcludedObjectsStore: Map<string, any[]> = new Map();
-  ipIncluded: Map<string, boolean> = new Map();
+  private ipExcludedObjectsStore: Map<string, StixObject[]> = new Map();
+  private ipIncluded: Map<string, boolean> = new Map();
 
   private hashStixObjectIds: Map<string, string[]> = new Map();
-  private hashExcludedObjectsStore: Map<string, any[]> = new Map();
-  hashIncluded: Map<string, boolean> = new Map();
+  private hashExcludedObjectsStore: Map<string, StixObject[]> = new Map();
+  private hashIncluded: Map<string, boolean> = new Map();
 
-  vtResultsByDomain: Map<string, VtDomainResult> = new Map();
+  private vtResultsByDomain: Map<string, VtDomainResult> = new Map();
 
-  expandedDomains: Set<string> = new Set();
-  domainResultTabs: Map<string, string> = new Map();
+  private expandedDomains: Set<string> = new Set();
+  private domainResultTabs: Map<string, string> = new Map();
   private domainStixObjectIds: Map<string, string[]> = new Map();
-  private domainExcludedObjectsStore: Map<string, any[]> = new Map();
-  domainIncluded: Map<string, boolean> = new Map();
+  private domainExcludedObjectsStore: Map<string, StixObject[]> = new Map();
+  private domainIncluded: Map<string, boolean> = new Map();
 
-  vtResultsByUrl: Map<string, VtUrlResult> = new Map();
+  private vtResultsByUrl: Map<string, VtUrlResult> = new Map();
 
-  expandedUrls: Set<string> = new Set();
-  urlResultTabs: Map<string, string> = new Map();
+  private expandedUrls: Set<string> = new Set();
+  private urlResultTabs: Map<string, string> = new Map();
   private urlStixObjectIds: Map<string, string[]> = new Map();
-  private urlExcludedObjectsStore: Map<string, any[]> = new Map();
-  urlIncluded: Map<string, boolean> = new Map();
+  private urlExcludedObjectsStore: Map<string, StixObject[]> = new Map();
+  private urlIncluded: Map<string, boolean> = new Map();
 
-  placeholderTextarea: string = "";
+  protected placeholderTextarea: string = "";
 
-  searchedHashCount = 0;
-  searchedIpCount = 0;
-  searchedIpv4Count = 0;
-  searchedIpv6Count = 0;
-  searchedDomainCount = 0;
-  searchedUrlCount = 0;
+  protected searchedHashCount = 0;
+  protected searchedIpCount = 0;
+  protected searchedIpv4Count = 0;
+  protected searchedIpv6Count = 0;
+  protected searchedDomainCount = 0;
+  protected searchedUrlCount = 0;
 
-  get totalSearchedCount(): number {
+  protected get totalSearchedCount(): number {
     return (
       this.searchedHashCount +
       this.searchedIpCount +
@@ -227,14 +232,14 @@ export class VtDialogComponent {
   }
 
   constructor(
-    @Optional() public dialogRef: MatDialogRef<VtDialogComponent>,
-    @Optional() @Inject(MAT_DIALOG_DATA) public data: VtDataInput,
-    private vtSearchService: VtSearchService,
-    private stixService: StixService,
-    private announcementService: AnnouncementService,
-    private identifyStix: IdentifyStixService,
-    private envService: EnvService,
-    private stixFactory: VtStixFactoryService,
+    @Optional() private readonly dialogRef: MatDialogRef<VtDialogComponent>,
+    @Optional() @Inject(MAT_DIALOG_DATA) private readonly data: VtDataInput,
+    private readonly vtSearchService: VtSearchService,
+    private readonly stixService: StixService,
+    private readonly announcementService: AnnouncementService,
+    private readonly identifyStix: IdentifyStixService,
+    private readonly envService: EnvService,
+    private readonly stixFactory: VtStixFactoryService,
   ) {}
 
   ngOnInit(): void {
@@ -253,10 +258,10 @@ export class VtDialogComponent {
     }
   }
 
-  private restoreFromCache(data: any): void {
+  private restoreFromCache(data: VtDialogCache): void {
     this.parsedObjects = data.parsedObjects || {};
     this.allObjects = data.allObjects || [];
-    this.selectedObjects = data.selectedObjects || {};
+    this.selectedObjects = data.selectedObjects || [];
     this.tempBundle = data.tempBundle || new Bundle([]);
     this.isParsed = data.isParsed || false;
     this.isConfirm = data.isConfirm || false;
@@ -327,11 +332,11 @@ export class VtDialogComponent {
     }
   }
 
-  onX(): void {
+  protected onX(): void {
     if (this.dialogRef) this.dialogRef.close();
   }
 
-  onBack(): void {
+  protected onBack(): void {
     if (this.isParsed && this.isConfirm) this.isConfirm = false;
     else if (this.isParsed) {
       this.isParsed = false;
@@ -344,7 +349,7 @@ export class VtDialogComponent {
     }
   }
 
-  textBodyChange() {
+  protected textBodyChange() {
     if (this.textBody === "") {
       this.disableParse = true;
     } else {
@@ -352,7 +357,7 @@ export class VtDialogComponent {
     }
   }
 
-  onFileChanged(event: Event) {
+  protected onFileChanged(event: Event) {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
     this.selectedFiles = Array.from(event.target.files ?? []);
@@ -365,7 +370,7 @@ export class VtDialogComponent {
     this.extractionError = "";
   }
 
-  async readFileAsText(currentFile: Blob): Promise<string> {
+  private async readFileAsText(currentFile: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
       const fileReader = new FileReader();
       fileReader.onload = () => resolve(String(fileReader.result ?? ""));
@@ -375,7 +380,7 @@ export class VtDialogComponent {
     });
   }
 
-  async onExtractFromFile(): Promise<void> {
+  protected async onExtractFromFile(): Promise<void> {
     if (!this.selectedFiles || this.selectedFiles.length === 0) {
       this.extractionError = "Please select a file first.";
       return;
@@ -455,7 +460,7 @@ export class VtDialogComponent {
     }
   }
 
-  async onParse(): Promise<void> {
+  protected async onParse(): Promise<void> {
     await this.envService.checkAuth("/bundle");
 
     this.selectAll = false;
@@ -746,32 +751,32 @@ export class VtDialogComponent {
     RelationKind,
     {
       label: string;
-      search: (value: string) => Promise<any>;
+      search: (value: string) => Promise<VtRelationSearchResult>;
       loadRelations: (value: string) => Promise<void>;
-      addObjects: (result: any) => void;
+      addObjects: (result: VtRelationSearchResult) => void;
     }
   > = {
     ip: {
       label: "IP",
       search: (ip) => this.searchVtIp(ip),
       loadRelations: (ip) => this.loadAllRelations("ip", ip),
-      addObjects: (result) => this.addIpSearchObjects(result),
+      addObjects: (result) => this.addIpSearchObjects(result as VtIpSearchResult),
     },
     domain: {
       label: "domain",
       search: (domain) => this.searchVtDomain(domain),
       loadRelations: (domain) => this.loadAllRelations("domain", domain),
-      addObjects: (result) => this.addDomainSearchObjects(result),
+      addObjects: (result) => this.addDomainSearchObjects(result as VtDomainSearchResult),
     },
     url: {
       label: "URL",
       search: (url) => this.searchVtUrl(url),
       loadRelations: (url) => this.loadAllUrlRelations(url),
-      addObjects: (result) => this.addUrlSearchObjects(result),
+      addObjects: (result) => this.addUrlSearchObjects(result as VtUrlSearchResult),
     },
   };
 
-  async handleSearch(kind: RelationKind, values: string[]): Promise<void> {
+  private async handleSearch(kind: RelationKind, values: string[]): Promise<void> {
     const config = this.searchConfig[kind];
     const promises = values.map((value) => config.search(value));
 
@@ -780,10 +785,10 @@ export class VtDialogComponent {
 
       const relationPromises: Promise<void>[] = [];
 
-      results.forEach((result) => {
+      results.forEach((result, i) => {
         if (result && result.success) {
           if (result.vtData) {
-            const value = result.vtData[kind];
+            const value = values[i];
             this.resultsWithRelations(kind).set(value, { ...result.vtData });
 
             if (result.vtData.hasData) {
@@ -820,7 +825,7 @@ export class VtDialogComponent {
     }
   }
 
-  private addIpSearchObjects(result: any): void {
+  private addIpSearchObjects(result: VtIpSearchResult): void {
     if (result.ipObj) {
       this.allObjects.push(result.ipObj);
       if (this.parsedObjects[result.ipObj.type]) {
@@ -838,13 +843,13 @@ export class VtDialogComponent {
       this.trackIpStixObject(result.vtData.ip, simpleIpIndicator.id);
     }
 
-    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
+    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs![0])) {
       this.addStixObject(result.whoisNoteObj);
       this.trackIpStixObject(result.vtData.ip, result.whoisNoteObj.id);
     }
   }
 
-  private addDomainSearchObjects(result: any): void {
+  private addDomainSearchObjects(result: VtDomainSearchResult): void {
     if (result.domainObj) {
       this.addStixObject(result.domainObj);
       this.trackDomainStixObject(result.vtData.domain, result.domainObj.id);
@@ -861,13 +866,13 @@ export class VtDialogComponent {
       this.trackDomainStixObject(result.vtData.domain, result.x509CertObj.id);
     }
 
-    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs[0])) {
+    if (result.whoisNoteObj && !this.hasWhoisNoteFor(result.whoisNoteObj.object_refs![0])) {
       this.addStixObject(result.whoisNoteObj);
       this.trackDomainStixObject(result.vtData.domain, result.whoisNoteObj.id);
     }
   }
 
-  private addUrlSearchObjects(result: any): void {
+  private addUrlSearchObjects(result: VtUrlSearchResult): void {
     if (result.urlObj) {
       this.addStixObject(result.urlObj);
       this.trackUrlStixObject(result.vtData.url, result.urlObj.id);
@@ -902,10 +907,10 @@ export class VtDialogComponent {
     }
   }
 
-  async searchVtHash(data: string, obj: any): Promise<VtHashSearchResult> {
+  private async searchVtHash(data: string, obj: any): Promise<VtHashSearchResult> {
     try {
-      const vtHashResult: any = await this.vtSearchService.postVtHashSearch(data);
-      const vtTtpResult: any = await this.vtSearchService.postVtHashTtpSearch(data);
+      const vtHashResult = await this.vtSearchService.postVtHashSearch(data);
+      const vtTtpResult = await this.vtSearchService.postVtHashTtpSearch(data);
 
       const errors: string[] = [];
 
@@ -956,7 +961,7 @@ export class VtDialogComponent {
     }
   }
 
-  onConfirm() {
+  protected onConfirm() {
     let temp = [];
 
     for (let id of this.selectedObjects) {
@@ -975,11 +980,11 @@ export class VtDialogComponent {
     this.onAddToBundle();
   }
 
-  getStixPreview() {
+  protected getStixPreview() {
     return this.tempBundle;
   }
 
-  onAddToBundle(): void {
+  protected onAddToBundle(): void {
     if (this.mode === "embedded") {
       this.stixObjectsSelected.emit(this.tempBundle.objects || []);
     } else if (this.dialogRef) {
@@ -987,7 +992,7 @@ export class VtDialogComponent {
     }
   }
 
-  updateSelectAll() {
+  protected updateSelectAll() {
     this.selectedObjects = [];
 
     if (this.selectAll === false) {
@@ -1006,14 +1011,14 @@ export class VtDialogComponent {
     this.rebuildGroupedView();
   }
 
-  updateSelectedObjects(id: string) {
+  protected updateSelectedObjects(id: string) {
     let found = false;
 
-    for (let i in this.selectedObjects) {
-      if (this.selectedObjects[i] === id) {
-        found = true;
-        this.selectedObjects.splice(i, 1);
-      }
+    let i = this.selectedObjects.indexOf(id);
+    while (i !== -1) {
+      found = true;
+      this.selectedObjects.splice(i, 1);
+      i = this.selectedObjects.indexOf(id);
     }
 
     if (!found) this.selectedObjects.push(id);
@@ -1046,7 +1051,7 @@ export class VtDialogComponent {
     this.rebuildGroupedView();
   }
 
-  toggleIndicatorSelection(group: IndicatorGroup): void {
+  protected toggleIndicatorSelection(group: IndicatorGroup): void {
     if (group.excluded) return;
 
     const target = group.selectState !== "all";
@@ -1137,7 +1142,7 @@ export class VtDialogComponent {
     }
 
     // Build the replacement indicator
-    let newIndicator: any;
+    let newIndicator: StixObject;
     if (selectedHostnames.length > 0) {
       newIndicator = this.stixFactory.createCombinedIpDomainIndicatorObject(
         ownerIp,
@@ -1196,17 +1201,17 @@ export class VtDialogComponent {
     this.selectAll = this.allObjects.length === this.selectedObjects.length;
   }
 
-  getSelected(id: string) {
+  private getSelected(id: string) {
     return this.selectedObjects?.includes(id);
   }
 
   /** Rebuilds the STIX Objects tab view model from allObjects plus the live indicator tracking maps.
    *  Must be called after anything that mutates allObjects, parsedObjects or selectedObjects —
    *  rebuildIndicatorForIp in particular destroys and recreates object ids. */
-  rebuildGroupedView(): void {
+  private rebuildGroupedView(): void {
     if (this.suppressGroupedRebuild) return;
 
-    const objById = new Map<string, any>(this.allObjects.map((o): [string, any] => [o.id, o]));
+    const objById = new Map<string, StixObject>(this.allObjects.map((o) => [o.id, o]));
     const selected = new Set<string>(
       Array.isArray(this.selectedObjects) ? this.selectedObjects : [],
     );
@@ -1247,7 +1252,7 @@ export class VtDialogComponent {
 
     for (const source of sources) {
       for (const value of source.values) {
-        const objects: any[] = [];
+        const objects: StixObject[] = [];
         for (const id of source.ids.get(value) || []) {
           const obj = objById.get(id);
           if (!obj) continue;
@@ -1280,11 +1285,11 @@ export class VtDialogComponent {
     key: string,
     type: IndicatorType,
     value: string,
-    objects: any[],
+    objects: StixObject[],
     selected: Set<string>,
     excluded: boolean,
   ): IndicatorGroup {
-    const byType = new Map<string, any[]>();
+    const byType = new Map<string, StixObject[]>();
     for (const obj of objects) {
       const bucket = byType.get(obj.type);
       if (bucket) bucket.push(obj);
@@ -1362,7 +1367,7 @@ export class VtDialogComponent {
     }
   }
 
-  toggleHashExpansion(hash: string): void {
+  protected toggleHashExpansion(hash: string): void {
     if (this.expandedHashes.has(hash)) {
       this.expandedHashes.delete(hash);
     } else {
@@ -1370,28 +1375,26 @@ export class VtDialogComponent {
     }
   }
 
-  isHashExpanded(hash: string): boolean {
+  protected isHashExpanded(hash: string): boolean {
     return this.expandedHashes.has(hash);
   }
 
-  getHashesWithResults(): string[] {
+  protected getHashesWithResults(): string[] {
     return Array.from(this.vtResultsByHash.keys());
   }
 
-  getVtResultForHash(hash: string): any {
-    return this.vtResultsByHash.get(hash);
+  protected getVtResultForHash(hash: string): VtHashResult {
+    return this.vtResultsByHash.get(hash)!;
   }
 
-  async fetchAllSigmaRules(hash: string): Promise<void> {
+  private async fetchAllSigmaRules(hash: string): Promise<void> {
     const rules = getSigmaRules(this.vtResultsByHash.get(hash));
     const uniqueIds = [...new Set(rules.map((r) => r.rule_id).filter(Boolean))];
     const toFetch = uniqueIds.filter((id) => !this.sigmaFullRules.has(id));
     if (toFetch.length === 0) return;
 
     const results = await Promise.allSettled(
-      toFetch.map((id) =>
-        this.vtSearchService.postGetSigmaRule(id).then((resp: any) => ({ id, resp })),
-      ),
+      toFetch.map((id) => this.vtSearchService.postGetSigmaRule(id).then((resp) => ({ id, resp }))),
     );
     for (const result of results) {
       if (result.status === "fulfilled") {
@@ -1464,13 +1467,13 @@ export class VtDialogComponent {
     return [...new Set([...urls, ...ips, ...filteredDomains, ...hashes])];
   }
 
-  async searchVtIp(ip: string): Promise<any> {
+  private async searchVtIp(ip: string): Promise<VtIpSearchResult> {
     try {
-      const vtIpResult: any = await this.vtSearchService.postVtIpSearch(ip);
+      const vtIpResult = await this.vtSearchService.postVtIpSearch(ip);
 
       const errors: string[] = [];
-      let ipObj: any = null;
-      let whoisNoteObj: any = null;
+      let ipObj: StixObject | null = null;
+      let whoisNoteObj: StixObject | null = null;
 
       const vtData = {
         ip: ip,
@@ -1528,14 +1531,14 @@ export class VtDialogComponent {
     }
   }
 
-  async searchVtDomain(domain: string): Promise<any> {
+  private async searchVtDomain(domain: string): Promise<VtDomainSearchResult> {
     try {
-      const vtDomainResult: any = await this.vtSearchService.postVtDomainSearch(domain);
+      const vtDomainResult = await this.vtSearchService.postVtDomainSearch(domain);
 
       const errors: string[] = [];
-      let domainObj: any = null;
-      let x509CertObj: any = null;
-      let whoisNoteObj: any = null;
+      let domainObj: StixObject | null = null;
+      let x509CertObj: StixObject | null = null;
+      let whoisNoteObj: StixObject | null = null;
 
       const vtData = {
         domain: domain,
@@ -1589,13 +1592,13 @@ export class VtDialogComponent {
     this.domainStixObjectIds.set(domain, ids);
   }
 
-  async searchVtUrl(url: string): Promise<any> {
+  private async searchVtUrl(url: string): Promise<VtUrlSearchResult> {
     try {
-      const vtUrlResult: any = await this.vtSearchService.postVtUrlSearch(url);
+      const vtUrlResult = await this.vtSearchService.postVtUrlSearch(url);
 
       const errors: string[] = [];
-      let urlObj: any = null;
-      let finalUrlObj: any = null;
+      let urlObj: StixObject | null = null;
+      let finalUrlObj: StixObject | null = null;
 
       const vtData = {
         url: url,
@@ -1650,7 +1653,7 @@ export class VtDialogComponent {
     return this.allObjects.some((o) => o.type === "note" && o.object_refs?.[0] === subjectId);
   }
 
-  private addStixObject(obj: any): void {
+  private addStixObject(obj: StixObject): void {
     this.allObjects.push(obj);
     if (this.parsedObjects[obj.type]) {
       this.parsedObjects[obj.type].push(obj);
@@ -1871,7 +1874,7 @@ export class VtDialogComponent {
     }
   }
 
-  toggleIpExpansion(ip: string): void {
+  protected toggleIpExpansion(ip: string): void {
     if (this.expandedIps.has(ip)) {
       this.expandedIps.delete(ip);
     } else {
@@ -1879,19 +1882,19 @@ export class VtDialogComponent {
     }
   }
 
-  isIpExpanded(ip: string): boolean {
+  protected isIpExpanded(ip: string): boolean {
     return this.expandedIps.has(ip);
   }
 
-  getIpsWithResults(): string[] {
+  protected getIpsWithResults(): string[] {
     return Array.from(this.vtResultsByIp.keys());
   }
 
-  getVtResultForIp(ip: string): any {
-    return this.vtResultsByIp.get(ip);
+  protected getVtResultForIp(ip: string): VtIpResult {
+    return this.vtResultsByIp.get(ip)!;
   }
 
-  getIpResultTab(ip: string): string {
+  protected getIpResultTab(ip: string): string {
     return this.ipResultTabs.get(ip) || "detection";
   }
 
@@ -1980,31 +1983,35 @@ export class VtDialogComponent {
     ];
   }
 
-  relation(kind: RelationKind, value: string, key: RelationKey): RelationState | undefined {
+  private relation(kind: RelationKind, value: string, key: RelationKey): RelationState | undefined {
     return this.resultsWithRelations(kind).get(value)?.relations?.[key];
   }
 
-  relationItems(kind: RelationKind, value: string, key: RelationKey): any[] {
+  private relationItems(kind: RelationKind, value: string, key: RelationKey): any[] {
     return this.relation(kind, value, key)?.data?.data ?? [];
   }
 
   /** True until every relation of this indicator has finished its first load. */
-  isRelationsTabLoading(kind: RelationKind, value: string): boolean {
+  protected isRelationsTabLoading(kind: RelationKind, value: string): boolean {
     const keys = Object.keys(this.relationConfig[kind]) as RelationKey[];
     return keys.some((key) => this.relation(kind, value, key)?.loading ?? true);
   }
 
-  async loadRelation(kind: RelationKind, value: string, key: RelationKey): Promise<void> {
+  private async loadRelation(kind: RelationKind, value: string, key: RelationKey): Promise<void> {
     await this.fetchFirstRelationPage(kind, value, key);
     this.relationConfig[kind][key]!.afterLoad?.(value);
   }
 
-  async loadMoreRelation(kind: RelationKind, value: string, key: RelationKey): Promise<void> {
+  protected async loadMoreRelation(
+    kind: RelationKind,
+    value: string,
+    key: RelationKey,
+  ): Promise<void> {
     await this.fetchNextRelationPage(kind, value, key);
     this.relationConfig[kind][key]!.afterLoad?.(value);
   }
 
-  async loadAllRelations(kind: "ip" | "domain", value: string): Promise<void> {
+  private async loadAllRelations(kind: "ip" | "domain", value: string): Promise<void> {
     const keys = Object.keys(this.relationConfig[kind]) as RelationKey[];
     await Promise.all(keys.map((key) => this.loadRelation(kind, value, key)));
   }
@@ -2024,7 +2031,7 @@ export class VtDialogComponent {
     vtResult.relations[key] = relation;
 
     try {
-      const result: any = await fetch(value, 40);
+      const result = await fetch(value, 40);
       if (result?.data) {
         relation.data = result;
         relation.cursor = result.meta?.cursor || null;
@@ -2054,7 +2061,7 @@ export class VtDialogComponent {
     relation.loadingMore = true;
 
     try {
-      const result: any = await fetch(value, 40, relation.cursor);
+      const result = await fetch(value, 40, relation.cursor);
       if (result?.data) {
         relation.data.data = [...relation.data.data, ...result.data];
         relation.cursor = result.meta?.cursor || null;
@@ -2067,18 +2074,18 @@ export class VtDialogComponent {
     }
   }
 
-  onIpTabChange(ip: string, tab: string): void {
+  protected onIpTabChange(ip: string, tab: string): void {
     this.ipResultTabs.set(ip, tab);
     if (tab === "relations") this.loadAllRelations("ip", ip);
   }
 
   // ─── Include/Exclude ────────────────────────────────────────────────────
 
-  isIncluded(kind: ResultKind, value: string): boolean {
+  protected isIncluded(kind: ResultKind, value: string): boolean {
     return this.includedFor(kind).get(value) ?? true;
   }
 
-  toggleIncluded(kind: ResultKind, value: string): void {
+  protected toggleIncluded(kind: ResultKind, value: string): void {
     const included = this.includedFor(kind);
     const excludedStore = this.excludedObjectsFor(kind);
     if (this.isIncluded(kind, value)) {
@@ -2109,59 +2116,59 @@ export class VtDialogComponent {
 
   // ─── Domain Tab & Expansion ─────────────────────────────────────────────
 
-  getDomainsWithResults(): string[] {
+  protected getDomainsWithResults(): string[] {
     return Array.from(this.vtResultsByDomain.keys());
   }
-  getVtResultForDomain(domain: string): any {
-    return this.vtResultsByDomain.get(domain);
+  protected getVtResultForDomain(domain: string): VtDomainResult {
+    return this.vtResultsByDomain.get(domain)!;
   }
 
-  toggleDomainExpansion(domain: string): void {
+  protected toggleDomainExpansion(domain: string): void {
     if (this.expandedDomains.has(domain)) {
       this.expandedDomains.delete(domain);
     } else {
       this.expandedDomains.add(domain);
     }
   }
-  isDomainExpanded(domain: string): boolean {
+  protected isDomainExpanded(domain: string): boolean {
     return this.expandedDomains.has(domain);
   }
 
-  setDomainResultTab(domain: string, tab: string): void {
+  protected setDomainResultTab(domain: string, tab: string): void {
     this.domainResultTabs.set(domain, tab);
   }
-  getDomainResultTab(domain: string): string {
+  protected getDomainResultTab(domain: string): string {
     return this.domainResultTabs.get(domain) || "detection";
   }
 
   // ─── URL Tab & Expansion ────────────────────────────────────────────────
 
-  getUrlsWithResults(): string[] {
+  protected getUrlsWithResults(): string[] {
     return Array.from(this.vtResultsByUrl.keys());
   }
-  getVtResultForUrl(url: string): any {
-    return this.vtResultsByUrl.get(url);
+  protected getVtResultForUrl(url: string): VtUrlResult {
+    return this.vtResultsByUrl.get(url)!;
   }
 
-  toggleUrlExpansion(url: string): void {
+  protected toggleUrlExpansion(url: string): void {
     if (this.expandedUrls.has(url)) {
       this.expandedUrls.delete(url);
     } else {
       this.expandedUrls.add(url);
     }
   }
-  isUrlExpanded(url: string): boolean {
+  protected isUrlExpanded(url: string): boolean {
     return this.expandedUrls.has(url);
   }
 
-  setUrlResultTab(url: string, tab: string): void {
+  protected setUrlResultTab(url: string, tab: string): void {
     this.urlResultTabs.set(url, tab);
   }
-  getUrlResultTab(url: string): string {
+  protected getUrlResultTab(url: string): string {
     return this.urlResultTabs.get(url) || "summary";
   }
 
-  async loadAllUrlRelations(url: string): Promise<void> {
+  private async loadAllUrlRelations(url: string): Promise<void> {
     await this.loadRelation("url", url, "servingIp");
 
     const host = getUrlSubmittedHost(url);
@@ -2172,7 +2179,7 @@ export class VtDialogComponent {
 
   // ─── Intel Summary ───────────────────────────────────────────────────────
 
-  getIntelSummaryText(): string {
+  protected getIntelSummaryText(): string {
     return buildIntelSummaryText({
       ip: this.vtResultsByIp,
       domain: this.vtResultsByDomain,
@@ -2181,7 +2188,7 @@ export class VtDialogComponent {
     });
   }
 
-  async copyIntelSummary(): Promise<void> {
+  protected async copyIntelSummary(): Promise<void> {
     const text = this.getIntelSummaryText();
     try {
       await navigator.clipboard.writeText(text);
@@ -2246,7 +2253,7 @@ export class VtDialogComponent {
 
   /** Downloads the raw VT JSON ("vt") or a STIX bundle of the indicator's objects ("stix"),
    *  including objects the user unchecked. */
-  async download(kind: ResultKind, value: string, type: "vt" | "stix") {
+  protected async download(kind: ResultKind, value: string, type: "vt" | "stix") {
     const name = kind === "url" ? getUrlHostname(this.vtResultsByUrl.get(value)) || "url" : value;
     const files = [];
 
@@ -2299,7 +2306,7 @@ export class VtDialogComponent {
     }[kind];
   }
 
-  private excludedObjectsFor(kind: ResultKind): Map<string, any[]> {
+  private excludedObjectsFor(kind: ResultKind): Map<string, StixObject[]> {
     return {
       hash: this.hashExcludedObjectsStore,
       ip: this.ipExcludedObjectsStore,
@@ -2308,7 +2315,7 @@ export class VtDialogComponent {
     }[kind];
   }
 
-  async downloadFiles(files: { data: BlobPart; name: string }[], _name: unknown) {
+  private async downloadFiles(files: { data: BlobPart; name: string }[], _name: unknown) {
     files.forEach((file: { data: BlobPart; name: string }) => {
       const blob = new Blob([file.data], { type: "application/json" });
       const url = window.URL.createObjectURL(blob);

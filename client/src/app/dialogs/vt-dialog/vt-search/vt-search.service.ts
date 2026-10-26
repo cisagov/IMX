@@ -1,46 +1,49 @@
 import { Injectable } from "@angular/core";
 import { EnvService } from "@app/env-service/env.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { VtApiResponse } from "../vt-dialog.types";
 
 @Injectable({
   providedIn: "root",
 })
 export class VtSearchService {
-  imxServerUrl = this.envService.imxServerUrl;
-  headers = new HttpHeaders({});
+  private readonly imxServerUrl = this.envService.imxServerUrl;
+  private headers = new HttpHeaders({});
 
-  getHashPath = "/get-hash";
-  getHashTtpPath = "/get-hash-ttp";
-  getIpPath = "/get-ip";
-  getIpResolutionsPath = "/get-ip-resolutions";
-  getIpCommunicatingFilesPath = "/get-ip-communicating-files";
-  getIpReferrerFilesPath = "/get-ip-referrer-files";
-  getIpHistoricalWhoisPath = "/get-ip-historical-whois";
-  getIpHistoricalSslCertsPath = "/get-ip-historical-ssl-certs";
-  getSigmaRulePath = "/get-sigma-rule";
-  getDomainPath = "/get-domain";
-  getDomainResolutionsPath = "/get-domain-resolutions";
-  getDomainCommunicatingFilesPath = "/get-domain-communicating-files";
-  getDomainReferrerFilesPath = "/get-domain-referrer-files";
-  getDomainSubdomainsPath = "/get-domain-subdomains";
-  getDomainHistoricalWhoisPath = "/get-domain-historical-whois";
-  getDomainHistoricalSslCertsPath = "/get-domain-historical-ssl-certs";
-  getUrlPath = "/get-url";
+  private readonly getHashPath = "/get-hash";
+  private readonly getHashTtpPath = "/get-hash-ttp";
+  private readonly getIpPath = "/get-ip";
+  private readonly getIpResolutionsPath = "/get-ip-resolutions";
+  private readonly getIpCommunicatingFilesPath = "/get-ip-communicating-files";
+  private readonly getIpReferrerFilesPath = "/get-ip-referrer-files";
+  private readonly getIpHistoricalWhoisPath = "/get-ip-historical-whois";
+  private readonly getIpHistoricalSslCertsPath = "/get-ip-historical-ssl-certs";
+  private readonly getSigmaRulePath = "/get-sigma-rule";
+  private readonly getDomainPath = "/get-domain";
+  private readonly getDomainResolutionsPath = "/get-domain-resolutions";
+  private readonly getDomainCommunicatingFilesPath = "/get-domain-communicating-files";
+  private readonly getDomainReferrerFilesPath = "/get-domain-referrer-files";
+  private readonly getDomainSubdomainsPath = "/get-domain-subdomains";
+  private readonly getDomainHistoricalWhoisPath = "/get-domain-historical-whois";
+  private readonly getDomainHistoricalSslCertsPath = "/get-domain-historical-ssl-certs";
+  private readonly getUrlPath = "/get-url";
 
   constructor(
-    private httpClient: HttpClient,
-    private envService: EnvService,
+    private readonly httpClient: HttpClient,
+    private readonly envService: EnvService,
   ) {}
 
-  async postVtHashSearch(text: string) {
+  public async postVtHashSearch(text: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = {
       hash: text,
     };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getHashPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getHashPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -61,15 +64,17 @@ export class VtSearchService {
     });
   }
 
-  async postVtHashTtpSearch(text: string) {
+  public async postVtHashTtpSearch(text: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = {
       hash: text,
     };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getHashTtpPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getHashTtpPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -90,15 +95,17 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpSearch(ip: string) {
+  public async postVtIpSearch(ip: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = {
       ip: ip,
     };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -116,9 +123,9 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpResolutions(ip: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtIpResolutions(ip: string, limit: number = 40, cursor: string | null = null) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = {
+    let body: { ip: string; limit: number; cursor?: string } = {
       ip: ip,
       limit: limit,
     };
@@ -127,9 +134,11 @@ export class VtSearchService {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpResolutionsPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpResolutionsPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -147,9 +156,13 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpCommunicatingFiles(ip: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtIpCommunicatingFiles(
+    ip: string,
+    limit: number = 40,
+    cursor: string | null = null,
+  ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = {
+    let body: { ip: string; limit: number; cursor?: string } = {
       ip: ip,
       limit: limit,
     };
@@ -158,9 +171,9 @@ export class VtSearchService {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpCommunicatingFilesPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpCommunicatingFilesPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -180,9 +193,13 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpHistoricalSslCerts(ip: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtIpHistoricalSslCerts(
+    ip: string,
+    limit: number = 40,
+    cursor: string | null = null,
+  ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = {
+    let body: { ip: string; limit: number; cursor?: string } = {
       ip: ip,
       limit: limit,
     };
@@ -191,9 +208,9 @@ export class VtSearchService {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpHistoricalSslCertsPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpHistoricalSslCertsPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -213,9 +230,13 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpHistoricalWhois(ip: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtIpHistoricalWhois(
+    ip: string,
+    limit: number = 40,
+    cursor: string | null = null,
+  ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = {
+    let body: { ip: string; limit: number; cursor?: string } = {
       ip: ip,
       limit: limit,
     };
@@ -224,9 +245,9 @@ export class VtSearchService {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpHistoricalWhoisPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpHistoricalWhoisPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -246,13 +267,15 @@ export class VtSearchService {
     });
   }
 
-  async postGetSigmaRule(ruleId: string) {
+  public async postGetSigmaRule(ruleId: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = { ruleId: ruleId };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getSigmaRulePath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getSigmaRulePath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -266,9 +289,9 @@ export class VtSearchService {
     });
   }
 
-  async postVtIpReferrerFiles(ip: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtIpReferrerFiles(ip: string, limit: number = 40, cursor: string | null = null) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = {
+    let body: { ip: string; limit: number; cursor?: string } = {
       ip: ip,
       limit: limit,
     };
@@ -277,9 +300,11 @@ export class VtSearchService {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getIpReferrerFilesPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getIpReferrerFilesPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -297,13 +322,15 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainSearch(domain: string) {
+  public async postVtDomainSearch(domain: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = { domain: domain };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -317,13 +344,15 @@ export class VtSearchService {
     });
   }
 
-  async postVtUrlSearch(url: string) {
+  public async postVtUrlSearch(url: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = { url: url };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getUrlPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getUrlPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -337,15 +366,17 @@ export class VtSearchService {
     });
   }
 
-  getUrlServingIpPath = "/get-url-serving-ip";
+  private readonly getUrlServingIpPath = "/get-url-serving-ip";
 
-  async postVtUrlServingIp(url: string) {
+  public async postVtUrlServingIp(url: string) {
     this.headers = this.headers.set("Content-Type", "application/json");
     let body = { url: url };
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getUrlServingIpPath}`, body, { headers: this.headers })
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getUrlServingIpPath}`, body, {
+          headers: this.headers,
+        })
         .subscribe({
           next: (data) => resolve(data),
           error: (error) => {
@@ -363,16 +394,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainResolutions(domain: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtDomainResolutions(
+    domain: string,
+    limit: number = 40,
+    cursor: string | null = null,
+  ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainResolutionsPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainResolutionsPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -388,20 +423,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainCommunicatingFiles(
+  public async postVtDomainCommunicatingFiles(
     domain: string,
     limit: number = 40,
     cursor: string | null = null,
   ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainCommunicatingFilesPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainCommunicatingFilesPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -421,20 +456,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainReferrerFiles(
+  public async postVtDomainReferrerFiles(
     domain: string,
     limit: number = 40,
     cursor: string | null = null,
   ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainReferrerFilesPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainReferrerFilesPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -454,16 +489,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainSubdomains(domain: string, limit: number = 40, cursor: string | null = null) {
+  public async postVtDomainSubdomains(
+    domain: string,
+    limit: number = 40,
+    cursor: string | null = null,
+  ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainSubdomainsPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainSubdomainsPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -479,20 +518,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainHistoricalWhois(
+  public async postVtDomainHistoricalWhois(
     domain: string,
     limit: number = 40,
     cursor: string | null = null,
   ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainHistoricalWhoisPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainHistoricalWhoisPath}`, body, {
           headers: this.headers,
         })
         .subscribe({
@@ -512,20 +551,20 @@ export class VtSearchService {
     });
   }
 
-  async postVtDomainHistoricalSslCerts(
+  public async postVtDomainHistoricalSslCerts(
     domain: string,
     limit: number = 40,
     cursor: string | null = null,
   ) {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body: any = { domain: domain, limit: limit };
+    let body: { domain: string; limit: number; cursor?: string } = { domain: domain, limit: limit };
     if (cursor) {
       body.cursor = cursor;
     }
 
-    return new Promise((resolve, reject) => {
+    return new Promise<VtApiResponse>((resolve, reject) => {
       this.httpClient
-        .post(`${this.imxServerUrl}${this.getDomainHistoricalSslCertsPath}`, body, {
+        .post<VtApiResponse>(`${this.imxServerUrl}${this.getDomainHistoricalSslCertsPath}`, body, {
           headers: this.headers,
         })
         .subscribe({

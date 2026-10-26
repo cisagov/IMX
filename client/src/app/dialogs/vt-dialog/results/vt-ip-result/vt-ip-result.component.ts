@@ -53,32 +53,32 @@ export class VtIpResultComponent {
   @Output() loadMore = new EventEmitter<IpRelationKey>();
   @Output() download = new EventEmitter<"vt" | "stix">();
 
-  faAngleDoubleUp = faAngleDoubleUp;
-  faBan = faBan;
-  faCaretDown = faCaretDown;
-  faCheckCircle = faCheckCircle;
-  faChevronRight = faChevronRight;
-  faDownload = faDownload;
-  faExclamationTriangle = faExclamationTriangle;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faBan = faBan;
+  protected readonly faCaretDown = faCaretDown;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faChevronRight = faChevronRight;
+  protected readonly faDownload = faDownload;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  detectIpType = detectIpType;
-  formatLastAnalysisDate = formatLastAnalysisDate;
-  formatResolutionDate = formatResolutionDate;
-  formatWhoisDate = formatWhoisDate;
-  getDetectionCategory = getDetectionCategory;
-  getDetectionDisplayText = getDetectionDisplayText;
+  protected readonly detectIpType = detectIpType;
+  protected readonly formatLastAnalysisDate = formatLastAnalysisDate;
+  protected readonly formatResolutionDate = formatResolutionDate;
+  protected readonly formatWhoisDate = formatWhoisDate;
+  protected readonly getDetectionCategory = getDetectionCategory;
+  protected readonly getDetectionDisplayText = getDetectionDisplayText;
 
   private expandedWhoisRecords: Set<string> = new Set();
 
-  relation(key: IpRelationKey): RelationState | undefined {
+  protected relation(key: IpRelationKey): RelationState | undefined {
     return this.result.relations?.[key];
   }
 
-  relationItems(key: IpRelationKey): any[] {
+  protected relationItems(key: IpRelationKey): any[] {
     return this.relation(key)?.data?.data ?? [];
   }
 
-  hasSectionData(section: "network" | "analysis"): boolean {
+  protected hasSectionData(section: "network" | "analysis"): boolean {
     if (!this.result.ipResult?.data?.attributes) {
       return false;
     }
@@ -95,7 +95,7 @@ export class VtIpResultComponent {
     }
   }
 
-  detectionResults(): any[] {
+  protected detectionResults(): any[] {
     if (!this.result.ipResult?.data?.attributes?.last_analysis_results) {
       return [];
     }
@@ -129,7 +129,7 @@ export class VtIpResultComponent {
     });
   }
 
-  toggleWhoisRecord(id: string): void {
+  protected toggleWhoisRecord(id: string): void {
     if (this.expandedWhoisRecords.has(id)) {
       this.expandedWhoisRecords.delete(id);
     } else {
@@ -137,7 +137,7 @@ export class VtIpResultComponent {
     }
   }
 
-  isWhoisRecordExpanded(id: string): boolean {
+  protected isWhoisRecordExpanded(id: string): boolean {
     return this.expandedWhoisRecords.has(id);
   }
 }
