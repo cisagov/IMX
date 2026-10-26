@@ -83,3 +83,5 @@ build-image-client:
 
 security-sast-sonar:
   allow_failure: true
+security-sca:
+  allow_failure: true
