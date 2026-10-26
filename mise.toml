@@ -62,7 +62,16 @@ run = "python3 .monorepo/monorepoctl.py run-task dev"
 depends = ["assets:changelog"]
 description = "Build and start Compose in the foreground; accepts service names and up options"
 alias = "compose"
-run = "docker compose up --build"
+run = "docker compose up -d --build"
+
+[tasks."dev:container:init"]
+depends = ["assets:changelog"]
+description = "Build and start Compose in the foreground; accepts service names and up options"
+alias = "compose:init"
+run = """
+cp config.json.example config.json
+docker compose up -d --build
+"""
 
 [tasks."dev:container:down"]
 description = "Stop and remove the Compose environment"
@@ -72,7 +81,10 @@ run = "docker compose down"
 [tasks."dev:container:restart"]
 description = "Restart existing Compose containers; accepts service names"
 alias = "compose:restart"
-run = "docker compose restart"
+run = """
+docker compose down client server
+docker compose up -d --build
+"""
 
 [tasks."dev:container:rebuild"]
 depends = ["assets:changelog"]
