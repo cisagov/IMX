@@ -1,6 +1,8 @@
 """VirusTotal v3 lookups; responses are passed through unchanged for the VT dialog."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.virus_total import get_object, get_relationship, url_id
@@ -12,144 +14,172 @@ def _require_enabled(settings: Settings = Depends(get_settings)) -> None:
         raise HTTPException(503, "VirusTotal integration is not enabled")
 
 
-router = APIRouter(tags=["virus-total"], dependencies=[Depends(_require_enabled)])
+router = APIRouter(prefix="/vt", tags=["virus-total"], dependencies=[Depends(_require_enabled)])
 
 _Indicator = Field(min_length=1, max_length=2048)
 _Limit = Field(default=40, ge=1, le=40)
 _Cursor = Field(default=None, max_length=2048)
 
 
-class HashBody(BaseModel):
+class HashParams(BaseModel):
     hash: str = _Indicator
 
 
-class SigmaRuleBody(BaseModel):
+class SigmaRuleParams(BaseModel):
     ruleId: str = _Indicator
 
 
-class IpBody(BaseModel):
+class IpParams(BaseModel):
     ip: str = _Indicator
 
 
-class IpRelationBody(IpBody):
+class IpRelationParams(IpParams):
     limit: int = _Limit
     cursor: str | None = _Cursor
 
 
-class DomainBody(BaseModel):
+class DomainParams(BaseModel):
     domain: str = _Indicator
 
 
-class DomainRelationBody(DomainBody):
+class DomainRelationParams(DomainParams):
     limit: int = _Limit
     cursor: str | None = _Cursor
 
 
-class UrlBody(BaseModel):
+class UrlParams(BaseModel):
     url: str = _Indicator
 
 
 # --- Files / Sigma ---
 
 
-@router.post("/get-hash")
-async def get_hash(body: HashBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "files", body.hash)
+@router.get("/hash")
+async def get_hash(params: Annotated[HashParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "files", params.hash)
 
 
-@router.post("/get-hash-ttp")
-async def get_hash_ttp(body: HashBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "files", body.hash, "behaviour_mitre_trees")
+@router.get("/hash-ttp")
+async def get_hash_ttp(params: Annotated[HashParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "files", params.hash, "behaviour_mitre_trees")
 
 
-@router.post("/get-sigma-rule")
-async def get_sigma_rule(body: SigmaRuleBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "sigma_rules", body.ruleId)
+@router.get("/sigma-rule")
+async def get_sigma_rule(
+    params: Annotated[SigmaRuleParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_object(settings, "sigma_rules", params.ruleId)
 
 
 # --- IP addresses ---
 
 
-@router.post("/get-ip")
-async def get_ip(body: IpBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "ip_addresses", body.ip)
+@router.get("/ip")
+async def get_ip(params: Annotated[IpParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "ip_addresses", params.ip)
 
 
-@router.post("/get-ip-resolutions")
-async def get_ip_resolutions(body: IpRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "ip_addresses", body.ip, "resolutions", body.limit, body.cursor)
+@router.get("/ip-resolutions")
+async def get_ip_resolutions(
+    params: Annotated[IpRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "ip_addresses", params.ip, "resolutions", params.limit, params.cursor)
 
 
-@router.post("/get-ip-communicating-files")
-async def get_ip_communicating_files(body: IpRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "ip_addresses", body.ip, "communicating_files", body.limit, body.cursor)
-
-
-@router.post("/get-ip-referrer-files")
-async def get_ip_referrer_files(body: IpRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "ip_addresses", body.ip, "referrer_files", body.limit, body.cursor)
-
-
-@router.post("/get-ip-historical-whois")
-async def get_ip_historical_whois(body: IpRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "ip_addresses", body.ip, "historical_whois", body.limit, body.cursor)
-
-
-@router.post("/get-ip-historical-ssl-certs")
-async def get_ip_historical_ssl_certs(body: IpRelationBody, settings: Settings = Depends(get_settings)) -> dict:
+@router.get("/ip-communicating-files")
+async def get_ip_communicating_files(
+    params: Annotated[IpRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
     return await get_relationship(
-        settings, "ip_addresses", body.ip, "historical_ssl_certificates", body.limit, body.cursor
+        settings, "ip_addresses", params.ip, "communicating_files", params.limit, params.cursor
+    )
+
+
+@router.get("/ip-referrer-files")
+async def get_ip_referrer_files(
+    params: Annotated[IpRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "ip_addresses", params.ip, "referrer_files", params.limit, params.cursor)
+
+
+@router.get("/ip-historical-whois")
+async def get_ip_historical_whois(
+    params: Annotated[IpRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "ip_addresses", params.ip, "historical_whois", params.limit, params.cursor)
+
+
+@router.get("/ip-historical-ssl-certs")
+async def get_ip_historical_ssl_certs(
+    params: Annotated[IpRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(
+        settings, "ip_addresses", params.ip, "historical_ssl_certificates", params.limit, params.cursor
     )
 
 
 # --- Domains ---
 
 
-@router.post("/get-domain")
-async def get_domain(body: DomainBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "domains", body.domain)
+@router.get("/domain")
+async def get_domain(params: Annotated[DomainParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "domains", params.domain)
 
 
-@router.post("/get-domain-resolutions")
-async def get_domain_resolutions(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "domains", body.domain, "resolutions", body.limit, body.cursor)
+@router.get("/domain-resolutions")
+async def get_domain_resolutions(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "domains", params.domain, "resolutions", params.limit, params.cursor)
 
 
-@router.post("/get-domain-communicating-files")
-async def get_domain_communicating_files(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "domains", body.domain, "communicating_files", body.limit, body.cursor)
-
-
-@router.post("/get-domain-referrer-files")
-async def get_domain_referrer_files(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "domains", body.domain, "referrer_files", body.limit, body.cursor)
-
-
-@router.post("/get-domain-subdomains")
-async def get_domain_subdomains(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "domains", body.domain, "subdomains", body.limit, body.cursor)
-
-
-@router.post("/get-domain-historical-whois")
-async def get_domain_historical_whois(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_relationship(settings, "domains", body.domain, "historical_whois", body.limit, body.cursor)
-
-
-@router.post("/get-domain-historical-ssl-certs")
-async def get_domain_historical_ssl_certs(body: DomainRelationBody, settings: Settings = Depends(get_settings)) -> dict:
+@router.get("/domain-communicating-files")
+async def get_domain_communicating_files(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
     return await get_relationship(
-        settings, "domains", body.domain, "historical_ssl_certificates", body.limit, body.cursor
+        settings, "domains", params.domain, "communicating_files", params.limit, params.cursor
+    )
+
+
+@router.get("/domain-referrer-files")
+async def get_domain_referrer_files(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "domains", params.domain, "referrer_files", params.limit, params.cursor)
+
+
+@router.get("/domain-subdomains")
+async def get_domain_subdomains(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "domains", params.domain, "subdomains", params.limit, params.cursor)
+
+
+@router.get("/domain-historical-whois")
+async def get_domain_historical_whois(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(settings, "domains", params.domain, "historical_whois", params.limit, params.cursor)
+
+
+@router.get("/domain-historical-ssl-certs")
+async def get_domain_historical_ssl_certs(
+    params: Annotated[DomainRelationParams, Query()], settings: Settings = Depends(get_settings)
+) -> dict:
+    return await get_relationship(
+        settings, "domains", params.domain, "historical_ssl_certificates", params.limit, params.cursor
     )
 
 
 # --- URLs ---
 
 
-@router.post("/get-url")
-async def get_url(body: UrlBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "urls", url_id(body.url))
+@router.get("/url")
+async def get_url(params: Annotated[UrlParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "urls", url_id(params.url))
 
 
-@router.post("/get-url-serving-ip")
-async def get_url_serving_ip(body: UrlBody, settings: Settings = Depends(get_settings)) -> dict:
-    return await get_object(settings, "urls", url_id(body.url), "last_serving_ip_address")
+@router.get("/url-serving-ip")
+async def get_url_serving_ip(params: Annotated[UrlParams, Query()], settings: Settings = Depends(get_settings)) -> dict:
+    return await get_object(settings, "urls", url_id(params.url), "last_serving_ip_address")

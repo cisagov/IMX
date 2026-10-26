@@ -909,8 +909,8 @@ export class VtDialogComponent {
 
   private async searchVtHash(data: string, obj: any): Promise<VtHashSearchResult> {
     try {
-      const vtHashResult = await this.vtSearchService.postVtHashSearch(data);
-      const vtTtpResult = await this.vtSearchService.postVtHashTtpSearch(data);
+      const vtHashResult = await this.vtSearchService.vtHashSearch(data);
+      const vtTtpResult = await this.vtSearchService.vtHashTtpSearch(data);
 
       const errors: string[] = [];
 
@@ -1394,7 +1394,7 @@ export class VtDialogComponent {
     if (toFetch.length === 0) return;
 
     const results = await Promise.allSettled(
-      toFetch.map((id) => this.vtSearchService.postGetSigmaRule(id).then((resp) => ({ id, resp }))),
+      toFetch.map((id) => this.vtSearchService.vtSigmaRule(id).then((resp) => ({ id, resp }))),
     );
     for (const result of results) {
       if (result.status === "fulfilled") {
@@ -1469,7 +1469,7 @@ export class VtDialogComponent {
 
   private async searchVtIp(ip: string): Promise<VtIpSearchResult> {
     try {
-      const vtIpResult = await this.vtSearchService.postVtIpSearch(ip);
+      const vtIpResult = await this.vtSearchService.vtIpSearch(ip);
 
       const errors: string[] = [];
       let ipObj: StixObject | null = null;
@@ -1533,7 +1533,7 @@ export class VtDialogComponent {
 
   private async searchVtDomain(domain: string): Promise<VtDomainSearchResult> {
     try {
-      const vtDomainResult = await this.vtSearchService.postVtDomainSearch(domain);
+      const vtDomainResult = await this.vtSearchService.vtDomainSearch(domain);
 
       const errors: string[] = [];
       let domainObj: StixObject | null = null;
@@ -1594,7 +1594,7 @@ export class VtDialogComponent {
 
   private async searchVtUrl(url: string): Promise<VtUrlSearchResult> {
     try {
-      const vtUrlResult = await this.vtSearchService.postVtUrlSearch(url);
+      const vtUrlResult = await this.vtSearchService.vtUrlSearch(url);
 
       const errors: string[] = [];
       let urlObj: StixObject | null = null;
@@ -1906,71 +1906,68 @@ export class VtDialogComponent {
     ip: {
       resolutions: {
         label: "resolutions",
-        fetch: (ip, limit, cursor) => this.vtSearchService.postVtIpResolutions(ip, limit, cursor),
+        fetch: (ip, limit, cursor) => this.vtSearchService.vtIpResolutions(ip, limit, cursor),
         afterLoad: (ip) => this.convertResolutionsToStixObjects(ip),
       },
       communicatingFiles: {
         label: "communicating files",
         fetch: (ip, limit, cursor) =>
-          this.vtSearchService.postVtIpCommunicatingFiles(ip, limit, cursor),
+          this.vtSearchService.vtIpCommunicatingFiles(ip, limit, cursor),
       },
       referrerFiles: {
         label: "referrer files",
-        fetch: (ip, limit, cursor) => this.vtSearchService.postVtIpReferrerFiles(ip, limit, cursor),
+        fetch: (ip, limit, cursor) => this.vtSearchService.vtIpReferrerFiles(ip, limit, cursor),
       },
       historicalWhois: {
         label: "historical WHOIS",
-        fetch: (ip, limit, cursor) =>
-          this.vtSearchService.postVtIpHistoricalWhois(ip, limit, cursor),
+        fetch: (ip, limit, cursor) => this.vtSearchService.vtIpHistoricalWhois(ip, limit, cursor),
       },
       historicalSslCerts: {
         label: "historical SSL certs",
         fetch: (ip, limit, cursor) =>
-          this.vtSearchService.postVtIpHistoricalSslCerts(ip, limit, cursor),
+          this.vtSearchService.vtIpHistoricalSslCerts(ip, limit, cursor),
       },
     },
     domain: {
       resolutions: {
         label: "resolutions",
-        fetch: (d, limit, cursor) => this.vtSearchService.postVtDomainResolutions(d, limit, cursor),
+        fetch: (d, limit, cursor) => this.vtSearchService.vtDomainResolutions(d, limit, cursor),
         afterLoad: (d) => this.convertDomainResolutionsToStixObjects(d),
       },
       subdomains: {
         label: "subdomains",
-        fetch: (d, limit, cursor) => this.vtSearchService.postVtDomainSubdomains(d, limit, cursor),
+        fetch: (d, limit, cursor) => this.vtSearchService.vtDomainSubdomains(d, limit, cursor),
       },
       communicatingFiles: {
         label: "communicating files",
         fetch: (d, limit, cursor) =>
-          this.vtSearchService.postVtDomainCommunicatingFiles(d, limit, cursor),
+          this.vtSearchService.vtDomainCommunicatingFiles(d, limit, cursor),
         afterLoad: (d) => this.convertDomainCommunicatingFilesToStixObjects(d),
       },
       referrerFiles: {
         label: "referrer files",
-        fetch: (d, limit, cursor) =>
-          this.vtSearchService.postVtDomainReferrerFiles(d, limit, cursor),
+        fetch: (d, limit, cursor) => this.vtSearchService.vtDomainReferrerFiles(d, limit, cursor),
       },
       historicalWhois: {
         label: "historical WHOIS",
-        fetch: (d, limit, cursor) =>
-          this.vtSearchService.postVtDomainHistoricalWhois(d, limit, cursor),
+        fetch: (d, limit, cursor) => this.vtSearchService.vtDomainHistoricalWhois(d, limit, cursor),
       },
       historicalSslCerts: {
         label: "historical SSL certs",
         fetch: (d, limit, cursor) =>
-          this.vtSearchService.postVtDomainHistoricalSslCerts(d, limit, cursor),
+          this.vtSearchService.vtDomainHistoricalSslCerts(d, limit, cursor),
       },
     },
     // Tier-agnostic; degrade to N/A when unavailable.
     url: {
       servingIp: {
         label: "serving IP",
-        fetch: (url) => this.vtSearchService.postVtUrlServingIp(url),
+        fetch: (url) => this.vtSearchService.vtUrlServingIp(url),
         afterLoad: (url) => this.convertUrlServingIpToStixObjects(url),
       },
       hostDomain: {
         label: "host domain",
-        fetch: (url) => this.vtSearchService.postVtDomainSearch(getUrlSubmittedHost(url)),
+        fetch: (url) => this.vtSearchService.vtDomainSearch(getUrlSubmittedHost(url)),
       },
     },
   };
