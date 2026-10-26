@@ -30,7 +30,7 @@ export const test = baseTest.extend<MyFixtures>({
 
     // Await for successful login
     await expect(page).toHaveTitle("IMX");
-    const toast_message = page.getByRole("button", { name: "Close" });
+    const toast_message = page.locator('//button[contains(text(), "Close")]');
     //If status toast message appears, dismiss it
     if (await toast_message.isVisible()) {
       await toast_message.click();

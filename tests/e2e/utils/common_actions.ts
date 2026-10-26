@@ -1,5 +1,4 @@
 import { Page, expect } from "@playwright/test";
-import { time } from "console";
 
 export async function publish_bundle(page: Page, object_count: number) {
   // Publish the object
@@ -37,6 +36,98 @@ export async function publish_bundle(page: Page, object_count: number) {
   }
   await page.locator('//div[@class="toast-header"]//..//button[contains(text(), "Close")]').click();
   await page.getByRole("button", { name: "Cancel", includeHidden: true }).click();
+}
+
+export async function save_bundle(page: Page, bundle_name: string) {
+  await page.getByRole("link", { name: "Editor" }).click();
+
+  //Save bundle
+  await page.locator("#open-save-btn").click();
+  await page.locator('[name="saveText"]').fill(bundle_name);
+  await page.getByRole("button").filter({ hasText: "Save" }).click();
+
+  //Verify Save was successful
+  await expect(page.getByText("Bundle Saved")).toBeVisible();
+  await page.getByRole("button").filter({ hasText: "Close" }).click();
+}
+
+export async function verify_saved_bundle(page: Page, bundle_name: string) {
+  //Navigate to Home Page and find the saved bundle
+  await page
+    .getByRole("link")
+    .and(page.locator('[href*="/home"]'))
+    .filter({ hasText: "DEVELOPMENT" })
+    .click();
+
+  //Find the bundle in the Saved Bundles section
+  const locator_path =
+    '//div[contains(text(), "Saved Bundles")]//..//..//following-sibling::table//td[contains(text(), "' +
+    bundle_name +
+    '")]';
+  await expect(page.locator(locator_path)).toBeVisible();
+  await expect(
+    page.locator(locator_path + '//following-sibling::td/span[contains(text(), "Edit")]'),
+  ).toBeVisible();
+  await expect(
+    page.locator(locator_path + '//following-sibling::td/span[contains(text(), "Download")]'),
+  ).toBeVisible();
+  await expect(
+    page.locator(locator_path + '//following-sibling::td/span[contains(text(), "Preview")]'),
+  ).toBeVisible();
+}
+
+export async function delete_saved_bundle(page: Page, bundle_name: string) {
+  //Navigate to My Profile page and find the saved bundle
+  await page
+    .getByRole("link")
+    .and(page.locator('[href*="/my-profile"]'))
+    .filter({ hasText: "My Profile" })
+    .click();
+
+  //Select Saved Bundles
+  await page.locator("div").and(page.getByTitle("Saved Bundle")).click();
+
+  const bundle_path = '//td//div/span[contains(text(), "' + bundle_name + '")]';
+  await expect(page.locator(bundle_path)).toBeVisible();
+
+  await page
+    .locator(bundle_path + "//..//..//following-sibling::td//button")
+    .and(page.getByTitle("Click to delete the bundle"))
+    .click();
+  await page
+    .getByRole("button")
+    .and(page.locator('//button[contains(text(), "Delete Bundle")]'))
+    .click();
+  //Wait for page to reload
+  await page.waitForTimeout(2000);
+  await expect(page.locator(bundle_path)).toHaveCount(0);
+}
+
+export async function reset_bundle(page: Page) {
+  await page.getByRole("link", { name: "Editor" }).click();
+
+  //Reset the bundle
+  await page.locator("#open-reset-btn").click();
+  await expect(page.locator("//h4[@class='modal-title']//span")).toContainText(
+    "Reset STIX Objects",
+  );
+  await page.getByRole("button").filter({ hasText: "Discard Bundle" }).click();
+  await expect(page.locator('//span[contains(text(), "Unnamed Report")]')).toBeVisible();
+  (await page.locator('//div[@class="row"]').count()) == 5;
+}
+
+export async function upload_bundle(page: Page) {
+  await page.getByRole("link", { name: "Editor" }).click();
+
+  //Upload an existing bundle
+  await page.setInputFiles(
+    'input[type="file"]',
+    "/Users/sjupudi/Automation/imx/pattern_testing.json",
+  );
+  await expect(page.locator("//h4[@class='modal-title']//span")).toContainText(
+    "Import STIX Objects",
+  );
+  await page.locator("button", { hasText: "Merge into Bundle" }).click();
 }
 
 export async function objects_not_present(page: Page) {
@@ -151,4 +242,14 @@ export async function verify_misp(page: Page, search_term: string) {
   await expect(page.locator("button", { hasText: "Select All" })).toBeVisible();
   await expect(page.locator("button", { hasText: "Previous" })).toBeVisible();
   await expect(page.locator("button", { hasText: "Import" })).toBeVisible();
+}
+
+export async function verify_taxii_server_status(page: Page) {
+  await page
+    .getByRole("link")
+    .and(page.locator('[href*="/config"]'))
+    .filter({ hasText: "Server" })
+    .click();
+  await page.waitForTimeout(2000);
+  await page.getByRole("paragraph").filter({ hasText: "Currently connected to https" });
 }

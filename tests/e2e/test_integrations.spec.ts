@@ -1,5 +1,10 @@
 import { test, expect } from "./playwright/fixtures";
-import { verify_analyst1, verify_vt, verify_misp } from "./utils/common_actions";
+import {
+  verify_analyst1,
+  verify_vt,
+  verify_misp,
+  verify_taxii_server_status,
+} from "./utils/common_actions";
 
 test("analyst1_integration", async ({ authenticatedPage }) => {
   try {
@@ -23,6 +28,14 @@ test("misp_integration", async ({ authenticatedPage }) => {
   try {
     await authenticatedPage.getByRole("link", { name: "Editor" }).click();
     await verify_misp(authenticatedPage, "test");
+  } catch (error) {
+    throw error;
+  }
+});
+
+test("taxii connectivity", async ({ authenticatedPage }) => {
+  try {
+    await verify_taxii_server_status(authenticatedPage);
   } catch (error) {
     throw error;
   }
