@@ -3,6 +3,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.dashboard.name }}
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit | default 3 }}
@@ -44,6 +45,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.dashboard.name }}
   labels:
     app: {{ .Values.dashboard.app }}
@@ -58,6 +60,7 @@ spec:
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: dashboard-route
 spec:
   path: /

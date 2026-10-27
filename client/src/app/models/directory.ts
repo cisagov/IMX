@@ -12,6 +12,14 @@ import { Window } from "./window";
 import { Content } from "./content";
 import { PATH_ENC } from "./path";
 
+export function isDirectoryPath(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    (value.includes("/") || value.includes("\\")) &&
+    !/[\r\n\u2028\u2029]/.test(value)
+  );
+}
+
 export class Directory extends FormModel {
   type?: string;
   id?: string;
@@ -123,14 +131,11 @@ export class Directory extends FormModel {
               errorMessage: "Path is required",
             };
 
-          const pathRegex = new RegExp("^(?=^.{1,200})(.*)(/|\\\\)+([^/]*)$");
-          if (path) {
-            if (!pathRegex.test(path))
-              return {
-                valid: false,
-                errorMessage: "Must be a valid path structure",
-              };
-          }
+          if (!isDirectoryPath(path))
+            return {
+              valid: false,
+              errorMessage: "Must be a valid path structure",
+            };
           return {
             valid: true,
           };

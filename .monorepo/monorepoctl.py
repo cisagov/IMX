@@ -7,7 +7,6 @@ import argparse
 import json
 import os
 import re
-import runpy
 import shutil
 import subprocess
 import sys
@@ -145,54 +144,25 @@ def public_mirror(config: dict[str, Any]) -> bool:
     return value
 
 
-def template_environment(
-    env: dict[str, str] | None = None,
-    *,
-    sources: list[str] | None = None,
-) -> dict[str, str] | None:
-    """Resolve private template aliases only for explicit maintainer operations."""
-    if not public_mirror(load_config()):
-        return env
-    helper = source_helper()
-    try:
-        resolved = helper["source_environment"](env, sources=sources)
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
-    # Preserve controller update tokens alongside process-local Git settings.
-    return resolved
-
-
-def source_helper() -> dict[str, Any]:
-    """Load the common metadata/source helper shipped with every template."""
-    path = ROOT / ".template-tools/template_sources.py"
-    if not path.is_file():
-        raise TemplateError("template source helper is missing")
-    return runpy.run_path(str(path))
-
-
-def copier_metadata(directory: Path) -> dict[str, str]:
-    """Validate source/ref syntax offline, without inspecting application files."""
-    try:
-        return source_helper()["read_metadata"](directory / ANSWERS_FILE)
-    except (OSError, ValueError) as error:
+def relative_source(source: str, destination: Path) -> str:
+    """Resolve local selections at the root and save them relative to their app."""
+    if not source or any(ord(char) < 32 for char in source):
         raise TemplateError(
-            f"invalid Copier metadata in {directory}: {error}"
-        ) from error
+            "Template source must be nonempty without control characters."
+        )
+    if re.match(r"^(?:[\w+.-]+://|[^/]+:)", source):
+        return source
+    selected = (ROOT / Path(source).expanduser()).resolve()
+    if not selected.exists():
+        raise TemplateError("Selected local template source does not exist.")
+    return os.path.relpath(selected, destination)
 
 
 def run_copier(
     command: list[str], cwd: Path | None = None, *, env: dict[str, str] | None = None
 ) -> None:
-    """Run a lifecycle command with the source mapping required by this profile."""
-    directory = cwd or ROOT
-    sources = None
-    if public_mirror(load_config()):
-        sources = [
-            command[-2]
-            if command[1] == "copy"
-            else copier_metadata(directory)["_src_path"]
-        ]
-    run(command, directory, env=template_environment(env, sources=sources))
+    """Run a Copier lifecycle command in the selected application."""
+    run(command, cwd or ROOT, env=env)
 
 
 def image_inputs(config: dict[str, Any]) -> dict[str, str]:
@@ -486,7 +456,7 @@ def write_hk_subprojects(manifest: Manifest) -> None:
 
 
 def write_hk_reactors(manifest: Manifest) -> None:
-    """Bridge external reactor files without changing the legacy subprojects block."""
+    """Compose hooks for external reactor files separately from component hooks."""
     body = ""
     reactors = sorted(
         (
@@ -512,7 +482,7 @@ def write_hk_reactors(manifest: Manifest) -> None:
             "**/pom.xml",
             "pom.xml",
             "**/.mvn/**",
-            f"{component.path}/.template-tools/java*",
+            f"{component.path}/mise.toml",
         ]
         common = [
             "    glob = List(" + ", ".join(map(pkl_string, globs)) + ")",
@@ -634,7 +604,7 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
             (
                 "test-coverage",
                 "coverage",
-                f"coverage_report_path: {component.path}/{coverage}",
+                f"coverage_report_path: {json.dumps(coverage if component.language == 'java' else f'{component.path}/{coverage}')}",
             ),
         ]
         if security_scans:
@@ -669,13 +639,23 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
                     ]
                 )
             if template == "test-coverage":
+                if component.language != "java":
+                    lines.append(
+                        f"      coverage_regex: {json.dumps(entry['coverage_regex'])}"
+                    )
                 lines.append(
-                    f"      coverage_regex: {json.dumps(entry['coverage_regex'])}"
+                    "      junit_report_path: "
+                    + json.dumps(
+                        "**/target/*-reports/TEST-*.xml"
+                        if component.language == "java"
+                        else f"{component.path}/reports/junit-coverage.xml"
+                    )
                 )
-                lines.append(
-                    f"      junit_report_path: {component.path}/reports/junit-coverage.xml"
-                )
-                paths = [f"{component.path}/{entry['sonar_coverage_path']}"]
+                paths = [
+                    entry["sonar_coverage_path"]
+                    if component.language == "java"
+                    else f"{component.path}/{entry['sonar_coverage_path']}"
+                ]
                 lines.append(f"      artifact_paths: {json.dumps(paths)}")
         if entry.get("browser_e2e", False):
             lines.extend(
@@ -742,21 +722,24 @@ def write_ci(manifest: Manifest, config: dict[str, Any]) -> None:
             )
     lines.append(f"  - component: {prefix}/semantic-release@{version}")
     lines.append("")
-    if security_scans:
-        for component in groups["all"]:
-            # Keep both dependency views without requiring unpublished component
-            # inputs. The task validates both reports before it returns success.
+    for component in groups["all"]:
+        if component.language == "java":
             lines.extend(
                 [
-                    f"sbom-{component.id}:",
+                    f"coverage-{component.id}:",
+                    "  coverage: null",
                     "  artifacts:",
-                    "    when: always",
-                    "    paths:",
-                    f"      - {component.path}/dist/sbom.cdx.json",
-                    f"      - {component.path}/dist/sbom.build.cdx.json",
+                    "    reports:",
+                    "      coverage_report:",
+                    "        coverage_format: jacoco",
+                    "",
+                    f"build-{component.id}:",
+                    "  artifacts:",
+                    '    paths: ["**/target/*.jar", "**/target/*.war", "**/target/*.ear", "**/target/*.zip", "**/target/*.tar.gz"]',
                     "",
                 ]
             )
+    if security_scans:
         for component in groups["images"]:
             lines.extend(
                 [
@@ -902,8 +885,21 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
     tests: list[str] = []
     test_patterns: list[str] = []
     coverage: dict[str, list[str]] = {}
+    python_versions: list[str] = []
     for component in manifest.components:
         entry = component_config(component, config)
+        if component.language == "python":
+            tools = load_toml(validate_component_path(component.path) / "mise.toml")
+            version = tools.get("tools", {}).get("python")
+            if isinstance(version, dict):
+                version = version.get("version")
+            if not isinstance(version, str) or not version:
+                raise TemplateError(
+                    f"Python component {component.id} must declare a version in mise.toml"
+                )
+            version = ".".join(version.split(".")[:2])
+            if version not in python_versions:
+                python_versions.append(version)
         source_path = str(entry.get("source_path", "src"))
         test_path = str(entry.get("test_path", "tests"))
         # Java modules and classpaths are application-owned and resolved at
@@ -918,7 +914,11 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
         prop = entry.get("sonar_coverage_property")
         path = entry.get("sonar_coverage_path")
         if isinstance(prop, str) and isinstance(path, str):
-            coverage.setdefault(prop, []).append(f"{component.path}/{path}")
+            report = (
+                path if component.language == "java" else f"{component.path}/{path}"
+            )
+            if report not in coverage.setdefault(prop, []):
+                coverage[prop].append(report)
     exclusions = [
         "**/.venv/**",
         "**/node_modules/**",
@@ -939,52 +939,58 @@ def write_sonar(manifest: Manifest, config: dict[str, Any]) -> None:
         f"sonar.exclusions={','.join(exclusions)}",
         f"sonar.test.inclusions={','.join(test_patterns)}",
     ]
+    if python_versions:
+        lines.append(f"sonar.python.version={','.join(python_versions)}")
     lines.extend(f"{key}={','.join(paths)}" for key, paths in coverage.items())
     (ROOT / "sonar-project.properties").write_text("\n".join(lines) + "\n")
 
 
 def java_sonar_metadata(component: Component) -> dict[str, list[str]]:
-    """Read application-owned Maven analysis inputs without generating files."""
-    result = subprocess.run(
-        ["mise", "exec", "--", "python", ".template-tools/java.py", "sonar-metadata"],
-        cwd=validate_component_path(component.path),
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode:
-        detail = (
-            result.stderr.strip()
-            or result.stdout.strip()
-            or f"exit {result.returncode}"
-        )
+    """Read native Maven classpaths for the combined repository scanner."""
+    directory = validate_component_path(component.path)
+    tasks = load_toml(directory / "mise.toml")["tasks"]
+    project = (directory / tasks["sonar:prepare"].get("dir", ".")).resolve()
+    if not project.is_relative_to(ROOT.resolve()):
+        raise TemplateError(f"Java project for {component.id} leaves the repository")
+    classpaths = sorted(project.glob("**/target/sonar-classpath.txt"))
+    if not classpaths:
         raise TemplateError(
-            f"Java Sonar preparation failed for {component.id}: {detail}"
+            f"Missing Java classpaths for {component.id}; run sonar:prepare"
         )
-    try:
-        raw = json.loads(result.stdout)
-    except json.JSONDecodeError as error:
-        raise TemplateError(
-            f"invalid Java Sonar metadata for {component.id}: {error}"
-        ) from error
-    metadata: dict[str, list[str]] = {}
-    for name in (
-        "sources",
-        "tests",
-        "binaries",
-        "test_binaries",
-        "libraries",
-        "test_libraries",
-    ):
-        values = raw.get(name) if isinstance(raw, dict) else None
-        if not isinstance(values, list) or not all(
-            isinstance(item, str) and item for item in values
+    metadata: dict[str, list[str]] = {
+        name: []
+        for name in (
+            "sources",
+            "tests",
+            "binaries",
+            "test_binaries",
+            "libraries",
+            "test_libraries",
+        )
+    }
+    for classpath in classpaths:
+        module = classpath.parent.parent
+        for source, binary, source_key, binary_key in (
+            ("src/main/java", "target/classes", "sources", "binaries"),
+            ("src/test/java", "target/test-classes", "tests", "test_binaries"),
         ):
-            raise TemplateError(
-                f"Java Sonar metadata {component.id}.{name} must be a list of paths"
-            )
-        metadata[name] = values
-    return metadata
+            if not (module / source).is_dir():
+                continue
+            if not (module / binary).is_dir():
+                raise TemplateError(
+                    f"Missing Java bytecode for {component.id}; run sonar:prepare"
+                )
+            for key, path in (
+                (source_key, module / source),
+                (binary_key, module / binary),
+            ):
+                metadata[key].append(path.relative_to(ROOT).as_posix())
+        libraries = [
+            path for path in classpath.read_text().strip().split(os.pathsep) if path
+        ]
+        metadata["libraries"].extend(libraries)
+        metadata["test_libraries"].extend(libraries)
+    return {name: list(dict.fromkeys(paths)) for name, paths in metadata.items()}
 
 
 def sonar_arguments(
@@ -1185,16 +1191,12 @@ def add_component(args: argparse.Namespace) -> None:
     selected_source = getattr(args, "source", None) or component_source(
         component.language, config
     )
-    try:
-        source = source_helper()["relative_source"](selected_source, ROOT, destination)
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
+    source = relative_source(selected_source, destination)
     copy_options = runtime_copy_options(component, args) + java_copy_options(
         component, args
     )
-    template_environment(sources=[source])
     save_manifest(candidate, config)
-    sync()
+    write_mise_roots(candidate)
     try:
         command = ["copier", "copy", "--trust", "--defaults"]
         if args.skip_tasks:
@@ -1230,6 +1232,7 @@ def add_component(args: argparse.Namespace) -> None:
         )
         destination.mkdir(parents=True, exist_ok=True)
         run_copier(command, destination)
+        sync()
     # Keep tuple syntax for security scanners that do not parse PEP 758 yet.
     except (OSError, subprocess.CalledProcessError):  # fmt: skip
         save_manifest(manifest, config)
@@ -1299,19 +1302,21 @@ def check_update(path: Path) -> dict[str, Any]:
             ANSWERS_FILE,
         ],
         cwd=path,
-        env=template_environment(sources=[copier_metadata(path)["_src_path"]]),
         check=False,
         capture_output=True,
         text=True,
     )
-    for line in reversed(result.stdout.strip().splitlines()):
-        try:
-            value = json.loads(line)
-            if isinstance(value, dict):
-                return value
-        except json.JSONDecodeError:
-            pass
-    return {"error": result.stderr.strip() or "Copier update check failed"}
+    if result.returncode:
+        return {"error": "Copier update check failed; check template access."}
+    try:
+        value = json.loads(result.stdout)
+        return {key: value[key] for key in ("current_version", "latest_version")}
+    except (
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+    ):
+        return {"error": "Copier returned an invalid update status."}
 
 
 def status() -> None:
@@ -1326,8 +1331,8 @@ def status() -> None:
         if "error" in result:
             print(f"FAIL  {label}: {result['error']}")
             continue
-        current = str(result.get("current_version") or result.get("current"))
-        latest = str(result.get("latest_version") or result.get("latest"))
+        current = str(result["current_version"])
+        latest = str(result["latest_version"])
         if current == latest:
             print(f"PASS  {label}: {current}; current")
         else:
@@ -1359,13 +1364,6 @@ def update_all() -> None:
     clean_worktree()
     config = load_config()
     components = list(load_manifest(config).components)
-    if public_mirror(config):
-        template_environment(
-            sources=[
-                copier_metadata(directory)["_src_path"]
-                for directory in [ROOT, *(ROOT / item.path for item in components)]
-            ]
-        )
     run_copier(["copier", "update", "--trust", "--defaults"])
     require_resolved_update("root template update")
     for component in components:
@@ -1425,7 +1423,7 @@ def check_generated_state() -> None:
 
 
 def check_repository() -> None:
-    """Validate config, Copier provenance, tasks, and generated state."""
+    """Validate config, registered applications, tasks, and generated state."""
     validate_repository()
 
 
@@ -1434,7 +1432,6 @@ def validate_repository() -> None:
     config = load_config()
     if not (ROOT / ANSWERS_FILE).exists():
         raise TemplateError(f"missing root {ANSWERS_FILE}")
-    copier_metadata(ROOT)
     if not (ROOT / "hk.pkl").is_file():
         raise TemplateError("missing root hk.pkl")
     manifest = load_manifest(config)
@@ -1445,7 +1442,6 @@ def validate_repository() -> None:
         for relative in (ANSWERS_FILE, "mise.toml", "hk.pkl"):
             if not (root / relative).is_file():
                 raise TemplateError(f"missing {component.path}/{relative}")
-        copier_metadata(root)
         lockfile = component_config(component, config).get("lockfile")
         if not isinstance(lockfile, str) or not (root / lockfile).is_file():
             raise TemplateError(f"missing {component.path}/{lockfile or 'lockfile'}")
@@ -1456,39 +1452,6 @@ def validate_repository() -> None:
     print("repository configuration valid")
 
 
-def switch_template_source(args: argparse.Namespace) -> None:
-    """Review a root/component source transition without updating its revision."""
-    clean_worktree()
-    config = load_config()
-    directory = ROOT
-    if args.component:
-        selected = next(
-            (
-                item
-                for item in load_manifest(config).components
-                if item.id == args.component
-            ),
-            None,
-        )
-        if selected is None:
-            raise TemplateError(f"unknown component: {args.component}")
-        directory = validate_component_path(selected.path)
-    helper = source_helper()
-    try:
-        source = helper["relative_source"](args.source, ROOT, directory)
-        previous = copier_metadata(directory)["_src_path"]
-        helper["switch_source"](
-            directory,
-            source,
-            env=template_environment(sources=[previous, source]),
-        )
-    except ValueError as error:
-        raise TemplateError(str(error)) from error
-    print(
-        "template source changed; recorded revision preserved; review and commit before updating"
-    )
-
-
 def parser(config: dict[str, Any]) -> argparse.ArgumentParser:
     """Construct command help."""
     value = argparse.ArgumentParser(prog="monorepoctl")
@@ -1496,14 +1459,6 @@ def parser(config: dict[str, Any]) -> argparse.ArgumentParser:
     commands.add_parser("status", help="report template freshness")
     commands.add_parser("update", help="update Copier applications")
     commands.add_parser("check", help="validate template-managed state")
-    source = commands.add_parser(
-        "source-switch", help="verify and change a Copier source"
-    )
-    source.add_argument(
-        "--source", required=True, help="URL or path relative to repository root"
-    )
-    source.add_argument("--component", help="component id; omit for the root template")
-
     add = commands.add_parser("component-add", help="create a component")
     add.add_argument("--id", required=True)
     add.add_argument("--path", required=True)
@@ -1579,7 +1534,6 @@ def main() -> int:
             "status": status,
             "update": update_all,
             "check": check_repository,
-            "source-switch": lambda: switch_template_source(args),
             "component-add": lambda: add_component(args),
             "component-remove": lambda: remove_component(args),
             "sync": sync,

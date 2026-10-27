@@ -1,0 +1,29 @@
+misconfigurations:
+  - id: DS-0026
+    paths: [client/Dockerfile, server/Dockerfile]
+    statement: Health checks are configured by the orchestration layer.
+  - id: KSV-0020
+    paths: [".trivy-chart.*/**/templates/*.yaml", ".trivy-chart.*/**/templates/*.yml"]
+    statement: Leave UID assignment to the platform, including OpenShift SCCs.
+  - id: KSV-0021
+    paths: [".trivy-chart.*/**/templates/*.yaml", ".trivy-chart.*/**/templates/*.yml"]
+    statement: Leave GID assignment to the platform, including OpenShift SCCs.
+  - id: KSV-0014
+    paths:
+      - ".trivy-chart.*/**/templates/opensearch.yaml"
+      - ".trivy-chart.*/**/templates/elasticsearch.yaml"
+    statement: >-
+      The upstream entrypoints create config/*.keystore.tmp at startup, even with
+      data/log/tmp volumes mounted. Keep the vendor root filesystems writable until
+      native read-only startup is validated; non-root, seccomp, capability, and
+      privilege-escalation restrictions remain enforced.
+    expired_at: 2027-01-19
+  - id: KSV-0014
+    paths:
+      - ".trivy-chart.*/**/templates/opensearch-dashboards.yml"
+    statement: >-
+      The upstream entrypoint removes the disabled securityDashboards plugin and
+      rewrites config/opensearch_dashboards.yml. A read-only root fails at startup.
+      Keep these vendor initialization paths writable until a replacement is
+      validated; non-root, seccomp, capability, and privilege restrictions remain.
+    expired_at: 2027-01-19

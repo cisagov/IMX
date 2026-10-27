@@ -9,6 +9,7 @@ import uuid
 from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import dataclass
+from typing import Self
 
 import lxml.etree as etree  # ty: ignore[unresolved-import]  # STIX installs this binary extension without stubs.
 
@@ -235,7 +236,7 @@ class _CSVIndicator:
     _description: str = ""
 
     @classmethod
-    def _from_attributes(cls, attributes: dict) -> _CSVIndicator:
+    def _from_attributes(cls, attributes: dict) -> Self:
         phase = attributes.get("phase", "")[:50].upper()
         tlp = attributes.get("tlp", "")[:8].upper()
         fouo = "FOUO" if attributes.get("fouo") == "1" else ""
