@@ -13,7 +13,6 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
-import { StixService } from "../stix-service.service";
 
 @Component({
   selector: "app-admin-users-page",
@@ -47,9 +46,8 @@ export class AdminUsersPageComponent implements OnInit {
 
   constructor(
     private readonly announcementService: AnnouncementService,
-    public readonly adminService: AdminService,
+    protected readonly adminService: AdminService,
     private readonly modalService: NgbModal,
-    private readonly stixService: StixService,
   ) {}
 
   public ngOnInit(): void {

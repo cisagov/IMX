@@ -50,7 +50,7 @@ export class MispDialogComponent implements OnInit {
     public dialogRef: MatDialogRef<MispDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { search?: boolean },
     private readonly envService: EnvService,
-    public readonly stixService: StixService,
+    protected readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private identifyStix: IdentifyStixService,
     private readonly httpClient: HttpClient,
