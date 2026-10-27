@@ -23,15 +23,13 @@ async def test_manifest_api_uses_metadata_endpoint_and_preserves_query_values(mo
             }
         ]
     }
-    send = AsyncMock(return_value=envelope)
+    send = await AsyncMock(return_value=envelope)
     monkeypatch.setattr("api.taxii._request", send)
     request = Request({"type": "http", "headers": []})
     config = {"url": "https://taxii.example", "auth": "none"}
     params = "?" + urlencode({"added_after": timestamp, "limit": 64}) if timestamp else ""
 
-    result = await manifests(
-        config, request, "https://taxii.example/api/collections/", "collection-id" + trailing_slash, params
-    )
+    result = await manifests(config, request, "https://taxii.example/api/", "collection-id" + trailing_slash, params)
 
     assert result is envelope
     expected_url = "https://taxii.example/api/collections/collection-id/manifest/" + params
