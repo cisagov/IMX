@@ -1,6 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { EnvService } from "@app/env-service/env.service";
+import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 
 @Injectable({
   providedIn: "root",
@@ -12,6 +13,7 @@ export class SavedBundlesService {
   constructor(
     private readonly httpClient: HttpClient,
     private readonly envService: EnvService,
+    private readonly announcementService: AnnouncementService,
   ) {}
 
   // API Calls
@@ -26,7 +28,7 @@ export class SavedBundlesService {
       this.httpClient.delete(url, options).subscribe({
         next: (data) => resolve(data),
         error: (err) => {
-          this.error = err.message || `Error Deleting Bundle: ${docID}`;
+          this.processError(err, `Error Deleting Bundle: ${docID}`);
           reject(err);
         },
       });
@@ -43,11 +45,18 @@ export class SavedBundlesService {
     if (sortKey === "") sortKey = "na";
     let from = (page - 1) * size;
     let users = this.getUsers(selection);
-    let queryString = btoa(
-      Array.from(new TextEncoder().encode(JSON.stringify(query)), (byte) =>
-        String.fromCharCode(byte),
-      ).join(""),
-    );
+    let queryString =
+      query != ""
+        ? (() => {
+            const str = JSON.stringify(query);
+            const bytes = new TextEncoder().encode(str);
+            let binary = "";
+            for (let i = 0; i < bytes.byteLength; i++) {
+              binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+          })()
+        : "";
 
     return new Promise((resolve, reject) => {
       const params = {
@@ -60,9 +69,11 @@ export class SavedBundlesService {
       const options = this.envService.getImxServerHttpOptions(params);
       const url = `${this.envService.imxServerUrl}/bundles`;
       this.httpClient.get(url, options).subscribe({
-        next: (data) => resolve(data),
+        next: (data: any) => {
+          resolve(data);
+        },
         error: (err) => {
-          this.error = err.message || `Error Getting Bundles`;
+          this.processError(err, `Error Getting Bundles`);
           reject(err);
         },
       });
@@ -71,8 +82,6 @@ export class SavedBundlesService {
 
   public async postSavedBundle(bundle: any): Promise<any> {
     return new Promise((resolve, reject) => {
-      console.log("POST");
-      console.log(bundle);
       const payload = {
         bundle: bundle.bundle,
         new_version_objects: bundle.new_version_objects,
@@ -86,18 +95,20 @@ export class SavedBundlesService {
         created: bundle.created,
         modified: bundle.modified,
       };
-      console.log("PAYLOAD");
-      console.log(payload);
       const options = this.envService.getImxServerHttpOptions(undefined);
       const url = `${this.envService.imxServerUrl}/bundles`;
       this.httpClient.post(url, payload, options).subscribe({
-        next: (data) => {
-          console.log("SAVED BUNDLE RES");
-          console.log(data);
+        next: (data: any) => {
+          this.announcementService.show(
+            "Bundle Saved",
+            `Bundle has been saved with Report No: [${data.reportNo}]`,
+            "success",
+            false,
+          );
           resolve(data);
         },
         error: (err) => {
-          this.error = err.message || `Error Saving Bundle`;
+          this.processError(err, `Error Saving Bundle`);
           reject(err);
         },
       });
@@ -113,9 +124,17 @@ export class SavedBundlesService {
       const options = this.envService.getImxServerHttpOptions(undefined);
       const url = `${this.envService.imxServerUrl}/bundles`;
       this.httpClient.put(url, payload, options).subscribe({
-        next: (data) => resolve(data),
+        next: (data) => {
+          this.announcementService.show(
+            "Bundle Updated",
+            `Bundle with Report No: [${payload.bundle.reportNo}] updated.`,
+            "success",
+            false,
+          );
+          resolve(data);
+        },
         error: (err) => {
-          this.error = err.message || `Error Updating Bundle: ${obj._id}`;
+          this.processError(err, `Error Updating Bundle: ${obj._id}`);
           reject(err);
         },
       });
@@ -124,7 +143,7 @@ export class SavedBundlesService {
 
   // Public Functions
 
-  public getError(): string {
+  public get getError(): string {
     return this.error || "";
   }
 
@@ -139,5 +158,10 @@ export class SavedBundlesService {
       : selection;
 
     return users;
+  }
+
+  private processError(err: any, defaultMessage: string): void {
+    if (err.status && err.status === 404) this.error = "";
+    else this.error = err.message || defaultMessage;
   }
 }

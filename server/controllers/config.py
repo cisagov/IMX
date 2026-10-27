@@ -4,7 +4,7 @@ from fastapi import HTTPException, Request
 
 from controllers.user import format_user_profile, get_users
 from startup.auth import get_current_user
-from startup.env import Settings
+from startup.env import Settings, settings
 
 
 async def get_public_config(req: Request, app_settings: Settings) -> dict[str, Any]:
@@ -41,3 +41,12 @@ def get_taxii_conf(app_settings: Settings, key: str) -> dict:
 async def _get_usernames(req: Request, user: dict, app_settings: Settings) -> list:
     users_info: list = await get_users(req, user, app_settings)
     return [info.get("username") for info in users_info]
+
+
+def get_taxii_name_by_url(url: str) -> str:
+    taxii_servers = settings.config.get("taxii_servers", {})
+    for name in taxii_servers:
+        if taxii_servers[name].get("url") == url or taxii_servers[name].get("url") in url:
+            return name
+
+    return url

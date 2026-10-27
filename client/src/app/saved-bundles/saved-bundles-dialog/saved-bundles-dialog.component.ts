@@ -1,4 +1,4 @@
-import { SelectedBundle, BundleDestination, savedBundleSource } from "../../types/saved-bundles";
+import { SelectedBundle, savedBundleSource } from "../../types/saved-bundles";
 import { StixObject } from "../../types/stix";
 import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
@@ -29,46 +29,48 @@ export interface SavedBundleData {
   standalone: false,
 })
 export class SavedBundlesDialogComponent {
-  faBan = faBan;
-  faDiscard = faBackspace;
-  faMerge = faRandom;
-  faTrash = faTrash;
-  faTransfer = faReply;
-  faSave = faSave;
+  protected faBan = faBan;
+  protected faDiscard = faBackspace;
+  protected faMerge = faRandom;
+  protected faTrash = faTrash;
+  protected faTransfer = faReply;
+  protected faSave = faSave;
 
-  mode: string = "";
-  table: string = "";
-  invalidName: string = "";
-  activeTab = "jsonViewer";
-  guidedUI = false;
+  protected mode: string = "";
+  protected invalidName: string = "";
+  protected activeTab: string = "jsonViewer";
+  protected bundleName: string = "";
 
-  bundleName = "";
-  currentBundle: SelectedBundle;
-  objects: StixObject[] = [];
+  protected guidedUI: boolean = false;
+  protected isDiscarding: boolean = false;
+  protected isMerging: boolean = false;
 
-  isDiscarding: boolean = false;
-  isMerging: boolean = false;
-
-  bundle: Bundle = new Bundle([]);
+  private currentBundle: SelectedBundle;
+  private objects: StixObject[] = [];
 
   constructor(
-    public stixService: StixService,
+    private readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly submissions: SubmissionsService,
-    public dialogRef: MatDialogRef<SavedBundlesDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: SavedBundleData,
+    private readonly dialogRef: MatDialogRef<SavedBundlesDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) private readonly data: SavedBundleData,
   ) {
     this.mode = data.mode;
-    this.table = data.table;
     this.currentBundle = data.bundle;
     if (this.mode !== "Save") {
       const source = savedBundleSource(data.bundle);
+
+      let tempObjects: StixObject[] = source.bundle;
+      if (!Array.isArray(source.bundle)) {
+        tempObjects = JSON.parse(source.bundle);
+      }
+
       this.bundleName = source.name;
-      this.objects = source.bundle;
+      this.objects = tempObjects;
     }
   }
 
-  invalidBundleName() {
+  protected invalidBundleName(): boolean {
     if (this.stixService.savedBundles.some((bundle) => bundle.name === this.bundleName)) {
       this.invalidName = "Name already in use";
       return true;
@@ -77,7 +79,7 @@ export class SavedBundlesDialogComponent {
     return false;
   }
 
-  getStixPreview(): Bundle {
+  protected getStixPreview(): Bundle {
     const source =
       this.mode === "Save"
         ? this.stixService.bundle.objects
@@ -85,51 +87,16 @@ export class SavedBundlesDialogComponent {
     return new Bundle(structuredClone(source));
   }
 
-  onNoClick(): void {
-    this.dialogRef.close();
+  protected onDelete(): void {
+    this.dialogRef.close({ delete: true, bundle: this.currentBundle });
   }
 
-  onX(): void {
-    this.dialogRef.close();
-  }
-
-  async onMergeBundle() {
-    this.isMerging = true;
-
-    setTimeout(async () => {
-      try {
-        await this.addObjectsAsync(this.objects);
-      } catch (error) {
-        this.announcementService.show(
-          "Unexpected error while merging bundle",
-          `${error}`,
-          "merge-error",
-          false,
-        );
-      } finally {
-        this.isMerging = false;
-        this.loadVersioning();
-        if (!localStorage.getItem("bundle-name")) {
-          const bundleName = JSON.stringify({
-            bundleName: this.bundleName,
-            table: this.table,
-          });
-          localStorage.setItem("bundle-name", bundleName);
-
-          if (!this.stixService.reportName) this.stixService.setReportName(this.bundleName);
-        }
-        this.dialogRef.close({ result: "send", bundle: "" });
-      }
-    });
-  }
-
-  async onDiscardBundle() {
+  protected async onDiscardBundle(): Promise<void> {
     this.isMerging = true;
     this.isDiscarding = true;
     this.loadVersioning();
     const bundleName = JSON.stringify({
       bundleName: this.bundleName,
-      table: this.table,
     });
 
     this.stixService.clearBundle();
@@ -142,7 +109,42 @@ export class SavedBundlesDialogComponent {
     this.dialogRef.close({ result: "send", bundle: "clear", objects: this.objects });
   }
 
-  async addObjectsAsync(objects: StixObject[]): Promise<void> {
+  protected async onMergeBundle(): Promise<void> {
+    this.isMerging = true;
+
+    setTimeout(async () => {
+      try {
+        await this.addObjectsAsync(this.objects);
+      } catch (error) {
+        this.announcementService.show(
+          "Unexpected error while merging bundle",
+          `${error}`,
+          "error",
+          false,
+        );
+      } finally {
+        this.isMerging = false;
+        this.loadVersioning();
+        if (!localStorage.getItem("bundle-name")) {
+          const bundleName = JSON.stringify({
+            bundleName: this.bundleName,
+          });
+          localStorage.setItem("bundle-name", bundleName);
+
+          if (!this.stixService.reportName) this.stixService.setReportName(this.bundleName);
+        }
+        this.dialogRef.close({ result: "send", bundle: "" });
+      }
+    });
+  }
+
+  protected onX(): void {
+    this.dialogRef.close();
+  }
+
+  // Private Functions
+
+  private async addObjectsAsync(objects: StixObject[]): Promise<void> {
     const objectsToAdd = objects.map((object) => {
       return { id: object.id, index: this.stixService.imxCacheIndex++, object: object };
     });
@@ -165,31 +167,11 @@ export class SavedBundlesDialogComponent {
     }
   }
 
-  onSave(_destination: BundleDestination): void {
-    let this_source = {};
-    let this_target = {};
-
-    this.dialogRef.close({ source: this_source, target: this_target });
-  }
-
-  onTransfer(destination: BundleDestination): void {
-    this.dialogRef.close({
-      transfer: true,
-      table: this.table,
-      destination: destination,
-      bundle: this.currentBundle,
-    });
-  }
-
-  onDelete(): void {
-    this.dialogRef.close({ delete: true, table: this.table, bundle: this.currentBundle });
-  }
-
-  loadVersioning(): void {
-    const newVersion = JSON.parse(localStorage.getItem("new_version_objects") ?? "null");
-    const source = savedBundleSource(this.currentBundle);
-    const newVersionToAdd = source.new_version_objects;
-    const discarding = this.isDiscarding;
+  private loadVersioning(): void {
+    let newVersion: any = JSON.parse(localStorage.getItem("new_version_objects") ?? "null");
+    const source: any = savedBundleSource(this.currentBundle);
+    const newVersionToAdd: any[] = JSON.parse(source.new_version_objects);
+    const discarding: boolean = this.isDiscarding;
 
     if (!newVersionToAdd || newVersionToAdd.length === 0) {
       const submissionId = source.submissionID;
@@ -222,10 +204,11 @@ export class SavedBundlesDialogComponent {
 
     if (discarding || !newVersion || newVersion.length === 0)
       return localStorage.setItem("new_version_objects", JSON.stringify(newVersionToAdd));
-
-    newVersionToAdd.forEach((elem) => {
-      if (!newVersion.includes(elem)) newVersion.push(elem);
-    });
+    else if (newVersionToAdd.length !== 0) {
+      newVersionToAdd.forEach((elem: any) => {
+        if (!newVersion.includes(elem)) newVersion.push(elem);
+      });
+    }
 
     return localStorage.setItem("new_version_objects", JSON.stringify(newVersion));
   }

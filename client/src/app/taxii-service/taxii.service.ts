@@ -102,7 +102,6 @@ export class TaxiiService {
 
   public async status(statusId: string, rootUrl: string, poll: boolean): Promise<any> {
     const params = {
-      target: this._selectedTaxiiServer,
       root_url: rootUrl,
       status_id: statusId,
       poll: poll,

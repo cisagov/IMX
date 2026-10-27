@@ -2494,36 +2494,16 @@
         }
       }
       @if (savingBundle) {
-        @if (savingModalData.destination == "local" && savingModalData.isNew == false) {
+        @if (savingModalData.isNew == true) {
+          <button type="button" class="btn btn-sm btn-outline-success" (click)="saveBundle()">
+            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
+            Save
+          </button>
+        }
+        @if (savingModalData.isNew == false) {
           <button type="button" class="btn btn-sm btn-outline-success" (click)="overwriteBundle()">
             <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Locally
-          </button>
-        }
-        @if (savingModalData.destination == "local" && savingModalData.isNew == true) {
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-success"
-            (click)="saveBundle('local')"
-          >
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Locally
-          </button>
-        }
-        @if (savingModalData.destination == "profile" && savingModalData.isNew == true) {
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-success"
-            (click)="saveBundle('profile')"
-          >
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Profile
-          </button>
-        }
-        @if (savingModalData.destination == "profile" && savingModalData.isNew == false) {
-          <button type="button" class="btn btn-sm btn-outline-success" (click)="overwriteBundle()">
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Profile
+            Overwrite
           </button>
         }
       }
