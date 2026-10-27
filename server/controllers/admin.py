@@ -25,6 +25,8 @@ from api.admin import (
     update_collection,
     users,
 )
+from api.keycloak import get_keycloak_users
+from startup.env import Settings
 
 
 async def get_api_roots(conf: dict, req: Request) -> list:
@@ -77,8 +79,13 @@ async def get_roles(conf: dict, req: Request) -> Any:
     return role_res
 
 
-async def get_users(conf: dict, req: Request) -> Any:
+async def get_taxii_users(conf: dict, req: Request) -> Any:
     users_res: Any = await users(conf, req)
+    return users_res
+
+
+async def get_sso_users(req: Request, settings: Settings) -> Any:
+    users_res: Any = await get_keycloak_users(req, ["all"], settings)
     return users_res
 
 

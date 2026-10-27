@@ -1,8 +1,6 @@
 import { Injectable } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
-import { firstValueFrom } from "rxjs";
+import { HttpClient } from "@angular/common/http";
 import { EnvService } from "../env-service/env.service";
-import { StixService } from "../stix-service.service";
 import type { AdminUser } from "../types/admin";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
@@ -12,7 +10,6 @@ export class AdminService {
 
   constructor(
     private readonly httpClient: HttpClient,
-    private readonly stixService: StixService,
     private readonly envService: EnvService,
     private readonly taxiiService: TaxiiService,
   ) {}
@@ -47,29 +44,36 @@ export class AdminService {
     });
   }
 
-  public async getUsers(): Promise<AdminUser[]> {
+  public async getSSOUsers(): Promise<AdminUser[]> {
     await this.envService.checkAuth("/admin");
-    const headers = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json");
-    try {
-      const result = await firstValueFrom(
-        this.httpClient.get<{ data?: AdminUser[] }>(`${this.envService.imxServerUrl}/sso-users`, {
-          headers,
-        }),
-      );
-      return (result.data ?? []).map((user) => ({
-        ...user,
-        roles: user.roles ?? [],
-        authType: "SSO",
-      }));
-    } catch {
-      return [];
-    }
+    return new Promise((resolve) => {
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/sso-users`;
+
+      this.httpClient.get(url, options).subscribe({
+        next: (result: any) => {
+          return resolve(
+            (result ?? []).map((user: any) => ({
+              id: user.id,
+              user: user.username,
+              roles: user.roles ?? [],
+              authType: "SSO",
+            })),
+          );
+        },
+        error: (err: any) => {
+          console.info(err);
+          return resolve([]);
+        },
+      });
+    });
   }
 
   public async getAllUsers(): Promise<AdminUser[]> {
-    const [taxiiUsers, keycloakUsers] = await Promise.all([this.getTaxiiUsers(), this.getUsers()]);
+    const [taxiiUsers, keycloakUsers] = await Promise.all([
+      this.getTaxiiUsers(),
+      this.getSSOUsers(),
+    ]);
     return [...taxiiUsers, ...keycloakUsers];
   }
 

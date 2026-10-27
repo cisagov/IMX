@@ -14,7 +14,8 @@ from controllers.admin import (
     get_lenients,
     get_role,
     get_roles,
-    get_users,
+    get_sso_users,
+    get_taxii_users,
     post_collection,
     post_group,
     post_lenient,
@@ -130,7 +131,12 @@ class UsersParams(BaseModel):
 @router.get("/users")
 async def users(req: Request, params: UsersParams = Depends(), settings: Settings = Depends(get_settings)) -> list:
     taxii_conf: dict = get_taxii_conf(settings, params.target)
-    return await get_users(taxii_conf, req)
+    return await get_taxii_users(taxii_conf, req)
+
+
+@router.get("/sso-users")
+async def sso_users(req: Request, settings: Settings = Depends(get_settings)) -> list:
+    return await get_sso_users(req, settings)
 
 
 class LenientsPayload(BaseModel):

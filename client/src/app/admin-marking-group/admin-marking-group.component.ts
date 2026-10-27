@@ -247,7 +247,7 @@ export class AdminMarkingGroupComponent implements OnInit {
       const userSet = new Set(
         this.users.map((user) => (typeof user === "string" ? user : user.user)),
       );
-      const users = await this.adminService.getUsers();
+      const users = await this.adminService.getSSOUsers();
       this.users.push(...users.filter((user) => !userSet.has(user.user)));
       return true;
     } catch (error) {
