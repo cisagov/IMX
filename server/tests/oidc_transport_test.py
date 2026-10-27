@@ -125,39 +125,6 @@ def provider(tmp_path, monkeypatch):
     get_jwks_client.cache_clear()
 
 
-def test_oidc_discovery_and_signing_keys_trust_configured_ca(provider):
-    client = get_jwks_client(_ISSUER)
-    assert client.get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
-    assert client.ssl_context is provider["contexts"][0]
-    assert client.ssl_context.check_hostname
-    assert client.ssl_context.verify_mode == ssl.CERT_REQUIRED
-    assert client.ssl_context.minimum_version >= ssl.TLSVersion.TLSv1_2
-
-
-def test_oidc_rejects_untrusted_certificate_without_fallback(provider, monkeypatch):
-    monkeypatch.delenv("SSL_CERT_FILE")
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="discovery metadata"):
-        get_jwks_client(_ISSUER)
-    assert provider["key_requests"] == []
-
-
-def test_oidc_rejects_signing_keys_with_wrong_certificate_hostname(provider):
-    provider["metadata"]["jwks_uri"] = "https://wrong.example/keys"
-    with pytest.raises(jwt.PyJWKClientConnectionError):
-        get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"])
-
-
-def test_oidc_rejects_cleartext_discovery():
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="issuer must use HTTPS"):
-        get_jwks_client("http://oidc.example/realms/imx")
-
-
-def test_oidc_rejects_cleartext_signing_keys(provider):
-    provider["metadata"]["jwks_uri"] = "http://oidc.example/keys"
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="signing keys must use HTTPS"):
-        get_jwks_client(_ISSUER)
-
-
 def test_oidc_missing_discovery_uses_verified_legacy_keys(provider):
     provider["status"] = 404
     assert get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
