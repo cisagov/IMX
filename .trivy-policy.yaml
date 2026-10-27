@@ -1,0 +1,5 @@
+# Public chart defaults use Docker Hub; deployments may substitute approved mirrors.
+# KSV-0125 accepts registry domains, not individual repository paths.
+ksv0125:
+  trusted_registries:
+    - docker.io

@@ -99,17 +99,38 @@ depends = [":build:image"]
 run = 'trivy image --exit-code 1 "$IMAGE_NAME:$IMAGE_TAG"'
 
 [tasks."security:sbom:image"]
-description = "Generate the image SBOM"
-run = 'uv run --locked --script .template-tools/sbom.py image --image "${IMAGE:?Set IMAGE to a registry reference pinned by sha256 digest}" --output-dir dist'
-
+description = "Generate a CycloneDX SBOM from the immutable IMAGE digest"
+run = '''
+set -eu
+mkdir -p dist
+rm -f dist/sbom.image.cdx.json
+printf '%s\n' "${IMAGE:?Set IMAGE to a registry reference pinned by sha256 digest}" | grep -Eq '^.+@sha256:[0-9a-f]{64}$' || {
+  echo "Image SBOM requires an immutable IMAGE digest." >&2
+  exit 1
+}
+trivy image --offline-scan --server "" --format cyclonedx --output dist/sbom.image.cdx.json "$IMAGE" >/dev/null 2>&1 || {
+  echo "Trivy image SBOM generation failed." >&2
+  exit 1
+}
+'''
 
 [tasks."security:sca"]
 description = "Scan dependency vulnerabilities"
 run = "mkdir -p reports && trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output reports/trivy.json ."
 
 [tasks."security:sbom"]
-description = "Generate production source and build/development CycloneDX SBOMs"
-run = "uv run --locked --script .template-tools/sbom.py source --source . --output-dir dist"
+description = "Generate a CycloneDX application SBOM with Trivy"
+run = '''
+set -eu
+mkdir -p dist
+rm -f dist/sbom.cdx.json
+trivy fs --offline-scan --server "" --format cyclonedx \
+  --skip-dirs '**/.git,**/.venv,**/.mise,**/node_modules,**/dist,**/build,**/target,**/coverage,**/.cache,**/.pytest_cache,**/.ruff_cache,**/.mypy_cache,**/__pycache__,**/.gradle,**/.next,**/.angular,**/.nx,**/.trivycache' \
+  --output dist/sbom.cdx.json . >/dev/null 2>&1 || {
+  echo "Trivy source SBOM generation failed." >&2
+  exit 1
+}
+'''
 
 [tasks.clean]
 description = "Remove generated artifacts"

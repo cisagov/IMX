@@ -1,6 +1,6 @@
 # Template maintenance
 
-Copier updates shared developer tooling: mise tasks, hk checks, helpers and CI.
+Copier updates shared developer tooling: mise tasks, hk checks and CI.
 Application code, dependencies, Dockerfiles, Compose, Helm and editor settings
 belong to IMX. Edit those files directly; template updates preserve them.
 
@@ -29,19 +29,26 @@ files, refresh affected locks with their native tools (`uv lock`,
 Run `template:update` again to continue any remaining components, then run
 `mise run install` to install the locked dependencies.
 
-Template sources use the `template-factory:` Git alias. Maintainers running
-updates need template repository access and `TEMPLATE_GIT_BASE_URL` in the shell
-or ignored `mise.local.toml`:
+Template sources use the `template-factory:` Git alias. Maintainers need template
+repository access and this mapping in their user Git configuration:
 
-```toml
-[env]
-TEMPLATE_GIT_BASE_URL = "https://gitlab.example"
+```ini
+[url "<GitLab server base>/"]
+    insteadOf = template-factory:
 ```
 
-GitLab jobs use `CI_SERVER_URL`. Template commands provide the Git URL mapping
-for their child processes; credentials remain in the credential manager or CI
-settings. Ordinary builds, tests, hooks and `template:check` use local files and
-do not fetch templates.
+Replace the placeholder with the server address outside the repository. GitLab
+template update jobs configure the mapping from `CI_SERVER_URL`. Credentials
+remain in the credential manager or CI settings. Ordinary builds, tests, hooks
+and `template:check` use local files and do not fetch templates.
+
+`template:check` verifies required files and shared integration. YAML hooks check
+answers-file syntax, and Copier reads metadata during status and update operations.
+
+To change a template source, edit `_src_path` in the relevant answers file and
+retain `_commit`. Verify that the recorded revision identifies the same Git
+commit in both sources, then review and commit the change before updating.
+Keep sources relative or use the configured `template-factory:` alias.
 
 ## Component and application configuration
 
@@ -56,16 +63,50 @@ are starter application files, with no template drift requirement.
 
 Saved `python_version` and `node_version` answers select runtime release lines.
 Resolved tool versions are in `mise.lock`. Change answers through Copier's
-`--data` option and review compatibility; do not edit answer files manually.
+`--data` option and review compatibility.
 Application dependencies are managed in their native manifests with uv and pnpm.
 The `update:deps` and `update:tools` tasks provide routine maintenance shortcuts.
+
+## Renovate dependency updates
+
+The central runner in `eos/cde/elm/renovate` owns the Renovate schedule. IMX does
+not need a separate Renovate job or bot token. The central runner must include
+this project's relative GitLab path in discovery, and its bot needs permission
+to read the project and create branches, issues and merge requests. The default
+branch's `renovate.json` selects both `beta-clean` and temporary `main` as update targets.
+`useBaseBranchConfig: merge` loads this branch's additional `mise-monorepo`
+preset. Selecting a branch only in that branch's config does not enroll it.
+
+The Copier manager is disabled in `renovate.json`. Use `template:update` for
+template updates so Copier's tasks and component updates run together.
+
+The shared policy groups related routine updates, limits outstanding merge
+requests, and requires approval for major upgrades. Legacy `main` requires
+individual approval for all updates. Approve only a small number of Dependency
+Dashboard items at once because explicit requests can bypass normal limits.
+
+The `mise-monorepo` preset refreshes the root `mise.lock` after tool changes,
+including tools declared in component configs. Generated `.mise/locks/` sidecars
+remain tracked and are updated with the root lock, but are excluded from
+independent dependency discovery. Review those artifacts together and check
+`mise install --locked --monorepo` before merging a tool update.
+
+If the default branch changes, retain the branch-selection configuration in
+the new default branch. Remove `main` from the target list and its approval
+rule when that branch is retired.
 
 ## Scheduled updates and publication checks
 
 The optional `template-update` schedule opens an update merge request. An existing
-open update request prevents duplicate proposals. Merge or close it before
-requesting another update. Configure verified Git author and committer identities
-for automation in GitLab settings.
+open update request for the same target branch prevents duplicate proposals.
+The job uses pinned GitLab CLI and jq tools and prints relative merge request
+references. Run `mise run template:update` locally to inspect a failed update.
+Target this schedule at `beta-clean`; its merge request also targets
+`beta-clean`. Merge or close the existing request before requesting another
+update. This Copier schedule is separate from the central Renovate schedule.
+Set `TEMPLATE_UPDATE_TOKEN` with `api` and `write_repository` scopes, and configure
+`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_EMAIL` with verified automation addresses.
+The job uses the pipeline's `MISE_CI_IMAGE`.
 
 The shared `security-public-content` CI component owns publication checks.
 Keep that root include when regenerating CI. Betterleaks independently checks

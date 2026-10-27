@@ -36,6 +36,20 @@ describe("AIS deployment endpoints", () => {
     );
   });
 
+  it("normalizes repeated trailing slashes while preserving internal path separators", () => {
+    const roots = aisPublishRoots("https://taxii.example.test/proxy//taxii///", catalog);
+    expect(roots[0]?.childRoot).toBe("https://taxii.example.test/proxy//taxii/ingest/");
+  });
+
+  it("preserves a long internal slash run and trims a long trailing run", () => {
+    const prefix = `/proxy${"/".repeat(50_000)}taxii`;
+    const roots = aisPublishRoots(
+      `https://taxii.example.test${prefix}${"/".repeat(50_000)}`,
+      catalog,
+    );
+    expect(roots[0]?.childRoot).toBe(`https://taxii.example.test${prefix}/ingest/`);
+  });
+
   it.each([undefined, null, [], {}, [null], [{ apiPath: "ingest", title: "Missing collections" }]])(
     "does not provide a built-in catalog for absent or malformed roots %s",
     (roots) => {
