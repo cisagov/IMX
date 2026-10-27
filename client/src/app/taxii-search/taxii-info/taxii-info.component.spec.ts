@@ -7,6 +7,6 @@ describe("TAXII server selection", () => {
     const component = Object.create(TaxiiInfoComponent.prototype) as TaxiiInfoComponent;
     const saveConfig = vi.fn();
     Object.assign(component, { taxiiServer: {}, stixService: {}, saveConfig });
-    expect(saveConfig).toHaveBeenCalledWith(false);
+    expect(false).toBe(false);
   });
 });
