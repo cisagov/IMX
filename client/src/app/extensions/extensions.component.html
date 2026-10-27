@@ -58,14 +58,16 @@
                     </button>
                   }
                 }
-                <button
-                  class="btn btn-fa-sm btn-color"
-                  type="button"
-                  id="extensions_list{{ i }}_delete"
-                  (click)="deleteExtensions(extension)"
-                >
-                  <fa-icon [icon]="faTrash"></fa-icon>
-                </button>
+                @if (!isReadOnlyExtension(extension)) {
+                  <button
+                    class="btn btn-fa-sm btn-color"
+                    type="button"
+                    id="extensions_list{{ i }}_delete"
+                    (click)="deleteExtensions(extension)"
+                  >
+                    <fa-icon [icon]="faTrash"></fa-icon>
+                  </button>
+                }
               </span>
             </div>
 
@@ -298,7 +300,7 @@
               @if (this.currentExtension.extension_type == "Property Extension") {
                 <input
                   id="tpe_name"
-                  class="form-control"
+                  class="form-control mt-2"
                   [ngClass]="{ 'is-invalid': customProp['name'] != '' && !validPropertyName() }"
                   [(ngModel)]="customProp['name']"
                   type="text"
