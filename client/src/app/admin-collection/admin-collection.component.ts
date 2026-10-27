@@ -8,7 +8,6 @@ import {
   EventEmitter,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import {
   faChevronLeft,
   faEdit,
@@ -22,7 +21,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "@app/stix-service.service";
 import { v4 as uuid } from "uuid";
-import { EnvService } from "../env-service/env.service";
+import { AdminService } from "@app/admin-service/admin.service";
 
 @Component({
   selector: "app-admin-collection",
@@ -38,27 +37,26 @@ export class AdminCollectionComponent implements OnInit {
   @Input() apiRoots: AdminRoot[] = [];
   @Output() back: EventEmitter<any>;
 
-  faInfoCircle = faInfoCircle;
+  protected readonly faInfoCircle = faInfoCircle;
+  protected readonly faChevronLeft = faChevronLeft;
+  protected readonly faEdit = faEdit;
+  protected readonly faSave = faSave;
+  protected readonly faStop = faStop;
+  protected readonly faTrash = faTrash;
+  protected readonly faTrashAlt = faTrashAlt;
+  protected readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
 
-  newObject = true;
-  newMediaType = "";
-  addNewMediaType = false;
+  private newObject = true;
+  private newMediaType = "";
+  private addNewMediaType = false;
 
-  faChevronLeft = faChevronLeft;
-  faEdit = faEdit;
-  faSave = faSave;
-  faStop = faStop;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faPlus = faPlus;
-  faBan = faBan;
+  protected editingTitle = true;
+  protected currentTitle = "";
+  protected collection: AdminCollection = { id: "" };
+  protected errorMessages: string[] = [];
 
-  editingTitle = true;
-  currentTitle = "";
-  collection: AdminCollection = { id: "" };
-  errorMessages: string[] = [];
-
-  serverValidation: ServerValidation[] = [
+  protected serverValidation: ServerValidation[] = [
     {
       title: "Check Custom Object",
       checkLenientValue: "DONT_CHECK_CUSTOM_OBJECTS",
@@ -147,24 +145,17 @@ export class AdminCollectionComponent implements OnInit {
     },
   ];
 
-  serverValidationApiRoot: any;
-  serverValidationCollection: any;
-
-  private readonly httpHeaders: HttpHeaders;
+  protected serverValidationApiRoot: any;
+  protected serverValidationCollection: any;
 
   constructor(
-    private readonly httpClient: HttpClient,
     public stixService: StixService,
-    private readonly envService: EnvService,
+    private readonly adminService: AdminService,
   ) {
     this.back = new EventEmitter();
-
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.newObject = Object.keys(this.collectionInput).length === 0;
 
     this.collection = { id: "", ...this.collectionInput };
@@ -188,7 +179,7 @@ export class AdminCollectionComponent implements OnInit {
     this.getServerValidation();
   }
 
-  serverValidationList(startIndex: number | null = null, endIndex: number | null = null) {
+  private serverValidationList(startIndex: number | null = null, endIndex: number | null = null) {
     let start = 0;
     let end = this.serverValidation.length;
     let evenOnly = true;
@@ -211,113 +202,55 @@ export class AdminCollectionComponent implements OnInit {
     return list;
   }
 
-  setAlias() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/setAlias";
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.alias, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.alias, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setAlias() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.alias,
+      "setAlias",
+    );
   }
 
-  setTitle() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/setTitle";
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.title, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.title, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setTitle() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.title,
+      "setTitle",
+    );
   }
 
-  setMediaTypes() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/addMedia_type";
-
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.media_types, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.media_types, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setMediaTypes() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.media_types,
+      "addMedia_type",
+    );
   }
 
-  setCan_read() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/setCan_read";
-
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.media_types, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.can_read, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setCan_read() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.can_read,
+      "setCan_read",
+    );
   }
 
-  setCan_write() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/setCan_write";
-
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.media_types, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.can_write, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setCan_write() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.can_write,
+      "setCan_write",
+    );
   }
 
-  setDescription() {
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "collection/" +
-      this.collection.id +
-      "/setDescription";
-
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.collection.media_types, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-    return this.httpClient.post<any>(url, this.collection.description, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setDescription() {
+    return this.adminService.updateCollection(
+      this.collection.id,
+      this.collection.description,
+      "setDescription",
+    );
   }
 
-  sortLenients(lenients: (string | undefined)[]) {
+  private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
         return 1;
@@ -329,7 +262,7 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  setLenientValuesFromServer(serverLenients: string[]) {
+  private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
         .slice(0, 10)
@@ -357,56 +290,34 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  getServerValidation() {
+  private getServerValidation() {
     // Existing Collection
-    this.stixService.getCertHeader(this.httpHeaders).then((header) => {
-      let url = !this.newObject
-        ? this.stixService.getBaseURLs().baseAdminURL +
-          "api-root/" +
-          this.apiRootInput +
-          "/" +
-          this.collection.id +
-          "/lenients"
-        : this.stixService.getBaseURLs().baseAdminURL +
-          "api-root/" +
-          this.apiRootInput +
-          "/" +
-          "lenients";
-      this.httpClient
-        .get<any>(url, { headers: header, observe: "response" })
-        .subscribe((resp: any) => {
-          this.serverValidationCollection = resp.body;
-          this.sortLenients(this.serverValidationCollection);
+    this.adminService
+      .getLenients(this.apiRootInput, !this.newObject ? this.collection.id : "")
+      .then((resp: any) => {
+        this.serverValidationCollection = resp;
+        this.sortLenients(this.serverValidationCollection);
 
-          if (!this.newObject) {
-            if (resp.body?.length === 0) {
-              url =
-                this.stixService.getBaseURLs().baseAdminURL +
-                "api-root/" +
-                this.apiRootInput +
-                "/" +
-                "lenients";
-              this.httpClient
-                .get<any>(url, { headers: header, observe: "response" })
-                .subscribe((resp: any) => {
-                  this.serverValidationApiRoot = resp.body;
-                  this.sortLenients(this.serverValidationApiRoot);
+        if (!this.newObject) {
+          if (resp?.length === 0) {
+            this.adminService.getLenients(this.apiRootInput, "").then((resp: any) => {
+              this.serverValidationApiRoot = resp;
+              this.sortLenients(this.serverValidationApiRoot);
 
-                  if (resp.body && resp.body.length > 0) {
-                    this.setLenientValuesFromServer(resp.body);
-                  }
-                });
-            } else {
-              this.setLenientValuesFromServer(resp.body);
-            }
-          } else if (resp.body?.length > 0) {
+              if (resp && resp.length > 0) {
+                this.setLenientValuesFromServer(resp);
+              }
+            });
+          } else {
             this.setLenientValuesFromServer(resp.body);
           }
-        });
-    });
+        } else if (resp?.length > 0) {
+          this.setLenientValuesFromServer(resp);
+        }
+      });
   }
 
-  updateServerValidation(header: HttpHeaders) {
+  private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),
       ...this.serverValidation.slice(10, 11).filter((o) => o.doCheck),
@@ -430,24 +341,17 @@ export class AdminCollectionComponent implements OnInit {
       return;
     }
 
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "api-root/" +
-      this.apiRootInput +
-      "/" +
-      this.collection.id +
-      "/lenients";
-    this.httpClient
-      .post<any>(url, validations, { headers: header, observe: "response" })
-      .subscribe({
-        next: (_resp) => {},
-        error: (err) => {
-          this.handleError(err, "Please check server validation selection");
-        },
+    this.adminService
+      .postLenients(this.apiRootInput, this.collection.id, validations)
+      .then((resp) => {
+        return resp;
+      })
+      .catch((err) => {
+        this.handleError(err, "Please check server validation selection");
       });
   }
 
-  updateCheck(event: Event, obj: ServerValidation) {
+  protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
       console.info(obj.doCheck);
@@ -461,94 +365,80 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
-  async backToMain(event: string | null = null) {
+  protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
 
     if (event === "save") {
       const emitObj = { type: "save-collection", data: this.collection };
 
       if (this.newObject) {
-        const url = this.stixService.getBaseURLs().baseAdminURL + "collection?create=true";
-        this.stixService.getCertHeader(this.httpHeaders).then((header) => {
-          this.httpClient
-            .post<any>(url, this.collection, { headers: header, observe: "response" })
-            .subscribe({
-              next: (_resp) => {
-                setTimeout(() => {
-                  this.updateServerValidation(header);
-                }, 1000);
-
-                const url =
-                  this.stixService.getBaseURLs().baseAdminURL +
-                  "api-root/" +
-                  this.apiRootInput +
-                  "/addRW";
-                const data = {
-                  cId: this.collection.id,
-                  readers: [],
-                  writers: [],
-                };
-                this.httpClient
-                  .post<any>(url, data, { headers: header, observe: "response" })
-                  .subscribe({
-                    next: (_resp) => {
-                      if (this.errorMessages.length === 0) {
-                        this.back.emit(emitObj);
-                      }
-                    },
-                    error: (err) => {
-                      this.handleError(err, "Please check Collection assignment to API Root.");
-                    },
-                  });
-              },
-              error: (err) => {
-                this.handleError(err, "Please check Collection parameters.");
-              },
-            });
-        });
-      } else {
-        const url = this.stixService.getBaseURLs().baseAdminURL + "collection";
-        this.stixService.getCertHeader(this.httpHeaders).then(async (header) => {
-          try {
-            await this.postAdminCol(url, header);
-            if (this.errorMessages.length !== 0) return;
-
+        this.adminService
+          .postCollection(this.collection, true)
+          .then((_resp: any) => {
             setTimeout(() => {
-              this.updateServerValidation(header);
+              this.updateServerValidation();
             }, 1000);
-            let fullRootList = this.getFullList();
 
-            let allRootTasks$ = [];
-            for (let r of fullRootList) {
-              let foundCollectionRWs = r.rws.find((rw) => rw.cId === this.collection.id);
-              if (foundCollectionRWs) {
-                if (!this.collection.can_read) {
-                  foundCollectionRWs.readers = [];
-                }
+            const data = {
+              cId: this.collection.id,
+              readers: [],
+              writers: [],
+            };
 
-                if (!this.collection.can_write) {
-                  foundCollectionRWs.writers = [];
+            this.adminService
+              .updateApiRootRW(this.apiRootInput, data)
+              .then((_resp: any) => {
+                if (this.errorMessages.length === 0) {
+                  this.back.emit(emitObj);
                 }
+              })
+              .catch((err: any) => {
+                this.handleError(err, "Please check Collection assignment to API Root.");
+              });
+          })
+          .catch((err) => {
+            this.handleError(err, "Please check Collection parameters.");
+          });
+      } else {
+        try {
+          await this.adminService.postCollection(this.collection, false);
+
+          if (this.errorMessages.length !== 0) return;
+
+          setTimeout(() => {
+            this.updateServerValidation();
+          }, 1000);
+          let fullRootList: any = this.getFullList();
+
+          let allRootTasks$ = [];
+          for (let r of fullRootList) {
+            let foundCollectionRWs = r.rws.find((rw: any) => rw.cId === this.collection.id);
+            if (foundCollectionRWs) {
+              if (!this.collection.can_read) {
+                foundCollectionRWs.readers = [];
               }
 
-              let payload = {
-                fragment: r.fragment,
-                apiRoot: r.apiRoot,
-                rws: r.rws,
-              };
-
-              let url = this.stixService.getBaseURLs().baseAdminURL + "api-root";
-              let task = await this.postTasks(url, payload, header);
-              allRootTasks$.push(task);
+              if (!this.collection.can_write) {
+                foundCollectionRWs.writers = [];
+              }
             }
 
-            console.info(allRootTasks$);
-            this.back.emit(emitObj);
-          } catch (error) {
-            const err = toApiError(error);
-            this.handleError(err, "Please check Collection parameters.");
+            let payload = {
+              fragment: r.fragment,
+              apiRoot: r.apiRoot,
+              rws: r.rws,
+            };
+
+            let task = await this.adminService.postApiRoot(payload, false);
+            allRootTasks$.push(task);
           }
-        });
+
+          console.info(allRootTasks$);
+          this.back.emit(emitObj);
+        } catch (error) {
+          const err = toApiError(error);
+          this.handleError(err, "Please check Collection parameters.");
+        }
       }
     } else {
       const emitObj = { type: "cancel" };
@@ -556,7 +446,7 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
-  getFullList() {
+  private getFullList() {
     return this.apiRoots.filter((root) => {
       if (root.rws) {
         return root.rws.some((rw) => rw.cId === this.collection.id);
@@ -565,35 +455,7 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  async postAdminCol(url: string, header: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .post<any>(url, this.collection, { headers: header, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
-    });
-  }
-
-  async postTasks(url: string, payload: AdminRoot, header: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient.post<any>(url, payload, { headers: header, observe: "response" }).subscribe({
-        next: (resp) => {
-          resolve(resp);
-        },
-        error: (err) => {
-          reject(err);
-        },
-      });
-    });
-  }
-
-  editTitle(enableEdit = true) {
+  protected editTitle(enableEdit = true) {
     if (enableEdit) {
       this.editingTitle = true;
     } else {
@@ -607,17 +469,17 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
-  saveTitle() {
+  protected saveTitle() {
     this.collection.title = this.currentTitle;
     this.editingTitle = false;
   }
 
-  cancelTitle() {
+  protected cancelTitle() {
     this.editingTitle = false;
     this.currentTitle = "";
   }
 
-  addMediaType() {
+  protected addMediaType() {
     if (this.collection.media_types) {
       this.collection.media_types.push(this.newMediaType);
     } else {
@@ -627,11 +489,11 @@ export class AdminCollectionComponent implements OnInit {
     this.newMediaType = "";
   }
 
-  removeMediaType(index: number) {
+  protected removeMediaType(index: number) {
     this.collection.media_types?.splice(index, 1);
   }
 
-  handleError(error: unknown, defaultMsg = "") {
+  private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
       this.errorMessages.push("Error: " + err.description);

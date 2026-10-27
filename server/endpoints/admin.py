@@ -1,0 +1,323 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel
+
+from controllers.admin import (
+    change_collection,
+    change_root_rw,
+    get_api_roots,
+    get_collections,
+    get_cui,
+    get_fragments,
+    get_groups,
+    get_lenients,
+    get_role,
+    get_roles,
+    get_users,
+    post_collection,
+    post_group,
+    post_lenient,
+    post_pkcs12_user,
+    post_root,
+    post_user,
+    remove_api_root,
+    remove_collection,
+    remove_group,
+    remove_role,
+    remove_user,
+    update_root_alias,
+)
+from controllers.config import get_taxii_conf
+from startup.env import Settings, get_settings
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+class AdminParams(BaseModel):
+    target: str
+
+
+@router.get("/api-roots")
+async def roots(req: Request, params: AdminParams = Depends(), settings: Settings = Depends(get_settings)) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_api_roots(taxii_conf, req)
+
+
+@router.get("/collections")
+async def collections(
+    req: Request, params: AdminParams = Depends(), settings: Settings = Depends(get_settings)
+) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_collections(taxii_conf, req)
+
+
+class CollectionsParams(BaseModel):
+    target: str
+    fragment: str
+
+
+@router.get("/collection")
+async def fragments(
+    req: Request, params: CollectionsParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_fragments(taxii_conf, req, params.fragment)
+
+
+class CuiParams(BaseModel):
+    target: str
+    fragment: str
+    collection: str
+    token: str
+
+
+@router.get("/cui")
+async def cui(req: Request, params: CuiParams = Depends(), settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_cui(taxii_conf, req, params.fragment, params.collection, params.token)
+
+
+class GroupsParams(BaseModel):
+    target: str
+
+
+@router.get("/groups")
+async def groups(req: Request, params: GroupsParams = Depends(), settings: Settings = Depends(get_settings)) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_groups(taxii_conf, req)
+
+
+class LenientsParams(BaseModel):
+    target: str
+    fragment: str
+    collection: str | None = None
+
+
+@router.get("/lenients")
+async def lenients(
+    req: Request, params: LenientsParams = Depends(), settings: Settings = Depends(get_settings)
+) -> list | dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_lenients(taxii_conf, req, params.fragment, params.collection)
+
+
+class RoleParams(BaseModel):
+    target: str
+    role: str
+
+
+@router.get("/role")
+async def role(req: Request, params: RoleParams = Depends(), settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_role(taxii_conf, req, params.role)
+
+
+class RolesParams(BaseModel):
+    target: str
+
+
+@router.get("/roles")
+async def roles(req: Request, params: RolesParams = Depends(), settings: Settings = Depends(get_settings)) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_roles(taxii_conf, req)
+
+
+class UsersParams(BaseModel):
+    target: str
+
+
+@router.get("/users")
+async def users(req: Request, params: UsersParams = Depends(), settings: Settings = Depends(get_settings)) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_users(taxii_conf, req)
+
+
+class LenientsPayload(BaseModel):
+    target: str
+    fragment: str
+    validations: list
+    collection: str
+
+
+@router.post("/lenients")
+async def create_lenients(req: Request, payload: LenientsPayload, settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_lenient(taxii_conf, req, payload.fragment, payload.collection, payload.validations)
+
+
+class PKCS12Payload(BaseModel):
+    target: str
+    payload: dict
+
+
+@router.post("/pkcs12")
+async def create_pkcs12_user(req: Request, payload: PKCS12Payload, settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_pkcs12_user(taxii_conf, req, payload.payload)
+
+
+class RootPayload(BaseModel):
+    apiRoot: dict
+
+
+class RootParams(BaseModel):
+    target: str
+    create: bool
+
+
+@router.post("/api-root")
+async def create_api_root(
+    req: Request, payload: RootPayload, params: RootParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await post_root(taxii_conf, req, payload.apiRoot, params.create)
+
+
+class CollectionPayload(BaseModel):
+    collection: dict
+
+
+class CollectionParams(BaseModel):
+    target: str
+    create: bool
+
+
+@router.post("/collection")
+async def create_collection(
+    req: Request,
+    payload: CollectionPayload,
+    params: CollectionParams = Depends(),
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await post_collection(taxii_conf, req, payload.collection, params.create)
+
+
+class GroupPayload(BaseModel):
+    target: str
+    payload: dict
+
+
+@router.post("/group")
+async def create_group(req: Request, payload: GroupPayload, settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_group(taxii_conf, req, payload.payload)
+
+
+class AliasPayload(BaseModel):
+    target: str
+    fragment: str
+    payload: dict
+
+
+@router.post("/api-root-alias")
+async def update_alias(req: Request, payload: AliasPayload, settings: Settings = Depends(get_settings)) -> Any:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await update_root_alias(taxii_conf, req, payload.fragment, payload.payload)
+
+
+class UpdateRootRWPayload(BaseModel):
+    target: str
+    fragment: str
+    payload: dict
+
+
+@router.post("/api-root-rw")
+async def update_api_root_rw(
+    req: Request, payload: UpdateRootRWPayload, settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await change_root_rw(taxii_conf, req, payload.payload, payload.fragment)
+
+
+class UpdateCollectionsPayload(BaseModel):
+    target: str
+    payload: str | dict | list | bool
+    collection: str
+    type: str
+
+
+@router.post("/update-collection")
+async def update_collection(
+    req: Request, payload: UpdateCollectionsPayload, settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await change_collection(taxii_conf, req, payload.payload, payload.type, payload.collection)
+
+
+class UserPayload(BaseModel):
+    target: str
+    payload: dict
+    create: bool
+
+
+@router.post("/user")
+async def create_user(req: Request, payload: UserPayload, settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_user(taxii_conf, req, payload.payload, payload.create)
+
+
+class DeleteRootParams(BaseModel):
+    target: str
+    fragment: str
+
+
+@router.delete("/api-root")
+async def delete_fragment(
+    req: Request, params: DeleteRootParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_api_root(taxii_conf, req, params.fragment)
+
+
+class DeleteCollectionParams(BaseModel):
+    target: str
+    id: str
+
+
+@router.delete("/collection")
+async def delete_collection(
+    req: Request, params: DeleteCollectionParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_collection(taxii_conf, req, params.id)
+
+
+class DeleteGroupParams(BaseModel):
+    target: str
+    group: str
+
+
+@router.delete("/group")
+async def delete_group(
+    req: Request, params: DeleteGroupParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_group(taxii_conf, req, params.group)
+
+
+class DeleteUserParams(BaseModel):
+    target: str
+    user: str
+
+
+@router.delete("/user")
+async def delete_user(
+    req: Request, params: DeleteUserParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_user(taxii_conf, req, params.user)
+
+
+class DeleteRoleParams(BaseModel):
+    target: str
+    role: str
+
+
+@router.delete("api-root")
+async def delete_role(
+    req: Request, params: DeleteRoleParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_role(taxii_conf, req, params.role)

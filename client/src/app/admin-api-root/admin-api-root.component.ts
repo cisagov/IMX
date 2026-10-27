@@ -17,7 +17,6 @@ import {
   EventEmitter,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
   faChevronLeft,
@@ -35,6 +34,8 @@ import { AdminRwComponent } from "../dialogs/admin-rw/admin-rw.component";
 import { StixService } from "@app/stix-service.service";
 import { v4 as uuid } from "uuid";
 import { EnvService } from "../env-service/env.service";
+import { AdminService } from "@app/admin-service/admin.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 @Component({
   selector: "app-admin-api-root",
   templateUrl: "./admin-api-root.component.html",
@@ -48,35 +49,34 @@ export class AdminApiRootComponent implements OnInit {
   @Input() collectionsForAllApiRoots: AdminCollection[] = [];
   @Output() back: EventEmitter<any>;
 
-  apiRoot: ApiRootConfig = emptyApiRoot();
-  rws: CollectionRoles[] = [];
-  fragment = "";
-  newObject = true;
-  newVersion = "";
-  newReaders: CollectionRoles | null = null;
-  newRW: { cId: string | null; reader: string | null; writer: string | null } | null = null;
-  editingFragment = false;
-  currentFragment = "";
-  errorMessages: string[] = [];
-  modalRef: any;
-  collections: AdminCollection[] = [];
+  protected apiRoot: ApiRootConfig = emptyApiRoot();
+  protected rws: CollectionRoles[] = [];
+  protected fragment = "";
+  protected newObject = true;
+  protected newVersion = "";
+  protected newReaders: CollectionRoles | null = null;
+  protected newRW: { cId: string | null; reader: string | null; writer: string | null } | null =
+    null;
+  protected editingFragment = false;
+  protected currentFragment = "";
+  protected errorMessages: string[] = [];
+  private modalRef: any;
+  protected collections: AdminCollection[] = [];
 
-  faEdit = faEdit;
-  faSave = faSave;
-  faStop = faStop;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faPlus = faPlus;
-  faList = faList;
-  faChevronLeft = faChevronLeft;
-  faBan = faBan;
-  faInfoCircle = faInfoCircle;
+  protected readonly faEdit = faEdit;
+  protected readonly faSave = faSave;
+  protected readonly faStop = faStop;
+  protected readonly faTrash = faTrash;
+  protected readonly faTrashAlt = faTrashAlt;
+  protected readonly faPlus = faPlus;
+  protected readonly faList = faList;
+  protected readonly faChevronLeft = faChevronLeft;
+  protected readonly faBan = faBan;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  serverRootURL = "";
+  private serverRootURL = "";
 
-  private readonly httpHeaders: HttpHeaders;
-
-  serverValidation: ServerValidation[] = [
+  protected serverValidation: ServerValidation[] = [
     {
       title: "Check Custom Object",
       checkLenientValue: "DONT_CHECK_CUSTOM_OBJECTS",
@@ -165,19 +165,16 @@ export class AdminApiRootComponent implements OnInit {
     },
   ];
 
-  serverValidationApiRoot: any;
+  private serverValidationApiRoot: any;
 
   constructor(
-    private readonly httpClient: HttpClient,
-    public modalService: NgbModal,
-    public stixService: StixService,
+    public readonly modalService: NgbModal,
+    public readonly stixService: StixService,
     private readonly envService: EnvService,
+    private readonly adminService: AdminService,
+    protected readonly taxiiService: TaxiiService,
   ) {
     this.back = new EventEmitter();
-
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
 
     this.newRW = {
       cId: null,
@@ -186,7 +183,7 @@ export class AdminApiRootComponent implements OnInit {
     };
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.newObject = Object.keys(this.apiRootInput).length === 0;
 
     this.apiRoot = { ...emptyApiRoot(), ...this.apiRootInput.apiRoot };
@@ -228,59 +225,47 @@ export class AdminApiRootComponent implements OnInit {
     this.getServerValidation();
   }
 
-  getCollectionInAPIRoot(cid: string) {
+  protected getCollectionInAPIRoot(cid: string) {
     return this.collections.find((c) => c.id === cid);
   }
 
-  setFragment() {
-    const url = this.stixService.getBaseURLs().baseAdminURL + "api-root/" + this.fragment + "/add";
-
-    if (this.stixService.certFound === true)
-      return this.httpClient.post<any>(url, this.apiRoot.alias, {
-        headers: this.httpHeaders.set("Authorization", this.stixService.cert ?? ""),
-        observe: "response",
-      });
-
-    return this.httpClient.post<any>(url, this.apiRoot.alias, {
-      headers: this.httpHeaders,
-      observe: "response",
-    });
+  private setFragment() {
+    if (this.apiRoot.alias) this.adminService.updateApiRootAlias(this.fragment, this.apiRoot.alias);
   }
 
-  saveApiRoot(
+  private saveApiRoot(
     emitObj: { type: string; data: AdminRoot; collection: AdminCollection[] },
     apiRoot: AdminRoot,
   ) {
-    let url = "";
+    let create;
     emitObj.data["collections"] = [...this.collections];
     delete apiRoot.collections;
 
     if (this.newObject) {
       // New object
-      url = this.stixService.getBaseURLs().baseAdminURL + "api-root?create=true";
+      create = true;
     } else {
       // Update existing object
-      url = this.stixService.getBaseURLs().baseAdminURL + "api-root";
+      create = false;
     }
 
-    this.stixService.getCertHeader(this.httpHeaders).then((header) => {
-      this.httpClient.post<any>(url, apiRoot, { headers: header, observe: "response" }).subscribe({
-        next: (_resp) => {
-          if (this.errorMessages.length === 0) {
-            setTimeout(() => {
-              this.updateServerValidation(header);
-              this.back.emit(emitObj);
-            }, 500);
-          }
-        },
-        error: (err) => {
-          this.handleError(err, "Please check API Root parameters.");
-        },
+    this.adminService
+      .postApiRoot(apiRoot, create)
+      .then((resp: any) => {
+        if (this.errorMessages.length === 0) {
+          setTimeout(() => {
+            this.updateServerValidation();
+            this.back.emit(emitObj);
+          }, 500);
+        }
+        return resp;
+      })
+      .catch((err: any) => {
+        this.handleError(err, "Please check API Root parameters.");
       });
-    });
   }
 
-  async backToMain(event: string | null = null) {
+  protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
 
     let apiRoot = {
@@ -305,10 +290,9 @@ export class AdminApiRootComponent implements OnInit {
       // Iterate to create new collections, after completed, then save API Root
       if (newCollections.length > 0) {
         let addNewCollectionTasks$ = [];
-        const url = this.stixService.getBaseURLs().baseAdminURL + "collection?create=true";
         try {
           for (let collection of newCollections) {
-            addNewCollectionTasks$.push(await this.addCollection(url, collection));
+            addNewCollectionTasks$.push(await this.adminService.postCollection(collection, true));
           }
 
           this.saveApiRoot(emitObj, apiRoot);
@@ -327,77 +311,61 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
-  async addCollection(url: string, collection: AdminCollection) {
-    return new Promise((resolve, reject) => {
-      this.stixService.getCertHeader(this.httpHeaders).then(async (header) => {
-        this.httpClient
-          .post<any>(url, collection, { headers: header, observe: "response" })
-          .subscribe({
-            next: (res) => {
-              resolve(res);
-            },
-            error: (err) => {
-              reject(err);
-            },
-          });
-      });
-    });
-  }
-
-  editFragment() {
+  private editFragment() {
     this.editingFragment = true;
 
     if (!this.fragment) {
       this.fragment = "{api-root}";
     }
   }
-  doNotEditFragment() {
+
+  private doNotEditFragment() {
     this.editingFragment = false;
   }
 
-  saveFragment() {
+  private saveFragment() {
     this.editingFragment = false;
     this.fragment = this.currentFragment.split(" ").join("-");
   }
 
-  cancelFragment() {
+  private cancelFragment() {
     this.editingFragment = false;
     this.currentFragment = "";
   }
 
-  updateRoot(event: Event) {
+  protected updateRoot(event: Event) {
     if (inputValue(event)) {
       this.fragment = inputValue(event);
     }
   }
 
-  focusRoot() {
+  protected focusRoot() {
     if (this.fragment === "{api-root}") {
       this.fragment = "";
     }
   }
 
-  focusOutRoot() {
+  protected focusOutRoot() {
     if (this.fragment === "") {
       this.fragment = "{api-root}";
     }
   }
 
-  addVersion(newVersion: string | null = null) {
+  protected addVersion(newVersion: string | null = null) {
     const version = (newVersion ?? this.newVersion).trim();
     if (version && !this.apiRoot.versions.includes(version)) this.apiRoot.versions.push(version);
     this.newVersion = "";
   }
 
-  addReaders() {
+  protected addReaders() {
     if (this.newReaders) this.rws.push(this.newReaders);
   }
 
-  removeVersion(index: number) {
+  protected removeVersion(index: number) {
     this.apiRoot.versions.splice(index, 1);
   }
 
-  upsertRW(inputRW: CollectionRoles | null = null) {
+  protected upsertRW(inputRW: CollectionRoles | null = null) {
     this.modalRef = this.modalService.open(AdminRwComponent, { size: "lg", scrollable: true });
 
     const rw: CollectionRoles = inputRW
@@ -445,11 +413,11 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
-  removeRW(index: number) {
+  protected removeRW(index: number) {
     this.rws.splice(index, 1);
   }
 
-  handleError(error: unknown, defaultMsg = "") {
+  private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
       this.errorMessages.push("Error: " + err.description);
@@ -464,50 +432,32 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
-  getServerValidation() {
+  private getServerValidation() {
     // Existing Collection
-    if (!this.newObject) {
-      this.stixService.getCertHeader(this.httpHeaders).then((header) => {
-        let url =
-          this.stixService.getBaseURLs().baseAdminURL +
-          "api-root/" +
-          this.apiRootInput.fragment +
-          "/" +
-          "lenients";
-        this.httpClient
-          .get<any>(url, { headers: header, observe: "response" })
-          .subscribe((resp: any) => {
-            this.serverValidationApiRoot = resp.body;
-            this.sortLenients(this.serverValidationApiRoot);
+    if (!this.apiRootInput?.fragment) return;
 
-            if (resp.body && resp.body.length > 0) {
-              this.setLenientValuesFromServer(resp.body);
-            }
-          });
+    if (!this.newObject) {
+      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
+        this.serverValidationApiRoot = resp;
+        this.sortLenients(this.serverValidationApiRoot);
+
+        if (resp && resp.length > 0) {
+          this.setLenientValuesFromServer(resp);
+        }
       });
     } else {
-      this.stixService.getCertHeader(this.httpHeaders).then((header) => {
-        let url =
-          this.stixService.getBaseURLs().baseAdminURL +
-          "api-root/" +
-          this.apiRootInput +
-          "/" +
-          "lenients";
-        this.httpClient
-          .get<any>(url, { headers: header, observe: "response" })
-          .subscribe((resp: any) => {
-            this.serverValidationApiRoot = resp.body;
-            this.sortLenients(this.serverValidationApiRoot);
+      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
+        this.serverValidationApiRoot = resp.body;
+        this.sortLenients(this.serverValidationApiRoot);
 
-            if (resp.body && resp.body.length > 0) {
-              this.setLenientValuesFromServer(resp.body);
-            }
-          });
+        if (resp.body && resp.body.length > 0) {
+          this.setLenientValuesFromServer(resp.body);
+        }
       });
     }
   }
 
-  setLenientValuesFromServer(serverLenients: string[]) {
+  private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
         .slice(0, 10)
@@ -535,7 +485,7 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
-  sortLenients(lenients: (string | undefined)[]) {
+  private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
         return 1;
@@ -547,7 +497,7 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
-  updateCheck(event: Event, obj: ServerValidation) {
+  protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
       console.info(obj.doCheck);
@@ -561,7 +511,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
-  updateServerValidation(header: HttpHeaders) {
+  private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),
       ...this.serverValidation.slice(10, 11).filter((o) => o.doCheck),
@@ -581,18 +531,14 @@ export class AdminApiRootComponent implements OnInit {
       return;
     }
 
-    const url =
-      this.stixService.getBaseURLs().baseAdminURL +
-      "api-root/" +
-      this.apiRootInput.fragment +
-      "/lenients";
-    this.httpClient
-      .post<any>(url, validations, { headers: header, observe: "response" })
-      .subscribe({
-        next: (_resp) => {},
-        error: (err) => {
+    if (this.apiRootInput.fragment)
+      this.adminService
+        .postLenients(this.apiRootInput.fragment, "", validations)
+        .then((resp) => {
+          return resp;
+        })
+        .catch((err) => {
           this.handleError(err, "Please check server validation selection");
-        },
-      });
+        });
   }
 }

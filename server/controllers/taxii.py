@@ -38,10 +38,13 @@ async def init_connect(conf: dict, req: Request) -> dict:
     info_res = await _fetch_root_data(api_roots, conf, req, root_info)
     collections_res = await _fetch_root_data(api_roots, conf, req, collections)
     for i, root in enumerate(api_roots):
-        data: dict = info_res[i]
+        data: dict = info_res[i].copy()
         data["url"] = root
-        data["collections"] = {collection.get("title"): collection for collection in collections_res[i]["collections"]}
-        result["roots"][data.get("title")] = data
+        current_collections_data = collections_res[i].get("collections", [])
+        data["collections"] = {
+            collection.get("title", "Untitled"): collection for collection in current_collections_data
+        }
+        result["roots"][data.get("title", "Unknown")] = data
 
     return result
 

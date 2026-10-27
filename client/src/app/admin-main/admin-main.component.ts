@@ -10,8 +10,6 @@ import {
   inputValue,
 } from "../types/admin";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
-import { Router } from "@angular/router";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
   faList,
@@ -39,6 +37,7 @@ import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { UserCertComponent } from "../user-cert/user-cert.component";
 import { AdminService } from "../admin-service/admin.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 type RemovalRequest =
   | [type: "collection", object: AdminCollection]
@@ -58,83 +57,70 @@ type AdminBackEvent =
   standalone: false,
 })
 export class AdminMainComponent implements OnInit {
-  collections: AdminCollection[] = [];
-  collectionsShown: AdminCollection[] = [];
-  users: AdminUser[] = [];
-  apiRoots: AdminRoot[] = [];
-  apiRootsCollections: RootCollections[] = [];
-  activeTab: string;
-  roles: string[] = [];
-  roleDetails: RoleDetails = { privileges: [] };
+  protected collections: AdminCollection[] = [];
+  protected collectionsShown: AdminCollection[] = [];
+  protected users: AdminUser[] = [];
+  protected apiRoots: any = [];
+  protected apiRootsCollections: RootCollections[] = [];
+  protected activeTab: string;
+  protected roles: string[] = [];
+  protected roleDetails: RoleDetails = { privileges: [] };
 
-  init = false;
+  private init = false;
 
-  faList = faList;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faPlusSquare = faPlusSquare;
-  faAngleUp = faAngleUp;
-  faAngleDown = faAngleDown;
-  faPlus = faPlus;
-  faPlusCircle = faPlusCircle;
-  faRight = faAngleDoubleRight;
-  faUser = faUser;
-  faUserFriends = faUserFriends;
-  faServer = faServer;
-  faBook = faBook;
-  faStop = faStopCircle;
-  faSync = faSync;
-  faCaretDown = faCaretDown;
-  faCaretUp = faCaretUp;
+  protected readonly faList = faList;
+  protected readonly faTrash = faTrash;
+  protected readonly faTrashAlt = faTrashAlt;
+  protected readonly faPlusSquare = faPlusSquare;
+  protected readonly faAngleUp = faAngleUp;
+  protected readonly faAngleDown = faAngleDown;
+  protected readonly faPlus = faPlus;
+  protected readonly faPlusCircle = faPlusCircle;
+  protected readonly faRight = faAngleDoubleRight;
+  protected readonly faUser = faUser;
+  protected readonly faUserFriends = faUserFriends;
+  protected readonly faServer = faServer;
+  protected readonly faBook = faBook;
+  protected readonly faStop = faStopCircle;
+  protected readonly faSync = faSync;
+  protected readonly faCaretDown = faCaretDown;
+  protected readonly faCaretUp = faCaretUp;
 
-  currentCollection: Partial<AdminCollection> | null = null;
-  currentApiRoot: Partial<AdminRoot> | null = null;
-  selectedApiRoot = "";
-  currentRole: string | null = null;
-  errorMessages: string[] = [];
-  modalRef: any;
-  unassignedCollection: string;
+  protected currentCollection: Partial<AdminCollection> | null = null;
+  protected currentApiRoot: Partial<AdminRoot> | null = null;
+  protected selectedApiRoot = "";
+  protected currentRole: string | null = null;
+  protected errorMessages: string[] = [];
+  private modalRef: any;
+  protected unassignedCollection: string;
 
-  sortKey = "";
-  unsortedTable = {
+  protected sortKey = "";
+  protected unsortedTable = {
     collections: [] as AdminCollection[],
     apiRoots: [] as AdminRoot[],
     users: [] as AdminUser[],
     roles: [] as RolePrivilege[],
   };
 
-  autoConfirm = false;
-  kibanaDashboardURL = "";
-  expandSidebar = false;
+  protected autoConfirm = false;
+  protected expandSidebar = false;
 
-  roleExpanded = false;
-
-  private httpHeaders = new HttpHeaders();
-  private imxHttpHeaders = new HttpHeaders();
+  protected roleExpanded = false;
 
   constructor(
-    private readonly httpClient: HttpClient,
-    public modalService: NgbModal,
-    public stixService: StixService,
-    private readonly _router: Router,
-    public announcementService: AnnouncementService,
+    private modalService: NgbModal,
+    private stixService: StixService,
+    private announcementService: AnnouncementService,
     private readonly envService: EnvService,
-    public readonly adminService: AdminService,
+    protected readonly adminService: AdminService,
+    private readonly taxiiService: TaxiiService,
   ) {
     this.activeTab = "apiRoots";
 
     this.unassignedCollection = "<UNASSIGNED COLLECTION>";
   }
 
-  ngOnInit() {
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
-    this.imxHttpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", `application/json`);
-
+  public ngOnInit() {
     this.getCollections();
 
     this.getUsers();
@@ -142,11 +128,9 @@ export class AdminMainComponent implements OnInit {
     this.getApiRoots();
 
     this.getRoles();
-
-    this.kibanaDashboardURL = this.envService.getConfigObj("kibana", "dashboard");
   }
 
-  sort(col: string, table: string) {
+  protected sort(col: string, table: string) {
     if (this.exitSort(table)) return;
 
     if (!this.sortKey) this.setUnsortedTable(table);
@@ -165,7 +149,7 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  exitSort(table: string) {
+  private exitSort(table: string) {
     if (table === "collections" && this.collectionsShown.length === 0) return true;
     if (table === "api-roots" && this.apiRoots.length === 0) return true;
     if (table === "users" && this.users.length === 0) return true;
@@ -174,7 +158,7 @@ export class AdminMainComponent implements OnInit {
     return false;
   }
 
-  setUnsortedTable(_table: string) {
+  private setUnsortedTable(_table: string) {
     this.sortKey = "";
     this.unsortedTable = {
       collections: [...this.collectionsShown],
@@ -184,7 +168,7 @@ export class AdminMainComponent implements OnInit {
     };
   }
 
-  sortDes(col: string, table: string) {
+  private sortDes(col: string, table: string) {
     if (table === "collections")
       this.collectionsShown = this.sortResultsDes(col, this.collectionsShown, table);
     if (table === "api-roots") this.apiRoots = this.sortResultsDes(col, this.apiRoots, table);
@@ -195,7 +179,7 @@ export class AdminMainComponent implements OnInit {
     this.sortKey = `${col}-des`;
   }
 
-  sortAsc(col: string, table: string) {
+  private sortAsc(col: string, table: string) {
     if (table === "collections")
       this.collectionsShown = this.sortResultsAsc(col, this.collectionsShown, table);
     if (table === "api-roots") this.apiRoots = this.sortResultsAsc(col, this.apiRoots, table);
@@ -206,7 +190,7 @@ export class AdminMainComponent implements OnInit {
     this.sortKey = `${col}-asc`;
   }
 
-  unsort(table: string) {
+  private unsort(table: string) {
     if (table === "collections") this.collectionsShown = this.unsortedTable.collections;
     if (table === "api-roots") this.apiRoots = this.unsortedTable.apiRoots;
     if (table === "users") this.users = this.unsortedTable.users;
@@ -239,15 +223,15 @@ export class AdminMainComponent implements OnInit {
     return rows.sort((a, b) => this.compareValues(value(a), value(b), mode));
   }
 
-  sortResultsDes<T extends object>(col: string, tableArray: T[], table: string): T[] {
+  private sortResultsDes<T extends object>(col: string, tableArray: T[], table: string): T[] {
     return this.sortRows(col, tableArray, table, "des");
   }
 
-  sortResultsAsc<T extends object>(col: string, tableArray: T[], table: string): T[] {
+  private sortResultsAsc<T extends object>(col: string, tableArray: T[], table: string): T[] {
     return this.sortRows(col, tableArray, table, "asc");
   }
 
-  getApiRootsCollectionsIds() {
+  private getApiRootsCollectionsIds() {
     const ids: string[] = [];
     this.apiRootsCollections.forEach((ar) => {
       ar.collections.forEach((c) => {
@@ -258,11 +242,11 @@ export class AdminMainComponent implements OnInit {
     return ids;
   }
 
-  getApiRootDetail(fragment: string) {
-    return this.apiRoots.find((r) => r.fragment === fragment);
+  protected getApiRootDetail(fragment: string) {
+    return this.apiRoots.find((r: any) => r.fragment === fragment);
   }
 
-  onAPIRootChanged(event: ValueChangeEvent | null = null) {
+  protected onAPIRootChanged(event: ValueChangeEvent | null = null) {
     this.selectedApiRoot = "";
     if (event && inputValue(event)) {
       if (this.collections && inputValue(event) === "--unassigned--") {
@@ -286,53 +270,32 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  onRoleChange(event: ValueChangeEvent | null = null) {
+  protected onRoleChange(event: ValueChangeEvent | null = null) {
     if (event && inputValue(event)) {
       this.currentRole = inputValue(event);
-      this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-        this.httpClient
-          .get<any>(this.stixService.getBaseURLs().baseAdminURL + "role/" + this.currentRole, {
-            headers: header,
-            observe: "response",
-          })
-          .subscribe((resp) => {
-            this.roleDetails = resp.body;
-          });
+      this.adminService.getAdminRole(this.currentRole).then((resp: any) => {
+        this.roleDetails = resp;
       });
     } else {
       this.roleDetails = { privileges: [] };
     }
   }
 
-  getRoles() {
-    this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-      this.httpClient
-        .get<any>(this.stixService.getBaseURLs().baseAdminURL + "roles", {
-          headers: header,
-          observe: "response",
-        })
-        .subscribe((resp) => {
-          this.roles = resp.body;
-        });
+  protected getRoles() {
+    this.adminService.getAdminRoles().then((resp: any) => {
+      this.roles = resp;
     });
   }
 
-  getCollections() {
+  protected getCollections() {
     this.sortKey = "";
 
-    this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-      this.httpClient
-        .get<any>(this.stixService.getBaseURLs().baseAdminURL + "collections", {
-          headers: header,
-          observe: "response",
-        })
-        .subscribe((resp) => {
-          this.collections = resp.body;
-        });
+    this.adminService.getAdminCollections().then((resp: any) => {
+      this.collections = resp;
     });
   }
 
-  getUsers() {
+  protected getUsers() {
     this.sortKey = "";
 
     this.adminService
@@ -352,54 +315,46 @@ export class AdminMainComponent implements OnInit {
       });
   }
 
-  getApiRoots() {
+  protected getApiRoots() {
     this.sortKey = "";
-    this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-      this.httpClient
-        .get<any>(this.stixService.getBaseURLs().baseAdminURL + "api-roots", {
-          headers: header,
-          observe: "response",
-        })
-        .subscribe((resp) => {
-          this.apiRoots = resp.body;
 
-          this.apiRootsCollections = [];
-          this.getCollectionsList(header);
-        });
+    this.adminService.getAdminApiRoots().then((resp: any) => {
+      this.apiRoots = resp;
+
+      this.apiRootsCollections = [];
+      this.getCollectionsList();
     });
   }
 
-  getCollectionsList(header: HttpHeaders) {
-    this.apiRoots.forEach((apiRoot) => {
-      this.httpClient
-        .get<any>(
-          this.stixService.getBaseURLs().baseAdminURL +
-            "api-root/" +
-            apiRoot.fragment +
-            "/collections/",
-          {
-            headers: header,
-            observe: "response",
-          },
-        )
-        .subscribe((resp) => {
-          if (resp.body.collections) {
-            const apiRootObj: RootCollections = {
-              fragment: apiRoot.fragment,
-              collections: resp.body.collections,
-            };
-            apiRootObj.collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
-            this.apiRootsCollections.push(apiRootObj);
-          }
+  protected getCollectionsList() {
+    this.apiRoots.forEach((apiRoot: any) => {
+      this.adminService.getAdminApiRootDetails(apiRoot.fragment).then((resp: any) => {
+        if (resp.collections) {
+          const apiRootObj: RootCollections = {
+            fragment: apiRoot.fragment,
+            collections: resp.collections,
+          };
+          apiRootObj.collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
+          this.apiRootsCollections.push(apiRootObj);
+        } else {
+          const apiRootObj: RootCollections = {
+            fragment: apiRoot.fragment,
+            collections: [],
+          };
+          this.apiRootsCollections.push(apiRootObj);
+        }
 
-          this.getCollections();
-        });
+        this.getCollections();
+      });
     });
   }
 
-  getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;
-  getCollectionInAPIRoot(apiRootName: string | undefined, cid: string): AdminCollection | undefined;
-  getCollectionInAPIRoot(
+  protected getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;
+  protected getCollectionInAPIRoot(
+    apiRootName: string | undefined,
+    cid: string,
+  ): AdminCollection | undefined;
+  protected getCollectionInAPIRoot(
     apiRootName: string | undefined,
     cid?: string,
   ): RootCollections | AdminCollection | null | undefined {
@@ -407,21 +362,21 @@ export class AdminMainComponent implements OnInit {
     return cid ? root?.collections.find((item) => item.id === cid) : (root ?? null);
   }
 
-  addCollection() {
+  protected addCollection() {
     this.currentCollection = {};
   }
-  editCollection(collection: AdminCollection) {
+  protected editCollection(collection: AdminCollection) {
     this.currentCollection = collection;
   }
 
-  getCollectionPerRolePermission(roleDetail: RolePrivilege, type: string): boolean {
+  protected getCollectionPerRolePermission(roleDetail: RolePrivilege, type: string): boolean {
     const collection = this.collections.find((item) => item.id === roleDetail.collection_id);
     return type === "read"
       ? !!(collection?.can_read && roleDetail.can_read)
       : !!(collection?.can_write && roleDetail.can_write);
   }
 
-  editRole(roleName: string | null = null, roleDetail: RolePrivilege | null = null) {
+  protected editRole(roleName: string | null = null, roleDetail: RolePrivilege | null = null) {
     this.modalRef = this.modalService.open(AdminRoleComponent);
     this.modalRef.componentInstance.roleDetail = JSON.parse(JSON.stringify(roleDetail));
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
@@ -458,7 +413,7 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  newRole() {
+  protected newRole() {
     this.modalRef = this.modalService.open(AdminRoleComponent);
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
     this.modalRef.componentInstance.collections = this.collections;
@@ -483,19 +438,19 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  addCollectionToRole() {
+  protected addCollectionToRole() {
     this.editRole(this.currentRole);
   }
 
-  addApiRoot() {
+  protected addApiRoot() {
     this.currentApiRoot = {};
   }
 
-  editApiRoot(apiRoot: AdminRoot) {
+  protected editApiRoot(apiRoot: AdminRoot) {
     this.currentApiRoot = apiRoot;
   }
 
-  backToMain(event: AdminBackEvent) {
+  protected backToMain(event: AdminBackEvent) {
     switch (event.type) {
       case "save-collection": {
         this.onAPIRootChanged();
@@ -539,23 +494,18 @@ export class AdminMainComponent implements OnInit {
     this.currentApiRoot = null;
   }
 
-  resetCurrentSelections() {
+  protected resetCurrentSelections() {
     this.currentCollection = null;
     this.adminService.currentUser = null;
     this.currentApiRoot = null;
   }
 
-  setTab(tab: string) {
+  protected setTab(tab: string) {
     this.sortKey = "";
 
     this.envService.checkAuth("/admin");
 
     switch (tab) {
-      case "kibana-dashboard": {
-        this.activeTab = "kibana-dashboard";
-        window.open(this.kibanaDashboardURL, "_blank");
-        break;
-      }
       case "users": {
         this.activeTab = "users";
         this.getUsers();
@@ -593,19 +543,19 @@ export class AdminMainComponent implements OnInit {
     this.resetCurrentSelections();
   }
 
-  removeRoleFromCollection(
+  protected removeRoleFromCollection(
     rootOfCollection: string,
     cId: string,
     role: string | null,
     roleType: "readers" | "writers",
   ) {
-    const root = this.apiRoots.find((r) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((item) => item.cId === cId);
+    const root = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
+    const rw = root?.rws.find((item: any) => item.cId === cId);
     if (!rw || !role) return;
 
     if (roleType === "readers") {
       if (rw.readers && rw.readers.length > 0) {
-        const index = rw.readers.findIndex((r) => r === role);
+        const index = rw.readers.findIndex((r: any) => r === role);
         if (index !== -1) {
           rw.readers.splice(index, 1);
         }
@@ -614,7 +564,7 @@ export class AdminMainComponent implements OnInit {
 
     if (roleType === "writers") {
       if (rw.writers && rw.writers.length > 0) {
-        const index = rw.writers.findIndex((r) => r === role);
+        const index = rw.writers.findIndex((r: any) => r === role);
         if (index !== -1) {
           rw.writers.splice(index, 1);
         }
@@ -622,11 +572,11 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  removeRole() {
+  protected removeRole() {
     if (this.currentRole) this.removeObject("role", this.currentRole);
   }
 
-  removeObject(...request: RemovalRequest) {
+  protected removeObject(...request: RemovalRequest) {
     const [type, object] = request;
     this.errorMessages = [];
     let messageData = {};
@@ -691,23 +641,57 @@ export class AdminMainComponent implements OnInit {
     this.modalRef.result.then((resp: string) => {
       if (resp !== "confirm") return;
 
-      let url = "";
       switch (type) {
         case "collection": {
-          url = this.stixService.getBaseURLs().baseAdminURL + "collection/" + object.id;
+          this.adminService
+            .deleteCollection(object.id)
+            .then((resp: any) => {
+              let index = this.findIndex(this.collections, "id", resp);
+              this.collections.splice(index, 1);
+
+              index = this.findIndex(this.collectionsShown, "id", resp);
+              this.collectionsShown.splice(index, 1);
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Please check Collection assignment to API Root.");
+            });
           break;
         }
         case "user": {
-          url = this.stixService.getBaseURLs().baseAdminURL + "user/" + object.user;
+          this.adminService
+            .deleteUser(object.user)
+            .then((resp: any) => {
+              let index = this.findIndex(this.users, "user", resp);
+              this.users.splice(index, 1);
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Please check Collection assignment to API Root.");
+            });
           break;
         }
         case "api-root": {
-          url = this.stixService.getBaseURLs().baseAdminURL + "api-root/" + object.fragment;
+          this.adminService
+            .deleteApiRoot(object.fragment)
+            .then((resp: any) => {
+              let index = this.findIndex(this.apiRoots, "fragment", resp);
+              this.apiRoots.splice(index, 1);
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Please check Collection assignment to API Root.");
+            });
           break;
         }
         case "role": {
-          url = this.stixService.getBaseURLs().baseAdminURL + "role/" + object;
           this.currentRole = null;
+          this.adminService
+            .deleteRole(object)
+            .then((resp: any) => {
+              this.updateRoles2();
+              return resp;
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Please check Collection assignment to API Root.");
+            });
           break;
         }
         case "role-collection": {
@@ -724,7 +708,7 @@ export class AdminMainComponent implements OnInit {
             "writers",
           );
 
-          const fullRoot = this.apiRoots.find((r) => r.fragment === object.api_root);
+          const fullRoot = this.apiRoots.find((r: any) => r.fragment === object.api_root);
           if (!fullRoot) return;
 
           let payload = {
@@ -733,70 +717,29 @@ export class AdminMainComponent implements OnInit {
             rws: fullRoot.rws,
           };
 
-          // need to post to api root with RW removed for that collection.
-          let url = this.stixService.getBaseURLs().baseAdminURL + "api-root";
-          this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-            this.httpClient
-              .post<any>(url, payload, { headers: header, observe: "response" })
-              .subscribe({
-                next: (results) => {
-                  console.info(results);
-                  this.updateRoles();
-                },
-                error: (err) => {
-                  this.handleError(err, "Delete failed. Please check role parameters.");
-                },
-              });
-          });
+          this.adminService
+            .postApiRoot(payload, false)
+            .then((results: any) => {
+              console.info(results);
+              this.updateRoles();
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Delete failed. Please check role parameters.");
+            });
+
           break;
         }
-      }
-
-      if (type !== "role-collection") {
-        this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-          this.httpClient.delete<any>(url, { headers: header, observe: "response" }).subscribe({
-            next: (resp: any) => {
-              switch (type) {
-                case "collection": {
-                  let index = this.findIndex(this.collections, "id", resp);
-                  this.collections.splice(index, 1);
-
-                  index = this.findIndex(this.collectionsShown, "id", resp);
-                  this.collectionsShown.splice(index, 1);
-                  break;
-                }
-                case "user": {
-                  let index = this.findIndex(this.users, "user", resp);
-                  this.users.splice(index, 1);
-                  break;
-                }
-                case "api-root": {
-                  let index = this.findIndex(this.apiRoots, "fragment", resp);
-                  this.apiRoots.splice(index, 1);
-                  break;
-                }
-                case "role": {
-                  this.updateRoles2();
-                  break;
-                }
-              }
-            },
-            error: (err: any) => {
-              this.handleError(err, "Please check Collection assignment to API Root.");
-            },
-          });
-        });
       }
     });
   }
 
-  findIndex<T extends object>(target: T[], field: string, resp: { body: object | null }) {
+  private findIndex<T extends object>(target: T[], field: string, resp: { body: object | null }) {
     return target.findIndex(
-      (x) => resp.body !== null && Reflect.get(x, field) === Reflect.get(resp.body, field),
+      (x) => resp !== null && Reflect.get(x, field) === Reflect.get(resp, field),
     );
   }
 
-  updateRoles() {
+  private updateRoles() {
     this.getRoles();
     setTimeout(() => {
       if (this.roleDetails?.privileges?.length === 1) {
@@ -810,7 +753,7 @@ export class AdminMainComponent implements OnInit {
     }, 1000);
   }
 
-  updateRoles2() {
+  private updateRoles2() {
     setTimeout(() => {
       this.getRoles();
       if (this.roles && this.roles.length > 0) {
@@ -820,7 +763,7 @@ export class AdminMainComponent implements OnInit {
     }, 1000);
   }
 
-  removeCollection(collection: AdminCollection) {
+  protected removeCollection(collection: AdminCollection) {
     this.errorMessages = [];
 
     this.modalRef = this.modalService.open(MessageDialogComponent);
@@ -833,26 +776,23 @@ export class AdminMainComponent implements OnInit {
 
     this.modalRef.result.then((resp: string) => {
       if (resp === "confirm") {
-        const url = this.stixService.getBaseURLs().baseAdminURL + "collection/" + collection.id;
-        this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-          this.httpClient.delete<any>(url, { headers: header, observe: "response" }).subscribe({
-            next: (resp: any) => {
-              if (resp.status >= 400) {
-                this.errorMessages.push(resp.statusText);
-              } else {
-                this.getCollections();
-              }
-            },
-            error: (err: any) => {
-              this.handleError(err, "Please check Collection assignment to API Root.");
-            },
+        this.adminService
+          .deleteCollection(collection.id)
+          .then((resp: any) => {
+            if (resp.status >= 400) {
+              this.errorMessages.push(resp.statusText);
+            } else {
+              this.getCollections();
+            }
+          })
+          .catch((err: any) => {
+            this.handleError(err, "Please check Collection assignment to API Root.");
           });
-        });
       }
     });
   }
 
-  handleError(error: unknown, defaultMsg = "") {
+  protected handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
       this.announcementService.show("Error", err.description, "error", false);
@@ -861,23 +801,23 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  getCollectionById(cId: string) {
+  protected getCollectionById(cId: string) {
     return this.collections.find((c) => c.id === cId);
   }
 
-  enableSidebar() {
+  protected enableSidebar() {
     this.expandSidebar = true;
   }
 
-  disableSidebar() {
+  protected disableSidebar() {
     this.expandSidebar = false;
   }
 
-  uploadCert() {
+  protected uploadCert() {
     this.modalService.open(UserCertComponent);
   }
 
-  clickRoles(event: Event) {
+  protected clickRoles(event: Event) {
     event.stopPropagation();
 
     if (!this.expandSidebar) {

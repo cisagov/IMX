@@ -1,9 +1,7 @@
-import { firstValueFrom } from "rxjs";
 import { toApiError } from "../types/api";
 import { AdminCollection, AdminRoot, AdminUser } from "../types/admin";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { EnvService } from "../env-service/env.service";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { StixService } from "../stix-service.service";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { faCheck, faExclamationTriangle, faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -33,71 +31,59 @@ type Group = {
   standalone: false,
 })
 export class AdminMarkingGroupComponent implements OnInit {
-  faExclamationTriangle = faExclamationTriangle;
-  faCheck = faCheck;
-  faPlus = faPlus;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
+  protected readonly faCheck = faCheck;
+  protected readonly faPlus = faPlus;
 
-  imxHttpHeaders = new HttpHeaders();
-  taxiiHttpHeaders = new HttpHeaders();
+  protected api = "";
+  protected collection: AdminCollection | null = null;
 
-  api = "";
-  collection: AdminCollection | null = null;
+  protected apiRoots: string[] = [];
+  protected collections = new Map<string, AdminCollection[]>();
 
-  apiRoots: string[] = [];
-  collections = new Map<string, AdminCollection[]>();
+  protected enabled = false;
 
-  enabled = false;
+  protected loading = false;
+  protected saving = false;
 
-  loading = false;
-  saving = false;
+  protected groups: Group[] = [];
 
-  groups: Group[] = [];
+  protected page = 1;
 
-  page = 1;
+  protected editing = false;
+  protected editingGroup: Group = { name: "", markings: [], users: [] };
 
-  editing = false;
-  editingGroup: Group = { name: "", markings: [], users: [] };
+  protected nextMarkingDef: string | null = null;
+  protected markingDefinitions: Marking[] = [];
+  protected users: GroupUser[] = [];
 
-  nextMarkingDef: string | null = null;
-  markingDefinitions: Marking[] = [];
-  users: GroupUser[] = [];
+  private unfilteredUnaddedMarkingDefs: GroupMarking[] = [];
+  private unfilteredUnaddedUsers: GroupUser[] = [];
 
-  unfilteredUnaddedMarkingDefs: GroupMarking[] = [];
-  unfilteredUnaddedUsers: GroupUser[] = [];
+  private unfilteredAddedMarkingDefs: GroupMarking[] = [];
+  private unfilteredAddedUsers: GroupUser[] = [];
 
-  unfilteredAddedMarkingDefs: GroupMarking[] = [];
-  unfilteredAddedUsers: GroupUser[] = [];
+  protected unaddedMarkingDefs: GroupMarking[] = [];
+  protected unaddedUsers: GroupUser[] = [];
 
-  unaddedMarkingDefs: GroupMarking[] = [];
-  unaddedUsers: GroupUser[] = [];
+  protected selectedMarkingDefs: GroupMarking[] = [];
+  protected selectedUsers: GroupUser[] = [];
 
-  selectedMarkingDefs: GroupMarking[] = [];
-  selectedUsers: GroupUser[] = [];
-
-  selectedAddedUsers: GroupUser[] = [];
-  selectedAddedMarkingDefs: GroupMarking[] = [];
+  protected selectedAddedUsers: GroupUser[] = [];
+  protected selectedAddedMarkingDefs: GroupMarking[] = [];
 
   constructor(
     private readonly envService: EnvService,
-    private readonly httpClient: HttpClient,
     public readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly adminService: AdminService,
   ) {}
 
-  ngOnInit() {
-    this.imxHttpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", `application/json`);
-
-    this.taxiiHttpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
+  public ngOnInit() {
     this.initialize();
   }
 
-  async initialize() {
+  private async initialize() {
     await this.envService.checkAuth("/admin");
 
     this.loading = true;
@@ -121,7 +107,7 @@ export class AdminMarkingGroupComponent implements OnInit {
    * Search whether IMX has been configured to assign API Root and Collection for CUI.
    * @returns Promise that resolves with boolean value of whether API Root and Collection has been saved previously or not
    */
-  async getDestinationRootCollection() {
+  private async getDestinationRootCollection() {
     try {
       const result = await this.stixService.getCuiRootAndCollections();
 
@@ -150,14 +136,10 @@ export class AdminMarkingGroupComponent implements OnInit {
    * Searches all available API Roots and pushes it to apiRoots array
    * @returns Promise that returns boolean value whether API Roots has been able to be retrieved or not.
    */
-  async getApiRoots(): Promise<boolean> {
+  private async getApiRoots(): Promise<boolean> {
     try {
-      const roots = await firstValueFrom(
-        this.httpClient.get<AdminRoot[]>(
-          this.stixService.getBaseURLs().baseAdminURL + "api-roots",
-          { headers: this.taxiiHttpHeaders },
-        ),
-      );
+      const roots: AdminRoot[] = await this.adminService.getAdminApiRoots();
+
       this.apiRoots = roots.map((root) => root.fragment);
       this.collections.clear();
       await Promise.all(this.apiRoots.map((fragment) => this.getCollections(fragment)));
@@ -173,15 +155,11 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  async getCollections(apiRoot: string): Promise<boolean> {
+  private async getCollections(apiRoot: string): Promise<boolean> {
     try {
-      const result = await firstValueFrom(
-        this.httpClient.get<{ collections?: AdminCollection[] }>(
-          `${this.stixService.getBaseURLs().baseAdminURL}api-root/${apiRoot}/collections`,
-          { headers: this.taxiiHttpHeaders },
-        ),
-      );
-      this.collections.set(apiRoot, result.collections ?? []);
+      const result: AdminCollection[] = await this.adminService.getAdminCollections();
+
+      this.collections.set(apiRoot, result ?? []);
       return true;
     } catch {
       this.collections.set(apiRoot, []);
@@ -189,55 +167,38 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  setApiRoot(_event: Event) {
+  protected setApiRoot(_event: Event) {
     this.collection = null;
   }
 
   /**
    * Set API Root and Collection destination where CUI Marking Definition objects are stored.
    */
-  async setApiCollectionDestination() {
+  protected async setApiCollectionDestination() {
     await this.envService.checkAuth("/admin");
     this.loading = true;
     this.saving = true;
 
-    const body = {
-      api: this.api,
-      collection: this.collection,
-    };
+    this.adminService
+      .postCuiServer(this.api, this.collection)
+      .then(async (_resp: any) => {
+        try {
+          this.loading = false;
+          this.saving = false;
+          this.enabled = true;
 
-    this.httpClient
-      .post(`${this.envService.imxServerUrl}/cui`, body, { headers: this.imxHttpHeaders })
-      .subscribe({
-        next: async (_resp: any) => {
-          try {
-            this.loading = false;
-            this.saving = false;
-            this.enabled = true;
+          await this.getGroups();
 
-            await this.getGroups();
+          this.markingDefinitions = await this.getCUI();
 
-            this.markingDefinitions = await this.getCUI();
-
-            this.announcementService.show(
-              "Saved API Root and Collection",
-              `Saved destination API Root and Collection for CUI Marking Definitions`,
-              "success",
-              false,
-            );
-          } catch (error) {
-            const err = toApiError(error);
-            this.announcementService.show(
-              "Failed to assign API Root and Collection",
-              `Something went wrong when trying to assign API Root and Collection for all future CUI marking-definition objects. Error: ${err.message ? err.message : JSON.stringify(err)}`,
-              "error",
-              false,
-            );
-            this.loading = false;
-            this.saving = false;
-          }
-        },
-        error: (err) => {
+          this.announcementService.show(
+            "Saved API Root and Collection",
+            `Saved destination API Root and Collection for CUI Marking Definitions`,
+            "success",
+            false,
+          );
+        } catch (error) {
+          const err = toApiError(error);
           this.announcementService.show(
             "Failed to assign API Root and Collection",
             `Something went wrong when trying to assign API Root and Collection for all future CUI marking-definition objects. Error: ${err.message ? err.message : JSON.stringify(err)}`,
@@ -246,17 +207,24 @@ export class AdminMarkingGroupComponent implements OnInit {
           );
           this.loading = false;
           this.saving = false;
-        },
+        }
+      })
+      .catch((err: any) => {
+        this.announcementService.show(
+          "Failed to assign API Root and Collection",
+          `Something went wrong when trying to assign API Root and Collection for all future CUI marking-definition objects. Error: ${err.message ? err.message : JSON.stringify(err)}`,
+          "error",
+          false,
+        );
+        this.loading = false;
+        this.saving = false;
       });
   }
 
-  async getGroups(): Promise<boolean> {
+  private async getGroups(): Promise<boolean> {
     try {
-      const result = await firstValueFrom(
-        this.httpClient.get<Group[]>(`${this.stixService.getBaseURLs().baseAdminURL}groups`, {
-          headers: this.taxiiHttpHeaders,
-        }),
-      );
+      const result: Group[] = await this.adminService.getAdminGroups();
+
       this.groups = Array.isArray(result) ? result : [];
       return true;
     } catch (error) {
@@ -271,13 +239,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  async getUsers(): Promise<boolean> {
+  private async getUsers(): Promise<boolean> {
     try {
       await this.envService.checkAuth("/admin");
-      const url = `${this.stixService.getBaseURLs().baseAdminURL}users`;
-      const result = await firstValueFrom(
-        this.httpClient.get<AdminUser[]>(url, { headers: this.taxiiHttpHeaders }),
-      );
+      const result: AdminUser[] = await this.adminService.getAllUsers();
       this.users = Array.isArray(result) ? result : [];
       const userSet = new Set(
         this.users.map((user) => (typeof user === "string" ? user : user.user)),
@@ -297,26 +262,19 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  async getCUI(next: string | null = null): Promise<Marking[]> {
+  private async getCUI(next: string | null = null): Promise<Marking[]> {
     if (!this.collection) return [];
     try {
       await this.envService.checkAuth("/admin");
-      const headers = new HttpHeaders()
-        .set("Accept", "application/taxii+json;version=2.1")
-        .set(
-          "Authorization",
-          `Basic ${btoa(this.stixService.taxiiServer.username + ":" + this.stixService.taxiiServer.password)}`,
-        );
+
       const token = next ? `&next=${encodeURIComponent(next)}` : "";
-      const url = `${this.stixService.getBaseURLs().baseTaxiiURL}${this.api}/collections/${this.collection.id}/objects/?match[type]=marking-definition&limit=64${token}`;
-      const result = await firstValueFrom(
-        this.httpClient.get<{ objects?: Marking[]; more?: boolean; next?: string }>(url, {
-          headers,
-        }),
-      );
+
+      const result: any = await this.adminService.getCui(this.api, this.collection.id, token);
+
       this.nextMarkingDef = result.more && result.next ? result.next : null;
       return (result.objects ?? []).filter(
-        (item) => !!item.extensions?.["extension-definition--dff17fb3-edcb-4f99-ad1b-4b751c95738a"],
+        (item: any) =>
+          !!item.extensions?.["extension-definition--dff17fb3-edcb-4f99-ad1b-4b751c95738a"],
       );
     } catch (error) {
       this.announcementService.show(
@@ -329,7 +287,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  async getNextMarkingDef() {
+  protected async getNextMarkingDef() {
     const markDefs = await this.getCUI(this.nextMarkingDef);
 
     this.markingDefinitions = [...this.markingDefinitions, ...markDefs];
@@ -338,7 +296,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     );
   }
 
-  async nextPage(editing = false, index: number | null = null) {
+  protected async nextPage(editing = false, index: number | null = null) {
     await this.envService.checkAuth("/admin");
     this.editing = editing;
 
@@ -366,18 +324,18 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.page = 2;
   }
 
-  async prevPage() {
+  protected async prevPage() {
     await this.getGroups();
     this.page = 1;
     this.resetValues();
   }
 
-  resetValues() {
+  private resetValues() {
     this.editingGroup = { name: "", markings: [], users: [] };
     this.editing = false;
   }
 
-  selectUnaddedUser(user: GroupUser) {
+  protected selectUnaddedUser(user: GroupUser) {
     if (this.selectedUsers.includes(user)) {
       this.selectedUsers = this.selectedUsers.filter((usr) => usr !== user);
     } else {
@@ -385,7 +343,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  selectAddedUser(user: GroupUser) {
+  protected selectAddedUser(user: GroupUser) {
     if (this.selectedAddedUsers.includes(user)) {
       this.selectedAddedUsers = this.selectedAddedUsers.filter((usr) => usr !== user);
     } else {
@@ -393,7 +351,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  selectUnaddedMarkingDef(markingDef: GroupMarking) {
+  protected selectUnaddedMarkingDef(markingDef: GroupMarking) {
     if (this.selectedMarkingDefs.includes(markingDef)) {
       this.selectedMarkingDefs = this.selectedMarkingDefs.filter((mdef) => mdef !== markingDef);
     } else {
@@ -401,7 +359,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  selectAddedMarkingDef(markingDef: GroupMarking) {
+  protected selectAddedMarkingDef(markingDef: GroupMarking) {
     if (this.selectedAddedMarkingDefs.includes(markingDef)) {
       this.selectedAddedMarkingDefs = this.selectedAddedMarkingDefs.filter(
         (mdef) => mdef !== markingDef,
@@ -411,7 +369,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  selectUser(user: GroupUser, users: GroupUser[]) {
+  protected selectUser(user: GroupUser, users: GroupUser[]) {
     if (users.includes(user)) {
       users = users.filter((usr) => usr !== user);
     } else {
@@ -419,7 +377,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  addUsers() {
+  protected addUsers() {
     this.editingGroup.users = [...this.editingGroup.users, ...this.selectedUsers];
 
     this.unaddedUsers = this.unaddedUsers.filter((user) => !this.selectedUsers.includes(user));
@@ -428,7 +386,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
-  addAllUsers() {
+  protected addAllUsers() {
     this.editingGroup.users = [...this.editingGroup.users, ...this.unaddedUsers];
     this.unaddedUsers = [];
 
@@ -436,7 +394,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
-  removeAllUsers() {
+  protected removeAllUsers() {
     this.unaddedUsers = [...this.unaddedUsers, ...this.editingGroup.users];
     this.editingGroup.users = [];
 
@@ -444,7 +402,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
-  removeUsers() {
+  protected removeUsers() {
     this.unaddedUsers = [...this.unaddedUsers, ...this.selectedAddedUsers];
 
     this.editingGroup.users = this.editingGroup.users.filter(
@@ -455,7 +413,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
-  selectMarkingDef(markDef: GroupMarking, markDefs: GroupMarking[]) {
+  protected selectMarkingDef(markDef: GroupMarking, markDefs: GroupMarking[]) {
     if (markDefs.includes(markDef)) {
       markDefs = markDefs.filter((mdef) => mdef !== markDef);
     } else {
@@ -463,7 +421,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  addMarkingDefs() {
+  protected addMarkingDefs() {
     this.editingGroup.markings = [...this.editingGroup.markings, ...this.selectedMarkingDefs];
 
     this.unaddedMarkingDefs = this.unaddedMarkingDefs.filter(
@@ -474,7 +432,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
-  addAllMarkingDefs() {
+  protected addAllMarkingDefs() {
     this.editingGroup.markings = [...this.editingGroup.markings, ...this.unaddedMarkingDefs];
     this.unaddedMarkingDefs = [];
 
@@ -482,7 +440,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
-  removeAllMarkingDefs() {
+  protected removeAllMarkingDefs() {
     this.unaddedMarkingDefs = [...this.unaddedMarkingDefs, ...this.editingGroup.markings];
     this.editingGroup.markings = [];
 
@@ -490,7 +448,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
-  removeMarkingDefs() {
+  protected removeMarkingDefs() {
     this.unaddedMarkingDefs = [...this.unaddedMarkingDefs, ...this.selectedAddedMarkingDefs];
 
     this.editingGroup.markings = this.editingGroup.markings.filter(
@@ -501,13 +459,13 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
-  enableSave() {
+  protected enableSave() {
     if (!this.editingGroup.name) return false;
 
     return true;
   }
 
-  getDisplayCui(markingDef: GroupMarking) {
+  protected getDisplayCui(markingDef: GroupMarking) {
     if (typeof markingDef === "string") {
       return markingDef;
     }
@@ -518,13 +476,13 @@ export class AdminMarkingGroupComponent implements OnInit {
     );
   }
 
-  getDisplayUser(user: GroupUser) {
+  protected getDisplayUser(user: GroupUser) {
     if (typeof user === "string") return user;
 
     return user.user;
   }
 
-  async saveGroup(): Promise<boolean> {
+  protected async saveGroup(): Promise<boolean> {
     try {
       const body = {
         name: this.editingGroup.name,
@@ -533,11 +491,8 @@ export class AdminMarkingGroupComponent implements OnInit {
           typeof marking === "string" ? marking : marking.id,
         ),
       };
-      await firstValueFrom(
-        this.httpClient.post<unknown>(`${this.stixService.getBaseURLs().baseAdminURL}group`, body, {
-          headers: this.taxiiHttpHeaders,
-        }),
-      );
+      await this.adminService.postGroup(body);
+
       this.announcementService.show(
         `Successfully ${this.editing ? "saved" : "created"} group`,
         `Group ${body.name} has been ${this.editing ? "saved" : "created"}`,
@@ -557,15 +512,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
-  async deleteGroup(): Promise<boolean> {
+  protected async deleteGroup(): Promise<boolean> {
     try {
       const name = this.editingGroup.name;
-      await firstValueFrom(
-        this.httpClient.delete<unknown>(
-          `${this.stixService.getBaseURLs().baseAdminURL}group/${encodeURIComponent(name)}`,
-          { headers: this.taxiiHttpHeaders },
-        ),
-      );
+      await this.adminService.deleteGroup(encodeURIComponent(name));
       this.announcementService.show(
         "Successfully deleted group",
         `Group ${name} has been deleted`,

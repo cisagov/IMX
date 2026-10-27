@@ -107,8 +107,8 @@ export class AdminRoleComponent implements OnInit {
       }
     }
 
-    this.apiRootsCollections.forEach((r) => {
-      r.collections.forEach((c) => {
+    this.apiRootsCollections.forEach((r: any) => {
+      r.collections.forEach((c: any) => {
         if (this.collectionsWithRoot.length > 0) {
           if (!this.collectionsWithRoot.find((cwr) => cwr.id === c.id)) {
             this.collectionsWithRoot.push(c);
@@ -136,7 +136,7 @@ export class AdminRoleComponent implements OnInit {
 
   getCollectionsListFromRoot() {
     if (this.rootsToSave && this.rootsToSave.length > 0) {
-      const root = this.apiRootsCollections.find((r) => r.fragment === this.rootsToSave[0]);
+      const root = this.apiRootsCollections.find((r: any) => r.fragment === this.rootsToSave[0]);
 
       if (root) {
         if (this.roleType === 0 || this.roleType === 2 || !("privileges" in this.roleDetails)) {
@@ -155,7 +155,7 @@ export class AdminRoleComponent implements OnInit {
   }
 
   getApiRootDetail(fragment: string) {
-    return this.apiRoots.find((r) => r.fragment === fragment);
+    return this.apiRoots.find((r: any) => r.fragment === fragment);
   }
 
   addRoleToCollection(
@@ -164,8 +164,8 @@ export class AdminRoleComponent implements OnInit {
     role: string,
     roleType: "readers" | "writers",
   ) {
-    const root = this.apiRoots.find((r) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((r) => r.cId === cId);
+    const root: any = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
+    const rw = root?.rws.find((r: any) => r.cId === cId);
     if (!rw) return;
 
     if (roleType === "readers") {
@@ -179,7 +179,7 @@ export class AdminRoleComponent implements OnInit {
 
   pushReaders(rw: CollectionRoles, role: string) {
     if (rw.readers && rw.readers.length > 0) {
-      if (!rw.readers.some((r) => r === role)) {
+      if (!rw.readers.some((r: any) => r === role)) {
         rw.readers.push(role);
       }
     } else {
@@ -191,7 +191,7 @@ export class AdminRoleComponent implements OnInit {
 
   pushWriters(rw: CollectionRoles, role: string) {
     if (rw.writers && rw.writers.length > 0) {
-      if (!rw.writers.some((r) => r === role)) {
+      if (!rw.writers.some((r: any) => r === role)) {
         rw.writers.push(role);
       }
     } else {
@@ -207,13 +207,13 @@ export class AdminRoleComponent implements OnInit {
     role: string,
     roleType: "readers" | "writers",
   ) {
-    const root = this.apiRoots.find((r) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((r) => r.cId === cId);
+    const root: any = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
+    const rw = root?.rws.find((r: any) => r.cId === cId);
     if (!rw) return;
 
     if (roleType === "readers") {
       if (rw.readers && rw.readers.length > 0) {
-        const index = rw.readers.findIndex((r) => r === role);
+        const index = rw.readers.findIndex((r: any) => r === role);
         if (index !== -1) {
           rw.readers.splice(index, 1);
         }
@@ -222,7 +222,7 @@ export class AdminRoleComponent implements OnInit {
 
     if (roleType === "writers") {
       if (rw.writers && rw.writers.length > 0) {
-        const index = rw.writers.findIndex((r) => r === role);
+        const index = rw.writers.findIndex((r: any) => r === role);
         if (index !== -1) {
           rw.writers.splice(index, 1);
         }
@@ -331,7 +331,7 @@ export class AdminRoleComponent implements OnInit {
 
   selectApiRoot(event: ValueChangeEvent) {
     if (inputValue(event)) {
-      const root = this.apiRoots.find((r) => r.apiRoot.title === inputValue(event));
+      const root = this.apiRoots.find((r: any) => r.apiRoot.title === inputValue(event));
 
       if (root) {
         this.currentRootTitle = root.apiRoot.title;

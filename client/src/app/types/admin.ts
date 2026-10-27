@@ -22,7 +22,7 @@ export interface ApiRootConfig {
 export interface AdminRoot {
   fragment: string;
   apiRoot: ApiRootConfig;
-  rws: CollectionRoles[];
+  rws: CollectionRoles[] | null;
   collections?: AdminCollection[];
 }
 
