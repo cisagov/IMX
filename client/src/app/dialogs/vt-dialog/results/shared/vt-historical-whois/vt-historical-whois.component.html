@@ -1,0 +1,46 @@
+<app-vt-relation-section
+  heading="Historical Whois Lookups"
+  [relation]="relation"
+  loadingText="Loading historical WHOIS..."
+  [emptyText]="'No historical WHOIS data available for this ' + subject + '.'"
+  (loadMore)="loadMore.emit()"
+>
+  <div class="scrollable-table-container">
+    <table class="whois-table">
+      <thead>
+        <tr>
+          <th>Last Updated</th>
+          <th class="text-center">Organization</th>
+          <th class="text-center">Email</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (record of items; track record.id) {
+          <tr class="whois-row" (click)="toggleWhoisRecord(record.id)">
+            <td>
+              <fa-icon
+                [icon]="faChevronRight"
+                class="expand-toggle"
+                [class.expanded]="isWhoisRecordExpanded(record.id)"
+              ></fa-icon>
+              {{
+                record.attributes?.last_updated
+                  ? (record.attributes.last_updated * 1000 | date: "yyyy-MM-dd")
+                  : "—"
+              }}
+            </td>
+            <td>{{ getWhoisOrganization(record) }}</td>
+            <td>{{ getWhoisEmail(record) }}</td>
+          </tr>
+          @if (isWhoisRecordExpanded(record.id) && record.attributes?.whois_map) {
+            <tr class="whois-expand-row">
+              <td colspan="3">
+                <pre class="whois-content m-0">{{ getWhoisRawText(record) }}</pre>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</app-vt-relation-section>

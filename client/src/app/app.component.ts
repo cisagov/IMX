@@ -113,6 +113,13 @@ export class AppComponent implements OnInit {
       console.error(err);
     }
 
+    this.announcementService.show(
+      "Last Access:",
+      this.envService.getConfig("last_access"),
+      "success",
+      false,
+    );
+
     this.stixService.getData().subscribe((data) => {
       switch (data.type) {
         case "hide-help":

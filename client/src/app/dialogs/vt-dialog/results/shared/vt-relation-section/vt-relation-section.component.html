@@ -1,0 +1,67 @@
+<ng-template #content><ng-content /></ng-template>
+
+<div class="vt-section mb-4">
+  <h5 class="vt-section-header mb-3">
+    {{ heading }}
+    @if (!countLabel && items.length > 0) {
+      <span class="text-muted fw-normal fs-6 ms-2"
+        >({{ relation?.cursor ? "More than " + items.length : items.length }})</span
+      >
+    }
+  </h5>
+
+  @if (relation?.loading) {
+    <div class="text-center py-3">
+      <div class="spinner-border spinner-border-sm text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <div class="text-muted mt-2">{{ loadingText }}</div>
+    </div>
+  } @else if (relation?.error) {
+    <div class="alert alert-warning mb-0">
+      {{ relation.error }}
+    </div>
+  } @else if (items.length > 0) {
+    @if (countLabel) {
+      <div class="vt-properties section-content">
+        <!-- Summary -->
+        <div class="vt-property-row mb-2">
+          <span class="vt-property-label">{{ countLabel }}:</span>
+          <span class="vt-property-value">
+            <strong>{{ relation?.cursor ? "More than " + items.length : items.length }}</strong>
+            @if (relation?.cursor) {
+              <span class="text-muted ms-2">(Showing most recent {{ items.length }})</span>
+            }
+          </span>
+        </div>
+
+        <ng-container [ngTemplateOutlet]="content" />
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="content" />
+    }
+
+    @if (relation?.cursor) {
+      <div class="text-center mt-3">
+        <button
+          class="btn btn-outline-primary btn-sm"
+          (click)="loadMore.emit()"
+          [disabled]="relation.loadingMore"
+        >
+          @if (relation.loadingMore) {
+            <span
+              class="spinner-border spinner-border-sm me-2"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            Loading...
+          } @else {
+            Load More (40)
+          }
+        </button>
+      </div>
+    }
+  } @else {
+    <div class="alert alert-info mb-0">{{ emptyText }}</div>
+  }
+</div>

@@ -1,0 +1,595 @@
+<div class="dashboard-card main-card mb-3">
+  <div class="d-flex flex-column ps-4 pe-4 pb-3">
+    <div class="p-3 card-title card-header">
+      <div
+        (click)="expandedChange.emit(!expanded)"
+        class="d-flex justify-content-between cursor-pointer align-items-center"
+      >
+        <div class="ms-2 d-flex align-items-center">
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <input
+              type="checkbox"
+              class="form-check-input"
+              [checked]="included"
+              style="margin-top: 0; margin-right: 0"
+              (change)="includedChange.emit()"
+              title="Include in STIX objects"
+            />
+          </div>
+          <div>
+            <span class="badge bg-info me-2">URL</span>
+            <span class="hash-text me-3" style="word-break: break-all">{{ url }}</span>
+            <span class="badge" [ngClass]="result.hasData ? 'bg-success' : 'bg-secondary'">
+              {{ result.hasData ? "Data Available" : "No Data" }}
+            </span>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center">
+          <div class="d-flex align-items-center me-3 file-metadata">
+            <div class="metadata-column">
+              <div class="metadata-label">Status Code</div>
+              <div class="metadata-value">
+                {{ statusCode() ? statusCode() : "N/A" }}
+              </div>
+            </div>
+            <div class="metadata-column ms-1">
+              <div class="metadata-label">Status</div>
+              <div class="metadata-value">
+                {{ lastAnalysis() ? formatResolutionDate(lastAnalysis()) : "N/A" }}
+              </div>
+            </div>
+          </div>
+
+          <div class="vr mx-3"></div>
+
+          <div
+            class="d-flex flex-column align-items-center me-3"
+            (click)="$event.stopPropagation()"
+          >
+            <button
+              class="btn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              aria-label="Download"
+              title="Download"
+            >
+              <fa-icon [icon]="faDownload" class="sidebar-icon"></fa-icon>
+              <fa-icon
+                [icon]="faCaretDown"
+                class="ms-1"
+                style="font-size: 0.65em; color: #8d9498"
+              ></fa-icon>
+            </button>
+            <ul class="dropdown-menu">
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('vt')"
+                  >VT JSON</a
+                >
+              </li>
+              <li>
+                <a
+                  class="dropdown-item pointer"
+                  style="color: #212529; font-size: 14px"
+                  (click)="download.emit('stix')"
+                  >STIX</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <button
+            type="button"
+            class="btn"
+            [ngClass]="{
+              rotate: !expanded,
+              'rotate-back': expanded,
+            }"
+          >
+            <fa-icon class="sidebar-icon" [icon]="faAngleDoubleUp"></fa-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (expanded) {
+      <ul class="nav nav-underline ms-3 ip-result-tabs">
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'summary' }"
+            (click)="tabChange.emit('summary')"
+            >Summary</a
+          >
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'detection' }"
+            (click)="tabChange.emit('detection')"
+            >Detection</a
+          >
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link pointer"
+            [ngClass]="{ active: tab === 'details' }"
+            (click)="tabChange.emit('details')"
+            >Details</a
+          >
+        </li>
+      </ul>
+
+      <div class="card-body pt-2">
+        @if (result.hasData) {
+          <!-- URL SUMMARY TAB -->
+          @if (tab === "summary") {
+            <!-- Page Stats -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">Page Stats</h5>
+              <div class="vt-properties section-content">
+                <div class="row g-2">
+                  <div class="col-md-4">
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Response Size:</span>
+                      <span class="vt-property-value">{{ responseSizeDisplay() }}</span>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">HTTP Status:</span>
+                      <span class="vt-property-value">{{ statusCode() ?? "N/A" }}</span>
+                    </div>
+                  </div>
+                  <div class="col-md-4">
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">Cookies:</span>
+                      <span class="vt-property-value">{{ cookieCount() }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- URL Overview -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">URL Overview</h5>
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Vendors Analysis:</span>
+                  <span
+                    class="vt-property-value"
+                    [ngClass]="maliciousCount() > 0 ? 'malicious' : ''"
+                  >
+                    {{ maliciousCount() }}/{{ totalEngines() }}
+                    security vendors flagged this URL as malicious
+                  </span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Final URL:</span>
+                  <span class="vt-property-value" style="word-break: break-all">{{
+                    finalUrl()
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Domain:</span>
+                  <span class="vt-property-value">{{ hostname() || "N/A" }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Serving IP:</span>
+                  <span class="vt-property-value">
+                    {{ servingIp() || "N/A" }}
+                    @if (country()) {
+                      <span class="badge bg-secondary ms-1">{{ country() }}</span>
+                    }
+                  </span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Current Status Code:</span>
+                  <span class="vt-property-value">{{ statusCode() ?? "N/A" }}</span>
+                </div>
+                @if (title()) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Title:</span>
+                    <span class="vt-property-value">{{ title() }}</span>
+                  </div>
+                }
+                @if (categoryValues().length > 0) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Category:</span>
+                    <span class="vt-property-value">
+                      @for (cat of categoryValues(); track cat) {
+                        <span class="badge bg-secondary me-1">{{ cat }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+                @if (tags().length > 0) {
+                  <div class="vt-property-row">
+                    <span class="vt-property-label">Tags:</span>
+                    <span class="vt-property-value">
+                      @for (tag of tags(); track tag) {
+                        <span class="badge bg-secondary me-1">{{ tag }}</span>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- History -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">History</h5>
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <span class="vt-property-label">First Submission:</span>
+                  <span class="vt-property-value">{{
+                    formatVtTimestampUtc(firstSubmission())
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Last Submission:</span>
+                  <span class="vt-property-value">{{
+                    formatVtTimestampUtc(lastSubmission())
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Last Analysis:</span>
+                  <span class="vt-property-value">{{ formatVtTimestampUtc(lastAnalysis()) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Web Technologies -->
+            @if (webTechnologies().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Web Technologies</h5>
+                <div class="scrollable-table-container">
+                  <table class="whois-table">
+                    <thead>
+                      <tr>
+                        <th>Technology</th>
+                        <th>Version</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (tech of webTechnologies(); track tech.technology) {
+                        <tr>
+                          <td>{{ tech.technology }}</td>
+                          <td>{{ tech.version }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- URL DETECTION TAB -->
+          @if (tab === "detection") {
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">Analysis Summary:</h5>
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Malicious:</span>
+                  <span class="vt-property-value text-danger">{{ analysisStats().malicious }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Suspicious:</span>
+                  <span class="vt-property-value text-warning">{{
+                    analysisStats().suspicious
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Clean:</span>
+                  <span class="vt-property-value">{{ analysisStats().harmless }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Undetected:</span>
+                  <span class="vt-property-value">{{ analysisStats().undetected }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (detectionResults().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Detections:</h5>
+                <div
+                  class="vt-properties section-content"
+                  style="max-height: 400px; overflow-y: auto"
+                >
+                  <div class="row g-1">
+                    @for (detection of detectionResults(); track detection.engine) {
+                      <div class="col-md-6">
+                        <div class="vt-property-row">
+                          <span class="vt-property-label detections-width">{{
+                            detection.engine_name
+                          }}</span>
+                          <span
+                            class="vt-property-value d-flex align-items-center"
+                            [ngClass]="{
+                              clean:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'clean',
+                              malicious:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'malicious',
+                              suspicious:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'suspicious',
+                              error:
+                                getDetectionCategory(detection.result, detection.category) ===
+                                'error',
+                            }"
+                          >
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) ===
+                              "malicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) ===
+                              "suspicious"
+                            ) {
+                              <fa-icon
+                                [icon]="faExclamationTriangle"
+                                class="detection-icon me-2"
+                              ></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) === "error"
+                            ) {
+                              <fa-icon [icon]="faBan" class="detection-icon me-2"></fa-icon>
+                            }
+                            @if (
+                              getDetectionCategory(detection.result, detection.category) === "clean"
+                            ) {
+                              <fa-icon [icon]="faCheckCircle" class="detection-icon me-2"></fa-icon>
+                            }
+                            {{ getDetectionDisplayText(detection.result, detection.category) }}
+                          </span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- URL DETAILS TAB -->
+          @if (tab === "details") {
+            <!-- Categories -->
+            @if (categories().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Categories</h5>
+                <div class="vt-properties section-content">
+                  @for (cat of categories(); track cat.vendor) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">{{ cat.vendor }}:</span>
+                      <span class="vt-property-value">{{ cat.category }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- History -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">History</h5>
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <span class="vt-property-label">First Submission:</span>
+                  <span class="vt-property-value">{{
+                    formatVtTimestampUtc(firstSubmission())
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Last Submission:</span>
+                  <span class="vt-property-value">{{
+                    formatVtTimestampUtc(lastSubmission())
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Last Analysis:</span>
+                  <span class="vt-property-value">{{ formatVtTimestampUtc(lastAnalysis()) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- HTTP Response -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">HTTP Response</h5>
+              <div class="vt-properties section-content">
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Final URL:</span>
+                  <span class="vt-property-value" style="word-break: break-all">{{
+                    finalUrl()
+                  }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Serving IP Address:</span>
+                  <span class="vt-property-value">
+                    {{ servingIp() || "N/A" }}
+                    @if (country()) {
+                      <span class="badge bg-secondary ms-1">{{ country() }}</span>
+                    }
+                  </span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Status Code:</span>
+                  <span class="vt-property-value">{{ statusCode() ?? "N/A" }}</span>
+                </div>
+                <div class="vt-property-row">
+                  <span class="vt-property-label">Body Length:</span>
+                  <span class="vt-property-value">{{ responseSizeDisplay() }}</span>
+                </div>
+              </div>
+              @if (responseHeaders().length > 0) {
+                <div class="vt-section mb-4 mt-4">
+                  <h5 class="vt-section-header mb-3">Headers</h5>
+                  <div class="vt-properties section-content">
+                    @for (header of responseHeaders(); track header.name) {
+                      <div class="vt-property-row">
+                        <span class="vt-property-label">{{ header.name }}:</span>
+                        <span class="vt-property-value" style="word-break: break-all">{{
+                          header.value
+                        }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- HTML Info -->
+            @if (htmlMeta().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">HTML Info</h5>
+                <div class="vt-properties section-content">
+                  <span class="vt-property-label">Title:</span>
+                  <span class="vt-property-value">{{ title() || "Not Found" }}</span>
+                  <h6 class="vt-section-header mb-3 mt-4">Meta Tags</h6>
+                  @for (meta of htmlMeta(); track meta.name) {
+                    <div class="vt-property-row">
+                      <span class="vt-property-label">{{ meta.name }}:</span>
+                      <span class="vt-property-value" style="word-break: break-all">{{
+                        meta.value
+                      }}</span>
+                    </div>
+                  }
+
+                  <h6 class="vt-section-header mb-3 mt-4">Trackers</h6>
+                  <div class="vt-property-row">
+                    <span class="vt-property-value">
+                      @if (trackers().length > 0) {
+                        @for (tracker of trackers(); track tracker) {
+                          <span class="badge bg-secondary me-1">{{ tracker }}</span>
+                        }
+                      } @else {
+                        Not Found
+                      }
+                    </span>
+                  </div>
+                </div>
+              </div>
+            }
+
+            <!-- Network Requests / HTTPS Transactions -->
+            <div class="vt-section mb-4">
+              <h5 class="vt-section-header mb-3">Network Requests / HTTPS Transactions</h5>
+              <div class="scrollable-table-container auto-height">
+                <table class="whois-table network-requests-table">
+                  <thead>
+                    <tr>
+                      <th>URL</th>
+                      <th>Status</th>
+                      <th>Detections</th>
+                      <th>Relation Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (tx of httpTransactions(); track tx.url) {
+                      <tr>
+                        <td>
+                          <span style="word-break: break-all">{{ tx.url }}</span>
+                          @if (tx.contentType) {
+                            <span class="badge bg-secondary ms-2 align-middle">{{
+                              tx.contentType
+                            }}</span>
+                          }
+                        </td>
+                        <td>{{ tx.status ?? "N/A" }}</td>
+                        <td [ngClass]="tx.malicious > 0 ? 'text-danger' : ''">
+                          {{ tx.malicious }} / {{ tx.total }}
+                        </td>
+                        <td>{{ tx.date ? formatResolutionDate(tx.date) : "N/A" }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Javascript Global Variables -->
+            @if (javascriptVariables().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Javascript Global Variables</h5>
+                <div class="scrollable-table-container">
+                  <table class="whois-table js-variables-table">
+                    <thead>
+                      <tr>
+                        <th>Variable name</th>
+                        <th>Type</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (jsVar of javascriptVariables(); track $index) {
+                        <tr>
+                          <td>{{ jsVar.name }}</td>
+                          <td>{{ jsVar.type }}</td>
+                          <td style="word-break: break-all">{{ jsVar.value }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+
+            <!-- Console Messages -->
+            @if (consoleMessages().length > 0) {
+              <div class="vt-section mb-4">
+                <h5 class="vt-section-header mb-3">Console Messages</h5>
+                <div class="scrollable-table-container">
+                  <table class="whois-table console-messages-table">
+                    <thead>
+                      <tr>
+                        <th>URL/Text</th>
+                        <th>Source</th>
+                        <th>Level</th>
+                        <th>Message</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (msg of consoleMessages(); track $index) {
+                        <tr>
+                          <td style="word-break: break-all">
+                            {{ msg.sourceFile || "—" }}
+                          </td>
+                          <td>
+                            <span class="badge bg-secondary">{{ msg.source }}</span>
+                          </td>
+                          <td>
+                            <span class="badge" [ngClass]="consoleLevelBadgeClass(msg.level)">{{
+                              msg.level
+                            }}</span>
+                          </td>
+                          <td style="word-break: break-all">{{ msg.message }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            }
+          }
+        } @else {
+          <div class="alert alert-warning">No data found for this URL.</div>
+        }
+      </div>
+    }
+  </div>
+</div>

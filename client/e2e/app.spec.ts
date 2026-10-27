@@ -28,13 +28,23 @@ async function addArtifact(appPage: Page) {
   await expect(appPage.locator("span", { hasText: url }).last()).toBeVisible();
 }
 
+async function closeLastAccess(appPage: Page) {
+  const toast_message = appPage.getByRole("button").filter({ hasText: "Close" });
+  //If status toast message appears, dismiss it
+  if (await toast_message.isVisible()) {
+    await toast_message.click();
+  }
+}
+
 test("adds an artifact with a URL and hash to the local bundle", async ({ appPage }) => {
+  await closeLastAccess(appPage);
   await addArtifact(appPage);
 });
 
 test("publishes through the selected TAXII root and polls pending status to completion", async ({
   appPage,
 }) => {
+  await closeLastAccess(appPage);
   await addArtifact(appPage);
   await appPage.locator("#open-publish-btn").click();
   await appPage.getByPlaceholder("Enter a name for your bundle.").fill("Browser publication");
