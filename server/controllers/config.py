@@ -1,8 +1,10 @@
+from datetime import datetime
 from typing import Any
 
 from fastapi import HTTPException, Request
 
 from controllers.user import format_user_profile, get_users
+from db import post_doc, search_docs, update_doc
 from startup.auth import get_current_user
 from startup.env import Settings, settings
 
@@ -21,6 +23,7 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
         "auth_mode": app_settings.auth_mode,
         "decider": app_settings.config.get("decider", {}),
         "default_identity": app_settings.config.get("default_identity", {}),
+        "last_access": await get_and_update_last_access(str(user.get("username"))),
         "oidc_provider": app_settings.oidc_provider,
         "oidc_issuer": app_settings.oidc_issuer,
         "tlp_config": app_settings.config.get("tlp_config", {}),
@@ -28,6 +31,28 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
         "user": user,
         "user_list": user_list,
     }
+
+
+async def get_and_update_last_access(user: str) -> str:
+    index: str = f"user-data-{user}"
+    query_data: dict = {"feature.keyword": "last-access"}
+    now: str = datetime.now().isoformat()
+
+    get_res: dict = await search_docs(index, query_data, 0, 1, {}, True)
+    if get_res is None:
+        doc: dict = {"feature": "last-access", "@created_timestamp": now, "value": now}
+        await post_doc(index, doc)
+
+        return "N/A"
+
+    doc: dict = get_res.get("hits", {}).get("hits", [])[0].get("_source", {})
+    doc_id: str = get_res.get("hits", {}).get("hits", [])[0].get("_id", "")
+    result: str = get_res.get("hits", {}).get("hits", [])[0].get("_source", {}).get("value", "")
+
+    doc["value"] = now
+    await update_doc(index, doc_id, doc)
+
+    return result
 
 
 def get_taxii_conf(app_settings: Settings, key: str) -> dict:
