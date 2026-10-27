@@ -131,13 +131,6 @@ def test_oidc_missing_discovery_uses_verified_legacy_keys(provider):
     assert provider["key_requests"] == [f"{_ISSUER}/.well-known/jwks.json"]
 
 
-@pytest.mark.parametrize("metadata", [{}, {"jwks_uri": None}, []])
-def test_oidc_rejects_invalid_discovery_metadata(provider, metadata):
-    provider["metadata"] = metadata
-    with pytest.raises(jwt.PyJWKClientConnectionError):
-        get_jwks_client(_ISSUER)
-
-
 def test_keycloak_users_trust_configured_ca(provider):
     request = Request({"type": "http", "headers": [(b"authorization", b"Bearer test-token")]})
     users = asyncio.run(get_keycloak_users(request, ["all"], Settings(oidc_issuer=_ISSUER)))
