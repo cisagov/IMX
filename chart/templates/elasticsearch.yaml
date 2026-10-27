@@ -4,6 +4,7 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: elastic-data-pv-claim
   labels:
     app: {{ .Values.elastic.app }}
@@ -19,6 +20,7 @@ spec:
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: elastic-snapshots-pv-claim
   labels:
     app: {{ .Values.elastic.app }}
@@ -34,6 +36,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.elastic.name }}
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit | default 3 }}
@@ -99,6 +102,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.elastic.name }}
   labels:
     app: {{ .Values.elastic.app }}

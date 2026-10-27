@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { Component, DOCUMENT, Inject, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { faBell } from "@fortawesome/free-regular-svg-icons";
 import {
@@ -20,9 +20,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { EnvService } from "../env-service/env.service";
-import { LoggingService } from "../logging-service/logging.service";
 import { StixService } from "../stix-service.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { toApiError, type TaxiiStatus } from "../types/api";
 import {
   submissionCollectionId,
@@ -39,101 +39,55 @@ import {
   standalone: false,
 })
 export class UserDataComponent implements OnInit {
-  activeTab: string = "";
-  statusQueryError: string = "";
-  sortKey: string = "";
-  currentSelection: string = "";
+  protected faArrowRight = faArrowRight;
+  protected faArrowLeft = faArrowLeft;
+  protected faAngleUp = faAngleUp;
+  protected faAngleDown = faAngleDown;
+  protected faClock = faClock;
+  protected faStop = faStop;
+  protected faCheck = faCheck;
+  protected faDownload = faDownload;
+  protected faRight = faAngleDoubleRight;
+  protected faFile = faFile;
+  protected faCloud = faCloud;
+  protected faBell = faBell;
+  protected faSave = faSave;
+  protected faCaretDown = faCaretDown;
+  protected faCaretUp = faCaretUp;
+  protected faExternalLink = faExternalLinkAlt;
 
-  isLoading: boolean = false;
-  init: boolean = true;
-  initAuth: boolean = false;
+  protected activeTab: string = "";
+  protected sortKey: string = "";
+  protected currentSelection: string = "";
 
-  totalStatusPages: number = 1;
-  currentStatusPage: number = 1;
-  statusRowNumber: number = -1;
+  protected isLoading: boolean = false;
+  protected expandSidebar: boolean = false;
+  protected submissionExpanded: boolean = true;
 
-  statusQueryResults: Partial<TaxiiStatus> = {};
+  protected totalStatusPages: number = 1;
+  protected currentStatusPage: number = 1;
+  protected statusRowNumber: number = -1;
 
-  statusTable: Submission[] = [];
-  unsortedResults: Submission[] = [];
-  statusIDs: string[] = [];
-  selectionOptions: string[] = [];
+  protected statusQueryResults: Partial<TaxiiStatus> = {};
+  protected statusTable: Submission[] = [];
+  protected selectionOptions: string[] = [];
 
-  faArrowRight = faArrowRight;
-  faArrowLeft = faArrowLeft;
-  faAngleUp = faAngleUp;
-  faAngleDown = faAngleDown;
-  faClock = faClock;
-  faStop = faStop;
-  faCheck = faCheck;
-  faDownload = faDownload;
-  faRight = faAngleDoubleRight;
-  faFile = faFile;
-  faCloud = faCloud;
-  faBell = faBell;
-  faSave = faSave;
-  faCaretDown = faCaretDown;
-  faCaretUp = faCaretUp;
-  faExternalLink = faExternalLinkAlt;
+  private init: boolean = true;
+  private initAuth: boolean = false;
 
-  expandSidebar = false;
-  submissionExpanded = true;
+  private unsortedResults: Submission[] = [];
 
   constructor(
-    public stixService: StixService,
+    protected readonly submissions: SubmissionsService,
+    private readonly stixService: StixService,
     private readonly httpClient: HttpClient,
-    private readonly loggingService: LoggingService,
-    private readonly submissions: SubmissionsService,
     private readonly announcement: AnnouncementService,
     private readonly envService: EnvService,
+    private readonly taxiiService: TaxiiService,
     @Inject(DOCUMENT) private readonly document: Document,
   ) {}
 
-  private async getSubmissions() {
-    this.isLoading = true;
-    this.statusQueryResults = {};
-    this.unsortedResults = [];
-    this.statusTable = [];
-    this.statusIDs = [];
-    this.sortKey = "";
-    this.statusQueryError = "";
-    try {
-      await this.envService.checkAuth("/my-profile");
-      await this.getPage();
-      if (this.init && this.stixService.imxServerConnectionError !== "") this.activeTab = "bundles";
-      this.init = false;
-    } catch (error) {
-      this.statusQueryError = toApiError(error).message;
-    } finally {
-      this.isLoading = false;
-    }
-  }
-
-  private async getSavedBundles() {
-    this.isLoading = true;
-    await this.envService.checkAuth("/my-profile");
-    await this.stixService.getSavedBundles(1, "", undefined);
-    this.isLoading = false;
-  }
-
-  downloadSubmission(obj: Submission) {
-    let data = obj;
-
-    let file = new Blob([JSON.stringify(data)], { type: "text/plain" });
-    let a = document.createElement("a"),
-      url = URL.createObjectURL(file);
-    a.href = url;
-    a.download = obj.docName?.endsWith("json") ? obj.docName : "submission.json";
-    a.click();
-    a.remove();
-  }
-
-  async onUserChange(_event: Event) {
-    this.statusRowNumber = -1;
-    this.statusQueryResults = {};
-
-    this.getSubmissions();
-  }
+  // Public Functions
 
   async ngOnInit(): Promise<void> {
     this.currentSelection = this.envService.getUsername();
@@ -162,7 +116,9 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public changeStatusShow(i: number) {
+  // Protected Functions
+
+  protected changeStatusShow(i: number): void {
     if (this.statusRowNumber === i) {
       this.statusRowNumber = -1;
       this.statusQueryResults = {};
@@ -172,7 +128,56 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public async nextPage(direction: "left" | "right") {
+  protected clickSubmission(event: Event): void {
+    event.stopPropagation();
+
+    if (!this.expandSidebar) {
+      this.expandSidebar = true;
+      this.submissionExpanded = true;
+    } else {
+      this.submissionExpanded = !this.submissionExpanded;
+    }
+  }
+
+  protected enableSidebar(): void {
+    this.expandSidebar = true;
+  }
+
+  protected disableSidebar(): void {
+    this.expandSidebar = false;
+  }
+
+  protected downloadSubmission(obj: Submission): void {
+    let data = obj;
+
+    let file = new Blob([JSON.stringify(data)], { type: "text/plain" });
+    let a = document.createElement("a"),
+      url = URL.createObjectURL(file);
+    a.href = url;
+    a.download = obj.docName?.endsWith("json") ? obj.docName : "submission.json";
+    a.click();
+    a.remove();
+  }
+
+  protected getDate(
+    dateString: string | number | Date | undefined,
+    obj: Submission | null = null,
+  ): string {
+    if (!dateString && obj) dateString = obj.res.request_timestamp;
+
+    const date = new Date(dateString ?? "");
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+
+    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  }
+
+  protected async nextPage(direction: "left" | "right"): Promise<void> {
     switch (direction) {
       case "right":
         this.currentStatusPage++;
@@ -184,7 +189,14 @@ export class UserDataComponent implements OnInit {
     this.getSubmissions();
   }
 
-  public setTab(tab: string) {
+  protected async onUserChange(_event: Event): Promise<void> {
+    this.statusRowNumber = -1;
+    this.statusQueryResults = {};
+
+    this.getSubmissions();
+  }
+
+  protected setTab(tab: string): void {
     if (this.activeTab === tab) return;
     this.activeTab = tab;
 
@@ -204,32 +216,7 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  public getTaxiiServer(server: string) {
-    switch (server) {
-      case `${this.envService.getConfigObj("taxiiServer", "url")}`:
-        return "Default";
-      case `${this.envService.getConfigObj("aisTaxiiServer", "url")}`:
-        return "AIS";
-      default:
-        return server;
-    }
-  }
-
-  private refreshBeforeSort(table: string) {
-    this.statusRowNumber = -1;
-    if (!this.sortKey) {
-      this.sortKey = "";
-      this.unsortedResults = [];
-
-      if (table === "status") {
-        for (let status of this.statusTable) {
-          this.unsortedResults.push(status);
-        }
-      }
-    }
-  }
-
-  public sort(col: string, table: string) {
+  protected sort(col: string, table: string): void {
     if (this.statusTable.length === 0 && table === "status") return;
 
     this.refreshBeforeSort(table);
@@ -256,11 +243,147 @@ export class UserDataComponent implements OnInit {
     }
   }
 
-  private sortResultsDes(col: string, tableArray: Submission[], table: string) {
+  // Private Functions
+
+  private getObjRootCollection(obj: SubmissionHit): string {
+    let result = `${obj._source.root}/`;
+
+    let isCollectionFound = false;
+    for (let root of this.stixService.apiRoots2) {
+      if (obj._source.root === root.title) {
+        for (let col of root.collections) {
+          if (obj._source.collection && col.id === submissionCollectionId(obj._source.collection)) {
+            result += `${col.title}`;
+            isCollectionFound = true;
+            break;
+          }
+        }
+        break;
+      }
+    }
+
+    if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
+      result += submissionCollectionTitle(obj._source.collection);
+    }
+
+    return result;
+  }
+
+  private async getPage(): Promise<void> {
+    const res: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+    const page: any = res.data;
+
+    this.totalStatusPages = Math.ceil(page.total.value / 10);
+    for (let obj of page.hits) {
+      obj._source.root_collection = this.getObjRootCollection(obj);
+
+      try {
+        await this.pollAndPushStatus(obj);
+      } catch (e) {
+        console.error(
+          `**Error Name: ${toApiError(e).name} Error Message ${toApiError(e).message}**`,
+        );
+        this.statusTable.push(obj._source);
+      }
+    }
+  }
+
+  private getRootUrlFromStatus(statusUrl: string): string {
+    const splitStr: string[] = statusUrl.split("/");
+    let res: string = `${splitStr[0]}//`;
+
+    let postCount: number = 2;
+    if (splitStr[splitStr.length - 1] === "") postCount = 3;
+
+    for (let i = 1; i < splitStr.length - postCount; i++) {
+      res += `${splitStr[i]}/`;
+    }
+
+    return res;
+  }
+
+  private async getSavedBundles(): Promise<void> {
+    this.isLoading = true;
+    await this.envService.checkAuth("/my-profile");
+    await this.stixService.getSavedBundles(1, "", undefined);
+    this.isLoading = false;
+  }
+
+  private getStatusIdFromUrl(statusUrl: string): string {
+    const splitStr: string[] = statusUrl.split("/");
+
+    let res: string = splitStr[splitStr.length - 1];
+    if (res === "") res = splitStr[splitStr.length - 2];
+
+    return res;
+  }
+
+  private async getSubmissions(): Promise<void> {
+    this.isLoading = true;
+    this.statusQueryResults = {};
+    this.unsortedResults = [];
+    this.statusTable = [];
+    this.sortKey = "";
+    try {
+      await this.envService.checkAuth("/my-profile");
+      await this.getPage();
+      if (this.init && this.submissions.getError !== "") this.activeTab = "bundles";
+      this.init = false;
+    } catch (error) {
+      console.error(error);
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  private async pollAndPushStatus(obj: SubmissionHit): Promise<void> {
+    if (obj._source.res.id !== "N/A" && obj._source.res.status === "pending") {
+      this.taxiiService
+        .status(
+          this.getStatusIdFromUrl(obj._source.url),
+          this.getRootUrlFromStatus(obj._source.url),
+          true,
+        )
+        .then((data) => {
+          obj._source.res = data;
+          this.statusTable.push(obj._source);
+        })
+        .catch((err) => {
+          console.error(err);
+          this.statusTable.push(obj._source);
+        });
+    } else {
+      if (obj._source.res.status === "pending") {
+        this.announcement.show(
+          "Cannot Poll Taxii Server",
+          `Cannot poll for Status ID at: ${obj._source.url}`,
+          "warning",
+          false,
+        );
+      }
+      this.statusTable.push(obj._source);
+    }
+  }
+
+  private refreshBeforeSort(table: string): void {
+    this.statusRowNumber = -1;
+    if (!this.sortKey) {
+      this.sortKey = "";
+      this.unsortedResults = [];
+
+      if (table === "status") {
+        for (let status of this.statusTable) {
+          this.unsortedResults.push(status);
+        }
+      }
+    }
+  }
+
+  private sortResultsDes(col: string, tableArray: Submission[], table: string): any {
     return table === "status" ? this.sortedSubmissions(tableArray, col, 1) : this.statusTable;
   }
 
-  private sortResultsAsc(col: string, tableArray: Submission[], table: string) {
+  private sortResultsAsc(col: string, tableArray: Submission[], table: string): any {
     return table === "status" ? this.sortedSubmissions(tableArray, col, -1) : this.statusTable;
   }
 
@@ -288,167 +411,5 @@ export class UserDataComponent implements OnInit {
     return rows.sort(
       (a, b) => direction * value(a).localeCompare(value(b), undefined, { sensitivity: "base" }),
     );
-  }
-
-  private async getPage() {
-    let page: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
-
-    if (!page.hits) {
-      let errorCode = page.status ? page.status : "0";
-      let errorMessage = page.message
-        ? page.message
-        : `Cannot connect to IMX Server at: ${this.envService.imxServerUrl} Please create a support request using the link in the bottom right for further assistance.`;
-      this.stixService.imxServerConnectionError = `Error code [${errorCode}]: ${errorMessage}`;
-      this.isLoading = false;
-      return;
-    }
-    this.stixService.imxServerConnectionError = "";
-
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", "application/taxii+json;version=2.1")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.stixService.taxiiServer.username + ":" + this.stixService.taxiiServer.password)}`,
-      );
-
-    this.totalStatusPages = Math.ceil(page.total.value / 10);
-    for (let obj of page.hits) {
-      obj._source.root_collection = this.getObjRootCollection(obj);
-
-      try {
-        await this.pollAndPushStatus(obj, httpHeaders);
-      } catch (e) {
-        console.debug(
-          `**Error Name: ${toApiError(e).name} Error Message ${toApiError(e).message}**`,
-        );
-        this.statusTable.push(obj._source);
-      }
-    }
-  }
-
-  getObjRootCollection(obj: SubmissionHit) {
-    let result = `${obj._source.root}/`;
-
-    let isCollectionFound = false;
-    for (let root of this.stixService.apiRoots2) {
-      if (obj._source.root === root.title) {
-        for (let col of root.collections) {
-          if (obj._source.collection && col.id === submissionCollectionId(obj._source.collection)) {
-            result += `${col.title}`;
-            isCollectionFound = true;
-            break;
-          }
-        }
-        break;
-      }
-    }
-
-    if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
-      result += submissionCollectionTitle(obj._source.collection);
-    }
-
-    return result;
-  }
-
-  async pollAndPushStatus(obj: SubmissionHit, httpHeaders: HttpHeaders) {
-    let isDisabled = this.isTaxiiServerDisabled(obj._source.url);
-
-    if (
-      (!isDisabled &&
-        obj._source.res.id !== "N/A" &&
-        obj._source.res.status === "pending" &&
-        (obj._source.taxiiServer === this.envService.getConfigObj("taxiiServer", "url") ||
-          obj._source.taxiiServer === this.envService.getConfigObj("aisTaxiiServer", "url") ||
-          obj._source.taxiiServer === this.stixService.taxiiServer.url)) ||
-      (obj._source.taxiiServer === this.envService.getConfigObj("aisTaxiiServer", "url") &&
-        obj._source.res.message &&
-        (obj._source.res.message.includes("cyberservices@cisa.dhs.gov") ||
-          obj._source.res.message.includes("Pending human review")))
-    ) {
-      this.httpClient.get<any>(obj._source.url, { headers: httpHeaders }).subscribe({
-        next: (data) => {
-          data["original_submission"] = obj._source.res.original_submission;
-          obj._source.res = data;
-
-          this.statusTable.push(obj._source);
-          this.statusTable = this.sortResultsAsc("created_timestamp", this.statusTable, "status");
-        },
-        error: (err) => {
-          console.error(err);
-
-          console.debug(`**Error code: ${err.status}, URL: ${err.url}**`);
-          this.statusTable.push(obj._source);
-        },
-      });
-    } else {
-      if (obj._source.res.status === "pending" && !isDisabled) {
-        this.announcement.show(
-          "Cannot Poll Custom Taxii Server",
-          `Can only poll status of a Custom Taxii Server if currently connected. Try establishing a connection to the server with a red square and try again`,
-          "warning",
-          false,
-        );
-      }
-      this.statusTable.push(obj._source);
-    }
-  }
-
-  isTaxiiServerDisabled(url: string) {
-    let splitUrl = url.split("/");
-    let index = 0;
-
-    for (let i = 0; i < splitUrl.length; i++) {
-      if (splitUrl[i] === "taxii") {
-        index = i - 1;
-        break;
-      }
-    }
-
-    for (let server of this.envService.getConfig("disabledTaxiiServers")) {
-      if (server.includes(splitUrl[index])) return true;
-    }
-
-    return false;
-  }
-
-  getDate(dateString: string | number | Date | undefined, obj: Submission | null = null) {
-    if (!dateString && obj) dateString = obj.res.request_timestamp;
-
-    const date = new Date(dateString ?? "");
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const hours = String(date.getHours()).padStart(2, "0");
-    const minutes = String(date.getMinutes()).padStart(2, "0");
-    const seconds = String(date.getSeconds()).padStart(2, "0");
-
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
-  }
-
-  //Sidebar
-
-  toggleSidebar() {
-    this.expandSidebar = !this.expandSidebar;
-  }
-
-  enableSidebar() {
-    this.expandSidebar = true;
-  }
-
-  disableSidebar() {
-    this.expandSidebar = false;
-  }
-
-  clickSubmission(event: Event) {
-    event.stopPropagation();
-
-    if (!this.expandSidebar) {
-      this.expandSidebar = true;
-      this.submissionExpanded = true;
-    } else {
-      this.submissionExpanded = !this.submissionExpanded;
-    }
   }
 }

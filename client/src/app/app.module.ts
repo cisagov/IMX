@@ -117,10 +117,6 @@ import { GuidedCartModalComponent } from "./guided-components/guided-cart/guided
 import { TotalGuidedCartComponent } from "./guided-components/total-guided-cart/total-guided-cart.component";
 import { ObjectsViewerComponent } from "./objects-viewer/objects-viewer.component";
 import { CustomTaxiiComponent } from "./config/custom-taxii/custom-taxii.component";
-import { AlertTabComponent } from "./user-data/alert-tab/alert-tab.component";
-import { AlertSubscriptionsComponent } from "./user-data/alert-tab/alert-subscriptions/alert-subscriptions.component";
-import { AlertHistoryComponent } from "./user-data/alert-tab/alert-history/alert-history.component";
-import { AlertSubDialogueComponent } from "./user-data/alert-tab/alert-subscriptions/alert-sub-dialogue/alert-sub-dialogue.component";
 
 //Incident Core Extension
 import { AttackerActivityDialogComponent } from "./incident-core-extension/attacker-activity/attacker-activity-dialog.component";
@@ -250,10 +246,6 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     TotalGuidedCartComponent,
     ObjectsViewerComponent,
     CustomTaxiiComponent,
-    AlertSubscriptionsComponent,
-    AlertTabComponent,
-    AlertHistoryComponent,
-    AlertSubDialogueComponent,
     DashboardComponent,
     SubmissionComponentComponent,
     BundleComponentComponent,

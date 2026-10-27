@@ -489,8 +489,6 @@ export class BundleComponent implements OnInit {
 
     this.reportName = this.stixService.reportName;
 
-    this.stixService.getUnreadAlerts();
-
     this.setTlpOptions();
 
     if (this.showBundleObjectsSectionOnly) {
@@ -1758,7 +1756,7 @@ export class BundleComponent implements OnInit {
     if (event.status === "save") {
       this.savingModalData = event;
       if (event.isNew === true) {
-        this.saveBundle(event.destination).then((_data) => {
+        this.saveBundle().then((_data) => {
           this.stixService.setReportName(event.name);
           this.reportName = this.stixService.reportName;
         });
@@ -1837,27 +1835,12 @@ export class BundleComponent implements OnInit {
     let tempDoc = this.savingModalData.bundle;
     tempDoc._source = tempBundle;
 
-    let res: any = await this.savedBundlesService.updateSavedBundle(tempDoc);
-    if (!res.data && !res.data.result && res.data.result !== "updated") {
-      this.announcementService.show(
-        "Error in Saving Bundle",
-        "Error saving Bundle to IMX Server, please either try again or saved locally",
-        "error",
-        false,
+    await this.savedBundlesService.updateSavedBundle(tempDoc);
+    this.addObjectsAsync(this.stixService.objectsToLoad);
+    if (this.selectedBundle2 != "") {
+      this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
+        (bundle) => bundle._source.name !== this.selectedBundle2,
       );
-    } else {
-      this.announcementService.show(
-        "Bundle Saved",
-        "The Bundle was successfully overwritten to My Profile",
-        "success",
-        false,
-      );
-      this.addObjectsAsync(this.stixService.objectsToLoad);
-      if (this.selectedBundle2 != "") {
-        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-          (bundle) => bundle._source.name !== this.selectedBundle2,
-        );
-      }
     }
   }
 
@@ -1920,28 +1903,13 @@ export class BundleComponent implements OnInit {
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }
 
-    switch (this.savingModalData.destination) {
-      case "profile":
-        await this.ifSavingModalDataDestinationProfile(tempBundle);
-        break;
-      case "local":
-        await this.stixService.db.savedBundles
-          .where({ name: this.savingModalData.bundle.name, owner: this.envService.getUsername() })
-          .modify(tempBundle);
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was successfully overwritten locally",
-          "success",
-          false,
-        );
-        break;
-    }
+    await this.ifSavingModalDataDestinationProfile(tempBundle);
 
     this.modalService.dismissAll();
     await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
   }
 
-  async saveBundle(destination: string): Promise<void> {
+  async saveBundle(): Promise<void> {
     const newVersionBundle = this.setNewVersionBundle();
 
     this.isSavingBundle = true;
@@ -1987,28 +1955,12 @@ export class BundleComponent implements OnInit {
     }
 
     try {
-      if (destination === "local") {
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was Saved Locally",
-          "success",
-          false,
+      await this.savedBundlesService.postSavedBundle(tempBundle);
+      this.addObjectsAsync(this.stixService.objectsToLoad);
+      if (this.selectedBundle2 != "") {
+        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
+          (bundle) => bundle._source.name !== this.selectedBundle2,
         );
-      } else {
-        await this.savedBundlesService.postSavedBundle(tempBundle);
-
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was Saved to Server",
-          "success",
-          false,
-        );
-        this.addObjectsAsync(this.stixService.objectsToLoad);
-        if (this.selectedBundle2 != "") {
-          this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-            (bundle) => bundle._source.name !== this.selectedBundle2,
-          );
-        }
       }
     } catch (err) {
       console.error("Error saving bundle:", err);
@@ -4148,11 +4100,17 @@ export class BundleComponent implements OnInit {
   }
 
   hasMispCredentials(): boolean {
-    const selectedUrl = this.mispUrl.replace(/\/+$/, "");
+    const withoutTrailingSlashes = (url: string) => {
+      let end = url.length;
+      while (end > 0 && url[end - 1] === "/") end--;
+      return url.slice(0, end);
+    };
+    const selectedUrl = withoutTrailingSlashes(this.mispUrl);
     return (
       Boolean(this.mispApi) ||
       this.mispServers.some(
-        (server) => server.configured === true && server.url.replace(/\/+$/, "") === selectedUrl,
+        (server) =>
+          server.configured === true && withoutTrailingSlashes(server.url) === selectedUrl,
       )
     );
   }

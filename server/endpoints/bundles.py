@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from controllers.bundles import get_bundles, post_bundle
+from controllers.bundles import delete_bundle, get_bundles, post_bundle, update_bundle
 from controllers.user import format_user_profile
 from startup.auth import get_current_user
 
@@ -22,7 +22,7 @@ class GetParams(BaseModel):
 async def get(params: GetParams = Depends()) -> dict:
     users_list: list = params.users.split("+")
 
-    data: dict = await get_bundles(params.sort, params.from_, params.size, users_list)
+    data: dict = await get_bundles(params.sort, params.from_, params.size, params.query, users_list)
 
     return {"data": data}
 
@@ -42,7 +42,7 @@ class PostPayload(BaseModel):
 
 
 @router.post("")
-async def post(payload: PostPayload, user: dict[str, Any] = Depends(get_current_user)) -> Any:
+async def post(payload: PostPayload, user: dict[str, Any] = Depends(get_current_user)) -> dict:
     return await post_bundle(payload.model_dump(), format_user_profile(user))
 
 
@@ -51,9 +51,8 @@ class DeleteParams(BaseModel):
 
 
 @router.delete("")
-async def delete(params: DeleteParams = Depends()) -> Any:
-    print(params)
-    return {"message": "delete received"}
+async def delete(params: DeleteParams = Depends()) -> dict:
+    return await delete_bundle(params.doc_id)
 
 
 class UpdatePayload(BaseModel):
@@ -62,6 +61,5 @@ class UpdatePayload(BaseModel):
 
 
 @router.put("")
-async def put(payload: UpdatePayload) -> Any:
-    print(payload)
-    return {"message": "put received"}
+async def put(payload: UpdatePayload) -> dict:
+    return await update_bundle(payload.bundle, payload.doc_id)
