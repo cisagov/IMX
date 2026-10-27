@@ -27,7 +27,10 @@ async def authenticate(request: Request, settings: Settings) -> dict[str, Any]:
         )
 
     try:
-        jwks_client = get_jwks_client(settings.oidc_issuer)
+        jwks_client = get_jwks_client(
+            settings.oidc_issuer,
+            ssl_verify=settings.oidc_ssl,
+        )
         signing_key = jwks_client.get_signing_key_from_jwt(token)
 
         decode_kwargs: dict[str, Any] = {

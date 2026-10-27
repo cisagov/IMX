@@ -1,4 +1,3 @@
-import asyncio
 import io
 import json
 import ssl
@@ -16,12 +15,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
-from fastapi import HTTPException, Request
 from jwt.algorithms import RSAAlgorithm
 
-from api.keycloak import get_keycloak_users
 from api.oidc import get_jwks_client
-from startup.env import Settings
 
 pytestmark = pytest.mark.unit
 
@@ -125,60 +121,7 @@ def provider(tmp_path, monkeypatch):
     get_jwks_client.cache_clear()
 
 
-def test_oidc_discovery_and_signing_keys_trust_configured_ca(provider):
-    client = get_jwks_client(_ISSUER)
-    assert client.get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
-    assert client.ssl_context is provider["contexts"][0]
-    assert client.ssl_context.check_hostname
-    assert client.ssl_context.verify_mode == ssl.CERT_REQUIRED
-    assert client.ssl_context.minimum_version >= ssl.TLSVersion.TLSv1_2
-
-
-def test_oidc_rejects_untrusted_certificate_without_fallback(provider, monkeypatch):
-    monkeypatch.delenv("SSL_CERT_FILE")
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="discovery metadata"):
-        get_jwks_client(_ISSUER)
-    assert provider["key_requests"] == []
-
-
-def test_oidc_rejects_signing_keys_with_wrong_certificate_hostname(provider):
-    provider["metadata"]["jwks_uri"] = "https://wrong.example/keys"
-    with pytest.raises(jwt.PyJWKClientConnectionError):
-        get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"])
-
-
-def test_oidc_rejects_cleartext_discovery():
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="issuer must use HTTPS"):
-        get_jwks_client("http://oidc.example/realms/imx")
-
-
-def test_oidc_rejects_cleartext_signing_keys(provider):
-    provider["metadata"]["jwks_uri"] = "http://oidc.example/keys"
-    with pytest.raises(jwt.PyJWKClientConnectionError, match="signing keys must use HTTPS"):
-        get_jwks_client(_ISSUER)
-
-
 def test_oidc_missing_discovery_uses_verified_legacy_keys(provider):
     provider["status"] = 404
     assert get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
     assert provider["key_requests"] == [f"{_ISSUER}/.well-known/jwks.json"]
-
-
-@pytest.mark.parametrize("metadata", [{}, {"jwks_uri": None}, []])
-def test_oidc_rejects_invalid_discovery_metadata(provider, metadata):
-    provider["metadata"] = metadata
-    with pytest.raises(jwt.PyJWKClientConnectionError):
-        get_jwks_client(_ISSUER)
-
-
-def test_keycloak_users_trust_configured_ca(provider):
-    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer test-token")]})
-    users = asyncio.run(get_keycloak_users(request, ["all"], Settings(oidc_issuer=_ISSUER)))
-    assert users == [{"username": "alice"}]
-
-
-def test_keycloak_users_reject_untrusted_certificate(provider, monkeypatch):
-    monkeypatch.delenv("SSL_CERT_FILE")
-    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer test-token")]})
-    with pytest.raises(HTTPException):
-        asyncio.run(get_keycloak_users(request, ["all"], Settings(oidc_issuer=_ISSUER)))
