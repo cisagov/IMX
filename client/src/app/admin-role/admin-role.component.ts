@@ -55,9 +55,9 @@ export class AdminRoleComponent implements OnInit {
   };
 
   constructor(
-    public readonly activeModal: NgbActiveModal,
-    public readonly stixService: StixService,
-    public readonly adminService: AdminService,
+    protected readonly activeModal: NgbActiveModal,
+    protected readonly stixService: StixService,
+    protected readonly adminService: AdminService,
   ) {}
 
   public ngOnInit(): void {

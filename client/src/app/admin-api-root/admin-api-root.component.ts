@@ -168,8 +168,8 @@ export class AdminApiRootComponent implements OnInit {
   private serverValidationApiRoot: any;
 
   constructor(
-    public readonly modalService: NgbModal,
-    public readonly stixService: StixService,
+    protected readonly modalService: NgbModal,
+    protected readonly stixService: StixService,
     private readonly envService: EnvService,
     private readonly adminService: AdminService,
     protected readonly taxiiService: TaxiiService,

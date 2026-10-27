@@ -74,7 +74,7 @@ export class AdminMarkingGroupComponent implements OnInit {
 
   constructor(
     private readonly envService: EnvService,
-    public readonly stixService: StixService,
+    protected readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly adminService: AdminService,
   ) {}
