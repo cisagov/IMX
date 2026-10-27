@@ -32,18 +32,21 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev
 FROM runtime AS prod
 WORKDIR /app
 RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app
-# GID 0 ownership supports arbitrary runtime UIDs.
-COPY --from=build --chown=10001:0 /app/.venv /app/.venv
+# Root-owned application files stay readable by non-root and arbitrary runtime UIDs.
+COPY --from=build /app/.venv /app/.venv
 # IMx keeps application modules at the repository root. Private configuration is mounted at runtime.
-COPY --from=build --chown=10001:0 /app/main.py /app/.env /app/
-COPY --from=build --chown=10001:0 /app/api /app/api
-COPY --from=build --chown=10001:0 /app/auth /app/auth
-COPY --from=build --chown=10001:0 /app/controllers /app/controllers
-COPY --from=build --chown=10001:0 /app/cron /app/cron
-COPY --from=build --chown=10001:0 /app/db /app/db
-COPY --from=build --chown=10001:0 /app/endpoints /app/endpoints
-COPY --from=build --chown=10001:0 /app/logger /app/logger
-COPY --from=build --chown=10001:0 /app/startup /app/startup
+COPY --from=build /app/main.py /app/
+COPY --from=build /app/api /app/api
+COPY --from=build /app/auth /app/auth
+COPY --from=build /app/controllers /app/controllers
+COPY --from=build /app/cron /app/cron
+COPY --from=build /app/db /app/db
+COPY --from=build /app/endpoints /app/endpoints
+COPY --from=build /app/logger /app/logger
+COPY --from=build /app/startup /app/startup
+# Runtime configuration and uploads are mounted separately. Preserve executable bits
+# in the virtual environment while removing write access to shipped code and packages.
+RUN chmod -R a+rX,a-w /app
 USER 10001
 ENV PATH="/app/.venv/bin:$PATH"
 # Bytecode writes are disabled for a read-only runtime filesystem.

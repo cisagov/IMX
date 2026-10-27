@@ -28,6 +28,8 @@ import { GuidedService } from "@app/guided.service";
 import moment from "moment";
 import moment_tz from "moment-timezone";
 import all_schemas from "../../bundle/schemas.json";
+import { isDirectoryPath } from "../../models/directory";
+import { isHttpUrl } from "../../shared/utils/http-url";
 
 interface ObservableField {
   currentField: string;
@@ -596,9 +598,7 @@ export class HowObservableComponent implements OnInit, OnDestroy {
   };
 
   validationRegex: Record<string, RegExp> = {
-    url: new RegExp("^(https?://)?([a-zA-Z0-9-]+.)+[a-zA-Z]{2,}(:[0-9]{1,5})?(/[^s]*)?$"),
     payload_bin: new RegExp(/^(?:[A-Za-z\d+/]{4})*(?:[A-Za-z\d+/]{3}=|[A-Za-z\d+/]{2}==)?$/),
-    path: new RegExp("^(?=^.{1,200})(.*)(/|\\\\)+([^/]*)$"),
     domain_name: new RegExp(
       "^((?!-))(xn--)?[a-z0-9][a-z0-9-_]{0,61}[a-z0-9]{0,1}.(xn--)?([a-z0-9-]{1,61}|[a-z0-9-]{1,30}.[a-z]{2,})$",
     ),
@@ -1772,7 +1772,7 @@ export class HowObservableComponent implements OnInit, OnDestroy {
       "SHA-512": new RegExp("^[a-f0-9]{128}$"),
       "SHA3-256": new RegExp("^[A-Fa-f0-9]{64}$"),
       "SHA3-512": new RegExp("^[A-Fa-f0-9]{128}$"),
-      SSDEEP: new RegExp("^(d{3}):(w*)+(w*):(w*)$"),
+      SSDEEP: /^[0-9]+:[A-Za-z0-9+/]*:[A-Za-z0-9+/]*$/,
       TLSH: new RegExp("^T1[a-fA-F0-9]{70}$"),
     };
 
@@ -1909,10 +1909,18 @@ export class HowObservableComponent implements OnInit, OnDestroy {
         break;
       case "URL":
       case "url":
-        if (this.validationRegex["url"].test(input.value)) {
+        if (isHttpUrl(input.value)) {
           input.error = "";
         } else {
           input.error = "Must be a valid URL or URI";
+          return false;
+        }
+        break;
+      case "path":
+        if (isDirectoryPath(input.value)) {
+          input.error = "";
+        } else {
+          input.error = "Not a valid Path";
           return false;
         }
         break;
@@ -1920,7 +1928,11 @@ export class HowObservableComponent implements OnInit, OnDestroy {
         let identifier = this.currentObservableType.toLowerCase();
         identifier = identifier.replace(" ", "_");
 
-        if (this.validationRegex[identifier].test(input.value)) {
+        if (
+          identifier === "url"
+            ? isHttpUrl(input.value)
+            : this.validationRegex[identifier].test(input.value)
+        ) {
           input.error = "";
         } else {
           input.error = `Not a valid ${this.currentObservableType}`;

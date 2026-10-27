@@ -3,6 +3,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.kibana.name }}
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit | default 3 }}
@@ -22,6 +23,13 @@ spec:
         {{- toYaml .Values.kibana.podSecurityContext | nindent 8 }}
       imagePullSecrets:
         - name: regcred
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: data
+          emptyDir:
+            sizeLimit: 512Mi
       containers:
         - name: {{ .Values.kibana.name }}
           securityContext:
@@ -31,6 +39,11 @@ spec:
           image: "{{ .Values.kibana.image}}:{{ .Values.kibana.tag }}"
           imagePullPolicy: "{{ .Values.kibana.imagePullPolicy }}"
 
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data
+              mountPath: /usr/share/kibana/data
           env:
             - name:  ELASTICSEARCH_PASSWORD
               valueFrom:
@@ -47,6 +60,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.kibana.name }}
   labels:
     app: {{ .Values.kibana.app }}
@@ -61,6 +75,7 @@ spec:
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: kibana-route
 spec:
   path: /

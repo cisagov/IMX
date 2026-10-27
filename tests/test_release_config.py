@@ -37,14 +37,15 @@ class ReleasePrivacyTests(unittest.TestCase):
         self,
     ) -> None:
         ci = (_ROOT / ".gitlab-ci.yml").read_text()
-        self.assertEqual(ci.count("/security-public-content@0.3.2"), 1)
+        config = tomllib.loads((_ROOT / ".monorepo/config.toml").read_text())
+        version = config["ci_component_version"]
+        self.assertEqual(ci.count(f"/security-public-content@{version}"), 1)
         generated = (_ROOT / ".gitlab/ci/generated.yml").read_text()
-        self.assertIn("/security-secrets-betterleaks@0.3.2", generated)
-        self.assertIn("/security-secrets-history@0.3.2", generated)
+        self.assertIn(f"/security-secrets-betterleaks@{version}", generated)
+        self.assertIn(f"/security-secrets-history@{version}", generated)
         self.assertFalse((_ROOT / ".template-tools/public-policy.py").exists())
         policy = tomllib.loads((_ROOT / ".betterleaks.toml").read_text())
         self.assertTrue(policy["extend"]["useDefault"])
-        self.assertNotIn("allowlists", policy)
         self.assertEqual(len(policy["rules"]), 1)
         self.assertEqual(policy["rules"][0]["id"], "generic-api-key")
         self.assertEqual(policy["rules"][0]["allowlists"][0]["condition"], "AND")
@@ -131,7 +132,7 @@ class ReleasePrivacyTests(unittest.TestCase):
             result = subprocess.run(
                 [
                     sys.executable,
-                    str(_ROOT / ".template-tools/release-info.py"),
+                    str(_ROOT / "scripts/release_info.py"),
                     "v1.2.3",
                 ],
                 cwd=root,

@@ -16,6 +16,9 @@ config_roots = [
 uv = "0.12.22" # Python-based hook checks
 python = "3.14"
 "pipx:copier" = "9.17.0"
+# The public CLI download must not use this instance's GitLab credentials.
+glab = { version = "1.123.0", install_env = { GITLAB_TOKEN = false, MISE_GITLAB_TOKEN = false } }
+jq = "1.8.2"
 node = "24"
 "npm:oxfmt" = "0.58"
 hk = "2.4.0"
@@ -214,7 +217,7 @@ description = "Update root and component templates"
 run = "python3 .monorepo/monorepoctl.py update"
 
 [tasks."template:check"]
-description = "Validate template provenance and generated configuration"
+description = "Validate component registration and generated configuration"
 run = "python3 .monorepo/monorepoctl.py check"
 
 [tasks."commit:check"]
@@ -241,23 +244,57 @@ run = "mise run --continue-on-error 'security:secrets:betterleaks' ::: 'security
 
 [tasks."security:secrets:betterleaks"]
 description = "Scan secrets with betterleaks"
-run = "node .template-tools/scan-secrets.mjs betterleaks"
+run = '''
+umask 077
+mkdir -p reports
+rm -f reports/betterleaks.json
+betterleaks dir . --redact=100 --validation=false --exit-code 1 \
+  --report-format template --report-template .betterleaks-report.tpl \
+  --report-path reports/betterleaks.json >/dev/null 2>&1
+'''
 
 [tasks."security:secrets:history"]
 description = "Scan complete Git history"
-run = "node .template-tools/scan-secrets.mjs history"
+run = '''
+umask 077
+mkdir -p reports
+rm -f reports/betterleaks-history.json
+betterleaks git . --redact=100 --validation=false --exit-code 1 \
+  --report-format template --report-template .betterleaks-report.tpl \
+  --report-path reports/betterleaks-history.json >/dev/null 2>&1
+'''
 
 [tasks."security:sca"]
 description = "Scan dependency vulnerabilities"
+# Component scans share Trivy's database cache.
+env = { MISE_JOBS = "1" }
 run = "python3 .monorepo/monorepoctl.py run-task security:sca"
 
 [tasks."security:secrets:trivy"]
 description = "Scan secrets with Trivy"
-run = "node .template-tools/scan-secrets.mjs trivy"
+run = '''
+umask 077
+mkdir -p reports
+rm -f reports/trivy-secrets.json
+trivy fs --scanners secret --offline-scan --skip-db-update --skip-java-db-update \
+  --skip-check-update --disable-telemetry --skip-version-check --server '' --exit-code 1 \
+  --format template --template @.trivy-secrets-report.tpl \
+  --output reports/trivy-secrets.json . >/dev/null 2>&1
+'''
 
 [tasks."security:iac"]
 description = "Scan infrastructure configuration"
-run = "trivy config --exit-code 1 ."
+run = '''
+# Render both supported databases in an explicit namespace, as deployments do.
+render_dir=$(mktemp -d .trivy-chart.XXXXXX)
+trap 'rm -rf "$render_dir"' EXIT
+for database in opensearch elasticsearch; do
+  helm template imx chart --namespace imx --set "server.database=$database" \
+    --output-dir "$render_dir/$database" >/dev/null
+done
+# The rendered chart replaces the source chart; all other IaC remains in scope.
+trivy config --exit-code 1 --skip-dirs chart --config-data .trivy-policy.yaml .
+'''
 
 [tasks."security:license"]
 description = "Scan dependency licenses"
@@ -325,7 +362,7 @@ run = "python3 .monorepo/monorepoctl.py run-task update:deps"
 [tasks."release:info"]
 description = "Read the version, commit and notes for an existing release tag"
 usage = 'arg "<tag>" help="Release tag to inspect"'
-run = 'python .template-tools/release-info.py "$usage_tag"'
+run = 'python scripts/release_info.py "$usage_tag"'
 
 [tasks."assets:changelog"]
 description = "Refresh the client changelog from the repository release history"

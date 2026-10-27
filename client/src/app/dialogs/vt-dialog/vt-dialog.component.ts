@@ -2676,7 +2676,7 @@ export class VtDialogComponent {
   private filterCorruptedFilenames(names: string[]): string[] {
     return names.filter((name) => {
       // 1. Exclude Unicode replacement character (U+FFFD) - definite encoding error
-      if (name.includes("�")) {
+      if (name.includes("\uFFFD")) {
         return false;
       }
 

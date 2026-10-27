@@ -9,20 +9,23 @@ local runtime = List("mise", "exec", "--")
 local formatters = new Mapping<String, Step> {
   ["ruff-format"] = (Builtins.ruff_format) {
     prefix = runtime
-    // Shared helpers have their own dependencies and factory formatting policy.
-    exclude = ".template-tools/**"
   }
   ["oxfmt"] = (Builtins.oxfmt) {
     prefix = runtime
-    // Keep vendored schema bytes and Copier answer serialization intact.
+    // Preserve Copier answer serialization and Helm templates.
     // The release tool owns CHANGELOG.md formatting.
-    exclude = List("CHANGELOG.md", ".template-tools/sbom-schemas/**", ".copier-answers.yml", "chart/templates/**")
+    exclude = List(
+      "CHANGELOG.md",
+      ".copier-answers.yml",
+      "**/.mise/locks/**",
+      "**/pnpm-lock.yaml",
+      "chart/templates/**"
+    )
   }
 }
 local linters = new Mapping<String, Step> {
   ["ruff"] = (Builtins.ruff) {
     prefix = runtime
-    exclude = ".template-tools/**"
     // The builtin's shell diff pipeline cannot use an argv prefix.
     check_diff = null
     check_after_diff = false
@@ -33,10 +36,9 @@ local typecheckers = new Mapping<String, Step> {
   ["ty"] = (Builtins.ty) {
     prefix = runtime
     glob = List("**/*.py", "**/*.pyi", "pyproject.toml", "uv.lock")
-    exclude = ".template-tools/**"
     // A changed annotation or dependency can affect otherwise unchanged files.
     // ty discovers the whole project, even when hk selected an application file.
-    check = new Command { argv = List("ty", "check", "--exclude", ".template-tools") }
+    check = new Command { argv = List("ty", "check") }
   }
 }
 local fixOrder = new Mapping<String, Step> {

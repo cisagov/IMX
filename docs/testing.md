@@ -43,9 +43,11 @@ cd client
 CI=true mise exec -- pnpm exec playwright install chromium
 ```
 
-CI uses `PLAYWRIGHT_MISE_IMAGE`, which must contain mise, the pinned Playwright
-browsers and their OS dependencies. CI does not install OS dependencies or
-download browsers at test time.
+Set `PLAYWRIGHT_MISE_IMAGE` to an approved image pinned by digest. It must
+contain mise, browsers matching the locked Playwright package version, their OS
+dependencies and directories writable by the runner's user. OpenShift runners
+may use an arbitrary user ID. CI does not install OS dependencies or download
+browsers at test time.
 
 ## Reports and CI
 
@@ -71,3 +73,12 @@ within the configured CI access controls.
 Extend generated jobs through `.gitlab-ci.yml`, not `.gitlab/ci/generated.yml`.
 When supplying GitLab service containers, pass the complete service list and
 configure readiness URLs and credentials through CI settings.
+
+## Security reports
+
+Secret scans use native report templates to retain rule and location metadata
+without secret values or source snippets. Reports are written to
+`reports/betterleaks.json`, `reports/trivy-secrets.json` and, for history scans,
+`reports/betterleaks-history.json`. Scanner output is suppressed and raw reports
+are never written. Scanner errors, findings and report failures fail the job.
+Keep reports and SBOMs in internal GitLab artifact storage.

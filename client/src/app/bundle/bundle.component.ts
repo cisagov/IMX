@@ -4102,11 +4102,17 @@ export class BundleComponent implements OnInit {
   }
 
   hasMispCredentials(): boolean {
-    const selectedUrl = this.mispUrl.replace(/\/+$/, "");
+    const withoutTrailingSlashes = (url: string) => {
+      let end = url.length;
+      while (end > 0 && url[end - 1] === "/") end--;
+      return url.slice(0, end);
+    };
+    const selectedUrl = withoutTrailingSlashes(this.mispUrl);
     return (
       Boolean(this.mispApi) ||
       this.mispServers.some(
-        (server) => server.configured === true && server.url.replace(/\/+$/, "") === selectedUrl,
+        (server) =>
+          server.configured === true && withoutTrailingSlashes(server.url) === selectedUrl,
       )
     );
   }
