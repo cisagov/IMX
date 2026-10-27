@@ -23,7 +23,7 @@ async def test_manifest_api_uses_metadata_endpoint_and_preserves_query_values(mo
             }
         ]
     }
-    send = await AsyncMock(return_value=envelope)
+    send = AsyncMock(return_value=envelope)
     monkeypatch.setattr("api.taxii._request", send)
     request = Request({"type": "http", "headers": []})
     config = {"url": "https://taxii.example", "auth": "none"}
