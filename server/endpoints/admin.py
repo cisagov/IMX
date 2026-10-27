@@ -7,6 +7,7 @@ from controllers.admin import (
     change_collection,
     change_root_rw,
     get_api_roots,
+    get_cert_user,
     get_collections,
     get_cui,
     get_fragments,
@@ -16,6 +17,7 @@ from controllers.admin import (
     get_roles,
     get_sso_users,
     get_taxii_users,
+    post_cert_user,
     post_collection,
     post_group,
     post_lenient,
@@ -23,6 +25,7 @@ from controllers.admin import (
     post_root,
     post_user,
     remove_api_root,
+    remove_cert_user,
     remove_collection,
     remove_group,
     remove_role,
@@ -137,6 +140,15 @@ async def users(req: Request, params: UsersParams = Depends(), settings: Setting
 @router.get("/sso-users")
 async def sso_users(req: Request, settings: Settings = Depends(get_settings)) -> list:
     return await get_sso_users(req, settings)
+
+
+class CertParams(BaseModel):
+    user: str
+
+
+@router.get("/cert/user")
+async def cert_user(params: CertParams = Depends()) -> list:
+    return await get_cert_user(params.user)
 
 
 class LenientsPayload(BaseModel):
@@ -264,6 +276,15 @@ async def create_user(req: Request, payload: UserPayload, settings: Settings = D
     return await post_user(taxii_conf, req, payload.payload, payload.create)
 
 
+class PostCertPayload(BaseModel):
+    user: dict
+
+
+@router.post("/cert/user")
+async def create_cert_user(payload: PostCertPayload) -> dict:
+    return await post_cert_user(payload.user)
+
+
 class DeleteRootParams(BaseModel):
     target: str
     fragment: str
@@ -321,9 +342,18 @@ class DeleteRoleParams(BaseModel):
     role: str
 
 
-@router.delete("api-root")
+@router.delete("/api-root")
 async def delete_role(
     req: Request, params: DeleteRoleParams = Depends(), settings: Settings = Depends(get_settings)
 ) -> dict:
     taxii_conf: dict = get_taxii_conf(settings, params.target)
     return await remove_role(taxii_conf, req, params.role)
+
+
+class DeleteCertPayload(BaseModel):
+    user: str
+
+
+@router.delete("/cert/user")
+async def delete_cert_user(payload: DeleteCertPayload) -> dict:
+    return await remove_cert_user(payload.user)

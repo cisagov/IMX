@@ -26,6 +26,7 @@ from api.admin import (
     users,
 )
 from api.keycloak import get_keycloak_users
+from db import delete_doc, post_doc, search_docs
 from startup.env import Settings
 
 
@@ -149,3 +150,19 @@ async def remove_user(conf: dict, req: Request, user: str) -> dict:
 async def remove_role(conf: dict, req: Request, role: str) -> dict:
     role_res: dict = await delete_role(conf, req, role)
     return role_res
+
+
+_INDEX: str = "certificate"
+
+
+async def get_cert_user(user: str) -> list:
+    doc: dict = {"username": user}
+    return await search_docs(_INDEX, doc, 0, 1)
+
+
+async def post_cert_user(payload: dict) -> dict:
+    return await post_doc(_INDEX, payload)
+
+
+async def remove_cert_user(user: str) -> dict:
+    return await delete_doc(_INDEX, user)

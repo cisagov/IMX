@@ -360,6 +360,26 @@ export class AdminService {
     });
   }
 
+  public getCertUser(user: string) {
+    return new Promise((resolve, reject) => {
+      const params = {
+        user: user,
+      };
+      const options = this.envService.getImxServerHttpOptions(params);
+      const url = `${this.envService.imxServerUrl}/admin/cert/user`;
+
+      this.httpClient.get(url, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
   public postApiRoot(apiRoot: any, create: boolean) {
     return new Promise((resolve, reject) => {
       const params = {
@@ -419,6 +439,26 @@ export class AdminService {
       const url = `${this.envService.imxServerUrl}/admin/api-root-rw`;
 
       this.httpClient.post(url, body, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public postCertUser(user: any) {
+    return new Promise((resolve, reject) => {
+      const payload = {
+        user: user,
+      };
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/cert/user`;
+
+      this.httpClient.post(url, payload, options).subscribe({
         next: (res: any) => {
           return resolve(res);
         },
@@ -540,7 +580,7 @@ export class AdminService {
     });
   }
 
-  public postPcs12(user: any) {
+  public postPkcs12(user: any) {
     return new Promise((resolve, reject) => {
       const payload = {
         target: this.taxiiService.selectedTaxiiServer,
@@ -591,6 +631,26 @@ export class AdminService {
       };
       const options = this.envService.getImxServerHttpOptions(params);
       const url = `${this.envService.imxServerUrl}/admin/user`;
+
+      this.httpClient.delete(url, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public deleteCertUser(user: string) {
+    return new Promise((resolve, reject) => {
+      const params = {
+        user: user,
+      };
+      const options = this.envService.getImxServerHttpOptions(params);
+      const url = `${this.envService.imxServerUrl}/admin/cert/user`;
 
       this.httpClient.delete(url, options).subscribe({
         next: (res: any) => {

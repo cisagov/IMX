@@ -19,9 +19,9 @@ import {
   faBan,
   faInfoCircle,
 } from "@fortawesome/free-solid-svg-icons";
-import { StixService } from "@app/stix-service.service";
 import { v4 as uuid } from "uuid";
 import { AdminService } from "@app/admin-service/admin.service";
+import { StixService } from "@app/stix-service.service";
 
 @Component({
   selector: "app-admin-collection",
@@ -49,7 +49,6 @@ export class AdminCollectionComponent implements OnInit {
 
   private newObject = true;
   private newMediaType = "";
-  private addNewMediaType = false;
 
   protected editingTitle = true;
   protected currentTitle = "";
@@ -149,7 +148,7 @@ export class AdminCollectionComponent implements OnInit {
   protected serverValidationCollection: any;
 
   constructor(
-    public stixService: StixService,
+    protected readonly stixService: StixService,
     private readonly adminService: AdminService,
   ) {
     this.back = new EventEmitter();

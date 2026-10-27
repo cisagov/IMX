@@ -32,12 +32,10 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { EnvService } from "../env-service/env.service";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
-import { StixService } from "@app/stix-service.service";
 import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { UserCertComponent } from "../user-cert/user-cert.component";
 import { AdminService } from "../admin-service/admin.service";
-import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 type RemovalRequest =
   | [type: "collection", object: AdminCollection]
@@ -109,11 +107,9 @@ export class AdminMainComponent implements OnInit {
 
   constructor(
     private modalService: NgbModal,
-    private stixService: StixService,
     private announcementService: AnnouncementService,
     private readonly envService: EnvService,
     protected readonly adminService: AdminService,
-    private readonly taxiiService: TaxiiService,
   ) {
     this.activeTab = "apiRoots";
 
