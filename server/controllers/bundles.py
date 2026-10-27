@@ -1,9 +1,10 @@
+import base64
 import json
 from datetime import datetime
 
 from fastapi import HTTPException
 
-from db import post_doc, search_docs
+from db import get_doc, post_doc, search_docs, update_doc
 
 _INDEX = "saved-bundles"
 
@@ -27,8 +28,19 @@ def _get_sort_obj(sort: str) -> dict:
     return {field: direction}
 
 
-async def get_bundles(sort: str, from_: int, size: int, users_list: list) -> dict:
+async def get_bundles(sort: str, from_: int, size: int, query: str, users_list: list) -> dict:
     query_data: dict = {"terms": {"term": "user.keyword", "arr": users_list}}
+
+    if query:
+        query_data: dict = {"filter": {"term": "user.keyword", "arr": users_list}}
+        decoded_query = json.loads(base64.b64decode(query).decode("utf-8"))
+
+        for field in decoded_query:
+            if field == "name":
+                query_data["name.keyword"] = decoded_query["name"]
+            else:
+                query_data[field] = decoded_query[field]
+
     sort_obj: dict = _get_sort_obj(sort)
 
     return await search_docs(_INDEX, query_data, from_=from_, size=size, sort=sort_obj)
@@ -56,4 +68,15 @@ async def post_bundle(payload: dict, user_info: dict) -> dict:
     previous_report_no = hits[0]["_source"]["reportNo"] if hits else 0
     doc["reportNo"] = previous_report_no + 1
 
-    return await post_doc(_INDEX, doc)
+    res: dict = await post_doc(_INDEX, doc)
+    res["reportNo"] = doc.get("reportNo")
+    return res
+
+
+async def update_bundle(bundle: dict, doc_id: str) -> dict:
+    doc: dict = await get_doc(_INDEX, doc_id)
+
+    for field in bundle:
+        doc[field] = bundle[field]
+
+    return await update_doc(_INDEX, doc_id, doc)

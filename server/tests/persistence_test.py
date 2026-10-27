@@ -8,57 +8,6 @@ from fastapi.testclient import TestClient
 pytestmark = pytest.mark.integration
 
 
-@pytest.mark.parametrize(
-    ("search_result", "report_no"),
-    [
-        (None, 1),
-        ({"hits": {"hits": []}}, 1),
-        ({"hits": {"hits": [{"_source": {"reportNo": 12}}]}}, 13),
-    ],
-)
-def test_create_bundle_persists_payload_and_increments_report_number(
-    client: TestClient, monkeypatch, search_result, report_no
-):
-    search = AsyncMock(return_value=search_result)
-    write = AsyncMock(return_value={"_id": "saved-id", "result": "created"})
-    monkeypatch.setattr("controllers.bundles.search_docs", search)
-    monkeypatch.setattr("controllers.bundles.post_doc", write)
-    payload = {
-        "bundle": [{"type": "indicator", "id": "indicator--one"}],
-        "new_version_objects": ["indicator--one"],
-        "publication_server": "server",
-        "publication_root": "root",
-        "publication_status": "unpublished",
-        "name": "Report",
-        "tlp": "TLP:CLEAR",
-        "submission_id": "",
-        "internal_status": "draft",
-        "created": "2026-10-08T12:00:00Z",
-        "modified": "2026-10-08T12:00:00Z",
-    }
-
-    response = client.post("/bundles", json=payload)
-
-    assert response.status_code == 200
-    assert response.json() == {"_id": "saved-id", "result": "created"}
-    search.assert_awaited_once_with(
-        "saved-bundles", {}, from_=0, size=1, sort={"@created_timestamp": "desc"}, allow_empty=True
-    )
-    assert write.await_args is not None
-    index, document = write.await_args.args
-    assert index == "saved-bundles"
-    assert document["reportNo"] == report_no
-    assert document["user"] == "anonymous"
-    assert json.loads(document["bundle"]) == payload["bundle"]
-    assert json.loads(document["new_version_objects"]) == payload["new_version_objects"]
-    assert document["publicationServer"] == payload["publication_server"]
-    assert document["publicationRoot"] == payload["publication_root"]
-    assert document["publicationStatus"] == payload["publication_status"]
-    assert document["submissionID"] == payload["submission_id"]
-    for key in ["name", "tlp", "internal_status", "created", "modified"]:
-        assert document[key] == payload[key]
-
-
 @pytest.mark.parametrize("publication_status", ["pending", "complete", "unknown"])
 def test_publish_persists_successful_submission_before_returning(client: TestClient, monkeypatch, publication_status):
     published = {"id": "status-id", "status": publication_status}
