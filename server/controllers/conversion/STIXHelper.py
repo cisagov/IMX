@@ -925,7 +925,7 @@ class STIXHelper:
                             docid = docid[compound_name + 1 :]
                             self._stix_package.id_ = docid
                 status = True
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 e = sys.exc_info()[0]
                 if self._debug:
                     print("STIXHelper(3000): stix parse error on '" + filename + "'", e)
@@ -1228,7 +1228,7 @@ class STIXHelper:
             try:
                 node.size = win_vars[_FILE_SIZE_KEY]
                 node.size.condition = "Equals"
-            except TypeError, ValueError:
+            except (TypeError, ValueError):
                 print("setFile: bad filesize")
 
         # MKPMKP v1.1d ssdeep fix--------

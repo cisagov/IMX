@@ -1,0 +1,2 @@
+# Share scoped, documented exceptions across Trivy tasks run from the repository root.
+ignorefile: .trivyignore.yaml

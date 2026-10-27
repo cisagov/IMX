@@ -25,7 +25,7 @@ async def authenticate(request: Request, settings: Settings) -> dict:
         username, sep, password = decoded.partition(":")
         if not sep:
             raise ValueError("Invalid basic auth format")
-    except binascii.Error, UnicodeDecodeError, ValueError:
+    except (binascii.Error, UnicodeDecodeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid basic authentication credentials format",

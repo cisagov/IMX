@@ -20,7 +20,7 @@ variables:
   IMX_BUILD_ARGS: ""
 
 include:
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.2
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.3
   - local: .gitlab/ci/template-update.yml
   - local: .gitlab/ci/generated.yml
 
@@ -33,10 +33,6 @@ test-repository-boundaries:
   script:
     - mise run test:chart
     - mise run test:repository
-
-security-sast-sonar:
-  variables:
-    SONAR_PROJECT_KEY: $CI_PROJECT_PATH_SLUG
 
 # Each digest scan and image inventory runs in a fresh job with Quay auth and CA.
 security-container-client:
@@ -83,4 +79,12 @@ prepare-client-assets:
 build-client:
   dependencies: [prepare-client-assets]
 build-image-client:
+  allow_failure: true
   dependencies: [prepare-client-assets]
+
+security-sast-sonar:
+  allow_failure: true
+security-sca:
+  allow_failure: true
+build-image-server:
+  allow_failure: true

@@ -256,7 +256,7 @@ export class EnvService {
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
 
-      let header = lines[0]?.replace(/\[([^\]]+)\]\([^)]+\)/, "$1");
+      let header = lines[0]?.replace(/^\[([^\]]+)\]\([^)]+\)/, "$1");
       let headerMatch = header?.match(/^(\S+)\s+\((\d{4}-\d{2}-\d{2})\)$/);
       if (!headerMatch) continue;
 
@@ -279,8 +279,9 @@ export class EnvService {
         let bulletMatch = line.match(/^\* (.*)/);
         if (bulletMatch && currentSection) {
           let text = bulletMatch[1];
-          text = text.replace(/\s*\(.*$/, "").trim();
-          currentSection.items.push(text);
+          const metadataStart = text.indexOf("(");
+          if (metadataStart !== -1) text = text.slice(0, metadataStart);
+          currentSection.items.push(text.trim());
         }
       }
       if (currentSection) {

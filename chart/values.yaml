@@ -15,27 +15,44 @@ client:
   oidc:
     enabled: false
     redirectUri: ""
-    sslVerify: "yes"
   app: client
   host: ""
   image: client
   imagePullPolicy: Always
   name: client
-  podSecurityContext: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   port: 8080
   replicaCount: 1
-  resources: { limits: { memory: 100Mi } }
-  securityContext: {}
+  resources:
+    requests: { cpu: 100m, memory: 100Mi }
+    limits: { cpu: "1", memory: 100Mi, ephemeral-storage: 256Mi }
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   tag: v4.8.1
 
 dashboard:
   app: opensearch-dashboard
   name: opensearch-dashboard
   replicaCount: 1
-  podSecurityContext: {}
-  securityContext: {}
-  resources: { limits: { memory: 2Gi } }
-  image: docker.io/library/opensearchproject/opensearch-dashboards
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  # The upstream entrypoint edits plugins/config; see .trivyignore.yaml.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
+  image: docker.io/opensearchproject/opensearch-dashboards
   tag: 3.7.0
   imagePullPolicy: Always
   port: 5601
@@ -50,11 +67,20 @@ elastic:
   javaOpts: "-Xms750m -Xmx750m"
   name: elasticsearch
   pathRepo: /opt/snapshots
-  podSecurityContext: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   port: 9200
   replicaCount: 1
-  resources: { limits: { memory: 2Gi, ephemeral-storage: 4Gi } }
-  securityContext: {}
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
+  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   tag: 8.18.8
   url: http://elasticsearch:9200/
   user: ""
@@ -64,17 +90,26 @@ opensearch:
   app: opensearch
   bootstrapMemoryLock: "true"
   discoveryType: single-node
-  image: docker.io/library/opensearchproject/opensearch
+  image: docker.io/opensearchproject/opensearch
   imagePullPolicy: Always
   name: opensearch
   pathRepo: /opt/snapshots
   pluginsSecurityDisabled: "true"
-  podSecurityContext: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   port: 9200
   reindexAllowList: "elasticsearch:9200"
   replicaCount: 1
-  resources: { limits: { memory: 2Gi, ephemeral-storage: 4Gi } }
-  securityContext: {}
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
+  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   tag: 3.7.0
   url: http://opensearch:9200/
   user: ""
@@ -86,11 +121,20 @@ kibana:
   image: docker.io/library/kibana
   imagePullPolicy: Always
   name: kibana
-  podSecurityContext: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   port: 5601
   replicaCount: 1
-  resources: { limits: { memory: 2Gi } }
-  securityContext: {}
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   tag: 8.18.8
   url: http://kibana:5601/
 
@@ -107,12 +151,21 @@ server:
   oidcIssuer: ""
   oidcProvider: none
   oidcClientId: ""
-  podSecurityContext: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   port: 8000
   targetPort: 8000
   replicaCount: 1
-  resources: { limits: { memory: 500Mi, ephemeral-storage: 2Gi } }
-  securityContext: {}
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 500Mi, ephemeral-storage: 2Gi }
+  securityContext:
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
   tag: v4.8.1
   url: http://server:8000/
 

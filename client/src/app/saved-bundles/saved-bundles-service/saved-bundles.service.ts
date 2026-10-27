@@ -45,7 +45,18 @@ export class SavedBundlesService {
     if (sortKey === "") sortKey = "na";
     let from = (page - 1) * size;
     let users = this.getUsers(selection);
-    let queryString = query != "" ? btoa(JSON.stringify(query)) : "";
+    let queryString =
+      query != ""
+        ? (() => {
+            const str = JSON.stringify(query);
+            const bytes = new TextEncoder().encode(str);
+            let binary = "";
+            for (let i = 0; i < bytes.byteLength; i++) {
+              binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+          })()
+        : "";
 
     return new Promise((resolve, reject) => {
       const params = {
