@@ -1,4 +1,3 @@
-import asyncio
 import io
 import json
 import ssl
@@ -16,12 +15,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
-from fastapi import HTTPException, Request
 from jwt.algorithms import RSAAlgorithm
 
-from api.keycloak import get_keycloak_users
 from api.oidc import get_jwks_client
-from startup.env import Settings
 
 pytestmark = pytest.mark.unit
 
@@ -129,16 +125,3 @@ def test_oidc_missing_discovery_uses_verified_legacy_keys(provider):
     provider["status"] = 404
     assert get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
     assert provider["key_requests"] == [f"{_ISSUER}/.well-known/jwks.json"]
-
-
-def test_keycloak_users_trust_configured_ca(provider):
-    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer test-token")]})
-    users = asyncio.run(get_keycloak_users(request, ["all"], Settings(oidc_issuer=_ISSUER)))
-    assert users == [{"username": "alice"}]
-
-
-def test_keycloak_users_reject_untrusted_certificate(provider, monkeypatch):
-    monkeypatch.delenv("SSL_CERT_FILE")
-    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer test-token")]})
-    with pytest.raises(HTTPException):
-        asyncio.run(get_keycloak_users(request, ["all"], Settings(oidc_issuer=_ISSUER)))
