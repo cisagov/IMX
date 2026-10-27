@@ -79,26 +79,6 @@
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
-    @if (mode == "Save") {
-      <div class="dropup">
-        <button
-          class="btn-sm btn btn-success dropdown-toggle"
-          type="button"
-          data-bs-toggle="dropdown"
-          aria-expanded="false"
-          [disabled]="this.bundleName == '' || this.invalidName != ''"
-        >
-          <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-          Save Bundle
-        </button>
-        <div class="dropdown-menu">
-          <a class="dropdown-item" style="cursor: pointer" (click)="onSave('local')">Local</a>
-          <a class="dropdown-item" style="cursor: pointer" (click)="onSave('profile')"
-            >My Profile</a
-          >
-        </div>
-      </div>
-    }
     @if (mode == "Edit") {
       @if (!isDiscarding) {
         <button type="button" class="btn btn-sm btn-danger ms-2" (click)="onDiscardBundle()">
@@ -127,31 +107,6 @@
           Merging...
         </button>
       }
-    }
-    @if (mode == "Transfer") {
-      <div class="dropup">
-        <button
-          class="btn-sm btn btn-success dropdown-toggle ms-2"
-          type="button"
-          data-bs-toggle="dropdown"
-          aria-expanded="false"
-          [disabled]="this.bundleName == '' || this.invalidName != ''"
-          style="width: 175px !important"
-        >
-          <fa-icon [icon]="faTransfer" class="pe-1"></fa-icon>
-          Transfer Bundle
-        </button>
-        <div class="dropdown-menu">
-          @if (table != "local") {
-            <a class="dropdown-item" style="cursor: pointer" (click)="onTransfer('local')">Local</a>
-          }
-          @if (table != "profile") {
-            <a class="dropdown-item" style="cursor: pointer" (click)="onTransfer('profile')"
-              >My Profile</a
-            >
-          }
-        </div>
-      </div>
     }
     @if (mode == "Delete") {
       <button type="button" class="btn btn-sm btn-danger ms-2" (click)="onDelete()">

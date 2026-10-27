@@ -28,7 +28,7 @@ export class SavedBundlesService {
       this.httpClient.delete(url, options).subscribe({
         next: (data) => resolve(data),
         error: (err) => {
-          this.error = err.message || `Error Deleting Bundle: ${docID}`;
+          this.processError(err, `Error Deleting Bundle: ${docID}`);
           reject(err);
         },
       });
@@ -69,11 +69,11 @@ export class SavedBundlesService {
       const options = this.envService.getImxServerHttpOptions(params);
       const url = `${this.envService.imxServerUrl}/bundles`;
       this.httpClient.get(url, options).subscribe({
-        next: (data) => {
+        next: (data: any) => {
           resolve(data);
         },
         error: (err) => {
-          this.error = err.message || `Error Getting Bundles`;
+          this.processError(err, `Error Getting Bundles`);
           reject(err);
         },
       });
@@ -108,7 +108,7 @@ export class SavedBundlesService {
           resolve(data);
         },
         error: (err) => {
-          this.error = err.message || `Error Saving Bundle`;
+          this.processError(err, `Error Saving Bundle`);
           reject(err);
         },
       });
@@ -134,7 +134,7 @@ export class SavedBundlesService {
           resolve(data);
         },
         error: (err) => {
-          this.error = err.message || `Error Updating Bundle: ${obj._id}`;
+          this.processError(err, `Error Updating Bundle: ${obj._id}`);
           reject(err);
         },
       });
@@ -158,5 +158,10 @@ export class SavedBundlesService {
       : selection;
 
     return users;
+  }
+
+  private processError(err: any, defaultMessage: string): void {
+    if (err.status && err.status === 404) this.error = "";
+    else this.error = err.message || defaultMessage;
   }
 }

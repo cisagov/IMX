@@ -285,7 +285,6 @@ export class QueryStixComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    this.stixService.getUnreadAlerts();
     this.isAdminUser();
     try {
       if (this.taxiiServerType === "custom") {

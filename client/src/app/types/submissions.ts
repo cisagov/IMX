@@ -6,6 +6,7 @@ export interface Submission {
   userID?: string;
   docName: string;
   taxiiServer: string;
+  taxiiName?: string;
   root: string;
   url: string;
   collection: TaxiiCollection | string | null;

@@ -1,7 +1,7 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from controllers.config import get_taxii_conf
+from controllers.config import get_taxii_conf, get_taxii_name_by_url
 from controllers.taxii import get_discovery, get_status, init_connect, post_objects
 from startup.env import Settings, get_settings
 
@@ -48,7 +48,6 @@ async def publish(
 
 
 class StatusParams(BaseModel):
-    target: str
     root_url: str
     status_id: str
     poll: bool
@@ -61,5 +60,10 @@ async def status(
     params: StatusParams = Depends(),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    target: str = get_taxii_name_by_url(params.root_url)
+
+    if "http" in target:
+        raise HTTPException(status_code=404, detail="Resource not found.")
+
+    taxii_conf: dict = get_taxii_conf(settings, target)
     return await get_status(taxii_conf, req, params.poll, params.root_url, params.status_id, background_tasks)
