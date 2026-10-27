@@ -13,6 +13,7 @@ from endpoints import (
     taxii,
     test,
     user,
+    virus_total,
 )
 
 
@@ -29,3 +30,4 @@ def setup_endpoints(app: FastAPI) -> None:
     app.include_router(taxii.router)
     app.include_router(test.router)
     app.include_router(user.router)
+    app.include_router(virus_total.router)

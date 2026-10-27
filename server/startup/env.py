@@ -177,18 +177,22 @@ class Settings(BaseSettings):
         description="Whether to enable searching for A1 based off an ID",
     )
 
-    # --- Analyst1 Configuration ---
+    # --- VirusTotal Configuration ---
     vt_enabled: bool = Field(
         default=False,
         description="Whether Virus Total Integration is enabled or not",
     )
     vt_url: str = Field(
-        default="",
-        description="Base URL for the VT",
+        default="https://www.virustotal.com",
+        description="Base URL (host) for the VT; /api/v3 is appended",
     )
     vt_key: SecretStr = Field(
         default=SecretStr(""),
-        description="Key for VT authentication",
+        description="Base64-encoded key for VT authentication",
+    )
+    vt_ssl: bool = Field(
+        default=True,
+        description="Whether to validate VT SSL certificates.",
     )
 
     # --- SMTP Configuration ---
