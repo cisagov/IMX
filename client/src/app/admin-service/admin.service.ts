@@ -382,14 +382,12 @@ export class AdminService {
 
   public postApiRoot(apiRoot: any, create: boolean) {
     return new Promise((resolve, reject) => {
-      const params = {
-        target: this.taxiiService.selectedTaxiiServer,
-        create: create,
-      };
-      const options = this.envService.getImxServerHttpOptions(params);
+      const options = this.envService.getImxServerHttpOptions(undefined);
       const url = `${this.envService.imxServerUrl}/admin/api-root`;
       const payload = {
         apiRoot: apiRoot,
+        target: this.taxiiService.selectedTaxiiServer,
+        create: create,
       };
 
       this.httpClient.post(url, payload, options).subscribe({
@@ -516,14 +514,12 @@ export class AdminService {
 
   public postCollection(collection: any, create: boolean) {
     return new Promise((resolve, reject) => {
-      const params = {
-        target: this.taxiiService.selectedTaxiiServer,
-        create: create,
-      };
-      const options = this.envService.getImxServerHttpOptions(params);
+      const options = this.envService.getImxServerHttpOptions(undefined);
       const url = `${this.envService.imxServerUrl}/admin/collection`;
       const payload = {
         collection: collection,
+        target: this.taxiiService.selectedTaxiiServer,
+        create: create,
       };
 
       this.httpClient.post(url, payload, options).subscribe({

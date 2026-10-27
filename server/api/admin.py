@@ -8,7 +8,9 @@ from api.taxii import _get_headers, _get_verify
 from logger import log_api
 
 
-async def _request(method: str, url: str, conf: dict, req: Request, payload: dict[str, Any] | None = None) -> dict:
+async def _request(
+    method: str, url: str, conf: dict, req: Request, payload: dict[str, Any] | list | None = None
+) -> Any:
     headers: dict = _get_headers(conf, req)
     verify: bool = _get_verify(conf)
 
@@ -46,7 +48,7 @@ def _get_admin_version(conf: dict) -> str:
     return conf["admin_version"]
 
 
-async def users(conf: dict, req: Request) -> dict:
+async def users(conf: dict, req: Request) -> list:
     admin_version: str = _get_admin_version(conf)
 
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/users"
@@ -62,14 +64,14 @@ async def permissions(conf: dict, req: Request) -> dict:
     return await _request("get", url, conf, req)
 
 
-async def api_roots(conf: dict, req: Request) -> Any:
+async def api_roots(conf: dict, req: Request) -> list:
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-roots"
 
     return await _request("get", url, conf, req)
 
 
-async def collections(conf: dict, req: Request) -> Any:
+async def collections(conf: dict, req: Request) -> list:
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/collections"
 
@@ -91,7 +93,7 @@ async def fragments(conf: dict, req: Request, fragment: str) -> dict:
     return await _request("get", url, conf, req)
 
 
-async def groups(conf: dict, req: Request) -> Any:
+async def groups(conf: dict, req: Request) -> list:
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/groups"
 
@@ -118,7 +120,7 @@ async def role(conf: dict, req: Request, role: str) -> dict:
     return await _request("get", url, conf, req)
 
 
-async def roles(conf: dict, req: Request) -> Any:
+async def roles(conf: dict, req: Request) -> list:
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/roles"
 
@@ -143,7 +145,7 @@ async def update_collection(conf: dict, req: Request, payload: Any, type: str, c
     return await _request("post", url, conf, req, payload)
 
 
-async def create_lenient(conf: dict, req: Request, fragment: str, collection: str, validations: dict) -> dict:
+async def create_lenient(conf: dict, req: Request, fragment: str, collection: str, validations: list) -> dict:
     admin_version: str = _get_admin_version(conf)
     if collection:
         url: str = (
@@ -165,7 +167,7 @@ async def create_api_root(conf: dict, req: Request, payload: dict, create: bool)
     return await _request("post", url, conf, req, payload)
 
 
-async def create_api_root_alias(conf: dict, req: Request, fragment: str, payload: dict) -> Any:
+async def create_api_root_alias(conf: dict, req: Request, fragment: str, payload: dict) -> dict:
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/add"
 

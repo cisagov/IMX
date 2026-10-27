@@ -44,9 +44,11 @@ test("publishes through the selected TAXII root and polls pending status to comp
   await appPage.getByRole("button", { name: "Test collection", exact: true }).click();
   await appPage.getByRole("button", { name: "Next", exact: true }).click();
 
+  //TODO
   const published = appPage.waitForRequest(
     (request) => new URL(request.url()).pathname === "/api/taxii/publish",
   );
+  //TODO
   const completed = appPage.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/taxii/status",
   );

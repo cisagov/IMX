@@ -1,5 +1,3 @@
-from typing import Any
-
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
@@ -177,26 +175,18 @@ async def create_pkcs12_user(req: Request, payload: PKCS12Payload, settings: Set
 
 class RootPayload(BaseModel):
     apiRoot: dict
-
-
-class RootParams(BaseModel):
     target: str
     create: bool
 
 
 @router.post("/api-root")
-async def create_api_root(
-    req: Request, payload: RootPayload, params: RootParams = Depends(), settings: Settings = Depends(get_settings)
-) -> dict:
-    taxii_conf: dict = get_taxii_conf(settings, params.target)
-    return await post_root(taxii_conf, req, payload.apiRoot, params.create)
+async def create_api_root(req: Request, payload: RootPayload, settings: Settings = Depends(get_settings)) -> dict:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_root(taxii_conf, req, payload.apiRoot, payload.create)
 
 
 class CollectionPayload(BaseModel):
     collection: dict
-
-
-class CollectionParams(BaseModel):
     target: str
     create: bool
 
@@ -205,11 +195,10 @@ class CollectionParams(BaseModel):
 async def create_collection(
     req: Request,
     payload: CollectionPayload,
-    params: CollectionParams = Depends(),
     settings: Settings = Depends(get_settings),
 ) -> dict:
-    taxii_conf: dict = get_taxii_conf(settings, params.target)
-    return await post_collection(taxii_conf, req, payload.collection, params.create)
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_collection(taxii_conf, req, payload.collection, payload.create)
 
 
 class GroupPayload(BaseModel):
@@ -230,7 +219,7 @@ class AliasPayload(BaseModel):
 
 
 @router.post("/api-root-alias")
-async def update_alias(req: Request, payload: AliasPayload, settings: Settings = Depends(get_settings)) -> Any:
+async def update_alias(req: Request, payload: AliasPayload, settings: Settings = Depends(get_settings)) -> dict:
     taxii_conf: dict = get_taxii_conf(settings, payload.target)
     return await update_root_alias(taxii_conf, req, payload.fragment, payload.payload)
 
