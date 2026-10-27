@@ -56,7 +56,7 @@ their native lockfiles. Normal installs and CI use the committed locks.
 | ----------------------- | --------------------------------------------------------------- |
 | `template:status`       | Report available template updates                               |
 | `template:update`       | Update shared tooling with Copier                               |
-| `template:check`        | Validate local template metadata and shared integration         |
+| `template:check`        | Validate component registration and shared integration          |
 | `template:sync`         | Refresh component registration in tasks, hooks, CI and analysis |
 | `component:add`         | Create and register a component                                 |
 | `component:remove`      | Unregister a component while preserving its files               |
@@ -71,7 +71,11 @@ editor settings—are edited directly. `template:sync` does not rewrite them, an
 ## CI and security
 
 `ci` runs the local CI-equivalent sequence. `security` and individual `security:*`
-tasks run IMX's configured scans; `security:sbom` produces dependency SBOMs.
+tasks run IMX's configured scans. `security:sbom` runs Trivy in each component
+and writes a CycloneDX JSON dependency inventory to `dist/sbom.cdx.json`.
+Generated build directories, caches and mise tools are excluded. The component
+task `security:sbom:image` writes `dist/sbom.image.cdx.json` from the immutable
+image digest in `IMAGE`. Keep these reports in internal artifact storage.
 `clean` removes generated build and test artifacts.
 
 CI has one full `check` job, component coverage jobs, and separate security and

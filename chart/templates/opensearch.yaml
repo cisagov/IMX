@@ -4,6 +4,7 @@
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: opensearch-data-pv-claim
   labels:
     app: {{ .Values.opensearch.app }}
@@ -19,6 +20,7 @@ spec:
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: opensearch-snapshots-pv-claim
   labels:
     app: {{ .Values.opensearch.app }}
@@ -34,6 +36,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.opensearch.name }}
 spec:
   revisionHistoryLimit: {{ .Values.revisionHistoryLimit | default 3 }}
@@ -63,6 +66,8 @@ spec:
           imagePullPolicy: "{{ .Values.opensearch.imagePullPolicy }}"
 
           env:
+            - name: DISABLE_SECURITY_PLUGIN
+              value: {{ .Values.opensearch.pluginsSecurityDisabled | quote }}
             - name: discovery.type
               value: {{ .Values.opensearch.discoveryType | quote }}
 
@@ -88,7 +93,7 @@ spec:
             - containerPort: {{ .Values.opensearch.port }}
 
           volumeMounts:
-            - mountPath: /usr/share/opensearchsearch/data
+            - mountPath: /usr/share/opensearch/data
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
@@ -104,6 +109,7 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  namespace: {{ .Release.Namespace }}
   name: {{ .Values.opensearch.name }}
   labels:
     app: {{ .Values.opensearch.app }}

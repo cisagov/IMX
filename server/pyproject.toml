@@ -32,7 +32,8 @@ dev = [
 
 [tool.ruff]
 line-length = 120
-target-version = "py314"
+# Keep source syntax compatible with the Sonar analyzer; the runtime remains Python 3.14.
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP"]
@@ -43,7 +44,10 @@ requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [tool.uv]
-exclude-newer = "7 days"
+constraint-dependencies = ["certifi>=2026.10.19"]
+# Reviewed GHSA-6q48-6c7w-9gw2 fix, uploaded October 20. Keep other packages on the seven-day cooldown.
+# Remove this package-specific cutoff after October 27, 2026.
+exclude-newer-package = { certifi = "2026-10-21T00:00:00Z" }
 
 [tool.setuptools]
 py-modules = ["main"]

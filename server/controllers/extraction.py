@@ -279,7 +279,7 @@ def identify_stix(text: str) -> list[dict]:
         unwrapped = json.loads(text)
         if isinstance(unwrapped, str):
             text = unwrapped
-    except ValueError, RecursionError:
+    except (ValueError, RecursionError):
         pass
     occupied = bytearray(len(text))
     found: list[tuple[int, dict, bool]] = []
@@ -303,7 +303,7 @@ def identify_stix(text: str) -> list[dict]:
             if not items or not all(item.get("spec_version") == "2.1" for item in items):
                 continue
             objects = [parse(item, version="2.1") for item in items]
-        except ValueError, TypeError, AttributeError, RecursionError, STIXError:
+        except (ValueError, TypeError, AttributeError, RecursionError, STIXError):
             continue
         _add(start, end, objects, preserved=True)
 
@@ -314,7 +314,7 @@ def identify_stix(text: str) -> list[dict]:
             if run_validator(pattern, stix_version="2.1"):
                 continue
             _add(start, end, [Indicator(pattern=pattern, pattern_type="stix", pattern_version="2.1")])
-        except ValueError, RecursionError, STIXError:
+        except (ValueError, RecursionError, STIXError):
             continue
 
     # Refanging changes offsets. Mask structured content first, then start a
@@ -331,7 +331,7 @@ def identify_stix(text: str) -> list[dict]:
                 result = build(match)
                 objects = result if isinstance(result, list) else [result]
                 _add(start, end, objects)
-            except ValueError, UnicodeError, binascii.Error, STIXError:
+            except (ValueError, UnicodeError, binascii.Error, STIXError):
                 if reserve_invalid:
                     occupied[start:end] = b"\x01" * (end - start)
 

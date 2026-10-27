@@ -15,7 +15,7 @@ services:
       - path: .env.local
         required: false
     # OpenResty provides browser login and proxies the API in local development.
-    ports: ["127.0.0.1:4200:8080"]
+    ports: ["4200:8080"]
 
   server:
     image: server:dev
@@ -26,7 +26,7 @@ services:
     depends_on:
       opensearch:
         condition: service_healthy
-    ports: ["127.0.0.1:8002:8000"]
+    ports: ["8002:8000"]
     env_file:
       - .env
       - path: .env.local
@@ -60,7 +60,7 @@ services:
     volumes:
       - imx-os-data:/usr/share/opensearch/data
       - ./snapshots:/opt/snapshots
-    ports: ["127.0.0.1:9200:9200"]
+    ports: ["9200:9200"]
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:9200"]
       interval: 10s
@@ -73,7 +73,7 @@ services:
     environment:
       OPENSEARCH_HOSTS: http://opensearch:9200
       DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
-    ports: ["127.0.0.1:5601:5601"]
+    ports: ["5601:5601"]
     depends_on:
       opensearch:
         condition: service_healthy

@@ -1,4 +1,4 @@
-"""Keep the public chart separate from operations-owned configuration."""
+"""Verify chart boundaries, workload security, and deployment contracts."""
 
 from __future__ import annotations
 
@@ -19,20 +19,28 @@ _HELM = shutil.which("helm")
 @unittest.skipUnless(_HELM, "Helm is required to verify chart rendering and packaging")
 class PublicChartTests(unittest.TestCase):
     def _render(
-        self, create: bool | str | None = None, database: str = "elasticsearch"
+        self,
+        create: bool | str | None = None,
+        database: str | None = None,
+        namespace: str = "imx-test",
     ) -> str:
         with tempfile.TemporaryDirectory() as directory:
-            command = [_HELM or "helm", "template", "imx", str(_CHART)]
-            if create is not None:
+            command = [
+                _HELM or "helm",
+                "template",
+                "imx",
+                str(_CHART),
+                "--namespace",
+                namespace,
+            ]
+            if create is not None or database is not None:
                 values = Path(directory) / "values.json"
-                values.write_text(
-                    json.dumps(
-                        {
-                            "secrets": {"create": create},
-                            "server": {"database": database},
-                        }
-                    )
-                )
+                overrides: dict[str, dict[str, bool | str]] = {}
+                if create is not None:
+                    overrides["secrets"] = {"create": create}
+                if database is not None:
+                    overrides["server"] = {"database": database}
+                values.write_text(json.dumps(overrides))
                 command.extend(["--values", str(values)])
             return subprocess.run(
                 command, check=True, capture_output=True, text=True
@@ -113,6 +121,8 @@ class PublicChartTests(unittest.TestCase):
         self.assertNotIn("config.json", client)
         self.assertNotIn("env.json", client)
         self.assertIn("name: OIDC_SESSION_SECRET", client)
+        self.assertRegex(client, r"livenessProbe:\s+tcpSocket:\s+port: 8080")
+        self.assertRegex(client, r"readinessProbe:\s+tcpSocket:\s+port: 8080")
 
     def test_application_services_and_images_use_consolidated_names(self) -> None:
         rendered = self._render()
@@ -130,6 +140,50 @@ class PublicChartTests(unittest.TestCase):
             )
         self.assertIn('image: "client:v4.8.1"', rendered)
         self.assertIn('image: "server:v4.8.1"', rendered)
+
+    def test_both_database_variants_harden_every_workload_without_pinning_uids(
+        self,
+    ) -> None:
+        for database in ("opensearch", "elasticsearch"):
+            with self.subTest(database=database):
+                rendered = self._render(database=database, namespace="security-test")
+                resources = [
+                    item for item in rendered.split("\n---\n") if "\nkind:" in item
+                ]
+                for resource in resources:
+                    self.assertIn("  namespace: security-test\n", resource)
+                deployments = [
+                    item for item in resources if "\nkind: Deployment\n" in item
+                ]
+                self.assertEqual(len(deployments), 4)
+                for deployment in deployments:
+                    self.assertIn("automountServiceAccountToken: false", deployment)
+                    self.assertIn("runAsNonRoot: true", deployment)
+                    self.assertIn("type: RuntimeDefault", deployment)
+                    self.assertIn("allowPrivilegeEscalation: false", deployment)
+                    self.assertRegex(deployment, r"drop:\s+- ALL")
+                    self.assertNotRegex(deployment, r"runAs(User|Group):|fsGroup:")
+                    self.assertRegex(deployment, r"requests:\s+cpu: [^\n]+\s+memory:")
+                    self.assertRegex(deployment, r"limits:\s+cpu:")
+                readonly_workloads = ["client", "server"]
+                if database == "elasticsearch":
+                    readonly_workloads.append("kibana")
+                for name in readonly_workloads:
+                    deployment = next(
+                        item for item in deployments if f"  name: {name}\n" in item
+                    )
+                    self.assertIn("readOnlyRootFilesystem: true", deployment)
+                    self.assertIn("mountPath: /tmp", deployment)
+                    self.assertIn("sizeLimit:", deployment)
+
+    def test_database_storage_mount_matches_the_image_data_directory(self) -> None:
+        for database in ("opensearch", "elasticsearch"):
+            with self.subTest(database=database):
+                rendered = self._render(database=database)
+                self.assertIn(f"mountPath: /usr/share/{database}/data", rendered)
+                self.assertNotIn("opensearchsearch", rendered)
+                self.assertIn("kind: PersistentVolumeClaim", rendered)
+                self.assertIn("mountPath: /opt/snapshots", rendered)
 
     def test_chart_package_excludes_local_values_and_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

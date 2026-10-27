@@ -28,7 +28,10 @@ export function aisPublishRoots(proxyUrl: unknown, catalog: unknown): PublishRoo
   ) {
     return [];
   }
-  base.pathname = `${base.pathname.replace(/\/+$/, "")}/`;
+  const path = base.pathname;
+  let pathEnd = path.length;
+  while (pathEnd > 0 && path[pathEnd - 1] === "/") pathEnd--;
+  base.pathname = `${path.slice(0, pathEnd)}/`;
   const roots: PublishRoot[] = [];
   for (const value of catalog) {
     if (!isJsonObject(value)) return [];
