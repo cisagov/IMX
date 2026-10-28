@@ -1,4 +1,3 @@
-import { HttpHeaders } from "@angular/common/http";
 import {
   Component,
   EventEmitter,
@@ -24,9 +23,9 @@ import { SubmissionsService } from "@app/submissions-service/submissions.service
 import { SubmissionInfoComponent } from "./submission-info/submission-info.component";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { sort } from "../utils";
-import { TaxiiCollection, toApiError } from "../../types/api";
-import { TaxiiRootDetails, TaxiiSubmission, TaxiiStatusDetails } from "../types";
-import { AuthService } from "@app/auth/auth.service";
+import { toApiError } from "../../types/api";
+import { TaxiiSubmission, TaxiiStatusDetails } from "../types";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 @Component({
   selector: "app-taxii-submissions",
@@ -36,12 +35,7 @@ import { AuthService } from "@app/auth/auth.service";
   styleUrls: ["./taxii-submissions.component.css", "../taxii-search.component.css"],
 })
 export class TaxiiSubmissionsComponent implements OnInit {
-  @Input() selectedColl: TaxiiCollection | null = null;
-  @Input() selectedRoot = "";
-  @Input() roots: TaxiiRootDetails[] = [];
-  @Input() collections: Record<string, TaxiiCollection[]> = {};
   @Input() statusPage = false;
-  @Output() selectCollection: EventEmitter<any>;
   @Output() selectStatus: EventEmitter<boolean>;
 
   protected isLoading = false;
@@ -59,9 +53,6 @@ export class TaxiiSubmissionsComponent implements OnInit {
   protected sortKey: string = "";
   private unsortedQueryResults: any[] = [];
 
-  private httpHeaders = new HttpHeaders();
-  private taxiiServer: string = "";
-
   protected faArrowLeft = faArrowLeft;
   protected faCheck = faCheck;
   protected faStop = faStop;
@@ -73,47 +64,50 @@ export class TaxiiSubmissionsComponent implements OnInit {
 
   constructor(
     private readonly announcementService: AnnouncementService,
-    private readonly authService: AuthService,
     private readonly envService: EnvService,
     private readonly modalService: NgbModal,
     private readonly stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     private readonly submissions: SubmissionsService,
   ) {
-    this.selectCollection = new EventEmitter();
     this.selectStatus = new EventEmitter();
   }
 
-  async ngOnInit(): Promise<void> {
+  public async ngOnInit(): Promise<void> {
     this.statusTable = [];
     this.currentStatusPage = 1;
     this.isLoading = false;
 
     await this.getUsers();
     this.setStatusTable();
-
-    this.httpHeaders = new HttpHeaders();
     // this.taxiiServer = `${this.envService.env.taxiiServer.url}taxii/${this.envService.env.taxiiServer.apiVersion}/`;
   }
 
-  back() {
-    this.selectCollection.emit(null);
+  protected back() {
+    this.taxiiService.resetSelections();
     this.selectStatus.emit(false);
   }
 
-  async setStatusTable() {
+  protected async setStatusTable() {
     this.statusTable = [];
     this.isLoading = true;
     let page: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+    page = page?.data;
+
     if (page.status === 0) {
       this.isLoading = false;
       return;
     }
 
     this.totalStatusPages = Math.ceil(page.total.value / 2);
+
     for (let obj of page.hits) {
       obj._source.root_collection = `${obj._source.root}/`;
       let isCollectionFound = false;
-      for (let root of this.stixService.apiRoots2) {
+      for (let rootKey in this.taxiiService.roots) {
+        const root = this.taxiiService.roots[rootKey];
+        console.log(root);
+        console.log(obj._source.root);
         if (obj._source.root === root.title) {
           for (let col of root.collections) {
             if (obj?._source?.collection && col.id === obj._source.collection.id) {
@@ -126,38 +120,30 @@ export class TaxiiSubmissionsComponent implements OnInit {
         }
       }
 
-      if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
+      if (Object.keys(this.taxiiService.roots).length === 0 || !isCollectionFound) {
         if (obj?._source?.collection?.title)
           obj._source.root_collection += obj._source.collection.title;
       }
 
-      let httpHeaders = new HttpHeaders()
-        .set("Accept", "application/taxii+json;version=2.1")
-        .set("Content-Type", "application/taxii+json;version=2.1")
-        .set(
-          "Authorization",
-          `Basic ${btoa(this.stixService.taxiiServer.username + ":" + this.stixService.taxiiServer.password)}`,
-        );
-
       try {
-        if (obj._source.taxiiServer === this.stixService.taxiiServer.url) {
+        if (
+          obj._source.taxiiServer ===
+          this.taxiiService.selectedTaxiiServerUrl.replace("taxii/v2.1-os", "")
+        ) {
           if (obj._source.res.id !== "N/A" && obj._source.res.status === "pending") {
-            this.stixService.getCert(httpHeaders, (header: HttpHeaders) => {
-              this.stixService.taxiiHttpReq("get", obj._source.url, { headers: header }).subscribe(
-                (data: any) => {
-                  obj._source.res = data;
-                  this.statusTable.push(obj._source);
+            try {
+              const data: any = await this.submissions.getSubmissionByID(obj._source.res.id);
 
-                  // this.submissions.updateSubmission(obj);
-                },
-                (err) => {
-                  console.error(err);
+              obj._source.res = data;
+              this.statusTable.push(obj._source);
 
-                  console.debug(`**Error code: ${err.status}, URL: ${err.url}**`);
-                  this.statusTable.push(obj._source);
-                },
-              );
-            });
+              // this.submissions.updateSubmission(obj);
+            } catch (err: any) {
+              console.error(err);
+
+              console.debug(`**Error code: ${err.status}, URL: ${err.url}**`);
+              this.statusTable.push(obj._source);
+            }
           } else {
             this.statusTable.push(obj._source);
           }
@@ -171,7 +157,7 @@ export class TaxiiSubmissionsComponent implements OnInit {
     this.isLoading = false;
   }
 
-  async nextPage(direction: "left" | "right") {
+  protected async nextPage(direction: "left" | "right") {
     switch (direction) {
       case "right":
         this.currentStatusPage++;
@@ -184,49 +170,28 @@ export class TaxiiSubmissionsComponent implements OnInit {
     await this.setStatusTable();
   }
 
-  openSubmission(submission: TaxiiSubmission | TaxiiStatusDetails, search = false) {
+  protected openSubmission(submission: TaxiiSubmission | TaxiiStatusDetails, search = false) {
     let modalRef = this.modalService.open(SubmissionInfoComponent, { size: "xl" });
     modalRef.componentInstance.submission = submission;
     modalRef.componentInstance.search = search;
   }
 
-  async getStatus(): Promise<void> {
+  protected async getStatus(): Promise<void> {
     await this.envService.checkAuth("/query-stix");
 
     if (!this.statusId) {
       return;
     }
+
     this.isSearching = true;
 
     try {
-      this.stixService
-        .taxiiHttpReq(
-          "get",
-          this.taxiiServer +
-            this.envService.getConfig("customConfiguration")?.sandbox?.apiRoot +
-            "/status/" +
-            this.statusId +
-            "/",
-          {
-            headers: this.httpHeaders,
-          },
-        )
-        .subscribe(
-          (data: any) => {
-            this.openSubmission(data, true);
-            this.isSearching = false;
-          },
-          (err) => {
-            this.announcementService.show(
-              "Failed to retrieve status",
-              `Failed to retrieve status for ${this.statusId}. Error: ${err}`,
-              "error",
-              false,
-            );
-            this.isSearching = false;
-            return;
-          },
-        );
+      const data: any = this.submissions.getSubmissionByID(this.statusId);
+
+      if (data.status_code == 404) throw new Error(data);
+
+      this.openSubmission(data, true);
+      this.isSearching = false;
     } catch (caught) {
       const e = toApiError(caught);
       this.announcementService.show(
@@ -240,7 +205,7 @@ export class TaxiiSubmissionsComponent implements OnInit {
     }
   }
 
-  async getUsers() {
+  private async getUsers() {
     this.currentSelection = this.envService.getUsername();
     this.selectionOptions = [this.currentSelection];
 
@@ -278,12 +243,12 @@ export class TaxiiSubmissionsComponent implements OnInit {
     });
   }
 
-  clear(): void {
+  protected clear(): void {
     this.unsortedQueryResults = [];
     this.statusId = "";
   }
 
-  sort(col: string, table: "objects" | "status") {
+  protected sort(col: string, table: "objects" | "status") {
     if (this.statusTable.length === 0 && table === "status") return;
 
     if (!this.sortKey) {

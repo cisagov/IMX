@@ -1,6 +1,5 @@
 import { PublishRoot, TaxiiCollection } from "../types/api";
 import { Component, ChangeDetectionStrategy } from "@angular/core";
-import { EnvService } from "../env-service/env.service";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { StixService } from "../stix-service.service";
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -92,9 +91,8 @@ export class TaxiiSyncComponent {
   };
 
   constructor(
-    private readonly envService: EnvService,
     private readonly httpClient: HttpClient,
-    public readonly stixService: StixService,
+    protected readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
   ) {}
 

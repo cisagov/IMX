@@ -3,7 +3,18 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import BackgroundTasks, Request
 
-from api.taxii import collection_info, collections, discovery, publish, root_info, status
+from api.taxii import (
+    collection_info,
+    collections,
+    delete_object,
+    discovery,
+    global_objects,
+    manifests,
+    objects,
+    publish,
+    root_info,
+    status,
+)
 from controllers.taxii_submissions import post_taxii_submission, update_taxii_submission
 from controllers.user import format_user_profile
 from startup.auth import get_current_user
@@ -28,10 +39,13 @@ async def init_connect(conf: dict, req: Request) -> dict:
     info_res = await _fetch_root_data(api_roots, conf, req, root_info)
     collections_res = await _fetch_root_data(api_roots, conf, req, collections)
     for i, root in enumerate(api_roots):
-        data: dict = info_res[i]
+        data: dict = info_res[i].copy()
         data["url"] = root
-        data["collections"] = {collection.get("title"): collection for collection in collections_res[i]["collections"]}
-        result["roots"][data.get("title")] = data
+        current_collections_data = collections_res[i].get("collections", [])
+        data["collections"] = {
+            collection.get("title", "Untitled"): collection for collection in current_collections_data
+        }
+        result["roots"][data.get("title", "Unknown")] = data
 
     return result
 
@@ -59,6 +73,29 @@ async def post_objects(bundle: dict, root_url: str, col_id: str, conf: dict, req
         await post_taxii_submission(publish_res, user_info, conf, root_url, col_id, doc_name, req)
 
     return publish_res
+
+
+async def get_stix(root_url: str, col_id: str, query: str, conf: dict, req: Request) -> dict:
+    stix_res: dict = await objects(conf, req, root_url, col_id, query)
+
+    return stix_res
+
+
+async def get_stix_global(root_url: str, query: str, body: dict, conf: dict, req: Request) -> dict:
+    stix_res: dict = await global_objects(conf, req, root_url, query, body)
+
+    return stix_res
+
+
+async def get_stix_manifests(root_url: str, col_id: str, query: str, conf: dict, req: Request) -> dict:
+    manifest_res: dict = await manifests(conf, req, root_url, col_id, query)
+
+    return manifest_res
+
+
+async def remove_stix(root_url: str, col_id: str, id: str, modified: str, conf: dict, req: Request) -> dict:
+    delete_res: dict = await delete_object(conf, req, root_url, col_id, id, modified)
+    return delete_res
 
 
 async def get_collection(conf: dict, req: Request, root_url: str, collection_id: str) -> dict:
