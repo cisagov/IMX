@@ -456,9 +456,10 @@ export class PatternBuilderComponent implements OnInit {
             if (this.scoBundleObjectSelected.hashes[typedQuestion.hashes[j]] === undefined)
               continue;
             // Only include single quotes if the property has a dash ('-') or full stop ('.')
-            if (typedQuestion.hashes[j].includes("-") || typedQuestion.hashes[j].includes("-"))
-              refValues.push(`${formattedQuestion}.${typedQuestion.hashes[j]}`);
-            else refValues.push(`${formattedQuestion}.${typedQuestion.hashes[j]}`);
+            let formattedHash = typedQuestion.hashes[j];
+            if (formattedHash.includes("-") || formattedHash.includes("."))
+              formattedHash = `'${formattedHash}'`;
+            refValues.push(`${formattedQuestion}.${formattedHash}`);
           }
 
           break;
@@ -922,6 +923,9 @@ export class PatternBuilderComponent implements OnInit {
         if (firstPropertyName.includes("[")) firstPropertyName = firstPropertyName.split("[")[0];
       }
     }
+
+    // Property names with a dash/full stop are quoted for the pattern; the bundle keys are not
+    secondPropertyName = secondPropertyName.replace(/^'(.*)'$/, "$1");
 
     if (this.scoBundleObjectSelected && firstPropertyName) {
       const resolvedKey = firstPropertyName === "url_value" ? "value" : firstPropertyName;
