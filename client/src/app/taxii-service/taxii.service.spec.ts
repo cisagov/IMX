@@ -61,14 +61,14 @@ describe("TaxiiService collection permissions", () => {
     http.expectOne("/api/taxii/connect").flush({ roots: { readRoot, writeRoot, deniedRoot } });
     await connected;
 
-    expect(service.getReadableRoots()).toEqual([readRoot]);
-    expect(service.getWritableRoots()).toEqual([writeRoot]);
+    expect(service.readableRoots).toEqual([readRoot]);
+    expect(service.writableRoots).toEqual([writeRoot]);
     service.selectRoot(readRoot);
-    expect(service.getReadableCollections()).toEqual([readable]);
-    expect(service.getWritableCollections()).toEqual([]);
+    expect(service.readableCollections).toEqual([readable]);
+    expect(service.writableCollections).toEqual([]);
     service.selectRoot(writeRoot);
-    expect(service.getReadableCollections()).toEqual([]);
-    expect(service.getWritableCollections()).toEqual([writable]);
+    expect(service.readableCollections).toEqual([]);
+    expect(service.writableCollections).toEqual([writable]);
     expect(readable.can_write).toBe(false);
     expect(writable.can_read).toBe(false);
     expect(unspecified).not.toHaveProperty("can_read");
@@ -84,10 +84,10 @@ describe("TaxiiService collection permissions", () => {
     const connected = service.connect("example");
     http.expectOne("/api/taxii/connect").flush({ roots: { root } });
     await connected;
-    expect(service.getReadableRoots()).toEqual([root]);
-    expect(service.getWritableRoots()).toEqual([root]);
+    expect(service.readableRoots).toEqual([root]);
+    expect(service.writableRoots).toEqual([root]);
     service.selectRoot(root);
-    expect(service.getReadableCollections()).toEqual([collections.read]);
-    expect(service.getWritableCollections()).toEqual([collections.write]);
+    expect(service.readableCollections).toEqual([collections.read]);
+    expect(service.writableCollections).toEqual([collections.write]);
   });
 });

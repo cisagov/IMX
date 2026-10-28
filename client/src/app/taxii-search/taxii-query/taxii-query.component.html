@@ -23,23 +23,26 @@
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">API Root: </span>
                   <select
-                    [ngModel]="selectedRoot"
+                    [ngModel]="taxiiService.selectedApiRoot"
                     disabled
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option [value]="selectedRoot">{{ selectedRoot }}</option>
+                    <option [value]="taxiiService.selectedApiRoot">
+                      {{ taxiiService.selectedApiRoot }}
+                    </option>
                   </select>
                 </div>
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">Collection: </span>
                   <select
-                    [(ngModel)]="selectedCollection"
+                    [ngModel]="taxiiService.selectedCollection"
+                    (ngModelChange)="onCollectionChange($event)"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
                     <option disabled>Select Collection</option>
-                    @for (collection of collections[selectedRoot]; track collection.id) {
+                    @for (collection of taxiiService.readableCollections; track collection.id) {
                       <option [ngValue]="collection">{{ collection.title }}</option>
                     }
                   </select>
@@ -63,8 +66,8 @@
               class="btn object-pill m-1"
               (click)="selectObjectType(typeOption)"
               [ngClass]="{
-                'active-pill': hasObjectType(typeOption),
-                'inactive-pill': !hasObjectType(typeOption),
+                'active-pill': objectTypeIsSelected(typeOption),
+                'inactive-pill': !objectTypeIsSelected(typeOption),
               }"
             >
               {{ typeOption }}
@@ -378,7 +381,7 @@
                     </button>
                   </td>
                   <td class="table-hover" style="width: 30%">
-                    {{ getComponentDisplay(obj) }}
+                    {{ stixService.getComponentDisplay(obj) }}
                   </td>
                   <td class="table-hover">
                     <div class="d-flex flex-column">
@@ -463,7 +466,7 @@
           <a class="dropdown-item" (click)="export(objectsQueryResults, 'CSV')"> CSV </a>
         </div>
 
-        @if (isAdmin) {
+        @if (authService.isAdmin()) {
           <button
             class="btn btn-outline-secondary tertiary"
             (click)="deleteSelectedObjects()"

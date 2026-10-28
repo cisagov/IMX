@@ -155,7 +155,7 @@ export class DashboardComponent {
     this.env = this.envService.getConfig("env");
     this.taxiiOptions = this.envService.getConfig("taxii_servers");
 
-    this.taxiiServerSelection = this.taxiiService.getSelectedTaxiiServer();
+    this.taxiiServerSelection = this.taxiiService.selectedTaxiiServer;
 
     this.getUsers();
     this.getSubmissionData(false);

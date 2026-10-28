@@ -10,6 +10,7 @@ export class AuthService {
   get isAuthenticated(): boolean {
     return this.envService.getUsername() !== "" ? true : false;
   }
+
   isAdmin(): boolean {
     const roles: any[] = this.envService.getUserRoles();
     return roles.includes("imx-admin");

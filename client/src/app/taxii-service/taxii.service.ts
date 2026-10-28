@@ -19,17 +19,17 @@ export class TaxiiService {
   private currTaxiiServer: any = {};
 
   private lastSynced: string = "";
-  private error: string = "";
-  private selectedTaxiiServer: string = "";
-  private selectedApiRoot: string = "";
-  private selectedCollection: string = "";
+  private _error: string = "";
+  private _selectedTaxiiServer: string = "";
+  private _selectedApiRoot: string = "";
+  private _selectedCollection: any = {};
 
-  private readableCollections: any[] = [];
-  private readableRoots: any[] = [];
-  private writableCollections: any[] = [];
-  private writableRoots: any[] = [];
+  private _readableCollections: any[] = [];
+  private _readableRoots: any[] = [];
+  private _writableCollections: any[] = [];
+  private _writableRoots: any[] = [];
 
-  private loading: boolean = false;
+  private _loading: boolean = false;
 
   // API Calls
 
@@ -46,7 +46,7 @@ export class TaxiiService {
           this.updateLastSynced();
           this.currTaxiiServer = res;
           this.formatRoots(res.roots);
-          this.loading = false;
+          this._loading = false;
           resolve();
         },
         error: (err) => {
@@ -58,7 +58,7 @@ export class TaxiiService {
   }
 
   public async discovery(): Promise<any> {
-    const params = { target: this.selectedTaxiiServer };
+    const params = { target: this._selectedTaxiiServer };
     const options = this.envService.getImxServerHttpOptions(params);
     const url = `${this.envService.imxServerUrl}/taxii/discovery`;
 
@@ -80,15 +80,15 @@ export class TaxiiService {
     const url = `${this.envService.imxServerUrl}/taxii/publish`;
     const payload = {
       bundle: bundle,
-      target: this.selectedTaxiiServer,
-      root_url: `${this.currTaxiiServer.roots[this.selectedApiRoot].url}`,
-      col_id: `${this.currTaxiiServer.roots[this.selectedApiRoot].collections[this.selectedCollection].id}`,
+      target: this._selectedTaxiiServer,
+      root_url: `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`,
+      col_id: `${this.currTaxiiServer.roots[this._selectedApiRoot].collections[this._selectedCollection].id}`,
       doc_name: docName,
     };
     return new Promise((resolve, reject) => {
       this.httpClient.post(url, payload, options).subscribe({
         next: (res) => {
-          this.processPublishRes(res, `${this.currTaxiiServer.roots[this.selectedApiRoot].url}`);
+          this.processPublishRes(res, `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`);
           console.info(res);
           resolve(res);
         },
@@ -124,81 +124,101 @@ export class TaxiiService {
 
   // Public Functions
 
-  public getError(): string {
-    return this.error || "";
+  public get contact(): string {
+    return this.currTaxiiServer.contact;
   }
 
-  public getReadableCollections(): any[] {
-    return this.readableCollections;
+  public get description(): string {
+    return this.currTaxiiServer.description;
   }
 
-  public getReadableRoots(): any[] {
-    return this.readableRoots;
+  public get error(): string {
+    return this._error || "";
   }
 
-  public getRequired(): any[] {
+  public get readableCollections(): any[] {
+    return this._readableCollections;
+  }
+
+  public get readableRoots(): any[] {
+    return this._readableRoots;
+  }
+
+  public get required(): any[] {
     return this.currTaxiiServer.required ? this.currTaxiiServer.required : [];
   }
 
-  public getSelectedApiRoot(): string {
-    return this.selectedApiRoot;
+  public get roots(): any {
+    return this.currTaxiiServer.roots;
   }
 
-  public getSelectedCollection(): string {
-    return this.selectedCollection;
+  public get selectedApiRoot(): string {
+    return this._selectedApiRoot;
   }
 
-  public getSelectedTaxiiServer(): string {
-    return this.selectedTaxiiServer;
+  public get selectedCollection(): any {
+    return this._selectedCollection;
   }
 
-  public getSelectedTaxiiServerUrl(): string {
+  public get selectedCollectionTitle(): string {
+    return this._selectedCollection.title;
+  }
+
+  public get selectedTaxiiServer(): string {
+    return this._selectedTaxiiServer;
+  }
+
+  public get selectedTaxiiServerUrl(): string {
     return this.currTaxiiServer.url;
   }
 
-  public getWritableCollections(): any[] {
-    return this.writableCollections;
+  public get title(): string {
+    return this.currTaxiiServer.title;
   }
 
-  public getWritableRoots(): any[] {
-    return this.writableRoots;
+  public get writableCollections(): any[] {
+    return this._writableCollections;
   }
 
-  public isLoading(): boolean {
-    return this.loading;
+  public get writableRoots(): any[] {
+    return this._writableRoots;
+  }
+
+  public get loading(): boolean {
+    return this._loading;
   }
 
   public async reconnect(): Promise<void> {
     if (this.withinSyncLimit()) return;
 
-    return await this.connect(this.selectedTaxiiServer);
+    return await this.connect(this._selectedTaxiiServer);
   }
 
   public resetSelections(): void {
-    this.selectedCollection = "";
-    this.selectedApiRoot = "";
+    this._selectedCollection = {};
+    this._selectedApiRoot = "";
   }
 
   public selectCollection(collection: any): void {
-    this.selectedCollection = collection.title;
+    this._selectedCollection = collection;
   }
 
   public selectRoot(root: any): void {
-    this.selectedApiRoot = root.title;
+    this._selectedApiRoot = root.title;
     this.formatCollections(root);
   }
 
   // Private Functions
 
   private formatCollections(root: any): void {
-    this.writableCollections = [];
-    this.readableCollections = [];
-    this.selectedCollection = "";
+    this._writableCollections = [];
+    this._readableCollections = [];
+    this._selectedCollection = {};
 
     for (let key in root.collections) {
       const collection = root.collections[key];
-      if (collection.can_read === true) this.readableCollections.push(collection);
-      if (collection.can_write === true) this.writableCollections.push(collection);
+      if (collection.can_read === true) this._readableCollections.push(collection);
+      if (collection.can_write === true) this._writableCollections.push(collection);
     }
   }
 
@@ -218,8 +238,8 @@ export class TaxiiService {
         if (isReadable === true && isWritable === true) break;
       }
 
-      if (isWritable) this.writableRoots.push(info);
-      if (isReadable) this.readableRoots.push(info);
+      if (isWritable) this._writableRoots.push(info);
+      if (isReadable) this._readableRoots.push(info);
     }
   }
 
@@ -267,8 +287,8 @@ export class TaxiiService {
   }
 
   private processError(err: any): void {
-    this.error = err.error.message || "Something went wrong";
-    this.loading = false;
+    this._error = err.error.message || "Something went wrong";
+    this._loading = false;
   }
 
   private async processPublishRes(res: any, rootUrl: string): Promise<void> {
@@ -321,20 +341,20 @@ export class TaxiiService {
   }
 
   private resetVars(loading: boolean = false, target: string = ""): void {
-    this.loading = loading;
+    this._loading = loading;
 
     this.currTaxiiServer = {};
 
-    this.writableRoots = [];
-    this.readableRoots = [];
+    this._writableRoots = [];
+    this._readableRoots = [];
 
-    this.writableCollections = [];
-    this.readableCollections = [];
+    this._writableCollections = [];
+    this._readableCollections = [];
 
-    this.selectedTaxiiServer = target;
-    this.selectedApiRoot = "";
-    this.selectedCollection = "";
-    this.error = "";
+    this._selectedTaxiiServer = target;
+    this._selectedApiRoot = "";
+    this._selectedCollection = {};
+    this._error = "";
 
     localStorage.setItem("selectedTaxiiServer", target);
   }

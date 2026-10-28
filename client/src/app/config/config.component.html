@@ -73,28 +73,28 @@
     </div>
   }
 
-  @if (taxiiService.isLoading()) {
+  @if (taxiiService.loading) {
     <div class="mb-3 col-2 p-0">
       <div class="spinner mx-auto"></div>
       <div class="text-center">Loading API Roots...</div>
     </div>
   } @else {
     <div class="mb-3 col-6 p-0 pt-5">
-      @if (taxiiService.getError() == "") {
+      @if (taxiiService.error == "") {
         <p>
           Currently connected to
-          {{ taxiiService.getSelectedTaxiiServerUrl() }}
+          {{ taxiiService.selectedTaxiiServerUrl }}
         </p>
       } @else {
         <p style="font-weight: bold">
           Failed to connect to
           {{
-            taxiiService.getSelectedTaxiiServerUrl()
-              ? taxiiService.getSelectedTaxiiServerUrl()
+            taxiiService.selectedTaxiiServerUrl
+              ? taxiiService.selectedTaxiiServerUrl
               : "&lt;No server URL provided>"
           }}
         </p>
-        {{ taxiiService.getError() }}
+        {{ taxiiService.error }}
       }
     </div>
   }

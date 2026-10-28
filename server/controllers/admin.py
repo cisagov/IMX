@@ -1,0 +1,166 @@
+from fastapi import Request
+
+from api.admin import (
+    api_roots,
+    collections,
+    create_api_root,
+    create_api_root_alias,
+    create_collection,
+    create_group,
+    create_lenient,
+    create_pkcs12_user,
+    cui,
+    delete_api_root,
+    delete_collection,
+    delete_role,
+    delete_user,
+    fragments,
+    groups,
+    lenients,
+    role,
+    roles,
+    update_api_root_rw,
+    update_collection,
+    users,
+)
+from api.keycloak import get_keycloak_users
+from db import delete_doc, post_doc, search_docs
+from startup.env import Settings
+
+
+async def get_api_roots(conf: dict, req: Request) -> list:
+    api_roots_res: list = await api_roots(conf, req)
+    return api_roots_res
+
+
+async def update_root_alias(conf: dict, req: Request, fragment: str, payload: dict) -> dict:
+    api_roots_res: dict = await create_api_root_alias(conf, req, fragment, payload)
+    return api_roots_res
+
+
+async def get_collections(conf: dict, req: Request) -> list:
+    collections_res: list = await collections(conf, req)
+    return collections_res
+
+
+async def get_cui(conf: dict, req: Request, fragment: str, collection: str, token: str) -> dict:
+    cui_res: dict = await cui(conf, req, fragment, collection, token)
+    return cui_res
+
+
+async def get_fragments(conf: dict, req: Request, fragment: str) -> dict:
+    fragments_res: dict = await fragments(conf, req, fragment)
+    return fragments_res
+
+
+async def get_groups(conf: dict, req: Request) -> list:
+    groups_res: list = await groups(conf, req)
+    return groups_res
+
+
+async def get_lenients(conf: dict, req: Request, fragment: str, collection: str | None = None) -> dict:
+    lenients_res: dict = await lenients(conf, req, fragment, collection)
+    return lenients_res
+
+
+async def post_lenient(conf: dict, req: Request, fragment: str, collection: str, payload: list) -> dict:
+    lenients_res: dict = await create_lenient(conf, req, fragment, collection, payload)
+    return lenients_res
+
+
+async def get_role(conf: dict, req: Request, name: str) -> dict:
+    role_res: dict = await role(conf, req, name)
+    return role_res
+
+
+async def get_roles(conf: dict, req: Request) -> list:
+    role_res: list = await roles(conf, req)
+    return role_res
+
+
+async def get_taxii_users(conf: dict, req: Request) -> list:
+    users_res: list = await users(conf, req)
+    return users_res
+
+
+async def get_sso_users(req: Request, settings: Settings) -> list:
+    users_res: list = await get_keycloak_users(req, ["all"], settings)
+    return users_res
+
+
+async def post_root(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    root_res: dict = await create_api_root(conf, req, payload, create)
+    return root_res
+
+
+async def change_root_rw(conf: dict, req: Request, payload: dict, fragment: str) -> dict:
+    root_res: dict = await update_api_root_rw(conf, req, fragment, payload)
+    return root_res
+
+
+async def post_collection(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    collection_res: dict = await create_collection(conf, req, payload, create)
+    return collection_res
+
+
+async def post_group(conf: dict, req: Request, payload: dict) -> dict:
+    collection_res: dict = await create_group(conf, req, payload)
+    return collection_res
+
+
+async def post_pkcs12_user(conf: dict, req: Request, payload: dict) -> dict:
+    user_res: dict = await create_pkcs12_user(conf, req, payload)
+    return user_res
+
+
+async def post_user(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    user_res: dict = await post_user(conf, req, payload, create)
+    return user_res
+
+
+async def change_collection(
+    conf: dict, req: Request, payload: str | dict | list | bool, type: str, collection: str
+) -> dict:
+    collection_res: dict = await update_collection(conf, req, payload, type, collection)
+    return collection_res
+
+
+async def remove_api_root(conf: dict, req: Request, fragment: str) -> dict:
+    root_res: dict = await delete_api_root(conf, req, fragment)
+    return root_res
+
+
+async def remove_collection(conf: dict, req: Request, id: str) -> dict:
+    coll_res: dict = await delete_collection(conf, req, id)
+    return coll_res
+
+
+async def remove_group(conf: dict, req: Request, group: str) -> dict:
+    group_res: dict = await delete_collection(conf, req, group)
+    return group_res
+
+
+async def remove_user(conf: dict, req: Request, user: str) -> dict:
+    user_res: dict = await delete_user(conf, req, user)
+    return user_res
+
+
+async def remove_role(conf: dict, req: Request, role: str) -> dict:
+    role_res: dict = await delete_role(conf, req, role)
+    return role_res
+
+
+_INDEX: str = "certificate"
+
+
+async def get_cert_user(user: str) -> list:
+    doc: dict = {"username": user}
+    return await search_docs(_INDEX, doc, 0, 1)
+
+
+async def post_cert_user(payload: dict) -> dict:
+    return await post_doc(_INDEX, payload)
+
+
+async def remove_cert_user(user: str) -> dict:
+    return await delete_doc(_INDEX, user)

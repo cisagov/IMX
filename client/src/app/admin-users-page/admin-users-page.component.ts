@@ -11,11 +11,8 @@ import {
   faPlus,
   faRetweet,
 } from "@fortawesome/free-solid-svg-icons";
-import { EnvService } from "../env-service/env.service";
 import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
-import { StixService } from "../stix-service.service";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 
 @Component({
   selector: "app-admin-users-page",
@@ -29,38 +26,35 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
   ],
 })
 export class AdminUsersPageComponent implements OnInit {
-  users: AdminUser[] = [];
-  unsortedUsers: AdminUser[] = [];
+  protected users: AdminUser[] = [];
+  private unsortedUsers: AdminUser[] = [];
 
-  loading = false;
+  protected loading = false;
 
-  faList = faList;
-  faTrash = faTrash;
-  faAngleDown = faAngleDown;
-  faAngleUp = faAngleUp;
-  faExternalLinkAlt = faExternalLinkAlt;
-  faPlus = faPlus;
-  faRecycle = faRetweet;
+  protected readonly faList = faList;
+  protected readonly faTrash = faTrash;
+  protected readonly faAngleDown = faAngleDown;
+  protected readonly faAngleUp = faAngleUp;
+  protected readonly faExternalLinkAlt = faExternalLinkAlt;
+  protected readonly faPlus = faPlus;
+  protected readonly faRecycle = faRetweet;
 
-  sortKey = "";
-  col = "";
+  protected sortKey = "";
+  protected col = "";
 
-  modalRef?: NgbModalRef;
+  private modalRef?: NgbModalRef;
 
   constructor(
-    private readonly httpClient: HttpClient,
-    private announcementService: AnnouncementService,
-    public readonly adminService: AdminService,
-    private envService: EnvService,
-    private modalService: NgbModal,
-    private stixService: StixService,
+    private readonly announcementService: AnnouncementService,
+    protected readonly adminService: AdminService,
+    private readonly modalService: NgbModal,
   ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.refreshUsers();
   }
 
-  refreshUsers() {
+  protected refreshUsers() {
     this.loading = true;
 
     this.getUsers()
@@ -84,11 +78,11 @@ export class AdminUsersPageComponent implements OnInit {
       });
   }
 
-  getUsers(): Promise<AdminUser[]> {
+  private getUsers(): Promise<AdminUser[]> {
     return this.adminService.getAllUsers();
   }
 
-  getRoles(user: AdminUser) {
+  private getRoles(user: AdminUser) {
     if (!user.roles || user.roles.length == 0) {
       return "";
     }
@@ -106,7 +100,7 @@ export class AdminUsersPageComponent implements OnInit {
     return str;
   }
 
-  setSortKey(col: string) {
+  protected setSortKey(col: string) {
     this.col = col;
 
     if (!this.sortKey) {
@@ -131,7 +125,7 @@ export class AdminUsersPageComponent implements OnInit {
     this.sort(col);
   }
 
-  sort(col: string) {
+  private sort(col: string) {
     if (this.users?.length === 0) {
       return;
     }
@@ -146,13 +140,13 @@ export class AdminUsersPageComponent implements OnInit {
     }
   }
 
-  unsort() {
+  private unsort() {
     this.sortKey = "";
     this.col = "";
     this.users = [...this.unsortedUsers];
   }
 
-  sortUsers(key: string | number) {
+  private sortUsers(key: string | number) {
     return this.users.sort((a, b) =>
       String(Reflect.get(a, key) ?? "")
         .toLowerCase()
@@ -160,11 +154,11 @@ export class AdminUsersPageComponent implements OnInit {
     );
   }
 
-  openKeycloak(_user: AdminUser) {
+  protected openKeycloak(_user: AdminUser) {
     console.info("openKeycloak");
   }
 
-  confirmRemove(user: AdminUser) {
+  protected confirmRemove(user: AdminUser) {
     this.modalRef = this.modalService.open(MessageDialogComponent);
 
     this.modalRef.componentInstance.messageObj = {
@@ -176,19 +170,15 @@ export class AdminUsersPageComponent implements OnInit {
       if (resp !== "confirm") return;
 
       this.loading = true;
-      const url = this.stixService.getBaseURLs().baseAdminURL + "user/" + user.user;
 
-      const httpHeaders = new HttpHeaders()
-        .set("Accept", "application/taxii+json;version=2.1")
-        .set("Content-Type", `application/taxii+json;version=2.1`);
-
-      this.httpClient.delete<any>(url, { headers: httpHeaders, observe: "response" }).subscribe({
-        next: (_resp: any) => {
+      this.adminService
+        .deleteUser(user.user)
+        .then(() => {
           setTimeout(() => {
             this.refreshUsers();
           }, 1000);
-        },
-        error: (err: any) => {
+        })
+        .catch((err: any) => {
           this.announcementService.show(
             "Error",
             err.description ? err.description : JSON.stringify(err),
@@ -196,8 +186,7 @@ export class AdminUsersPageComponent implements OnInit {
             false,
           );
           this.loading = false;
-        },
-      });
+        });
     });
   }
 }

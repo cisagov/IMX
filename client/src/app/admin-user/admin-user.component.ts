@@ -9,7 +9,6 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { StixService } from "@app/stix-service.service";
 import {
   faChevronLeft,
@@ -41,39 +40,35 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   @Input() userInput: Partial<AdminUser> = {};
   @Output() back: EventEmitter<any>;
 
-  newObject = true;
-  newRole = "";
-  addNewRole = false;
+  protected newObject = true;
+  protected newRole = "";
+  protected addNewRole = false;
 
-  faChevronLeft = faChevronLeft;
-  faEdit = faEdit;
-  faSave = faSave;
-  faStop = faStop;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faPlus = faPlus;
-  faBan = faBan;
-  faKey = faKey;
+  protected readonly faChevronLeft = faChevronLeft;
+  protected readonly faEdit = faEdit;
+  protected readonly faSave = faSave;
+  protected readonly faStop = faStop;
+  protected readonly faTrash = faTrash;
+  protected readonly faTrashAlt = faTrashAlt;
+  protected readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
+  protected readonly faKey = faKey;
 
-  editingUsername = false;
-  currentUsername = "";
-  user: AdminUser = { user: "", roles: [] };
-  errorMessages: string[] = [];
-  existingRoles: string[] = [];
+  protected editingUsername = false;
+  protected currentUsername = "";
+  protected user: AdminUser = { user: "", roles: [] };
+  protected errorMessages: string[] = [];
+  protected existingRoles: string[] = [];
 
-  isChecked = false;
-  hasCert = false;
+  protected isChecked = false;
+  private hasCert = false;
 
-  pem: string = "";
-  certType: "" | "pk12" | "crt" = "";
+  protected pem: string = "";
+  protected certType: "" | "pk12" | "crt" = "";
 
-  loading = false;
-
-  private readonly httpHeaders: HttpHeaders;
-  private readonly imxHeaders: HttpHeaders;
+  protected loading = false;
 
   constructor(
-    private readonly httpClient: HttpClient,
     public stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly envService: EnvService,
@@ -82,15 +77,9 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.newRole = "";
 
     this.back = new EventEmitter();
-
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
-    this.imxHeaders = new HttpHeaders();
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.newObject = Object.keys(this.userInput).length === 0;
 
     this.user = { user: "", roles: [], ...this.userInput };
@@ -105,35 +94,28 @@ export class AdminUserComponent implements OnInit, OnDestroy {
       this.editingUsername = true;
     }
 
-    this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-      this.httpClient
-        .get<any>(this.stixService.getBaseURLs().baseAdminURL + "roles", {
-          headers: header,
-          observe: "response",
-        })
-        .subscribe((resp) => {
-          this.existingRoles = resp.body;
+    this.adminService.getAdminRoles().then((resp: any) => {
+      this.existingRoles = resp.body;
 
-          this.existingRoles = this.filterExistingRoles();
-        });
+      this.existingRoles = this.filterExistingRoles();
     });
 
     this.hasCertificate();
   }
 
-  ngOnDestroy(): void {
+  public ngOnDestroy(): void {
     this.adminService.currentUser = null;
   }
 
-  filterExistingRoles() {
+  private filterExistingRoles() {
     return this.existingRoles.filter((r) => !this.user.roles.some((ur) => ur === r));
   }
 
-  showPassword() {
+  private showPassword() {
     return false;
   }
 
-  editUsername() {
+  protected editUsername() {
     this.editingUsername = true;
 
     if (this.user.user) {
@@ -143,17 +125,17 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  saveUsername() {
+  protected saveUsername() {
     this.user.user = this.currentUsername;
     this.editingUsername = false;
   }
 
-  cancelUsername() {
+  protected cancelUsername() {
     this.editingUsername = false;
     this.currentUsername = "";
   }
 
-  addRole() {
+  protected addRole() {
     if (!this.newRole) return;
     if (this.user.roles) {
       this.user.roles.push(this.newRole);
@@ -170,7 +152,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.newRole = "";
   }
 
-  removeRole(roleIndex: number) {
+  protected removeRole(roleIndex: number) {
     const role = this.user.roles.splice(roleIndex, 1);
 
     const index = this.existingRoles.indexOf(role[0]);
@@ -181,7 +163,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.newRole = "";
   }
 
-  async backToMain(event: string | null = null) {
+  protected async backToMain(event: string | null = null) {
     try {
       this.errorMessages = [];
 
@@ -192,18 +174,15 @@ export class AdminUserComponent implements OnInit, OnDestroy {
           await this.removeCertificate();
           await this.assignCertificate();
         }
-        let url = "";
+        let create = false;
         const emitObj = { type: "save-user", data: this.user };
 
-        if (this.pem && this.user.password) {
-          url = `${this.stixService.getBaseURLs().baseAdminURL}pkcs12/byo`;
-        }
         if (this.newObject) {
           // New object
-          url = this.stixService.getBaseURLs().baseAdminURL + "user?create=true";
+          create = true;
         } else {
           // Update existing object
-          url = this.stixService.getBaseURLs().baseAdminURL + "user";
+          create = false;
         }
 
         this.user.password = this.user.password ? this.user.password : null;
@@ -221,10 +200,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
         }
 
         if (this.pem && this.certType) {
-          const byoHeaders = new HttpHeaders()
-            .set("Accept", "application/json")
-            .set("Content-Type", `application/json`);
-
           const payload: any = {
             roles: this.user.roles,
           };
@@ -239,50 +214,44 @@ export class AdminUserComponent implements OnInit, OnDestroy {
             payload.p12 = this.pem;
           }
 
-          this.httpClient
-            .post(`${this.stixService.getBaseURLs().baseAdminURL}pkcs12/byo`, payload, {
-              headers: byoHeaders,
-            })
-            .subscribe({
-              next: (data: any) => {
-                if (data.password) {
-                  emitObj.data.password = data.password;
-                  emitObj.data.user = data.user;
-                  this.announcementService.show(
-                    "Successfully Uploaded User Certificate",
-                    "User certificate was successfully uploaded.",
-                    "success",
-                    false,
-                  );
-
-                  this.closeComponent();
-                }
-              },
-              error: (err) => {
-                console.error(err);
+          this.adminService
+            .postPkcs12(payload)
+            .then((data: any) => {
+              if (data.password) {
+                emitObj.data.password = data.password;
+                emitObj.data.user = data.user;
                 this.announcementService.show(
-                  "Failed To Upload Cert",
-                  "TAXII Server has failed to upload user certificate: " + err.message,
-                  "error",
+                  "Successfully Uploaded User Certificate",
+                  "User certificate was successfully uploaded.",
+                  "success",
                   false,
                 );
-                this.loading = false;
-              },
+
+                this.closeComponent();
+              }
+            })
+            .catch((err: any) => {
+              console.error(err);
+              this.announcementService.show(
+                "Failed To Upload Cert",
+                "TAXII Server has failed to upload user certificate: " + err.message,
+                "error",
+                false,
+              );
+              this.loading = false;
             });
         } else {
-          this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-            this.httpClient.post<any>(url, this.user, { headers: header }).subscribe({
-              next: (resp: any) => {
-                if (this.errorMessages.length === 0 && resp.password) {
-                  emitObj.data.password = resp.password;
-                  this.closeComponent();
-                }
-              },
-              error: (err: any) => {
-                this.handleError(err, "Please check user parameters.");
-              },
+          this.adminService
+            .postUser(this.user, create)
+            .then((resp: any) => {
+              if (this.errorMessages.length === 0 && resp.password) {
+                emitObj.data.password = resp.password;
+                this.closeComponent();
+              }
+            })
+            .catch((err: any) => {
+              this.handleError(err, "Please check user parameters.");
             });
-          });
         }
       } else {
         const _emitObj = { type: "cancel" };
@@ -294,7 +263,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  handleError(error: unknown, defaultMsg = "") {
+  private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     this.loading = false;
     if (err.status >= 400 && err.description) {
@@ -310,90 +279,45 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  selectRole(event: any) {
+  protected selectRole(event: any) {
     if (inputValue(event)) {
       this.newRole = event.target.value;
     }
   }
 
-  hasCertificate() {
-    this.httpClient
-      .get<any>(this.envService.imxServerUrl + `/cert/${this.user.user}`, {
-        headers: this.imxHeaders,
-        observe: "response",
+  private hasCertificate() {
+    this.adminService
+      .getCertUser(this.user.user)
+      .then((resp: any) => {
+        if (resp?.username) this.hasCert = true;
+        else this.hasCert = false;
       })
-      .subscribe({
-        next: (resp) => {
-          if (resp.body?.username) this.hasCert = true;
-          else this.hasCert = false;
-        },
-        error: (_err) => {
-          this.hasCert = false;
-        },
+      .catch((err) => {
+        console.info(err);
+        this.hasCert = false;
       });
   }
 
-  postRoles(url: string, httpHeaders: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .post<any>(url, this.user.roles, { headers: httpHeaders, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
+  //TODO
+  private postRoles() {
+    return new Promise((resolve) => {
+      resolve(true);
     });
   }
 
-  postImxResponse(imxUrl: string, response: { body: unknown }) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .post<any>(imxUrl, response.body, { headers: this.imxHeaders, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
+  private getCert() {
+    return new Promise((resolve) => {
+      resolve(true);
     });
   }
 
-  getCert(certHeaders: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<any>(this.envService.imxServerUrl + "/cert", { headers: certHeaders })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
-    });
-  }
-
-  async assignCertificate() {
+  private async assignCertificate() {
     try {
-      const url = this.stixService.taxiiServer.url + `admin/v1.0/pkcs10/DFTA/${this.user.user}`;
-      const imxUrl = this.envService.imxServerUrl + "/cert/" + this.user.user;
-
-      const httpHeaders = new HttpHeaders()
-        .set("Accept", "*/*")
-        .set("Content-Type", `application/json`);
-
-      const response: any = await this.postRoles(url, httpHeaders);
+      const response: any = await this.postRoles();
       if (response.body) {
         try {
-          await this.postImxResponse(imxUrl, response);
+          await this.adminService.postCertUser(this.user.user);
           this.hasCert = true;
-
-          let certHeaders = new HttpHeaders();
 
           this.announcementService.show(
             "Certificate generated",
@@ -402,7 +326,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
             false,
           );
           try {
-            const certRes: any = await this.getCert(certHeaders);
+            const certRes: any = await this.getCert();
             if (certRes.data) {
               this.stixService.certFound = true;
               this.stixService.cert = certRes.data.pkcs10;
@@ -413,24 +337,16 @@ export class AdminUserComponent implements OnInit, OnDestroy {
             console.error(err);
           }
         } catch (imxErr) {
-          this.httpClient
-            .delete<any>(
-              this.stixService.taxiiServer.url + `admin/v1.0/user/${response.body.user.user}`,
-              {
-                headers: httpHeaders,
-                observe: "response",
-              },
-            )
-            .subscribe({
-              next: (_resp) => {
-                this.handleError(imxErr, "Failed to post Cert to IMX Server");
-              },
-              error: (err) => {
-                this.handleError(
-                  err,
-                  "Error while creating user certificate: certificate persists on TAXII Server",
-                );
-              },
+          this.adminService
+            .deleteUser(response.body.user.user)
+            .then(() => {
+              this.handleError(imxErr, "Failed to post Cert to IMX Server");
+            })
+            .catch((err) => {
+              this.handleError(
+                err,
+                "Error while creating user certificate: certificate persists on TAXII Server",
+              );
             });
         }
       } else this.handleError({}, "TAXII Server did not properly return certification");
@@ -440,72 +356,34 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  getUserCert(imxUrl: string) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<any>(imxUrl, { headers: this.imxHeaders, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
+  private getUserCert() {
+    return new Promise((resolve) => {
+      //TODO
+      resolve(true);
     });
   }
 
-  deleteUserCert(imxUrl: string) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .delete<any>(imxUrl, { headers: this.imxHeaders, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
+  private deleteUserCert() {
+    return new Promise((resolve) => {
+      //TODO
+      resolve(true);
     });
   }
 
-  deleteUserTaxiiCert(url: string, username: string, httpHeaders: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .delete<any>(url + username, { headers: httpHeaders, observe: "response" })
-        .subscribe({
-          next: (resp) => {
-            resolve(resp);
-          },
-          error: (err) => {
-            reject(err);
-          },
-        });
+  private deleteUserTaxiiCert(username: string) {
+    return this.adminService.deleteUser(username);
+  }
+
+  private isCertRemoved() {
+    return new Promise((resolve) => {
+      //TODO
+      resolve(true);
     });
   }
 
-  isCertRemoved(certHeaders: HttpHeaders) {
-    return new Promise((resolve, reject) => {
-      this.httpClient
-        .get<any>(this.envService.imxServerUrl + "/cert", { headers: certHeaders })
-        .subscribe({
-          next: (resp) => {
-            reject(resp);
-          },
-          error: (err) => {
-            console.error("Removed");
-            this.stixService.certFound = false;
-            this.stixService.cert = "";
-            resolve(err);
-          },
-        });
-    });
-  }
-
-  async deleteCertFromIMX(imxUrl: string, isErr: boolean) {
+  private async deleteCertFromIMX(isErr: boolean) {
     try {
-      const imxResp: any = await this.deleteUserCert(imxUrl);
+      const imxResp: any = await this.deleteUserCert();
       if (imxResp.body?.data) {
         this.hasCert = false;
         this.stixService.certFound = isErr ? false : this.stixService.certFound;
@@ -518,31 +396,24 @@ export class AdminUserComponent implements OnInit, OnDestroy {
           false,
         );
 
-        let certHeaders = new HttpHeaders();
-        await this.isCertRemoved(certHeaders);
+        await this.isCertRemoved();
       } else this.handleError({}, "Failed to remove certificate");
     } catch (imxErr) {
       this.handleError(imxErr, "IMX Server failed to removed the certificate for user");
     }
   }
 
-  async removeCertificate() {
+  private async removeCertificate() {
     try {
-      const url = this.stixService.taxiiServer.url + `admin/v1.0/user/`;
-      const imxUrl = this.envService.imxServerUrl + "/cert/" + this.user.user;
-      const httpHeaders = new HttpHeaders()
-        .set("Accept", "*/*")
-        .set("Content-Type", `application/json`);
-
-      const resp: any = await this.getUserCert(imxUrl);
+      const resp: any = await this.getUserCert();
       if (resp.body?.username) {
         const username = resp.body.username;
         try {
-          await this.deleteUserTaxiiCert(url, username, httpHeaders);
-          await this.deleteCertFromIMX(imxUrl, false);
+          await this.deleteUserTaxiiCert(username);
+          await this.deleteCertFromIMX(false);
         } catch (taxiiErr) {
           console.error(taxiiErr);
-          await this.deleteCertFromIMX(imxUrl, true);
+          await this.deleteCertFromIMX(true);
         }
       } else
         this.handleError({}, "IMX Server failed to find the certificate associated with the user");
@@ -552,7 +423,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  onFileChanged(event: Event) {
+  protected onFileChanged(event: Event) {
     const files = event.target instanceof HTMLInputElement ? event.target.files : null;
     if (!files?.length) {
       this.pem = "";
@@ -593,23 +464,23 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
-  removeFile(event: Event) {
+  protected removeFile(event: Event) {
     event.stopPropagation();
     this.pem = "";
     this.certType = "";
   }
 
-  isValid() {
+  protected isValid() {
     if (!this.user.user && !this.pem) return false;
 
     return true;
   }
 
-  isCert() {
+  protected isCert() {
     return this.user.user?.includes("CN=");
   }
 
-  closeComponent(skip = false) {
+  protected closeComponent(skip = false) {
     if (skip) {
       this.adminService.currentUser = null;
     } else {
