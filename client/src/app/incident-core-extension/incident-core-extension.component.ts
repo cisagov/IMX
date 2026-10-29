@@ -36,6 +36,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
   editedIncidentCoreExtension: IncidentExtensionDraft | undefined;
   criticalityError = "";
   otherErrors: Record<string, string> = {};
+  private openJson: Set<string> = new Set();
   isAddingIncidentCoreExtension: boolean = false;
   newIncidentCoreExtension: IncidentCoreExtension[] = [];
 
@@ -364,6 +365,18 @@ export class IncidentCoreExtensionComponent implements OnInit {
 
     this.collapseScore.push(false);
     this.isValid();
+  }
+
+  toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
   }
 
   deleteScore(i: number): void {

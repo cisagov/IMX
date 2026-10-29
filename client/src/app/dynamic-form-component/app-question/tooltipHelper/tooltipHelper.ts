@@ -383,6 +383,14 @@ export default function tooltipHelper(
         "Specifies the full registry key including the hive CASE-PRESERVED. The<br>hive portion of the key MUST be fully expanded and not truncated.";
       break;
     }
+    case "kill_chain_name": {
+      tooltip = "The name of the kill chain.";
+      break;
+    }
+    case "lang": {
+      tooltip = "The language of the text content in this object (RFC5646 language code).";
+      break;
+    }
     case "last_observed": {
       tooltip = "The end of the time window during which the data was seen.";
       break;
@@ -426,6 +434,10 @@ export default function tooltipHelper(
       switch (object_type) {
         case "autonomous-system": {
           tooltip = "Name of the autonomous-system.";
+          break;
+        }
+        case "attack-pattern": {
+          tooltip = "A name used to identify the Attack Pattern.";
           break;
         }
       }
@@ -577,6 +589,11 @@ export default function tooltipHelper(
     case "result_name": {
       tooltip =
         "The classification result or name assigned to the malware instance by the scanner tool.";
+      break;
+    }
+    case "revoked": {
+      tooltip =
+        "Indicates whether the object has been revoked. Revoked objects are no longer<br>considered valid by the object creator.";
       break;
     }
     case "rir": {

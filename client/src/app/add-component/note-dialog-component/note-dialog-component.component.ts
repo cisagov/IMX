@@ -73,6 +73,11 @@ export class NoteDialogComponent {
   object_refs: string = "";
   object_ref_list: string[] = [];
 
+  get filteredObjectRefList(): string[] {
+    const term = (this.object_refs ?? "").toLowerCase();
+    return this.object_ref_list.filter((id) => id.toLowerCase().includes(term));
+  }
+
   errors: Record<keyof Note, string> = {
     type: "",
     id: "",

@@ -102,6 +102,7 @@ export class CustomObjectComponent implements OnInit {
       name: this.envService.getConfigObj("default_identity", "name"),
     },
   ]; // Cached Identities
+  private openJson: Set<string> = new Set();
   faInfoCircle = faInfoCircle; // Info button
   faTrash = faTrash; // Delete button
 
@@ -869,6 +870,37 @@ export class CustomObjectComponent implements OnInit {
     this.customStringPropKeys = this.customStringPropKeys.filter((obj) => obj !== currString);
     this.customArrPropKeys = this.customArrPropKeys.filter((obj) => obj !== currString);
   }
+
+  toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
+  }
+
+  get filteredLanguages() {
+    const term = (this.currentObject["lang"] ?? "").toString().toLowerCase();
+    return this.languages.filter(
+      (lang) => lang.value.toLowerCase().includes(term) || lang.key.toLowerCase().includes(term),
+    );
+  }
+
+  get filteredIds() {
+    const term = (this.currentObject["created_by_ref"] ?? "").toString().toLowerCase();
+    return this.ids.filter(
+      (id) => `${id.name}`.toLowerCase().includes(term) || `${id.id}`.toLowerCase().includes(term),
+    );
+  }
+
+  displayLanguage = (key: string): string =>
+    this.languages.find((lang) => lang.key === key)?.value ?? key ?? "";
+
+  displayIdentity = (id: string): string => this.ids.find((i) => i.id === id)?.name ?? id ?? "";
 
   attributeWidth(type: string | null) {
     if (type) {

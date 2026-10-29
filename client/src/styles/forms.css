@@ -438,6 +438,26 @@
   max-width: 380px;
 }
 
+.imx-tooltip .tooltip-inner h4 {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.imx-tooltip .tooltip-inner table {
+  --bs-table-bg: transparent;
+  --bs-table-color: inherit;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: inherit;
+}
+
+.imx-tooltip .tooltip-inner th,
+.imx-tooltip .tooltip-inner td {
+  padding: 0.125rem 0.75rem 0.125rem 0;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
 .imx-info {
   display: inline-flex;
   padding: 0;

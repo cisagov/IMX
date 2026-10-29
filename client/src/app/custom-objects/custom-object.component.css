@@ -1,20 +1,3 @@
-/* Custom property collections retain their expandable JSON preview. */
-:host ::ng-deep .custom-property-panel .card-header {
-  background: var(--imx-surface) !important;
-}
-
-:host ::ng-deep .custom-property-panel .card-header:hover {
-  background: var(--imx-surface-hover) !important;
-}
-
-:host ::ng-deep .custom-property-panel .card-header > div {
-  padding: 0.5rem 0.75rem;
-}
-
-:host ::ng-deep .custom-property-panel .card-body {
-  padding: 0 0.75rem 0.75rem;
-}
-
 .custom-property-field {
   min-width: 0;
 }

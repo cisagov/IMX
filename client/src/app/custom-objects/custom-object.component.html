@@ -215,19 +215,23 @@
               </div>
               <div class="col-md-6" #languageRow>
                 <label class="imx-field-label" for="custom-language">Language</label>
-                <select
+                <input
+                  type="text"
                   id="custom-language"
-                  class="form-select"
+                  class="form-control"
+                  placeholder="Select Language"
                   [(ngModel)]="this.currentObject['lang']"
-                  [ngClass]="{
-                    'select-placeholder': this.currentObject['lang'] === undefined,
-                  }"
+                  [matAutocomplete]="customLanguageAuto"
+                />
+                <mat-autocomplete
+                  #customLanguageAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayLanguage"
                 >
-                  <option selected default [ngValue]="undefined">Select Language</option>
-                  <option *ngFor="let lang of languages" [value]="lang.key">
+                  <mat-option *ngFor="let lang of filteredLanguages" [value]="lang.key">
                     {{ lang.value }}
-                  </option>
-                </select>
+                  </mat-option>
+                </mat-autocomplete>
               </div>
               <div class="col-md-6" #createdByRefRow>
                 <label class="imx-field-label" for="custom-created-by"
@@ -242,20 +246,23 @@
                     <fa-icon [icon]="faInfoCircle"> </fa-icon>
                   </button>
                 </label>
-                <select
-                  id="custom-created-by"
+                <input
                   type="text"
-                  class="form-select"
+                  id="custom-created-by"
+                  class="form-control"
+                  placeholder="Select reference"
                   [(ngModel)]="this.currentObject['created_by_ref']"
-                  [ngClass]="{
-                    'select-placeholder': this.currentObject['confidence'] === undefined,
-                  }"
+                  [matAutocomplete]="customCreatedByAuto"
+                />
+                <mat-autocomplete
+                  #customCreatedByAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayIdentity"
                 >
-                  <option [ngValue]="undefined" disabled>Select reference</option>
-                  <option *ngFor="let id of ids" [value]="id.id">
+                  <mat-option *ngFor="let id of filteredIds" [value]="id.id">
                     {{ id.name }}
-                  </option>
-                </select>
+                  </mat-option>
+                </mat-autocomplete>
               </div>
               <div class="col-md-6" #revokedRow>
                 <label class="imx-field-label" for="custom-revoked">Revoked</label>
@@ -462,74 +469,79 @@
                 <owl-date-time #dtPickerCustom> </owl-date-time>
               </div>
             </div>
-            <div
-              class="mt-4"
-              *ngIf="
-                !(
-                  (!this.customStringPropKeys || this.customStringPropKeys.length == 0) &&
-                  (!this.customArrPropKeys || this.customArrPropKeys.length == 0)
-                )
-              "
-            >
+            <div class="mt-4">
               <div class="imx-field-label">Added Properties</div>
-              <accordion>
-                <accordion-group
-                  *ngFor="let prop of this.customStringPropKeys; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class custom-property-panel'"
-                  [isDisabled]="true"
-                >
-                  <div id="customProp_list{{ i }}" class="imx-item" accordion-heading type="button">
-                    <div class="imx-item-text">
-                      <span class="imx-item-primary">{{ prop }}</span>
-                      <span class="imx-item-secondary">{{ this.currentObject[prop] }}</span>
+              @if (this.customStringPropKeys?.length || this.customArrPropKeys?.length) {
+                <div class="list-group list-group-flush imx-item-list">
+                  <div
+                    *ngFor="let prop of this.customStringPropKeys; let i = index"
+                    class="list-group-item"
+                  >
+                    <div id="customProp_list{{ i }}" class="imx-item">
+                      <span class="imx-item-text">
+                        <span class="imx-item-primary">{{ prop }}</span>
+                        <span class="imx-item-secondary">{{ this.currentObject[prop] }}</span>
+                      </span>
+                      <span class="imx-item-actions">
+                        <button
+                          aria-label="Delete property"
+                          id="customProp_list{{ i }}_delete"
+                          class="btn btn-fa-sm btn-color"
+                          type="button"
+                          (click)="deleteProperty(prop)"
+                        >
+                          <fa-icon [icon]="faTrash"> </fa-icon>
+                        </button>
+                      </span>
                     </div>
-                    <button
-                      aria-label="Delete property"
-                      id="customProp_list{{ i }}_delete"
-                      class="btn btn-sm btn-color list-trash"
-                      type="button"
-                      (click)="deleteProperty(prop)"
-                    >
-                      <fa-icon [icon]="faTrash"> </fa-icon>
-                    </button>
                   </div>
-                </accordion-group>
-              </accordion>
-              <accordion>
-                <accordion-group
-                  *ngFor="let prop of this.customArrPropKeys; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class custom-property-panel'"
-                >
-                  <div id="customProp_list{{ i }}" class="imx-item" accordion-heading type="button">
-                    <div class="imx-item-text">
-                      <span class="imx-item-primary">{{ prop }}</span>
+                  <div
+                    *ngFor="let prop of this.customArrPropKeys; let i = index"
+                    class="list-group-item"
+                  >
+                    <div id="customProp_list{{ i }}" class="imx-item">
+                      <span class="imx-item-text">
+                        <span class="imx-item-primary">{{ prop }}</span>
+                      </span>
+                      <span class="imx-item-actions">
+                        <button
+                          class="btn btn-fa-sm btn-color"
+                          type="button"
+                          (click)="toggleJson(prop)"
+                          aria-label="Toggle raw JSON"
+                        >
+                          {{ "{ }" }}
+                        </button>
+                        <button
+                          aria-label="Edit property"
+                          *ngIf="!this.stixService.customObjReadOnly"
+                          id="customProp_list{{ i }}_delete"
+                          class="btn btn-fa-sm btn-color"
+                          type="button"
+                          (click)="editCollection(prop, collection)"
+                        >
+                          <fa-icon [icon]="faEdit"> </fa-icon>
+                        </button>
+                        <button
+                          aria-label="Delete property"
+                          *ngIf="!this.stixService.customObjReadOnly"
+                          id="customProp_list{{ i }}_delete"
+                          class="btn btn-fa-sm btn-color"
+                          type="button"
+                          (click)="deleteProperty(prop)"
+                        >
+                          <fa-icon [icon]="faTrash"> </fa-icon>
+                        </button>
+                      </span>
                     </div>
-                    <button
-                      aria-label="Edit property"
-                      *ngIf="!this.stixService.customObjReadOnly"
-                      id="customProp_list{{ i }}_delete"
-                      class="btn btn-sm btn-color list-trash"
-                      type="button"
-                      (click)="editCollection(prop, collection)"
-                    >
-                      <fa-icon [icon]="faEdit"> </fa-icon>
-                    </button>
-                    <button
-                      aria-label="Delete property"
-                      *ngIf="!this.stixService.customObjReadOnly"
-                      id="customProp_list{{ i }}_delete"
-                      class="btn btn-sm btn-color list-trash"
-                      type="button"
-                      (click)="deleteProperty(prop)"
-                    >
-                      <fa-icon [icon]="faTrash"> </fa-icon>
-                    </button>
+                    <pre class="imx-item-json" [hidden]="!isJsonOpen(prop)">{{
+                      this.currentObject[prop] | json
+                    }}</pre>
                   </div>
-                  <pre class="imx-item-json">{{ this.currentObject[prop] | json }}</pre>
-                </accordion-group>
-              </accordion>
+                </div>
+              } @else {
+                <div class="imx-empty">No custom properties added yet</div>
+              }
             </div>
           </ng-container>
         </div>
