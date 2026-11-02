@@ -117,6 +117,8 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   @ViewChild("patternUploader") patternUploader!: ElementRef;
 
   nrSelect = false;
+  private openJson: Set<string> = new Set();
+  filteredOptions: { key: string; value: string }[] = [];
 
   // CONSTANTS
   COMPARISON_OPERATORS = ["=", "!=", ">", "<", "<=", ">=", "IN", "LIKE", "MATCHES"];
@@ -2482,14 +2484,54 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   }
 
   questionLabel(question: QuestionBase<unknown>) {
-    if (this.stixService.guidedUI) {
-      let label = question.label;
-      if (label[label.length - 1] === "*") {
-        label = label.slice(0, label.length - 1);
-      }
-      return label;
+    let label = question.label;
+    if (label[label.length - 1] === "*") {
+      label = label.slice(0, label.length - 1);
     }
-    return question.label;
+    return label;
+  }
+
+  // The required "*" is rendered separately (red, after a space) on the non-guided form.
+  isRequired(question: QuestionBase<unknown>) {
+    return !this.stixService.guidedUI && question.label.endsWith("*");
+  }
+
+  toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
+  }
+
+  // Shared by the imx-autocomplete pickers that replaced the question.options <select>s.
+  filterOptions(text: string | null) {
+    const term = (text ?? "").toString().toLowerCase();
+    this.filteredOptions = (this.question.options ?? []).filter(
+      (opt) => opt.value.toLowerCase().includes(term) || opt.key.toLowerCase().includes(term),
+    );
+  }
+
+  displayOption = (key: string): string =>
+    this.question.options?.find((opt) => opt.key === key)?.value ?? key ?? "";
+
+  // Fixed-option pickers: drop typed text that doesn't match an option.
+  clearInvalidOption() {
+    const ctrl = this.form.get(this.question.key);
+    if (ctrl?.value && !this.question.options.some((opt) => opt.key === ctrl.value)) {
+      if (this.question.relString === ctrl.value) this.question.relString = "";
+      ctrl.setValue("");
+    }
+  }
+
+  // killChain entries are stored as "phase_name: kill_chain_name" (see addKillChain).
+  killChainPhase(str: string) {
+    const sep = str.indexOf(": ");
+    return { kill_chain_name: str.slice(sep + 2), phase_name: str.slice(0, sep) };
   }
 
   onChooseFileHandler(event: Event) {
@@ -2757,7 +2799,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.question.relString = this.form.controls["hashes"].value;
   }
 
-  inputUpdate(_event: Event) {
+  inputUpdate(_event: unknown) {
     this.checkDuplicates.emit();
   }
 
