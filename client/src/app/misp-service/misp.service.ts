@@ -22,16 +22,19 @@ export class MispService {
 
   async searchMisp(indicators: MispIndicator[]): Promise<MispSearchResult[]> {
     const headers = new HttpHeaders().set("Content-Type", "application/json");
+    const payload = {
+      indicators: indicators,
+    };
     try {
       const result = await firstValueFrom(
-        this.httpClient.post<{ data: MispSearchResponse[] }>(
-          `${this.envService.imxServerUrl}/search-misp`,
-          { indicators },
+        this.httpClient.post<MispSearchResponse[]>(
+          `${this.envService.imxServerUrl}/misp/search-event`,
+          payload,
           { headers },
         ),
       );
       const events = new Map<string, MispSearchResult>();
-      for (const match of result.data ?? []) {
+      for (const match of result ?? []) {
         const event = match.misp?.Event;
         if (!event || event.id === undefined || event.id === null) continue;
         const eventId = String(event.id);

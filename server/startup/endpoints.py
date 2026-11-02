@@ -8,6 +8,7 @@ from endpoints import (
     cui,
     health,
     logger,
+    misp,
     misp_stix,
     stix_identify,
     stix_one,
@@ -27,6 +28,7 @@ def setup_endpoints(app: FastAPI) -> None:
     app.include_router(cui.router)
     app.include_router(health.router)
     app.include_router(logger.router)
+    app.include_router(misp.router)
     app.include_router(misp_stix.router)
     app.include_router(stix_identify.router)
     app.include_router(stix_one.router)
