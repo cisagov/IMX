@@ -155,7 +155,11 @@ export class IncidentCoreObjectComponent implements OnInit {
   selectors: any[] = [];
   impactObjects: any[] = this.stixService.bundle.objects.filter((o) => o.id.includes("impact"));
   filteredImpactObjects = this.impactObjects;
-  sightingObjects: any[] = this.stixService.bundle.objects.filter((o) => o.id.includes("sighting"));
+  sightingObjects: any[] = this.stixService.bundle.objects.filter(
+    (o) =>
+      o.type === "sighting" &&
+      /^(attack-pattern|indicator|malware)--/.test(o.sighting_of_ref ?? ""),
+  );
   filteredSightingObjects = this.sightingObjects;
 
   changedObjectsRefIds: any[] = this.stixService.bundle.objects
@@ -753,13 +757,6 @@ export class IncidentCoreObjectComponent implements OnInit {
         return;
       }
       delete this.errors["sighting_refs"];
-      const regex2 = new RegExp(
-        /^(attack-pattern|indicator|malware)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-      );
-      if (!regex2.test(this.sightingRefs)) {
-        this.errors["sighting_refs"] =
-          "Sighting *SHOULD* be of type Attack Pattern/Indicator/Malware";
-      }
     } else if (key == "impacted_refs") {
       const regex = new RegExp(
         /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -819,10 +816,7 @@ export class IncidentCoreObjectComponent implements OnInit {
         let sightingObject = this.stixService.bundle.objects.find(
           (o) => o.id === obj.sighting_of_ref,
         );
-        return (
-          "Sighting of " + sightingObject.name ||
-          `Sighting of '${sightingObject.name || sightingObject.value ? sightingObject.name : "Unnamed " + sightingObject.type}'`
-        );
+        return `Sighting of ${sightingObject?.name || sightingObject?.type || obj.sighting_of_ref || obj.id}`;
       case "ipv4-addr":
         return obj.value + ` (${obj.type})` || `IPv4 Address (${obj.id})`;
       case "ipv6-addr":

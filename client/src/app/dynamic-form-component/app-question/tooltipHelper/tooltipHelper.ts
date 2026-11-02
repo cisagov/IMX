@@ -121,7 +121,7 @@ export default function tooltipHelper(
     }
     case "confidence": {
       tooltip =
-        "The confidence property reflects the object creator's trust in the accuracy of their data. The confidence value MUST <br> be a number in the range of 0-100.";
+        "The confidence property reflects the object creator's trust in the accuracy of their data. The confidence value MUST be a number in the range of 0-100.";
       break;
     }
     case "configuration_version": {

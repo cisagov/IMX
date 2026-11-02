@@ -387,7 +387,7 @@ export class File extends FormModel {
         },
         value: new Array(),
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
         order: 17,
       }),
     ];

@@ -2336,7 +2336,10 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
         return opt.id;
 
       case "artifact":
-        displayString = (opt.url ? opt.url : "") + (opt.payload_bin ? opt.payload_bin : "");
+        if (opt.hashes && Object.keys(opt.hashes).length)
+          displayString =
+            Object.keys(opt.hashes)[0] + ": " + opt.hashes[Object.keys(opt.hashes)[0]];
+        else displayString = opt.url || opt.payload_bin || "";
         break;
 
       case "autonomous-system":
@@ -2688,6 +2691,16 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
       this.form.controls[this.question.key].setValue(this.schema);
       this.isProcessingFile = false;
     }, 0);
+  }
+
+  onClearFieldFile(fileInput: HTMLInputElement): void {
+    fileInput.value = "";
+    this.loadedFile = null;
+    this.loadedFileName = "";
+    this.schema = null;
+    this.payload_bin_encoded = null;
+    this.message = "";
+    this.form.controls[this.question.key].setValue("");
   }
 
   onLoadFieldFile(): void {

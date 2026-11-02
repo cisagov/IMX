@@ -155,7 +155,7 @@ export class EmailMessage extends FormModel {
         columnWidth: "col-6",
         nonGuidedCol: "col-6 pe-5",
         required: true,
-        order: 4,
+        order: 30,
       }),
       new DatetimeQuestion({
         key: "date",
@@ -287,7 +287,7 @@ export class EmailMessage extends FormModel {
             valid: true,
           };
         },
-        order: 31,
+        order: 32,
         required: false,
         columnWidth: "col-12",
         nonGuidedCol: "col-12 pe-5",
@@ -415,7 +415,7 @@ export class EmailMessage extends FormModel {
             valid: true,
           };
         },
-        order: 29,
+        order: 31,
         columnWidth: "col-12",
         nonGuidedCol: "col-12 pe-5",
         placeholder: "--> Use button on right to create a Body Multipart -->",

@@ -276,7 +276,7 @@ export class Note extends FormModel {
         label: "Authors",
         value: new Array(),
         columnWidth: "col-3",
-        nonGuidedCol: "col-12 pe-5",
+        nonGuidedCol: "col-6 pe-5",
         revokedCol: "col-6 pe-5",
         order: 11,
       }),

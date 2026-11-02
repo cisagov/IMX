@@ -210,31 +210,26 @@
                 <ng-template #tip1>
                   <div [ngSwitch]="question.key">
                     <div *ngSwitchCase="'confidence'">
-                      <div class="tooltip-wrapper p-1">
-                        <h4>Confidence Scales</h4>
-
-                        <div [innerHTML]="tooltip"></div>
-                        <div class="tooltip-content">
-                          <table>
-                            <tr>
-                              <th>Low/Med/High</th>
-                              <th>Range of Values</th>
-                            </tr>
-                            <tr>
-                              <td>Low</td>
-                              <td>1-29</td>
-                            </tr>
-                            <tr>
-                              <td>Med</td>
-                              <td>30-69</td>
-                            </tr>
-                            <tr>
-                              <td>High</td>
-                              <td>70-100</td>
-                            </tr>
-                          </table>
-                        </div>
-                      </div>
+                      <div class="fw-bold mb-1">Confidence Scales</div>
+                      <div [innerHTML]="tooltip"></div>
+                      <table class="mt-2">
+                        <tr>
+                          <th class="pe-3">Low/Med/High</th>
+                          <th>Range of Values</th>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">Low</td>
+                          <td>1-29</td>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">Med</td>
+                          <td>30-69</td>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">High</td>
+                          <td>70-100</td>
+                        </tr>
+                      </table>
                     </div>
                     <div *ngSwitchDefault [innerHTML]="tooltip"></div>
                   </div>
@@ -6462,6 +6457,7 @@
           <div class="row d-flex align-items-stretch">
             <div class="col-8 m-0 pe-0 d-flex">
               <input
+                #fieldFileInput
                 type="file"
                 class="custom-file-input form-control add-left me-0"
                 id="choosefile"
@@ -6471,12 +6467,21 @@
               />
               <button
                 type="button"
-                class="ms-0 btn btn-color add-right add-left no-border-left file-upload-btn-width"
+                class="ms-0 btn btn-color add-both no-border-left file-upload-btn-width"
                 id="{{ question.key }}_load"
                 (click)="onUploadFieldFile()"
                 [disabled]="!loadedFile"
               >
                 Upload
+              </button>
+              <button
+                type="button"
+                class="ms-0 btn btn-secondary add-right no-border-left file-upload-btn-width"
+                id="{{ question.key }}_clear"
+                (click)="onClearFieldFile(fieldFileInput)"
+                [disabled]="isProcessingFile || (!loadedFile && !form.controls[question.key].value)"
+              >
+                Clear
               </button>
             </div>
             <div class="col-2 m-0">

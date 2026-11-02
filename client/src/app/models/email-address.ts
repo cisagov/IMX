@@ -193,7 +193,7 @@ export class EmailAddress extends FormModel {
         type: "text",
         readonly: false,
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
         relString: this.belongs_to_ref,
         allowedRefsMap: ["user-account"],
         allowedRefs: ["user-account"],

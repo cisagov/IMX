@@ -127,9 +127,15 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       if (["id", "type", "spec_version", "created", "modified"].includes(question.key)) {
         section = "identification";
       } else if (
-        ["name", "description", "confidence", "lang", "created_by_ref", "revoked"].includes(
-          question.key,
-        )
+        [
+          "name",
+          "description",
+          "incident_description",
+          "confidence",
+          "lang",
+          "created_by_ref",
+          "revoked",
+        ].includes(question.key)
       ) {
         section = "common";
       } else if (
@@ -143,6 +149,19 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         section = "linked";
       }
       sections.find((item) => item.id === section)!.questions.push(question);
+    }
+
+    // Source/target refs are picked before the relationship type, so show them first.
+    if (this.question_type === "relationship") {
+      const linked = sections.splice(
+        sections.findIndex((item) => item.id === "linked"),
+        1,
+      );
+      sections.splice(
+        sections.findIndex((item) => item.id === "properties"),
+        0,
+        ...linked,
+      );
     }
 
     return sections.filter(

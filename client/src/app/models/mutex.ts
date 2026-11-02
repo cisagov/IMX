@@ -98,7 +98,7 @@ export class Mutex extends FormModel {
         order: 4,
         required: true,
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
       }),
       new DropdownQuestion({
         key: "defanged",
@@ -109,7 +109,7 @@ export class Mutex extends FormModel {
           { key: "false", value: "False" },
         ],
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
         order: 5,
       }),
     ];

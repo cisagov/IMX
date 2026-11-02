@@ -138,7 +138,7 @@ export class Software extends FormModel {
         columnWidth: "col-12",
         nonGuidedCol: "col-12 pe-5",
       }),
-      new DropdownQuestion({
+      new TextboxQuestion({
         key: "swid",
         label: " Software Identification (SWID)",
         order: 9,
@@ -157,7 +157,7 @@ export class Software extends FormModel {
       new TextboxQuestion({
         key: "version",
         label: "Version",
-        order: 7,
+        order: 5,
         required: false,
         columnWidth: "col-6",
         nonGuidedCol: "col-6 pe-5",
@@ -179,8 +179,8 @@ export class Software extends FormModel {
         label: "Languages",
         options: LANGUAGES,
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
-        order: 5,
+        nonGuidedCol: "col-12 pe-5",
+        order: 7,
       }),
     ];
     return questions.sort((a, b) => a.order - b.order);
@@ -217,7 +217,7 @@ export class Software extends FormModel {
     this.spec_version = componentData.spec_version;
     this.name = componentData.name;
     this.cpe = componentData.cpe;
-    this.swid = componentData.swid[0];
+    this.swid = componentData.swid;
     this.vendor = componentData.vendor;
     this.version = componentData.version;
     this.defanged = JSON.parse(componentData.defanged[0] || '""');

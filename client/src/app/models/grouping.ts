@@ -279,7 +279,7 @@ export class Grouping extends FormModel {
           { key: "unspecified", value: "unspecified" },
         ],
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
         order: 12,
       }),
       new ReferenceArrayQuestion({
