@@ -45,7 +45,7 @@ export class TAXIIClientService {
 
   /** DELETE: delete the STIX Object from the TAXII server */
 
-  public deleteStix(id: number, modified: number): Promise<any> {
+  public deleteStix(id: string, modified?: string): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     return new Promise((resolve, reject) => {
       const url = `${this.envService.imxServerUrl}/taxii/delete/stix`;

@@ -80,7 +80,7 @@ async def status(
 
 class DeleteStixPayload(BaseModel):
     id: str
-    modified: str
+    modified: str | None = None
     root_url: str
     col_id: str
     target: str

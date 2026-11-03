@@ -93,7 +93,7 @@ async def get_stix_manifests(root_url: str, col_id: str, query: str, conf: dict,
     return manifest_res
 
 
-async def remove_stix(root_url: str, col_id: str, id: str, modified: str, conf: dict, req: Request) -> dict:
+async def remove_stix(root_url: str, col_id: str, id: str, modified: str | None, conf: dict, req: Request) -> dict:
     delete_res: dict = await delete_object(conf, req, root_url, col_id, id, modified)
     return delete_res
 

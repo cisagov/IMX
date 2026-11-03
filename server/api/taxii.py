@@ -148,7 +148,7 @@ async def status(conf: dict, req: Request, root_url: str, status_id: str) -> dic
 
 
 async def delete_object(
-    conf: dict, req: Request, root_url: str, collection_id: str, object_id: str, modified: str
+    conf: dict, req: Request, root_url: str, collection_id: str, object_id: str, modified: str | None
 ) -> dict:
     if modified:
         url: str = f"{root_url}collections/{collection_id}/objects/{object_id}/?match[version]={modified}"
