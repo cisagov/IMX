@@ -82,6 +82,85 @@ export class MispService {
     }
   }
 
+  async getMispServer() {
+    const options = this.envService.getImxServerHttpOptions(undefined);
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+      this.httpClient.get(url, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async postMispServer(url: string, api: string) {
+    const body = {
+      url: url,
+      api: api,
+    };
+
+    const options = this.envService.getImxServerHttpOptions(undefined);
+
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+
+      this.httpClient.post(url, body, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async exportMisp(url: string, api: string, json: any, report: string) {
+    const body = {
+      url: url,
+      api: api,
+      misp: json,
+      report: report,
+    };
+
+    const options = this.envService.getImxServerHttpOptions(undefined);
+
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/export`;
+
+      this.httpClient.post(url, body, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async deleteMispServer(docId: string) {
+    const params = {
+      doc_id: docId,
+    };
+    const options = this.envService.getImxServerHttpOptions(params);
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+      this.httpClient.delete(url, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
   validateAndClassifyInputs(text: string): IndicatorClassification {
     const ipv4Regex =
       /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;

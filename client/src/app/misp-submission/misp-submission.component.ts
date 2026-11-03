@@ -1,4 +1,3 @@
-import { HttpClient } from "@angular/common/http";
 import {
   Component,
   DOCUMENT,
@@ -28,9 +27,7 @@ import {
   faUndo,
 } from "@fortawesome/free-solid-svg-icons";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
-import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { EnvService } from "../env-service/env.service";
-import { LoggingService } from "../logging-service/logging.service";
 import { StixService } from "../stix-service.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
 import type { MispSubmission } from "../types/misp";
@@ -80,10 +77,7 @@ export class MispSubmissionComponent implements OnInit {
 
   constructor(
     public stixService: StixService,
-    private httpClient: HttpClient,
-    private readonly loggingService: LoggingService,
     private submissions: SubmissionsService,
-    private announcement: AnnouncementService,
     public envService: EnvService,
     private readonly modalService: NgbModal,
     @Inject(DOCUMENT) private readonly document: Document,

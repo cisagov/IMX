@@ -89,7 +89,9 @@ def test_submission_pagination_uses_total_and_preserves_collection_ids(monkeypat
     monkeypatch.setattr("controllers.misp_submissions.search_docs", search)
     result = asyncio.run(get_misp_submissions(10, "alice+bob"))
     assert result["hasMore"] is True
+    assert result["data"] == [{"res": '{"status": "pending"}', "collection": "collection-id"}]
     assert search.await_args is not None
+    assert search.await_args.args[1] == {"terms": {"term": "user.keyword", "arr": ["alice", "bob"]}}
     assert search.await_args.kwargs["from_"] == 10
     assert search.await_args.kwargs["size"] == 10
 
