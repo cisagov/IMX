@@ -11,4 +11,5 @@ def setup_cors(app: FastAPI, app_settings: Settings = settings) -> None:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-TAXII-Date-Added-Last"],
     )

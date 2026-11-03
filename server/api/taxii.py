@@ -40,6 +40,19 @@ async def _request(
     payload: dict[str, Any] | None = None,
     custom_headers: dict | None = None,
 ) -> dict:
+    data, _ = await _request_with_headers(method, url, conf, req, payload, custom_headers)
+    return data
+
+
+async def _request_with_headers(
+    method: str,
+    url: str,
+    conf: dict,
+    req: Request,
+    payload: dict[str, Any] | None = None,
+    custom_headers: dict | None = None,
+) -> tuple[dict, httpx.Headers]:
+    """Like _request, but also returns the upstream TAXII response headers."""
     if custom_headers:
         headers = custom_headers
     else:
@@ -52,15 +65,13 @@ async def _request(
     message: str = ""
     async with httpx.AsyncClient(verify=verify) as client:
         try:
-            # Todo: TAXII Server returns headers with the response that is needed by IMX
             response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
             status_code: int = response.status_code
             response.raise_for_status()
 
             if response.status_code == 204 or not response.content:
-                return {}
-            else:
-                return response.json()
+                return {}, response.headers
+            return response.json(), response.headers
         except httpx.RequestError as exc:
             message: str = str(exc) or "HTTP request error"
             status_code: int = 500
@@ -117,10 +128,12 @@ async def global_objects(conf: dict, req: Request, root_url: str, query: str, qu
     return await _request("post", url, conf, req, queryBody, headers)
 
 
-async def objects(conf: dict, req: Request, root_url: str, collection_id: str, params: str) -> dict:
+async def objects(
+    conf: dict, req: Request, root_url: str, collection_id: str, params: str
+) -> tuple[dict, httpx.Headers]:
     url: str = f"{root_url}collections/{collection_id}/objects/{params}"
 
-    return await _request("get", url, conf, req)
+    return await _request_with_headers("get", url, conf, req)
 
 
 async def single_object(conf: dict, req: Request, root_url: str, collection_id: str, object_id: str) -> dict:

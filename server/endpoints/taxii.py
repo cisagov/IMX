@@ -1,8 +1,9 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from controllers.config import get_taxii_conf, get_taxii_name_by_url
 from controllers.taxii import (
+    DATE_ADDED_LAST_HEADER,
     get_discovery,
     get_status,
     get_stix,
@@ -101,10 +102,16 @@ class QueryStixPayload(BaseModel):
 
 
 @router.post("/query/stix")
-async def query_stix(req: Request, payload: QueryStixPayload, settings: Settings = Depends(get_settings)) -> dict:
+async def query_stix(
+    req: Request, response: Response, payload: QueryStixPayload, settings: Settings = Depends(get_settings)
+) -> dict:
     taxii_conf: dict = get_taxii_conf(settings, payload.target)
 
-    return await get_stix(payload.root_url, payload.col_id, payload.query, taxii_conf, req)
+    stix_res, date_added_last = await get_stix(payload.root_url, payload.col_id, payload.query, taxii_conf, req)
+    if date_added_last:
+        response.headers[DATE_ADDED_LAST_HEADER] = date_added_last
+
+    return stix_res
 
 
 class GlobalPayload(BaseModel):
