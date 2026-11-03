@@ -22,12 +22,16 @@ function evidence(indicators: AnalystIndicator[]): AnalystEvidence {
 }
 
 describe("Analyst1 selection contracts", () => {
-  it("requests STIX 1 XML through the existing API adapter after checking the session", async () => {
+  it("requests STIX 1 XML from the IMX server after checking the session", async () => {
     const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
     const checkAuth = vi.fn(async () => true);
     const post = vi.fn(() => of("<stix/>"));
     Object.assign(component, {
-      envService: { imxServerUrl: "https://imx.example/api", checkAuth },
+      envService: {
+        imxServerUrl: "https://imx.example/api",
+        checkAuth,
+        getImxServerHttpOptions: () => ({ headers: {} }),
+      },
       httpClient: { post },
     });
     const evidencePackage = {
@@ -39,7 +43,7 @@ describe("Analyst1 selection contracts", () => {
     expect(checkAuth).toHaveBeenCalledWith("/bundle");
     expect(post).toHaveBeenCalledWith(
       "https://imx.example/api/get-stix-one",
-      JSON.stringify(evidencePackage),
+      evidencePackage,
       expect.objectContaining({ responseType: "text" }),
     );
   });

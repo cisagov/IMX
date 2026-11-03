@@ -20,7 +20,7 @@ import { toApiError } from "../../types/api";
 import { Subscription } from "rxjs";
 import { observableFromIndicator, type GuidedStixObject } from "../../types/guided-stix";
 import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { NgbActiveModal, NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { lastValueFrom } from "rxjs";
 import {
@@ -216,16 +216,6 @@ export class Analyst1DialogComponent {
 
   loadingStix = false;
   previewAnalyst1?: AnalystEvidence;
-  taxiiServer = {
-    url: this.envService.getConfigObj("taxiiServer", "url"),
-    username: this.envService.getConfigObj("taxiiServer", "username"),
-    password: this.envService.getConfigObj("taxiiServer", "password"),
-    certificate: null,
-    apiRoot: "",
-    childRoot: "",
-    availableCollections: [],
-    collection: null,
-  };
   rownumber: number = -1;
   objnumber: number = -1;
 
@@ -262,13 +252,6 @@ export class Analyst1DialogComponent {
 
   indicatorMap = new Map();
 
-  private httpHeadersJSON = new HttpHeaders()
-    .set("Accept", "application/json")
-    .set(
-      "Authorization",
-      `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-    );
-
   constructor(
     public activeModal: NgbActiveModal,
     private httpClient: HttpClient,
@@ -285,6 +268,7 @@ export class Analyst1DialogComponent {
     await this.envService.checkAuth("/bundle");
 
     let url = "";
+    let params: Record<string, string | number> | undefined;
     let isId = false;
     this.loadingStix = true;
     this.addingStixToPending = true;
@@ -299,37 +283,74 @@ export class Analyst1DialogComponent {
     if (this.useGeneralApi) {
       if (isNaN(Number(this.searchTextAnalyst1))) {
         isId = false;
-        url =
-          this.taxiiServer.url +
-          "A1/evidence/?searchTerm=*" +
-          this.searchTextAnalyst1 +
-          "*&indicatorValueOnlySearch=true&pageSize=10";
+        url = this.analyst1Url("evidence");
+        params = { search_term: this.searchTextAnalyst1, page_size: 10 };
       } else {
         isId = true;
-        url = this.taxiiServer.url + "A1/evidence/" + this.searchTextAnalyst1;
+        url = this.analyst1Url(`evidence/${encodeURIComponent(this.searchTextAnalyst1)}`);
       }
     }
 
-    this.analyst1ObjectsObservable = this.httpClient
-      .get<any>(url, { headers: this.httpHeadersJSON })
-      .subscribe(
-        async (resp: any) => {
-          if (isId) {
-            //Expanded Result has 3 states, not-loaded, hidden, loaded.
-            this.totalResults = resp.message === "The requested resource was not found." ? 0 : 1;
-            resp["checked"] = false;
-            resp["expandedResult"] = "not-loaded";
-            resp["indicatorExpanded"] = false;
-            resp["threatActorExpanded"] = "not-loaded";
-            resp["cveExpanded"] = false;
-            resp["indicatorChecked"] = true;
-            resp["objectsList"] = new Map();
-            resp["objectsList"].set("location", {
+    const options = this.envService.getImxServerHttpOptions(params);
+    this.analyst1ObjectsObservable = this.httpClient.get<any>(url, options).subscribe(
+      async (resp: any) => {
+        if (isId) {
+          //Expanded Result has 3 states, not-loaded, hidden, loaded.
+          this.totalResults = resp.message === "The requested resource was not found." ? 0 : 1;
+          resp["checked"] = false;
+          resp["expandedResult"] = "not-loaded";
+          resp["indicatorExpanded"] = false;
+          resp["threatActorExpanded"] = "not-loaded";
+          resp["cveExpanded"] = false;
+          resp["indicatorChecked"] = true;
+          resp["objectsList"] = new Map();
+          resp["objectsList"].set("location", {
+            expanded: false,
+            checked: false,
+            objects: [
+              {
+                evidenceId: resp.id,
+                id: this.usDC.id,
+                name: "US-DC",
+                expanded: false,
+                checked: false,
+              },
+            ],
+          });
+
+          if (resp.tlp != "undetermined" && resp.tlp != "red") {
+            if (!resp.message) this.analyst1Objects = [resp];
+            if (this.useGeneralApi) {
+              this.analyst1currentPage = 1;
+              this.analyst1TotalPages = 1;
+            }
+          } else {
+            this.analyst1Objects = [];
+            if (this.useGeneralApi) {
+              this.analyst1currentPage = 1;
+              this.analyst1TotalPages = 1;
+            }
+          }
+        } else {
+          this.totalResults = resp.totalResults;
+          resp.results = resp.results.filter(
+            (o: { tlp: string }) => o.tlp && o.tlp != "undetermined" && o.tlp != "red",
+          );
+
+          for (const o of resp.results) {
+            o["checked"] = false;
+            o["expandedResult"] = "not-loaded";
+            o["indicatorExpanded"] = false;
+            o["threatActorExpanded"] = "not-loaded";
+            o["cveExpanded"] = false;
+            o["indicatorChecked"] = true;
+            o["objectsList"] = new Map();
+            o["objectsList"].set("location", {
               expanded: false,
               checked: false,
               objects: [
                 {
-                  evidenceId: resp.id,
+                  evidenceId: o.id,
                   id: this.usDC.id,
                   name: "US-DC",
                   expanded: false,
@@ -337,68 +358,33 @@ export class Analyst1DialogComponent {
                 },
               ],
             });
-
-            if (resp.tlp != "undetermined" && resp.tlp != "red") {
-              if (!resp.message) this.analyst1Objects = [resp];
-              if (this.useGeneralApi) {
-                this.analyst1currentPage = 1;
-                this.analyst1TotalPages = 1;
-              }
-            } else {
-              this.analyst1Objects = [];
-              if (this.useGeneralApi) {
-                this.analyst1currentPage = 1;
-                this.analyst1TotalPages = 1;
-              }
-            }
-          } else {
-            this.totalResults = resp.totalResults;
-            resp.results = resp.results.filter(
-              (o: { tlp: string }) => o.tlp && o.tlp != "undetermined" && o.tlp != "red",
-            );
-
-            for (const o of resp.results) {
-              o["checked"] = false;
-              o["expandedResult"] = "not-loaded";
-              o["indicatorExpanded"] = false;
-              o["threatActorExpanded"] = "not-loaded";
-              o["cveExpanded"] = false;
-              o["indicatorChecked"] = true;
-              o["objectsList"] = new Map();
-              o["objectsList"].set("location", {
-                expanded: false,
-                checked: false,
-                objects: [
-                  {
-                    evidenceId: o.id,
-                    id: this.usDC.id,
-                    name: "US-DC",
-                    expanded: false,
-                    checked: false,
-                  },
-                ],
-              });
-            }
-
-            this.analyst1Objects = resp.results;
-            if (this.useGeneralApi) {
-              this.analyst1currentPage = resp.page;
-              this.analyst1TotalPages = resp.totalPages;
-            }
           }
 
-          this.addingStixToPending = false;
-          this.loadingStix = false;
-        },
-        (err) => {
-          console.error("Error retrieving data from server", err);
-          if (err.statusText && err.status)
-            this.searchError = err.statusText + " (Error code: " + err.status + ")";
-          else err.statusText = "Unexpected error has occurred";
-          this.loadingStix = false;
-          this.addingStixToPending = false;
-        },
-      );
+          this.analyst1Objects = resp.results;
+          if (this.useGeneralApi) {
+            this.analyst1currentPage = resp.page;
+            this.analyst1TotalPages = resp.totalPages;
+          }
+        }
+
+        this.addingStixToPending = false;
+        this.loadingStix = false;
+      },
+      (err) => {
+        this.loadingStix = false;
+        this.addingStixToPending = false;
+        // An ID that Analyst1 doesn't know is an empty result, not an error.
+        if (isId && err.status === 404) {
+          this.totalResults = 0;
+          this.analyst1Objects = [];
+          return;
+        }
+        console.error("Error retrieving data from server", err);
+        if (err.statusText && err.status)
+          this.searchError = err.statusText + " (Error code: " + err.status + ")";
+        else err.statusText = "Unexpected error has occurred";
+      },
+    );
   }
 
   /**
@@ -433,10 +419,9 @@ export class Analyst1DialogComponent {
         );
 
         for (const actors of analyst1Object.actors?.idNamePairs ?? []) {
-          const url = this.taxiiServer.url + "A1/actor/" + actors.id;
-          const threatActor: any = await this.httpClient
-            .get(url, { headers: this.httpHeadersJSON })
-            .toPromise();
+          const url = this.analyst1Url(`actor/${encodeURIComponent(actors.id)}`);
+          const options = this.envService.getImxServerHttpOptions(undefined);
+          const threatActor: any = await lastValueFrom(this.httpClient.get(url, options));
           if (threatActor.country?.name && !countries.has(threatActor.country.name))
             countries.add(threatActor.country.name);
           for (const target of threatActor.targets) {
@@ -649,10 +634,8 @@ export class Analyst1DialogComponent {
       await this.envService.checkAuth("/bundle");
 
       const resp = await lastValueFrom(
-        this.httpClient.post(url, JSON.stringify(pckg), {
-          headers: new HttpHeaders({
-            "Content-Type": "application/json",
-          }),
+        this.httpClient.post(url, pckg, {
+          ...this.envService.getImxServerHttpOptions(undefined),
           responseType: "text",
         }),
       );
@@ -663,22 +646,13 @@ export class Analyst1DialogComponent {
     }
   }
 
-  async getIndicatorIds(evidId: string, pageNum = 1): Promise<AnalystIndicatorId[]> {
+  /** All indicator IDs for an evidence package; the IMX server walks Analyst1's pages. */
+  async getIndicatorIds(evidId: string): Promise<AnalystIndicatorId[]> {
     try {
-      const url = `${this.taxiiServer.url}A1/evidence/${evidId}/indicator?page=${pageNum}&pageSize=100`;
-      const resp: any = await this.httpClient
-        .get(url, { headers: this.httpHeadersJSON })
-        .toPromise();
-
-      if (!resp || !resp.results) {
-        return [];
-      }
-
-      if (resp.totalPages > resp.page) {
-        return [...resp.results, ...(await this.getIndicatorIds(evidId, pageNum + 1))];
-      } else {
-        return resp.results;
-      }
+      const url = this.analyst1Url(`evidence/${encodeURIComponent(evidId)}/indicators`);
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const resp = await lastValueFrom(this.httpClient.get<AnalystIndicatorId[]>(url, options));
+      return Array.isArray(resp) ? resp : [];
     } catch (err) {
       console.error(err);
       return [];
@@ -694,15 +668,13 @@ export class Analyst1DialogComponent {
     if (analyst1Object.expandedResult === "not-loaded") {
       this.addingStixToPending = true;
       analyst1Object.expandedResult = "loading";
-      const url =
-        this.taxiiServer.url + "A1/evidence/" + analyst1Object.id + "/stix?stixVersion=v2_1";
+      const url = this.analyst1Url(`evidence/${encodeURIComponent(analyst1Object.id)}/stix`);
+      const options = this.envService.getImxServerHttpOptions(undefined);
       let indicatorNum = 0;
       const indicatorList: Record<string, AnalystIndicator[]> = {};
       const indicatorTypes: { type: string; expanded: boolean; checked: boolean }[] = [];
 
-      const resp = await lastValueFrom(
-        this.httpClient.get<AnalystBundle>(url, { headers: this.httpHeadersJSON }),
-      );
+      const resp = await lastValueFrom(this.httpClient.get<AnalystBundle>(url, options));
 
       resp.tlp = analyst1Object.tlp;
       if (analyst1Object.attackPattern && analyst1Object.attackPattern.idNamePairs)
@@ -1071,71 +1043,56 @@ export class Analyst1DialogComponent {
   }
 
   getNextAnalyst1Page() {
-    this.addingStixToPending = true;
-    // API call to proxy and get selected objects when add to bundle
-    let url =
-      this.taxiiServer.url +
-      "A1/evidence/?searchTerm=" +
-      this.searchTextAnalyst1 +
-      "*&indicatorValueOnlySearch=true&page=" +
-      (this.analyst1currentPage + 1) +
-      "&pageSize=10";
-
-    this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      this.analyst1Objects = resp.results;
-      this.analyst1Objects.forEach((o) => {
-        o["checked"] = false;
-        o["expandedResult"] = "not-loaded";
-        o["indicatorExpanded"] = false;
-        o["threatActorExpanded"] = "not-loaded";
-        o["cveExpanded"] = false;
-        o["indicatorChecked"] = false;
-        o["objectsList"] = new Map();
-        o["objectsList"].set("location", {
-          expanded: false,
-          checked: false,
-          objects: [
-            { evidenceId: o.id, id: this.usDC.id, name: "US-DC", expanded: false, checked: false },
-          ],
-        });
-      });
-      this.analyst1currentPage = resp.page;
-      this.analyst1TotalPages = resp.totalPages;
-      this.addingStixToPending = false;
-    });
+    this.loadAnalyst1Page(this.analyst1currentPage + 1);
   }
 
   getPrevAnalyst1Page() {
-    this.addingStixToPending = true;
-    let url =
-      this.taxiiServer.url +
-      "A1/evidence/?searchTerm=" +
-      this.searchTextAnalyst1 +
-      "*&indicatorValueOnlySearch=true&page=" +
-      (this.analyst1currentPage - 1) +
-      "&pageSize=10";
+    this.loadAnalyst1Page(this.analyst1currentPage - 1);
+  }
 
-    this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      this.analyst1Objects = resp.results;
-      this.analyst1Objects.forEach((o) => {
-        o["checked"] = false;
-        o["expandedResult"] = "not-loaded";
-        o["indicatorExpanded"] = false;
-        o["threatActorExpanded"] = "not-loaded";
-        o["cveExpanded"] = false;
-        o["indicatorChecked"] = false;
-        o["objectsList"] = new Map();
-        o["objectsList"].set("location", {
-          expanded: false,
-          checked: false,
-          objects: [
-            { evidenceId: o.id, id: this.usDC.id, name: "US-DC", expanded: false, checked: false },
-          ],
+  /** Analyst1 is reached only through the IMX server, which holds the credentials. */
+  private analyst1Url(path: string): string {
+    return `${this.envService.imxServerUrl}/a1/${path}`;
+  }
+
+  private loadAnalyst1Page(page: number) {
+    this.addingStixToPending = true;
+    const params = { search_term: this.searchTextAnalyst1, page: page, page_size: 10 };
+    const options = this.envService.getImxServerHttpOptions(params);
+
+    this.httpClient.get<any>(this.analyst1Url("evidence"), options).subscribe({
+      next: (resp: any) => {
+        this.analyst1Objects = resp.results;
+        this.analyst1Objects.forEach((o) => {
+          o["checked"] = false;
+          o["expandedResult"] = "not-loaded";
+          o["indicatorExpanded"] = false;
+          o["threatActorExpanded"] = "not-loaded";
+          o["cveExpanded"] = false;
+          o["indicatorChecked"] = false;
+          o["objectsList"] = new Map();
+          o["objectsList"].set("location", {
+            expanded: false,
+            checked: false,
+            objects: [
+              {
+                evidenceId: o.id,
+                id: this.usDC.id,
+                name: "US-DC",
+                expanded: false,
+                checked: false,
+              },
+            ],
+          });
         });
-      });
-      this.analyst1currentPage = resp.page;
-      this.analyst1TotalPages = resp.totalPages;
-      this.addingStixToPending = false;
+        this.analyst1currentPage = resp.page;
+        this.analyst1TotalPages = resp.totalPages;
+        this.addingStixToPending = false;
+      },
+      error: (err) => {
+        console.error("Error retrieving data from server", err);
+        this.addingStixToPending = false;
+      },
     });
   }
 
