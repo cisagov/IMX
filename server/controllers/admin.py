@@ -153,9 +153,11 @@ async def remove_role(conf: dict, req: Request, role: str) -> dict:
 _INDEX: str = "certificate"
 
 
-async def get_cert_user(user: str) -> list:
+async def get_cert_user(user: str) -> dict | None:
     doc: dict = {"username": user}
-    return await search_docs(_INDEX, doc, 0, 1)
+    res = await search_docs(_INDEX, doc, 0, 1, allow_empty=True)
+    hits = (res or {}).get("hits", {}).get("hits", [])
+    return hits[0].get("_source") if hits else None
 
 
 async def post_cert_user(payload: dict) -> dict:

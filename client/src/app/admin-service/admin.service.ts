@@ -216,7 +216,7 @@ export class AdminService {
         target: this.taxiiService.selectedTaxiiServer,
         fragment: fragment,
         collection: collection ? collection : "",
-        validation: validation,
+        validations: validation,
       };
 
       const options = this.envService.getImxServerHttpOptions(undefined);
@@ -580,7 +580,7 @@ export class AdminService {
     return new Promise((resolve, reject) => {
       const payload = {
         target: this.taxiiService.selectedTaxiiServer,
-        user: user,
+        payload: user,
       };
       const options = this.envService.getImxServerHttpOptions(undefined);
       const url = `${this.envService.imxServerUrl}/admin/pkcs12`;
@@ -601,7 +601,7 @@ export class AdminService {
     return new Promise((resolve, reject) => {
       const payload = {
         target: this.taxiiService.selectedTaxiiServer,
-        user: user,
+        payload: user,
         create: create,
       };
       const options = this.envService.getImxServerHttpOptions(undefined);
