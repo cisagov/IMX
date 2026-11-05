@@ -82,7 +82,7 @@ export class TaxiiService {
       bundle: bundle,
       target: this._selectedTaxiiServer,
       root_url: `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`,
-      col_id: `${this.currTaxiiServer.roots[this._selectedApiRoot].collections[this._selectedCollection].id}`,
+      col_id: `${this._selectedCollection.id}`,
       doc_name: docName,
     };
     return new Promise((resolve, reject) => {
