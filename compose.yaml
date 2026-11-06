@@ -73,8 +73,6 @@ services:
       DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
       SERVER_BASEPATH: /dashboards
       SERVER_REWRITEBASEPATH: true
-    ports:
-      - "5601:5601"
     depends_on:
       opensearch:
         condition: service_healthy
