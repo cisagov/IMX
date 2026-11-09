@@ -11,18 +11,15 @@ import type {
   AnalystEvidence,
   AnalystEvidencePackage,
   AnalystIndicator,
-  AnalystIndicatorId,
   AnalystObjectGroup,
   AnalystStixObject,
   IdNamePair,
 } from "../../types/analyst1";
-import { serverErrorMessage, toApiError } from "../../types/api";
-import { Subscription } from "rxjs";
+import { toApiError } from "../../types/api";
+import type { Observable, Subscription } from "rxjs";
 import { observableFromIndicator, type GuidedStixObject } from "../../types/guided-stix";
 import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
 import { NgbActiveModal, NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
-import { lastValueFrom } from "rxjs";
 import {
   faTrash,
   faFileImport,
@@ -39,6 +36,7 @@ import {
   faAngleUp,
   faMinus,
 } from "@fortawesome/free-solid-svg-icons";
+import { Analyst1Service } from "@app/analyst1-service/analyst1.service";
 import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "../../stix-service.service";
 import { STIX_OBJECTS } from "../../models/stix-objects";
@@ -253,12 +251,12 @@ export class Analyst1DialogComponent {
   indicatorMap = new Map();
 
   constructor(
-    public activeModal: NgbActiveModal,
-    private httpClient: HttpClient,
-    public stixService: StixService,
-    private modalService: NgbModal,
-    private envService: EnvService,
-    private announcementService: AnnouncementService,
+    public readonly activeModal: NgbActiveModal,
+    private readonly analyst1Service: Analyst1Service,
+    public readonly stixService: StixService,
+    private readonly modalService: NgbModal,
+    private readonly envService: EnvService,
+    private readonly announcementService: AnnouncementService,
   ) {}
 
   /**
@@ -267,9 +265,6 @@ export class Analyst1DialogComponent {
   async getAnalyst1Objects() {
     await this.envService.checkAuth("/bundle");
 
-    let url = "";
-    let params: Record<string, string | number> | undefined;
-    let isId = false;
     this.loadingStix = true;
     this.addingStixToPending = true;
     this.analyst1Objects = [];
@@ -279,20 +274,12 @@ export class Analyst1DialogComponent {
 
     this.resetAcs();
 
-    // Indicator API
-    if (this.useGeneralApi) {
-      if (isNaN(Number(this.searchTextAnalyst1))) {
-        isId = false;
-        url = this.analyst1Url("evidence");
-        params = { search_term: this.searchTextAnalyst1, page_size: 10 };
-      } else {
-        isId = true;
-        url = this.analyst1Url(`evidence/${encodeURIComponent(this.searchTextAnalyst1)}`);
-      }
-    }
+    const isId = !isNaN(Number(this.searchTextAnalyst1));
+    const search$: Observable<any> = isId
+      ? this.analyst1Service.getEvidence(this.searchTextAnalyst1)
+      : this.analyst1Service.searchEvidence(this.searchTextAnalyst1);
 
-    const options = this.envService.getImxServerHttpOptions(params);
-    this.analyst1ObjectsObservable = this.httpClient.get<any>(url, options).subscribe(
+    this.analyst1ObjectsObservable = search$.subscribe(
       async (resp: any) => {
         if (isId) {
           //Expanded Result has 3 states, not-loaded, hidden, loaded.
@@ -419,13 +406,11 @@ export class Analyst1DialogComponent {
         );
 
         for (const actors of analyst1Object.actors?.idNamePairs ?? []) {
-          const url = this.analyst1Url(`actor/${encodeURIComponent(actors.id)}`);
-          const options = this.envService.getImxServerHttpOptions(undefined);
-          const threatActor: any = await lastValueFrom(this.httpClient.get(url, options));
+          const threatActor = await this.analyst1Service.getThreatActor(actors.id);
           if (threatActor.country?.name && !countries.has(threatActor.country.name))
             countries.add(threatActor.country.name);
           for (const target of threatActor.targets) {
-            if (!targets.has(target.name)) targets.add(target);
+            if (!targets.has(target)) targets.add(target);
           }
 
           for (const attackPattern of threatActor.attackPatterns) {
@@ -467,7 +452,7 @@ export class Analyst1DialogComponent {
         this.addingStixToPending = true;
         return this.mapIndicatorIds(analyst1Obj);
       })
-      .then((evidPckg) => this.getStixOne(evidPckg))
+      .then((evidPckg) => this.analyst1Service.getStixOne(evidPckg))
       .then((resp) => {
         const xml = this.decodeXML(resp);
         const blob = new Blob([xml], { type: "application/xml;charset=utf-8;" });
@@ -503,7 +488,7 @@ export class Analyst1DialogComponent {
       };
 
       if (!analyst1Obj.indicatorIds) {
-        const ids = await this.getIndicatorIds(analyst1Obj.id);
+        const ids = await this.analyst1Service.getIndicatorIds(analyst1Obj.id);
 
         if (!ids) analyst1Obj.indicatorIds = new Map();
         else {
@@ -618,37 +603,6 @@ export class Analyst1DialogComponent {
     }
   }
 
-  async getStixOne(pckg: AnalystEvidencePackage) {
-    try {
-      const url = this.analyst1Url("stix-one");
-      await this.envService.checkAuth("/bundle");
-
-      const resp = await lastValueFrom(
-        this.httpClient.post(url, pckg, {
-          ...this.envService.getImxServerHttpOptions(undefined),
-          responseType: "text",
-        }),
-      );
-
-      return resp;
-    } catch (err) {
-      throw new Error(serverErrorMessage(err) ?? toApiError(err).message);
-    }
-  }
-
-  /** All indicator IDs for an evidence package; the IMX server walks Analyst1's pages. */
-  async getIndicatorIds(evidId: string): Promise<AnalystIndicatorId[]> {
-    try {
-      const url = this.analyst1Url(`evidence/${encodeURIComponent(evidId)}/indicators`);
-      const options = this.envService.getImxServerHttpOptions(undefined);
-      const resp = await lastValueFrom(this.httpClient.get<AnalystIndicatorId[]>(url, options));
-      return Array.isArray(resp) ? resp : [];
-    } catch (err) {
-      console.error(err);
-      return [];
-    }
-  }
-
   /**
    * Get indicators in STIX format associated with the Analyst1 Object. Assigned to evidenceMap.
    * @param analyst1Object The object to retrieve indicators for
@@ -658,13 +612,11 @@ export class Analyst1DialogComponent {
     if (analyst1Object.expandedResult === "not-loaded") {
       this.addingStixToPending = true;
       analyst1Object.expandedResult = "loading";
-      const url = this.analyst1Url(`evidence/${encodeURIComponent(analyst1Object.id)}/stix`);
-      const options = this.envService.getImxServerHttpOptions(undefined);
       let indicatorNum = 0;
       const indicatorList: Record<string, AnalystIndicator[]> = {};
       const indicatorTypes: { type: string; expanded: boolean; checked: boolean }[] = [];
 
-      const resp = await lastValueFrom(this.httpClient.get<AnalystBundle>(url, options));
+      const resp = await this.analyst1Service.getEvidenceStix(analyst1Object.id);
 
       resp.tlp = analyst1Object.tlp;
       if (analyst1Object.attackPattern && analyst1Object.attackPattern.idNamePairs)
@@ -1040,18 +992,11 @@ export class Analyst1DialogComponent {
     this.loadAnalyst1Page(this.analyst1currentPage - 1);
   }
 
-  /** Analyst1 is reached only through the IMX server, which holds the credentials. */
-  private analyst1Url(path: string): string {
-    return `${this.envService.imxServerUrl}/a1/${path}`;
-  }
-
   private loadAnalyst1Page(page: number) {
     this.addingStixToPending = true;
-    const params = { search_term: this.searchTextAnalyst1, page: page, page_size: 10 };
-    const options = this.envService.getImxServerHttpOptions(params);
 
-    this.httpClient.get<any>(this.analyst1Url("evidence"), options).subscribe({
-      next: (resp: any) => {
+    this.analyst1Service.searchEvidence(this.searchTextAnalyst1, page).subscribe({
+      next: (resp) => {
         this.analyst1Objects = resp.results;
         this.analyst1Objects.forEach((o) => {
           o["checked"] = false;
@@ -1493,7 +1438,7 @@ export class Analyst1DialogComponent {
             const evid = await this.mapIndicatorIds(obj);
             if (evid) {
               try {
-                const mpe = await this.getStixOne(evid);
+                const mpe = await this.analyst1Service.getStixOne(evid);
                 let xml = this.decodeXML(mpe);
                 if (mpe) {
                   files.push({

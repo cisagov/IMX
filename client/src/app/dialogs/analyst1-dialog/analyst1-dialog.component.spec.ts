@@ -1,7 +1,5 @@
 import "@angular/compiler";
 import { describe, expect, it, vi } from "vitest";
-import { HttpErrorResponse } from "@angular/common/http";
-import { of, throwError } from "rxjs";
 import { Analyst1DialogComponent } from "./analyst1-dialog.component";
 import type { AnalystEvidence, AnalystIndicator, AnalystStixObject } from "../../types/analyst1";
 
@@ -23,55 +21,18 @@ function evidence(indicators: AnalystIndicator[]): AnalystEvidence {
 }
 
 describe("Analyst1 selection contracts", () => {
-  it("requests STIX 1 XML from the IMX server after checking the session", async () => {
-    const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
-    const checkAuth = vi.fn(async () => true);
-    const post = vi.fn(() => of("<stix/>"));
-    Object.assign(component, {
-      envService: {
-        imxServerUrl: "https://imx.example/api",
-        checkAuth,
-        getImxServerHttpOptions: () => ({ headers: {} }),
-      },
-      httpClient: { post },
-    });
-    const evidencePackage = {
-      evPkgs: [{ evID: "evidence-1", indIDs: ["indicator-1"] }],
-      forExport: true,
-    };
-
-    await expect(component.getStixOne(evidencePackage)).resolves.toBe("<stix/>");
-    expect(checkAuth).toHaveBeenCalledWith("/bundle");
-    expect(post).toHaveBeenCalledWith(
-      "https://imx.example/api/a1/stix-one",
-      evidencePackage,
-      expect.objectContaining({ responseType: "text" }),
-    );
-  });
-
   it("shows why the server rejected a STIX 1 export", async () => {
     const reason =
       "STIX 1.1 conversion failed for evidence evidence-1: TLP CLEAR is not accepted. Accepted TLPs are GREEN, WHITE and AMBER.";
     const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
     const show = vi.fn();
-    vi.spyOn(component, "getIndicatorIds").mockResolvedValue([]);
     Object.assign(component, {
-      envService: {
-        imxServerUrl: "https://imx.example/api",
-        checkAuth: vi.fn(async () => true),
-        getImxServerHttpOptions: () => ({ headers: {} }),
-      },
       announcementService: { show },
-      httpClient: {
-        post: () =>
-          throwError(
-            () =>
-              new HttpErrorResponse({
-                status: 400,
-                statusText: "Bad Request",
-                error: JSON.stringify({ status_code: 400, message: reason }),
-              }),
-          ),
+      analyst1Service: {
+        getIndicatorIds: vi.fn(async () => []),
+        getStixOne: vi.fn(async () => {
+          throw new Error(reason);
+        }),
       },
     });
 
@@ -100,10 +61,14 @@ describe("Analyst1 selection contracts", () => {
 
   it("preserves multiple indicator kinds with the same value while mapping export IDs", async () => {
     const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
-    vi.spyOn(component, "getIndicatorIds").mockResolvedValue([
-      { id: "domain-id", type: "domain", value: { name: "example.test" } },
-      { id: "url-id", type: "url", value: { name: "example.test" } },
-    ]);
+    Object.assign(component, {
+      analyst1Service: {
+        getIndicatorIds: vi.fn(async () => [
+          { id: "domain-id", type: "domain", value: { name: "example.test" } },
+          { id: "url-id", type: "url", value: { name: "example.test" } },
+        ]),
+      },
+    });
     const selected = evidence([
       {
         id: "indicator--domain",

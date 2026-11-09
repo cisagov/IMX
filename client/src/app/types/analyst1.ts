@@ -60,6 +60,17 @@ export interface AnalystEvidence {
   threatActorTargets?: IdNamePair[];
   threatActorAttackPatterns?: IdNamePair[];
 }
+export interface AnalystEvidenceSearchResponse {
+  results: AnalystEvidence[];
+  page: number;
+  totalPages: number;
+  totalResults: number;
+}
+export interface AnalystThreatActor {
+  country?: { name?: string };
+  targets: IdNamePair[];
+  attackPatterns: IdNamePair[];
+}
 export interface AnalystBundle {
   id?: string;
   type?: string;
