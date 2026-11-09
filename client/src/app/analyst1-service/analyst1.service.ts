@@ -24,7 +24,10 @@ export class Analyst1Service {
   ) {}
 
   /** Returns an Observable so that the dialog can cancel a search in progress. */
-  searchEvidence(searchTerm: string, page?: number): Observable<AnalystEvidenceSearchResponse> {
+  public searchEvidence(
+    searchTerm: string,
+    page?: number,
+  ): Observable<AnalystEvidenceSearchResponse> {
     const params: Record<string, string | number> = {
       search_term: searchTerm,
       page_size: SEARCH_PAGE_SIZE,
@@ -37,14 +40,14 @@ export class Analyst1Service {
   }
 
   /** Returns an Observable so that the dialog can cancel a search in progress. */
-  getEvidence(evidenceId: string): Observable<AnalystEvidence> {
+  public getEvidence(evidenceId: string): Observable<AnalystEvidence> {
     return this.httpClient.get<AnalystEvidence>(
       this.analyst1Url(`evidence/${encodeURIComponent(evidenceId)}`),
       this.envService.getImxServerHttpOptions(undefined),
     );
   }
 
-  getEvidenceStix(evidenceId: string): Promise<AnalystBundle> {
+  public getEvidenceStix(evidenceId: string): Promise<AnalystBundle> {
     return lastValueFrom(
       this.httpClient.get<AnalystBundle>(
         this.analyst1Url(`evidence/${encodeURIComponent(evidenceId)}/stix`),
@@ -53,7 +56,7 @@ export class Analyst1Service {
     );
   }
 
-  getThreatActor(actorId: string): Promise<AnalystThreatActor> {
+  public getThreatActor(actorId: string): Promise<AnalystThreatActor> {
     return lastValueFrom(
       this.httpClient.get<AnalystThreatActor>(
         this.analyst1Url(`actor/${encodeURIComponent(actorId)}`),
@@ -63,7 +66,7 @@ export class Analyst1Service {
   }
 
   /** All indicator IDs for an evidence package; the IMX server walks Analyst1's pages. */
-  async getIndicatorIds(evidenceId: string): Promise<AnalystIndicatorId[]> {
+  public async getIndicatorIds(evidenceId: string): Promise<AnalystIndicatorId[]> {
     try {
       const resp = await lastValueFrom(
         this.httpClient.get<AnalystIndicatorId[]>(
@@ -79,7 +82,7 @@ export class Analyst1Service {
   }
 
   /** Generates STIX 1.1 XML, rejecting with the reason given by the server. */
-  async getStixOne(evidencePackage: AnalystEvidencePackage): Promise<string> {
+  public async getStixOne(evidencePackage: AnalystEvidencePackage): Promise<string> {
     try {
       await this.envService.checkAuth("/bundle");
 

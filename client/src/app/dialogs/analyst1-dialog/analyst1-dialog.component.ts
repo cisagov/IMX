@@ -1,9 +1,4 @@
-import {
-  changedValue,
-  changedChecked,
-  type ValueChangeEvent,
-  type CheckedChangeEvent,
-} from "../../types/guided-events";
+import { changedChecked, type CheckedChangeEvent } from "../../types/guided-events";
 import type { StixObject } from "../../types/stix";
 import type { JsonObject } from "../../types/domain";
 import type {
@@ -13,7 +8,6 @@ import type {
   AnalystIndicator,
   AnalystObjectGroup,
   AnalystStixObject,
-  IdNamePair,
 } from "../../types/analyst1";
 import { toApiError } from "../../types/api";
 import type { Observable, Subscription } from "rxjs";
@@ -34,7 +28,6 @@ import {
   faAngleDoubleUp,
   faAngleDown,
   faAngleUp,
-  faMinus,
 } from "@fortawesome/free-solid-svg-icons";
 import { Analyst1Service } from "@app/analyst1-service/analyst1.service";
 import { EnvService } from "@app/env-service/env.service";
@@ -74,13 +67,13 @@ type AcsMarking = StixObject & { extensions: Record<string, AcsDetails> };
   standalone: false,
 })
 export class Analyst1DialogComponent {
-  @ViewChild("stixModal") stixModal!: TemplateRef<any>;
+  @ViewChild("stixModal") private stixModal!: TemplateRef<any>;
 
-  acs_enums = acs_enums;
+  protected readonly acs_enums = acs_enums;
 
-  configureOption = false;
+  protected configureOption = false;
 
-  usDC = {
+  private readonly usDC = {
     administrative_area: "US-DC",
     country: "US",
     created: "2021-03-13T20:09:21.286293Z",
@@ -92,56 +85,54 @@ export class Analyst1DialogComponent {
     type: "location",
   };
 
-  faTrash = faTrash;
-  faAddToBundle = faFileImport;
-  faInfoCircle = faInfoCircle;
-  faPlus = faPlus;
-  faBan = faBan;
-  faArrowRight = faArrowRight;
-  faUserEdit = faUserEdit;
-  faSearch = faSearch;
-  faArrowLeft = faArrowLeft;
-  faArrowDown = faAngleDoubleDown;
-  faArrowUp = faAngleDoubleUp;
-  faMinus = faMinus;
-  faAngleDown = faAngleDown;
-  faAngleUp = faAngleUp;
+  protected readonly faTrash = faTrash;
+  protected readonly faAddToBundle = faFileImport;
+  protected readonly faInfoCircle = faInfoCircle;
+  protected readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
+  protected readonly faArrowRight = faArrowRight;
+  protected readonly faUserEdit = faUserEdit;
+  protected readonly faSearch = faSearch;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faArrowDown = faAngleDoubleDown;
+  protected readonly faArrowUp = faAngleDoubleUp;
+  protected readonly faAngleDown = faAngleDown;
+  protected readonly faAngleUp = faAngleUp;
 
-  showAccessPriv = false;
-  showFurtherSharing = false;
+  protected showAccessPriv = false;
+  protected showFurtherSharing = false;
 
-  collectionId = this.envService.getConfigObj("taxiiServer", "ctiCollectionId");
-  stixObjects = STIX_OBJECTS;
-  showingAnalyst1 = true;
-  searchTextAnalyst1: string = "";
-  analyst1Objects: AnalystEvidence[] = [];
-  analyst1ObjectsInCart: AnalystIndicator[] = [];
-  analyst1TotalPages: number = 0;
-  analyst1currentPage: number = 0;
-  addingStixToPending: boolean = false;
-  textOutput = false;
-  csvOutput = false;
-  stixOutput = false;
-  xmlOutput = false;
-  expandDetails = true;
-  exportingObjects = false;
-  searchError = "";
+  protected readonly stixObjects = STIX_OBJECTS;
+  protected readonly showingAnalyst1 = true;
+  protected searchTextAnalyst1: string = "";
+  protected analyst1Objects: AnalystEvidence[] = [];
+  protected analyst1ObjectsInCart: AnalystIndicator[] = [];
+  protected analyst1TotalPages: number = 0;
+  protected analyst1currentPage: number = 0;
+  public addingStixToPending: boolean = false;
+  protected textOutput = false;
+  protected csvOutput = false;
+  protected stixOutput = false;
+  protected xmlOutput = false;
+  protected expandDetails = true;
+  protected exportingObjects = false;
+  protected searchError = "";
 
   //Evidence Map maps Evidence ID to STIX 2.1 Bundle
-  evidenceMap = new Map<string, AnalystBundle>();
-  evidenceInCart = new Set<string>();
+  private readonly evidenceMap = new Map<string, AnalystBundle>();
+  private evidenceInCart = new Set<string>();
 
-  configModalRef?: NgbModalRef;
-  defaultStixConfig = {
+  private configModalRef?: NgbModalRef;
+  private readonly defaultStixConfig = {
     aisTlp: "",
     orgCountry: "US",
     orgAdmin: "US-DC",
     acsMarkings: {},
   };
 
-  acsLoading = false;
-  acsIsValid = false;
-  acsErrors = {
+  protected acsLoading = false;
+  protected acsIsValid = false;
+  protected acsErrors = {
     destination: "Destination must be filled",
     classification: "Classification must be filled",
     formal_determination: "Formal Determination must be selected",
@@ -149,21 +140,21 @@ export class Analyst1DialogComponent {
     further_sharing: "",
   };
 
-  access_privilege_collapse: boolean[] = [];
-  further_sharing_collapse: boolean[] = [];
+  protected readonly access_privilege_collapse: boolean[] = [];
+  protected readonly further_sharing_collapse: boolean[] = [];
 
-  enableObj = {
+  protected enableObj = {
     access_privilege: false,
     further_sharing: false,
   };
-  enableAddValue = {
+  protected enableAddValue = {
     entity_list: false,
     permitted_nationalities_list: false,
     permitted_organizations_list: false,
     shareability_list: false,
     sharing_scope_list: false,
   };
-  acsMarkingConfig: AcsEditorConfig = {
+  protected acsMarkingConfig: AcsEditorConfig = {
     destination: "",
     classification: "U",
     formal_determination: "",
@@ -202,44 +193,43 @@ export class Analyst1DialogComponent {
       },
     ],
   };
-  skipAcs = false;
+  private skipAcs = false;
 
-  countries = new Map<string, (StixObject & { administrative_area?: string })[]>();
-  countriesLoaded = false;
-  stixConfigType = "";
-  tempStixConfig = JSON.parse(JSON.stringify(this.defaultStixConfig));
-  stixConfig = JSON.parse(JSON.stringify(this.defaultStixConfig));
-  saveConfig = false;
-  stixConfigSaved = false;
+  private readonly countries = new Map<string, (StixObject & { administrative_area?: string })[]>();
+  private countriesLoaded = false;
+  protected stixConfigType = "";
+  private tempStixConfig = JSON.parse(JSON.stringify(this.defaultStixConfig));
+  private stixConfig = JSON.parse(JSON.stringify(this.defaultStixConfig));
+  private saveConfig = false;
+  private stixConfigSaved = false;
 
-  loadingStix = false;
-  previewAnalyst1?: AnalystEvidence;
-  rownumber: number = -1;
-  objnumber: number = -1;
+  protected loadingStix = false;
+  protected previewAnalyst1?: AnalystEvidence;
+  protected rownumber: number = -1;
+  protected objnumber: number = -1;
 
-  step = 0;
-  pendingObjects: GuidedStixObject[] = [];
-  pendingStixObjects: GuidedStixObject[] = [];
-  activeTab = "indicator";
-  objectIdMapping: { id: string; stixId: string }[] = [];
+  protected step = 0;
+  protected pendingObjects: GuidedStixObject[] = [];
+  protected pendingStixObjects: GuidedStixObject[] = [];
+  protected activeTab = "indicator";
+  private objectIdMapping: { id: string; stixId: string }[] = [];
 
-  useGeneralApi = true;
-  useBatchCheckApi = false;
+  private readonly useGeneralApi = true;
 
-  analyst1ObjectsObservable?: Subscription;
-  totalResults = 0;
+  private analyst1ObjectsObservable?: Subscription;
+  protected totalResults = 0;
 
-  formalDeterminationOptions = [
+  private readonly formalDeterminationOptions = [
     "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
     "FOUO",
     "AIS",
     "PUBREL",
   ];
-  filteredFormalDeterminationOptions: string[] = [];
-  selectedFormalDeterminations = ["INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT"];
-  formalDeterminationText = "";
+  protected filteredFormalDeterminationOptions: string[] = [];
+  protected selectedFormalDeterminations = ["INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT"];
+  protected formalDeterminationText = "";
 
-  destinationDisabledProp = {
+  private destinationDisabledProp = {
     shareability: false,
     furtherSharing: false,
     furtherSharingOption: false,
@@ -248,12 +238,10 @@ export class Analyst1DialogComponent {
     formalDetermination: false,
   };
 
-  indicatorMap = new Map();
-
   constructor(
-    public readonly activeModal: NgbActiveModal,
+    private readonly activeModal: NgbActiveModal,
     private readonly analyst1Service: Analyst1Service,
-    public readonly stixService: StixService,
+    protected readonly stixService: StixService,
     private readonly modalService: NgbModal,
     private readonly envService: EnvService,
     private readonly announcementService: AnnouncementService,
@@ -262,7 +250,7 @@ export class Analyst1DialogComponent {
   /**
    * Search Analyst1 with given search term in JSON format (Not STIX)
    */
-  async getAnalyst1Objects() {
+  protected async getAnalyst1Objects() {
     await this.envService.checkAuth("/bundle");
 
     this.loadingStix = true;
@@ -374,79 +362,25 @@ export class Analyst1DialogComponent {
     );
   }
 
-  /**
-   * Expands or collapses list of CVEs under an object
-   * @param analyst1Object The object to expand
-   */
-  getCves(analyst1Object: { cveExpanded: boolean }) {
-    analyst1Object.cveExpanded = !analyst1Object.cveExpanded;
-  }
-
-  expand(obj: { expanded?: boolean }) {
+  protected expand(obj: { expanded?: boolean }) {
     obj.expanded = !obj.expanded;
   }
 
-  /**
-   * Retrieves a list of threat actors associated with the Analyst1 Object and either expands or collapses the view
-   * @param analyst1Object The object to expand
-   */
-  async getThreatActors(analyst1Object: AnalystEvidence) {
-    try {
-      if (analyst1Object.threatActorExpanded === "loading") return;
-      if (analyst1Object.threatActorExpanded === "not-loaded") {
-        analyst1Object.threatActorExpanded = "loading";
-        const countries = new Set<string>();
-        const attackPatterns = new Set<IdNamePair>(
-          analyst1Object.attackPattern?.idNamePairs?.length
-            ? analyst1Object.attackPattern.idNamePairs
-            : [],
-        );
-        const targets = new Set<IdNamePair>(
-          analyst1Object.targets?.idNamePairs?.length ? analyst1Object.targets.idNamePairs : [],
-        );
-
-        for (const actors of analyst1Object.actors?.idNamePairs ?? []) {
-          const threatActor = await this.analyst1Service.getThreatActor(actors.id);
-          if (threatActor.country?.name && !countries.has(threatActor.country.name))
-            countries.add(threatActor.country.name);
-          for (const target of threatActor.targets) {
-            if (!targets.has(target)) targets.add(target);
-          }
-
-          for (const attackPattern of threatActor.attackPatterns) {
-            if (!attackPatterns.has(attackPattern)) attackPatterns.add(attackPattern);
-          }
-
-          analyst1Object.threatActorCountry = [...countries];
-          analyst1Object.threatActorTargets = [...targets];
-          analyst1Object.threatActorAttackPatterns = [...attackPatterns];
-        }
-        analyst1Object.threatActorExpanded = "visible";
-      } else if (analyst1Object.threatActorExpanded === "hidden") {
-        analyst1Object.threatActorExpanded = "visible";
-      } else if (analyst1Object.threatActorExpanded === "visible") {
-        analyst1Object.threatActorExpanded = "hidden";
-      }
-    } catch {
-      analyst1Object.threatActorExpanded = "visible";
-    }
-  }
-
-  expandIndicator(analyst1Object: { indicatorExpanded: boolean }) {
+  protected expandIndicator(analyst1Object: { indicatorExpanded: boolean }) {
     analyst1Object.indicatorExpanded = !analyst1Object.indicatorExpanded;
   }
 
-  expandProperty(obj: { expanded: boolean }) {
+  protected expandProperty(obj: { expanded: boolean }) {
     obj.expanded = !obj.expanded;
   }
 
-  decodeXML(text: string) {
+  private decodeXML(text: string) {
     const textarea = document.createElement("textarea");
     textarea.innerHTML = text.trim();
     return textarea.value;
   }
 
-  getStix1(analyst1Obj: AnalystEvidence) {
+  public getStix1(analyst1Obj: AnalystEvidence) {
     return this.getIndicators(analyst1Obj, false)
       .then((_resp: unknown) => {
         this.addingStixToPending = true;
@@ -475,7 +409,7 @@ export class Analyst1DialogComponent {
       });
   }
 
-  async mapIndicatorIds(analyst1Obj: AnalystEvidence) {
+  public async mapIndicatorIds(analyst1Obj: AnalystEvidence) {
     try {
       const evidPckg: AnalystEvidencePackage = {
         evPkgs: [
@@ -608,7 +542,7 @@ export class Analyst1DialogComponent {
    * @param analyst1Object The object to retrieve indicators for
    * @param loadAfter Whether to expand the view after
    */
-  async getIndicators(analyst1Object: AnalystEvidence, loadAfter = true) {
+  protected async getIndicators(analyst1Object: AnalystEvidence, loadAfter = true) {
     if (analyst1Object.expandedResult === "not-loaded") {
       this.addingStixToPending = true;
       analyst1Object.expandedResult = "loading";
@@ -752,7 +686,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  parseIndicatorName(indicator: { pattern: string }) {
+  private parseIndicatorName(indicator: { pattern: string }) {
     const splitStr = indicator.pattern.split(" = '");
     let type = splitStr[0].split(":")[0].split("[")[1];
     if (type.startsWith("(")) type = type.substring(1);
@@ -761,7 +695,7 @@ export class Analyst1DialogComponent {
     return value;
   }
 
-  checkAllAnalyst1Indicators(analyst1Object: AnalystEvidence, event: CheckedChangeEvent) {
+  protected checkAllAnalyst1Indicators(analyst1Object: AnalystEvidence, event: CheckedChangeEvent) {
     analyst1Object.indicatorChecked = changedChecked(event);
 
     if (analyst1Object.indicatorList) {
@@ -793,7 +727,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  checkAllAnalyst1Types(analyst1Object: AnalystEvidence, event: CheckedChangeEvent) {
+  protected checkAllAnalyst1Types(analyst1Object: AnalystEvidence, event: CheckedChangeEvent) {
     if (analyst1Object.indicatorList) {
       for (const indicator in analyst1Object.indicatorList) {
         analyst1Object.indicatorList[indicator].forEach((i) => {
@@ -808,20 +742,20 @@ export class Analyst1DialogComponent {
     }
   }
 
-  checkAllTypes(objects: AnalystObjectGroup, event: CheckedChangeEvent) {
+  protected checkAllTypes(objects: AnalystObjectGroup, event: CheckedChangeEvent) {
     objects.checked = changedChecked(event);
     objects.objects.forEach((elem) => {
       elem.checked = changedChecked(event);
     });
   }
 
-  checkAllIndicators(indicators: AnalystIndicator[], event: CheckedChangeEvent) {
+  protected checkAllIndicators(indicators: AnalystIndicator[], event: CheckedChangeEvent) {
     for (const indicator in indicators) {
       indicators[indicator].checked = changedChecked(event);
     }
   }
 
-  checkAllAnalyst1Objects(event: CheckedChangeEvent) {
+  protected checkAllAnalyst1Objects(event: CheckedChangeEvent) {
     this.analyst1Objects.forEach((o) => {
       o.indicatorChecked = changedChecked(event);
       o.checked = changedChecked(event);
@@ -848,7 +782,7 @@ export class Analyst1DialogComponent {
    * Remove all marking defs preconfigured by Analyst1 and references to the id of marking defs
    * @param objects bundle objects of evidence to remove marking defs from
    */
-  filterMarkingdefs(objects: AnalystStixObject[]) {
+  private filterMarkingdefs(objects: AnalystStixObject[]) {
     const markingDefToRemove = new Set();
 
     objects.forEach((elem) => {
@@ -866,7 +800,7 @@ export class Analyst1DialogComponent {
       });
   }
 
-  viewDetail() {
+  protected viewDetail() {
     this.pendingObjects = [];
     this.pendingStixObjects = [];
     this.objectIdMapping = [];
@@ -972,23 +906,19 @@ export class Analyst1DialogComponent {
     return structuredClone(bundle);
   }
 
-  updateAnalyst1Checked(object: { checked: boolean }) {
-    object.checked = !object.checked;
-  }
-
-  showNextAnalyst1Page() {
+  protected showNextAnalyst1Page() {
     return this.analyst1currentPage < this.analyst1TotalPages;
   }
 
-  showPrevAnalyst1Page() {
+  protected showPrevAnalyst1Page() {
     return this.analyst1currentPage > 1;
   }
 
-  getNextAnalyst1Page() {
+  protected getNextAnalyst1Page() {
     this.loadAnalyst1Page(this.analyst1currentPage + 1);
   }
 
-  getPrevAnalyst1Page() {
+  protected getPrevAnalyst1Page() {
     this.loadAnalyst1Page(this.analyst1currentPage - 1);
   }
 
@@ -1031,7 +961,7 @@ export class Analyst1DialogComponent {
     });
   }
 
-  convertToStixObject() {
+  private convertToStixObject() {
     for (const object of this.pendingObjects) {
       const converted =
         object.type === "marking-definition" ? object : observableFromIndicator(object);
@@ -1042,11 +972,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  enableReview() {
-    return this.analyst1ObjectsInCart.length > 0;
-  }
-
-  enableAddToCart() {
+  protected enableAddToCart() {
     if (this.analyst1Objects.some((evidence) => evidence.expandedResult === "loading")) {
       return false;
     }
@@ -1054,22 +980,7 @@ export class Analyst1DialogComponent {
     return this.analyst1Objects.some((evidence) => evidence.checked);
   }
 
-  removeFromCart() {
-    const idsToRemove = new Set();
-    this.analyst1Objects.forEach((evidence) => {
-      for (const type in evidence.indicatorList) {
-        for (const indicator of evidence.indicatorList[type]) {
-          if (indicator.checked) idsToRemove.add(indicator.id);
-        }
-      }
-    });
-
-    this.analyst1ObjectsInCart = this.analyst1ObjectsInCart.filter(
-      (obj) => !idsToRemove.has(obj.id),
-    );
-  }
-
-  getChecked() {
+  private getChecked() {
     const newObj: AnalystIndicator[] = [];
     const checkedMap = new Map();
 
@@ -1100,19 +1011,15 @@ export class Analyst1DialogComponent {
     return checkedMap;
   }
 
-  clearSearchAnalyst1() {
+  protected clearSearchAnalyst1() {
     this.searchTextAnalyst1 = "";
   }
 
-  close() {
+  protected close() {
     this.activeModal.close("cancel");
   }
 
-  confirm() {
-    this.activeModal.close("confirm");
-  }
-
-  getJsonDisplayForComponent(component: AnalystStixObject): AnalystStixObject {
+  protected getJsonDisplayForComponent(component: AnalystStixObject): AnalystStixObject {
     let copy = Object.assign({}, component); // Create a copy for displaying purposes
 
     if (Array.isArray(copy.contents) && copy.contents.length > 0) {
@@ -1133,7 +1040,7 @@ export class Analyst1DialogComponent {
     return copy;
   }
 
-  removeObject(objId: string) {
+  protected removeObject(objId: string) {
     const objects = this.activeTab === "indicator" ? this.pendingObjects : this.pendingStixObjects;
     const index = objects.findIndex((o) => o.id === objId);
     if (index >= 0) {
@@ -1149,7 +1056,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  changeShow(objIndex: number, rowIndex: number): void {
+  protected changeShow(objIndex: number, rowIndex: number): void {
     if (objIndex == this.objnumber && rowIndex == this.rownumber) {
       this.rownumber = -1;
     } else {
@@ -1158,17 +1065,13 @@ export class Analyst1DialogComponent {
     }
   }
 
-  getCustomObjectHeading(component: any): string {
-    return component["type"] + " (" + component["id"] + ")";
-  }
-
-  getComponentId(component: any, i: number, j: number, k: number): string {
+  protected getComponentId(component: any, i: number, j: number, k: number): string {
     let result = `${this.getComponentDisplay(component)}${i}${j}${k}`;
 
     return result;
   }
 
-  getComponentDisplay(component: any): string {
+  protected getComponentDisplay(component: any): string {
     if (component.type) {
       let componentDisplay = "";
       switch (component.type) {
@@ -1263,14 +1166,14 @@ export class Analyst1DialogComponent {
     } else return component.name ? component.name : "<NO NAME>";
   }
 
-  getStixObjectID(type: string): string {
+  protected getStixObjectID(type: string): string {
     type = type.toLowerCase();
     type.replace(" ", "-");
 
     return type;
   }
 
-  addToBundle(type: string) {
+  protected addToBundle(type: string) {
     let objectsToAdd = type === "indicator" ? this.pendingObjects : this.pendingStixObjects;
 
     if (type === "both") {
@@ -1307,17 +1210,17 @@ export class Analyst1DialogComponent {
     this.activeModal.close("added");
   }
 
-  cancelAnalyst1Search() {
+  protected cancelAnalyst1Search() {
     this.analyst1ObjectsObservable?.unsubscribe();
     this.loadingStix = false;
     this.addingStixToPending = false;
   }
 
-  expandResultDetail() {
+  protected expandResultDetail() {
     this.expandDetails = !this.expandDetails;
   }
 
-  getCheckedObjects(analyst1Object: AnalystEvidence): [string[], string[]] {
+  private getCheckedObjects(analyst1Object: AnalystEvidence): [string[], string[]] {
     if (analyst1Object.objectsList?.size > 0) {
       const checkedObjs: string[] = [];
       const checkedAP: string[] = [];
@@ -1335,7 +1238,7 @@ export class Analyst1DialogComponent {
   }
 
   //Finish bundle processing for download/preview
-  finalizeBundle(outputStix: AnalystBundle, indicatorToRemove: Set<string>) {
+  private finalizeBundle(outputStix: AnalystBundle, indicatorToRemove: Set<string>) {
     if (JSON.stringify(this.stixConfig.acsMarkings) !== "{}" && !this.skipAcs) {
       const acsObj = this.stixConfig.acsMarkings;
       if (!outputStix.objects.find((elem) => elem.id === acsObj.id))
@@ -1353,7 +1256,7 @@ export class Analyst1DialogComponent {
     this.addTlpAndAcs(outputStix);
   }
 
-  async exportObjects() {
+  protected async exportObjects() {
     try {
       this.exportingObjects = true;
       this.addingStixToPending = true;
@@ -1489,7 +1392,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  findCountry() {
+  private findCountry() {
     const countries = this.countries.get(this.tempStixConfig.orgCountry) ?? [];
     if (countries.length === 1) {
       return countries[0];
@@ -1502,7 +1405,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  addRelAndLoc(stix: AnalystBundle) {
+  private addRelAndLoc(stix: AnalystBundle) {
     this.countries.get(this.stixConfig.orgCountry);
     const location = this.findCountry();
     if (!location)
@@ -1552,7 +1455,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  addTlpAndAcs(stix: AnalystBundle) {
+  private addTlpAndAcs(stix: AnalystBundle) {
     const acsList = new Set();
 
     //Add ACS Markings to all object_marking_refs and add created_by_ref to appropriate objects
@@ -1620,7 +1523,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  buildText(obj: AnalystEvidence, outputStix: AnalystBundle) {
+  private buildText(obj: AnalystEvidence, outputStix: AnalystBundle) {
     let textFile = "";
 
     const [, checkedAP] = this.getCheckedObjects(obj);
@@ -1742,7 +1645,7 @@ export class Analyst1DialogComponent {
     return textFile;
   }
 
-  filterObjects(
+  public filterObjects(
     outputStix: AnalystBundle,
     indicatorToRemove: Set<string>,
     reports: AnalystStixObject[],
@@ -1792,7 +1695,7 @@ export class Analyst1DialogComponent {
     });
   }
 
-  async previewFile(type: string, obj: any = null) {
+  protected async previewFile(type: string, obj: any = null) {
     let blob, url, newTab, outputStix;
     let checkedObjects: string[] = [],
       checkedAP: string[] = [];
@@ -1913,7 +1816,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  buildCsv(
+  private buildCsv(
     csvFile: string[][],
     outputStix: AnalystBundle,
     obj: AnalystEvidence,
@@ -2137,7 +2040,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  openStixConfig(type: string, previewObj?: AnalystEvidence) {
+  private openStixConfig(type: string, previewObj?: AnalystEvidence) {
     if (this.stixOutput || type === "preview" || type === "review") {
       this.previewAnalyst1 = previewObj;
 
@@ -2170,7 +2073,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  resetAcs() {
+  private resetAcs() {
     this.acsMarkingConfig = {
       destination: "",
       classification: "U",
@@ -2233,7 +2136,7 @@ export class Analyst1DialogComponent {
     };
   }
 
-  closeStixConfig() {
+  protected closeStixConfig() {
     if (this.configModalRef) this.configModalRef?.dismiss();
   }
 
@@ -2242,7 +2145,10 @@ export class Analyst1DialogComponent {
    * @param type The expected format of the output. Output for downloading, review for adding to stix bundle, preview to open new tab
    * @param obj The evidence object expected from specifically PREVIEW.
    */
-  async getCountries(type: "output" | "review" | "preview", previewObj?: AnalystEvidence) {
+  protected async getCountries(
+    type: "output" | "review" | "preview",
+    previewObj?: AnalystEvidence,
+  ) {
     try {
       if (!this.stixOutput && type === "output") return;
 
@@ -2261,42 +2167,16 @@ export class Analyst1DialogComponent {
     }
   }
 
-  changeCountry(event: any) {
-    this.tempStixConfig.orgCountry = changedValue(event);
-    this.tempStixConfig.orgAdmin = "";
-  }
-
-  sortAdmin(arr: (StixObject & { administrative_area?: string })[]) {
-    return arr.sort((elem1, elem2) => {
-      if (elem1.administrative_area === undefined && elem2.administrative_area !== undefined)
-        return -1;
-      if (elem1 !== undefined && elem2.administrative_area === undefined) return 1;
-      return (elem1.administrative_area ?? "").localeCompare(elem2.administrative_area ?? "");
-    });
-  }
-
-  changeAdmin(event: any) {
-    this.tempStixConfig.orgAdmin = changedValue(event);
-  }
-
-  saveStixConfig() {
+  protected saveStixConfig() {
     this.saveConfig = true;
     this.stixConfigSaved = true;
     this.configModalRef?.dismiss();
   }
 
-  enableAdmin() {
-    return (this.countries.get(this.tempStixConfig.orgCountry)?.length ?? 0) > 1;
-  }
-
-  selectAcsMarking(event: ValueChangeEvent) {
-    this.tempStixConfig.acsMarkings = changedValue(event);
-  }
-
   /**
    * Generate ACS Marking Definition based on the configurations set in ACS Config Modal
    */
-  generateAcs() {
+  protected generateAcs() {
     const storedIdentity = localStorage.getItem("identity");
 
     const acs: AcsMarking = {
@@ -2363,7 +2243,7 @@ export class Analyst1DialogComponent {
     this.tempStixConfig.acsMarkings = acs;
   }
 
-  validateAcsMarking() {
+  protected validateAcsMarking() {
     let valid = true;
 
     if (!this.acsMarkingConfig.destination) {
@@ -2404,7 +2284,7 @@ export class Analyst1DialogComponent {
     this.acsIsValid = valid;
   }
 
-  validateAddString(prop: StringListProperty) {
+  protected validateAddString(prop: StringListProperty) {
     const propList = `${prop}_list` as const;
 
     if (!this.acsMarkingConfig[prop]) {
@@ -2431,7 +2311,7 @@ export class Analyst1DialogComponent {
     }
   }
 
-  addString(prop: StringListProperty) {
+  protected addString(prop: StringListProperty) {
     const propList = `${prop}_list` as const;
     const values: string[] = this.acsMarkingConfig[propList];
     values.push(this.acsMarkingConfig[prop]);
@@ -2440,7 +2320,7 @@ export class Analyst1DialogComponent {
     this.validateAddObj();
   }
 
-  removeString(prop: StringListProperty, value: string) {
+  protected removeString(prop: StringListProperty, value: string) {
     const values: string[] = this.acsMarkingConfig[`${prop}_list`];
     const index = values.indexOf(value);
     if (index >= 0) values.splice(index, 1);
@@ -2448,7 +2328,7 @@ export class Analyst1DialogComponent {
     this.validateAddObj();
   }
 
-  validateAddObj() {
+  protected validateAddObj() {
     if (
       !this.acsMarkingConfig.privilege_action ||
       !this.acsMarkingConfig.usage_rule_effect ||
@@ -2473,7 +2353,7 @@ export class Analyst1DialogComponent {
   }
 
   //Need to lowercase
-  addObj(prop: "access_privilege_list" | "further_sharing_list") {
+  protected addObj(prop: "access_privilege_list" | "further_sharing_list") {
     if (prop === "access_privilege_list") {
       const privilege_scope: PrivilegeScope = {};
       if (this.acsMarkingConfig.entity_list.length > 0)
@@ -2533,17 +2413,20 @@ export class Analyst1DialogComponent {
     this.validateAcsMarking();
   }
 
-  removeObj(type: "access_privilege" | "further_sharing", index: number) {
+  protected removeObj(type: "access_privilege" | "further_sharing", index: number) {
     this.acsMarkingConfig[`${type}_list`].splice(index, 1);
     this[`${type}_collapse`].splice(index, 1);
     this.validateAcsMarking();
   }
 
-  collapseJson(type: "access_privilege_collapse" | "further_sharing_collapse", index: number) {
+  protected collapseJson(
+    type: "access_privilege_collapse" | "further_sharing_collapse",
+    index: number,
+  ) {
     this[type][index] = !this[type][index];
   }
 
-  goBack() {
+  protected goBack() {
     this.step = 0;
     this.analyst1ObjectsInCart = [];
     this.evidenceInCart = new Set<string>();
@@ -2560,13 +2443,13 @@ export class Analyst1DialogComponent {
     });
   }
 
-  isReady() {
+  protected isReady() {
     if (!this.csvOutput && !this.textOutput && !this.stixOutput && !this.xmlOutput) return false;
 
     return this.analyst1Objects.some((evidence) => evidence.checked);
   }
 
-  setSkipAcs(bool: boolean) {
+  protected setSkipAcs(bool: boolean) {
     this.skipAcs = bool;
   }
 
@@ -2574,7 +2457,7 @@ export class Analyst1DialogComponent {
    * Remove empty array and objects from STIX objects that are present from Analyst1
    * @param obj
    */
-  deleteEmptyList(obj: AnalystStixObject) {
+  private deleteEmptyList(obj: AnalystStixObject) {
     for (let prop in obj) {
       if (
         (Array.isArray(obj[prop]) && obj[prop].length === 0) ||
@@ -2585,34 +2468,28 @@ export class Analyst1DialogComponent {
     }
   }
 
-  expandAccessPrivilege() {
+  protected expandAccessPrivilege() {
     this.showAccessPriv = !this.showAccessPriv;
   }
 
-  expandFurtherSharing() {
+  protected expandFurtherSharing() {
     this.showFurtherSharing = !this.showFurtherSharing;
   }
 
-  formalDeterminationView(formalDet: string) {
-    if (formalDet === "Federal and non-Federal Entities") return "Federal and CISCP";
-
-    return formalDet;
-  }
-
-  addFormalDetermination() {
+  protected addFormalDetermination() {
     this.selectedFormalDeterminations.push(this.formalDeterminationText);
     this.formalDeterminationText = "";
     this.validateAcsMarking();
     this.filterFormalDetermination();
   }
 
-  removeFormalDetermination(index: number) {
+  protected removeFormalDetermination(index: number) {
     this.selectedFormalDeterminations.splice(index, 1);
     this.validateAcsMarking();
     this.filterFormalDetermination();
   }
 
-  filterFormalDetermination() {
+  protected filterFormalDetermination() {
     this.filteredFormalDeterminationOptions = this.formalDeterminationOptions.filter((opt) => {
       if (this.selectedFormalDeterminations.includes(opt)) return false;
 
@@ -2620,7 +2497,7 @@ export class Analyst1DialogComponent {
     });
   }
 
-  updateDestination() {
+  protected updateDestination() {
     this.destinationDisabledProp = {
       shareability: false,
       furtherSharing: false,
@@ -2805,7 +2682,7 @@ export class Analyst1DialogComponent {
     this.validateAcsMarking();
   }
 
-  determineDestination() {
+  private determineDestination() {
     const acsObj = {
       policy_reference: "",
       control_set: {
