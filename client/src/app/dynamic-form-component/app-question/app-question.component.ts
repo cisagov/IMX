@@ -205,6 +205,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   timeZoneOptions: any[] = [];
   moment = moment;
   moment_tz = moment_tz;
+  browserTimezone = moment_tz.tz.guess();
 
   isTypeReadOnly: boolean = true;
   isSpecVersionReadOnly: boolean = true;
@@ -2519,15 +2520,27 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     );
   }
 
-  displayOption = (key: string): string =>
-    this.question.options?.find((opt) => opt.key === key)?.value ?? key ?? "";
+  displayOption = (key: string | string[]): string => {
+    const value = Array.isArray(key) ? key[0] : key;
+    return this.question.options?.find((opt) => opt.key === value)?.value ?? value ?? "";
+  };
+
+  // Fixed-option pickers keep the [key] shape the old <select multiple> produced;
+  // the models read these values as componentData[key][0].
+  selectOption(key: string) {
+    this.form.get(this.question.key)?.setValue([key]);
+  }
 
   // Fixed-option pickers: drop typed text that doesn't match an option.
   clearInvalidOption() {
     const ctrl = this.form.get(this.question.key);
-    if (ctrl?.value && !this.question.options.some((opt) => opt.key === ctrl.value)) {
-      if (this.question.relString === ctrl.value) this.question.relString = "";
-      ctrl.setValue("");
+    const value = Array.isArray(ctrl?.value) ? ctrl.value[0] : ctrl?.value;
+    if (!value) return;
+    if (!this.question.options.some((opt) => opt.key === value)) {
+      if (this.question.relString === value) this.question.relString = "";
+      ctrl?.setValue("");
+    } else if (!Array.isArray(ctrl?.value)) {
+      ctrl?.setValue([value]);
     }
   }
 
@@ -2829,6 +2842,11 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
 
   updateTimezone(field: string, timezone: string) {
     this.stixService.timezones[field] = timezone;
+  }
+
+  // No stored zone means the time is read in the browser's zone, so show that
+  selectedTimezone(field: string): string {
+    return this.stixService.timezones[field] || this.browserTimezone;
   }
 
   trimLabel(str: string): string {

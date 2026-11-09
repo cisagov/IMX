@@ -1630,10 +1630,14 @@
               (change)="this.updateTimezone(question.key, timezone.value)"
               #timezone
             >
-              <option hidden selected style="color: rgb(177, 177, 177)" value="Select Time Zone">
+              <option hidden style="color: rgb(177, 177, 177)" value="Select Time Zone">
                 Select Time Zone
               </option>
-              <option *ngFor="let tz of this.stixService.timeZoneOptions" value="{{ tz }}">
+              <option
+                *ngFor="let tz of this.stixService.timeZoneOptions"
+                value="{{ tz }}"
+                [selected]="tz === selectedTimezone(question.key)"
+              >
                 {{ this.stixService.formattedTimeZoneOptions[tz] }}
               </option>
             </select>
@@ -1699,22 +1703,18 @@
                   <select
                     class="form-control form-select add-right"
                     id="{{ question.key }}_timezone"
-                    [ngClass]="{
-                      'invalid-input': !isValid,
-                      'select-placeholder': !this.stixService.timezones[question.key],
-                    }"
+                    [ngClass]="{ 'invalid-input': !isValid }"
                     (change)="this.updateTimezone(question.key, timezone.value)"
                     #timezone
                   >
-                    <option
-                      hidden
-                      selected
-                      style="color: rgb(177, 177, 177)"
-                      value="Select Time Zone"
-                    >
+                    <option hidden style="color: rgb(177, 177, 177)" value="Select Time Zone">
                       Select Time Zone
                     </option>
-                    <option *ngFor="let tz of this.stixService.timeZoneOptions" value="{{ tz }}">
+                    <option
+                      *ngFor="let tz of this.stixService.timeZoneOptions"
+                      value="{{ tz }}"
+                      [selected]="tz === selectedTimezone(question.key)"
+                    >
                       {{ this.stixService.formattedTimeZoneOptions[tz] }}
                     </option>
                   </select>
@@ -1912,7 +1912,7 @@
                   #dropdownAuto="matAutocomplete"
                   class="imx-autocomplete"
                   [displayWith]="displayOption"
-                  (optionSelected)="inputUpdate($event)"
+                  (optionSelected)="selectOption($event.option.value); inputUpdate($event)"
                 >
                   <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                     {{ opt.value }}
@@ -2046,7 +2046,7 @@
                   #nonBlankAuto="matAutocomplete"
                   class="imx-autocomplete"
                   [displayWith]="displayOption"
-                  (optionSelected)="isMultipart()"
+                  (optionSelected)="selectOption($event.option.value); isMultipart()"
                 >
                   <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                     {{ opt.value }}
@@ -3682,6 +3682,7 @@
                   #tooltipDropdownAuto="matAutocomplete"
                   class="imx-autocomplete"
                   [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value)"
                 >
                   <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                     {{ opt.value }}
@@ -3782,6 +3783,7 @@
                   #trackedDropdownAuto="matAutocomplete"
                   class="imx-autocomplete"
                   [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value)"
                 >
                   <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                     {{ opt.value }}
@@ -6401,25 +6403,23 @@
             </div>
           </div>
           <div class="row">
-            <div class="col d-flex">
+            <div class="col input-group">
               <input
                 type="file"
-                class="custom-file-input form-control add-left me-0"
+                class="custom-file-input form-control"
                 id="choosefile"
                 accept=".json"
                 (change)="onChooseFileHandler($event)"
               />
-              <div>
-                <button
-                  type="button"
-                  class="ms-0 btn btn-sm btn-color add-right no-border-left file-upload-btn-width"
-                  id="{{ question.key }}_load"
-                  (click)="onLoadFile()"
-                  [disabled]="!loadedFile"
-                >
-                  Upload
-                </button>
-              </div>
+              <button
+                type="button"
+                class="btn btn-color file-upload-btn-width"
+                id="{{ question.key }}_load"
+                (click)="onLoadFile()"
+                [disabled]="!loadedFile"
+              >
+                Upload
+              </button>
             </div>
           </div>
         </div>
