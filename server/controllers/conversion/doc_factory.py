@@ -11,7 +11,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Self
 
-import lxml.etree as etree  # ty: ignore[unresolved-import]  # STIX installs this binary extension without stubs.
+import lxml.etree as etree  # ty: ignore[import-not-found]  # STIX installs this binary extension without stubs.
 
 from controllers.conversion.STIXLinks import Node
 

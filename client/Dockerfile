@@ -37,12 +37,13 @@ COPY --from=setup /usr/local/openresty/luajit/lib/lua/5.1/ /usr/local/openresty/
 
 RUN chmod -R a+rX /usr/local/openresty/lualib /usr/local/openresty/nginx/modules && \
     mkdir -p /tmp/nginx/logs /tmp/nginx/client /tmp/nginx/fastcgi /tmp/nginx/proxy /tmp/nginx/scgi /tmp/nginx/uwsgi /etc/nginx/oidc && \
-    chgrp -R 0 /tmp/nginx /var/run/openresty /usr/local/openresty/nginx/logs && \
-    chmod -R g+rwX /tmp/nginx /var/run/openresty /usr/local/openresty/nginx/logs /usr/local/openresty/nginx/conf /etc/nginx/conf.d
+    chgrp -R 0 /tmp/nginx /var/run/openresty /usr/local/openresty/nginx/logs /etc/nginx/oidc && \
+    chmod -R g+rwX /tmp/nginx /var/run/openresty /usr/local/openresty/nginx/logs /usr/local/openresty/nginx/conf /etc/nginx/conf.d /etc/nginx/oidc
 
 COPY nginx.conf /usr/local/openresty/nginx/conf/nginx.conf.template
 COPY oidc.conf /etc/nginx/conf.d/oidc.conf.template
 COPY client.conf server.conf logout.conf /etc/nginx/oidc/
+COPY dashboards.conf /etc/nginx/oidc/dashboards.conf.template
 
 RUN rm -f /etc/nginx/conf.d/default.conf
 
