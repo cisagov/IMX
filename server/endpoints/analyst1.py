@@ -6,7 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from api.analyst1 import get_actor, get_evidence, get_evidence_indicators, get_evidence_stix, search_evidence
+from api.analyst1 import (
+    get_actor,
+    get_evidence,
+    get_evidence_indicators,
+    get_evidence_stix,
+    search_evidence,
+)
 from controllers.analyst1 import get_stix_one
 from startup.env import Settings, get_settings
 
@@ -29,7 +35,8 @@ class EvidenceSearchParams(BaseModel):
 
 @router.get("/evidence")
 async def evidence_search(
-    params: Annotated[EvidenceSearchParams, Query()], settings: Settings = Depends(get_settings)
+    params: Annotated[EvidenceSearchParams, Query()],
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     return await search_evidence(settings, params.search_term, params.page, params.page_size)
 
@@ -52,9 +59,6 @@ async def evidence_stix(evidence_id: _Id, settings: Settings = Depends(get_setti
 @router.get("/actor/{actor_id}")
 async def actor(actor_id: _Id, settings: Settings = Depends(get_settings)) -> dict:
     return await get_actor(settings, actor_id)
-
-
-# --- STIX 1.1 (legacy Node ``POST /get-stix-one``, kept at its original path and contract) ---
 
 
 def _require_stix_one_enabled(settings: Settings = Depends(get_settings)) -> None:

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 import api.analyst1 as a1_api
+import controllers.analyst1 as a1_controller
 from controllers.analyst1 import format_evidence, get_evidence_package
 from main import create_app
 from startup.env import Settings
@@ -157,6 +158,64 @@ def test_get_stix_one_matches_indicator_ids_strictly(a1_client: TestClient) -> N
     resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": ["1"]}]})
     assert resp.status_code == 200
     assert "bad.example" not in _decode(resp.text)
+
+
+@pytest.mark.parametrize("a1_tlp", ["green", "white", "amber", "AMBER"])
+def test_get_stix_one_renders_accepted_tlp_without_selected_indicators(
+    a1_client: TestClient, monkeypatch: pytest.MonkeyPatch, a1_tlp: str
+) -> None:
+    monkeypatch.setitem(EVIDENCE, "tlp", a1_tlp)
+    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    assert resp.status_code == 200, resp.text
+    xml = _decode(resp.text)
+    assert "<stix:Title>Phish wave</stix:Title>" in xml
+    assert f'color="{a1_tlp.upper()}"' in xml
+    assert "stix:Indicators" not in xml
+
+
+@pytest.mark.parametrize("indicator_ids", [[], [1]])
+@pytest.mark.parametrize(
+    ("a1_tlp", "reason"),
+    [
+        ("clear", "TLP CLEAR is not accepted."),
+        ("amber+strict", "TLP AMBER+STRICT is not accepted."),
+        ("amberstrict", "TLP AMBERSTRICT is not accepted."),
+        ("red", "TLP RED is not accepted."),
+        (None, "The report has no TLP."),
+    ],
+)
+def test_get_stix_one_explains_rejected_tlp(
+    a1_client: TestClient, monkeypatch: pytest.MonkeyPatch, a1_tlp: str | None, reason: str, indicator_ids: list[int]
+) -> None:
+    monkeypatch.setitem(EVIDENCE, "tlp", a1_tlp)
+    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": indicator_ids}]})
+    assert resp.status_code == 400
+    assert resp.json()["message"] == (
+        f"STIX 1.1 conversion failed for evidence 42: {reason} Accepted TLPs are GREEN, WHITE and AMBER."
+    )
+
+
+def test_get_stix_one_rejects_tlp_when_report_has_no_date(
+    a1_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Without a date the converter skips the AIS marking, which would otherwise export this unmarked.
+    monkeypatch.setitem(EVIDENCE, "tlp", "red")
+    monkeypatch.delitem(EVIDENCE, "reportedDate")
+    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    assert resp.status_code == 400
+    assert "TLP RED is not accepted." in resp.json()["message"]
+
+
+def test_get_stix_one_explains_converter_rejection(a1_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def reject(*_args: object) -> str:
+        raise ValueError("Report contains values incompatible with STIX 1.1")
+
+    monkeypatch.setattr(a1_controller, "produce_xml", reject)
+    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    assert resp.status_code == 400
+    assert resp.json()["message"] == (
+        "STIX 1.1 conversion failed for evidence 42: Report contains values incompatible with STIX 1.1"
+    )
 
 
 def test_evidence_package_records_actor_country(calls: list[httpx.Request]) -> None:

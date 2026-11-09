@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readTaxiiStatus, toApiError } from "./api";
+import { readTaxiiStatus, serverErrorMessage, toApiError } from "./api";
 import { readAcsExtension } from "./stix";
 import { buildAuditLog } from "./logging";
 
@@ -17,6 +17,16 @@ describe("service response boundaries", () => {
     });
     expect(toApiError(null).message).toBe("Unknown error");
     expect(toApiError("Unavailable").message).toBe("Unavailable");
+  });
+
+  it("reads the server's error message from JSON and text-mode responses", () => {
+    expect(serverErrorMessage({ error: { message: "Parsed" } })).toBe("Parsed");
+    expect(serverErrorMessage({ error: '{"message":"From text"}' })).toBe("From text");
+    expect(serverErrorMessage({ error: "<html>Bad gateway</html>" })).toBeUndefined();
+    expect(serverErrorMessage({ error: "null" })).toBeUndefined();
+    expect(serverErrorMessage({ error: { message: 42 } })).toBeUndefined();
+    expect(serverErrorMessage(new Error("Disconnected"))).toBeUndefined();
+    expect(serverErrorMessage(null)).toBeUndefined();
   });
 
   it("distinguishes a publication response from an HTTP status wrapper", () => {

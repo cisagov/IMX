@@ -16,7 +16,7 @@ import type {
   AnalystStixObject,
   IdNamePair,
 } from "../../types/analyst1";
-import { toApiError } from "../../types/api";
+import { serverErrorMessage, toApiError } from "../../types/api";
 import { Subscription } from "rxjs";
 import { observableFromIndicator, type GuidedStixObject } from "../../types/guided-stix";
 import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from "@angular/core";
@@ -462,41 +462,31 @@ export class Analyst1DialogComponent {
   }
 
   getStix1(analyst1Obj: AnalystEvidence) {
-    this.getIndicators(analyst1Obj, false)
+    return this.getIndicators(analyst1Obj, false)
       .then((_resp: unknown) => {
         this.addingStixToPending = true;
+        return this.mapIndicatorIds(analyst1Obj);
+      })
+      .then((evidPckg) => this.getStixOne(evidPckg))
+      .then((resp) => {
+        const xml = this.decodeXML(resp);
+        const blob = new Blob([xml], { type: "application/xml;charset=utf-8;" });
+        const newUrl = URL.createObjectURL(blob);
+        const newTab = window.open(newUrl);
+        newTab?.document.write("<pre>", resp, "</pre>");
+        newTab?.document.close();
 
-        this.mapIndicatorIds(analyst1Obj).then((evidPckg) => {
-          this.getStixOne(evidPckg)
-            .then((resp) => {
-              const xml = this.decodeXML(resp);
-              const blob = new Blob([xml], { type: "application/xml;charset=utf-8;" });
-              const newUrl = URL.createObjectURL(blob);
-              const newTab = window.open(newUrl);
-              newTab?.document.write("<pre>", resp, "</pre>");
-              newTab?.document.close();
-
-              this.addingStixToPending = false;
-            })
-            .catch((err) => {
-              this.addingStixToPending = false;
-              let errorMessage = err;
-
-              if (err.message?.includes("400 Bad Request")) {
-                errorMessage = err.message;
-              }
-              this.announcementService.show(
-                "IMX was unable to generate STIX 1.1 for this object",
-                errorMessage,
-                "error",
-                false,
-              );
-            });
-        });
+        this.addingStixToPending = false;
       })
       .catch((err) => {
         console.error(err);
         this.addingStixToPending = false;
+        this.announcementService.show(
+          "IMX was unable to generate STIX 1.1 for this object",
+          toApiError(err).message,
+          "error",
+          false,
+        );
       });
   }
 
@@ -642,7 +632,7 @@ export class Analyst1DialogComponent {
 
       return resp;
     } catch (err) {
-      throw new Error(toApiError(err).message);
+      throw new Error(serverErrorMessage(err) ?? toApiError(err).message);
     }
   }
 

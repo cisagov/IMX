@@ -29,6 +29,7 @@ _INDICATOR_TYPES = {
     "url": "URL Watchlist",
 }
 _TLP_ALIASES = {"CLEAR": "WHITE", "AMBER+STRICT": "AMBER", "AMBERSTRICT": "AMBER"}
+_ACCEPTED_REPORT_TLPS = ("GREEN", "WHITE", "AMBER")
 _HASH_TYPES = ("md5", "sha1", "sha256", "sha512", "ssdeep")
 # Same escaping as the npm ``xml`` package the legacy endpoint used.
 _XML_ESCAPES = str.maketrans({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;"})
@@ -183,9 +184,18 @@ async def get_evidence_package(settings: Settings, evidence_id, indicator_ids: l
     return evidence
 
 
+def _require_accepted_tlp(evidence: dict) -> None:
+    """Reject a report whose TLP may not be exported, before conversion can omit the marking."""
+    tlp = str(evidence.get("tlp") or "").upper()
+    if tlp not in _ACCEPTED_REPORT_TLPS:
+        found = f"TLP {tlp} is not accepted" if tlp else "The report has no TLP"
+        raise ValueError(f"{found}. Accepted TLPs are GREEN, WHITE and AMBER.")
+
+
 async def _render_package(settings: Settings, evidence_id, indicator_ids: list | None) -> str:
     """Fetch an evidence package plus its selected indicators and render STIX 1.1 AIS XML."""
     evidence = await get_evidence_package(settings, evidence_id, indicator_ids)
+    _require_accepted_tlp(evidence)
     return produce_xml(format_evidence(evidence, evidence.get("indicators") or []), "ais")
 
 
@@ -215,7 +225,8 @@ async def get_stix_one(settings: Settings, body) -> str:
             documents.append(xml.translate(_XML_ESCAPES))
         except _CONVERSION_ERRORS as exc:
             _logger.warning("STIX 1.1 conversion failed for evidence %s: %s", ev_id, exc)
-            error = (400, "Report contains invalid conversion data")
+            reason = str(exc) if isinstance(exc, ValueError) else "The report contains invalid or missing data."
+            error = (400, f"STIX 1.1 conversion failed for evidence {ev_id}: {reason}")
         except HTTPException as exc:
             _logger.warning("Analyst1 lookup failed for evidence %s: %s", ev_id, exc.detail)
             error = (500, str(exc.detail))

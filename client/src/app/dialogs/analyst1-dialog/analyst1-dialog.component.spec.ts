@@ -1,6 +1,7 @@
 import "@angular/compiler";
 import { describe, expect, it, vi } from "vitest";
-import { of } from "rxjs";
+import { HttpErrorResponse } from "@angular/common/http";
+import { of, throwError } from "rxjs";
 import { Analyst1DialogComponent } from "./analyst1-dialog.component";
 import type { AnalystEvidence, AnalystIndicator, AnalystStixObject } from "../../types/analyst1";
 
@@ -46,6 +47,55 @@ describe("Analyst1 selection contracts", () => {
       evidencePackage,
       expect.objectContaining({ responseType: "text" }),
     );
+  });
+
+  it("shows why the server rejected a STIX 1 export", async () => {
+    const reason =
+      "STIX 1.1 conversion failed for evidence evidence-1: TLP CLEAR is not accepted. Accepted TLPs are GREEN, WHITE and AMBER.";
+    const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
+    const show = vi.fn();
+    vi.spyOn(component, "getIndicatorIds").mockResolvedValue([]);
+    Object.assign(component, {
+      envService: {
+        imxServerUrl: "https://imx.example/api",
+        checkAuth: vi.fn(async () => true),
+        getImxServerHttpOptions: () => ({ headers: {} }),
+      },
+      announcementService: { show },
+      httpClient: {
+        post: () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 400,
+                statusText: "Bad Request",
+                error: JSON.stringify({ status_code: 400, message: reason }),
+              }),
+          ),
+      },
+    });
+
+    await component.getStix1(evidence([]));
+
+    expect(show).toHaveBeenCalledWith(
+      "IMX was unable to generate STIX 1.1 for this object",
+      reason,
+      "error",
+      false,
+    );
+    expect(component.addingStixToPending).toBe(false);
+  });
+
+  it("shows a STIX 1 failure that happens before the export request", async () => {
+    const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
+    const show = vi.fn();
+    vi.spyOn(component, "mapIndicatorIds").mockRejectedValue(new Error("mapping failed"));
+    Object.assign(component, { announcementService: { show } });
+
+    await component.getStix1(evidence([]));
+
+    expect(show).toHaveBeenCalledWith(expect.any(String), "mapping failed", "error", false);
+    expect(component.addingStixToPending).toBe(false);
   });
 
   it("preserves multiple indicator kinds with the same value while mapping export IDs", async () => {

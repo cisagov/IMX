@@ -10,6 +10,7 @@ import { catchError, Observable, tap } from "rxjs";
 import { EnvService } from "@app/env-service/env.service";
 import { LoggingService } from "@app/logging-service/logging.service";
 import { AnnouncementService } from "./announcement-service/announcement-service.service";
+import { serverErrorMessage } from "./types/api";
 
 @Injectable()
 export class ImxHttpInterceptor implements HttpInterceptor {
@@ -96,23 +97,14 @@ export class ImxHttpInterceptor implements HttpInterceptor {
     console.error(err);
 
     let message = `${err.status} : ${err.message || "Something went wrong"}`;
-    if (this.swapErrorMessage(err)) message = `${err.status} : ${err.error.message}`;
+    const serverMessage = serverErrorMessage(err);
+    if (serverMessage && !serverMessage.includes("user-data")) {
+      message = `${err.status} : ${serverMessage}`;
+    }
 
     const title = err.name;
     if (err.status !== 404) {
       this.announcementService.show(title, message, "error", false);
     }
-  }
-
-  private swapErrorMessage(err: any): boolean {
-    if (err?.error?.message) {
-      if (err?.error?.message.includes("user-data")) {
-        return false;
-      }
-
-      return true;
-    }
-
-    return false;
   }
 }
