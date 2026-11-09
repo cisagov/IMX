@@ -59,6 +59,8 @@ export interface AnalystEvidence {
   threatActorCountry?: string[];
   threatActorTargets?: IdNamePair[];
   threatActorAttackPatterns?: IdNamePair[];
+  /** Set instead of the evidence fields when Analyst1 cannot return the evidence. */
+  message?: string;
 }
 export interface AnalystEvidenceSearchResponse {
   results: AnalystEvidence[];

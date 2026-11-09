@@ -610,43 +610,41 @@
                       }
                       @for (type of object.objectsList | keyvalue; track type) {
                         <div>
-                          @if ($any(type.value).objects.length > 0) {
+                          @if (type.value.objects.length > 0) {
                             <table class="w-100 mt-2">
                               <thead
                                 class="detail-table-head p-4 d-flex flex-row justify-content-between align-items-center"
-                                (click)="expandProperty($any(type.value))"
+                                (click)="expandProperty(type.value)"
                                 style="font-weight: 500"
                               >
                                 <div class="d-flex flex-row align-items-center">
-                                  @if (
-                                    $any(type.key) !== "report" && $any(type.key) !== "location"
-                                  ) {
+                                  @if (type.key !== "report" && type.key !== "location") {
                                     <input
                                       class="me-2"
                                       type="checkbox"
                                       [disabled]="addingStixToPending"
-                                      (change)="checkAllTypes($any(type.value), $event)"
-                                      [checked]="$any(type.value).checked"
+                                      (change)="checkAllTypes(type.value, $event)"
+                                      [checked]="type.value.checked"
                                       (click)="$event.stopPropagation()"
-                                      [(ngModel)]="$any(type.value).checked"
+                                      [(ngModel)]="type.value.checked"
                                     />
                                   }
-                                  @if ($any(type.key) == "report" || $any(type.key) == "location") {
+                                  @if (type.key == "report" || type.key == "location") {
                                     <input class="me-2" type="checkbox" disabled checked />
                                   }
-                                  <div>{{ type.key }} ({{ $any(type.value).objects.length }})</div>
+                                  <div>{{ type.key }} ({{ type.value.objects.length }})</div>
                                 </div>
-                                @if (!$any(type.value).expanded) {
+                                @if (!type.value.expanded) {
                                   <div>+</div>
                                 }
-                                @if ($any(type.value).expanded) {
+                                @if (type.value.expanded) {
                                   <div>-</div>
                                 }
                               </thead>
-                              @if ($any(type.value).expanded) {
+                              @if (type.value.expanded) {
                                 <tbody style="display: table-row-group; background-color: white">
                                   @for (
-                                    typeObj of $any(type.value).objects;
+                                    typeObj of type.value.objects;
                                     track typeObj;
                                     let num = $index
                                   ) {
@@ -657,10 +655,7 @@
                                         style="font-weight: 500"
                                       >
                                         <div class="d-flex flex-row align-items-center">
-                                          @if (
-                                            $any(type.key) !== "report" &&
-                                            $any(type.key) !== "location"
-                                          ) {
+                                          @if (type.key !== "report" && type.key !== "location") {
                                             <input
                                               class="me-2"
                                               type="checkbox"
@@ -670,10 +665,7 @@
                                               [(ngModel)]="typeObj.checked"
                                             />
                                           }
-                                          @if (
-                                            $any(type.key) == "report" ||
-                                            $any(type.key) == "location"
-                                          ) {
+                                          @if (type.key == "report" || type.key == "location") {
                                             <input class="me-2" type="checkbox" disabled checked />
                                           }
                                           {{ num + 1 }}. {{ typeObj.name }}
