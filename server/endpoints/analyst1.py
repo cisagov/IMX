@@ -61,15 +61,7 @@ async def actor(actor_id: _Id, settings: Settings = Depends(get_settings)) -> di
     return await get_actor(settings, actor_id)
 
 
-def _require_stix_one_enabled(settings: Settings = Depends(get_settings)) -> None:
-    if not settings.a1_enabled or not settings.a1_url:
-        raise HTTPException(403, "environment not configured for Stix 1.1. Requires A1 enabled")
-
-
-stix_one_router = APIRouter(tags=["analyst1"], dependencies=[Depends(_require_stix_one_enabled)])
-
-
-@stix_one_router.post("/get-stix-one")
+@router.post("/stix-one")
 async def stix_one(request: Request, settings: Settings = Depends(get_settings)) -> Response:
     try:
         body = await request.json()

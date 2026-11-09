@@ -65,11 +65,13 @@ verification. The `/a1` routes return 503 while the integration is disabled.
 | `GET /a1/evidence/{id}/stix`                     | The package as a STIX 2.1 bundle                     |
 | `GET /a1/actor/{id}`                             | One threat actor                                     |
 
-`POST /get-stix-one` keeps the legacy Node contract: `{evPkgs: [{evID, indIDs}]}`
+`POST /a1/stix-one` keeps the legacy Node contract: `{evPkgs: [{evID, indIDs}]}`
 in, and each package's STIX 1.1 AIS XML out, XML-escaped and concatenated for the
-client to decode. Errors: 403 when A1 is disabled or an `evID` is missing, 400 for
-no `evPkgs` or unconvertible data, and 500 when an Analyst1 lookup fails. A failed
-package doesn't stop the others, but the response then carries the last error.
+client to decode. Errors: 503 when A1 is disabled, 403 when an `evID` is missing,
+400 for no `evPkgs` or unconvertible data (including a report TLP other than GREEN,
+WHITE or AMBER), and 500 when an Analyst1 lookup fails. A 400 for unconvertible data
+says why in `message`. A failed package doesn't stop the others, but the response
+then carries the last error.
 
 ## Extracting STIX from text and documents
 

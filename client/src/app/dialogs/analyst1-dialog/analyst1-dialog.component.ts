@@ -620,7 +620,7 @@ export class Analyst1DialogComponent {
 
   async getStixOne(pckg: AnalystEvidencePackage) {
     try {
-      const url = `${this.envService.imxServerUrl}/get-stix-one`;
+      const url = this.analyst1Url("stix-one");
       await this.envService.checkAuth("/bundle");
 
       const resp = await lastValueFrom(

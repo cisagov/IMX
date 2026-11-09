@@ -43,7 +43,7 @@ describe("Analyst1 selection contracts", () => {
     await expect(component.getStixOne(evidencePackage)).resolves.toBe("<stix/>");
     expect(checkAuth).toHaveBeenCalledWith("/bundle");
     expect(post).toHaveBeenCalledWith(
-      "https://imx.example/api/get-stix-one",
+      "https://imx.example/api/a1/stix-one",
       evidencePackage,
       expect.objectContaining({ responseType: "text" }),
     );

@@ -141,7 +141,7 @@ def _decode(escaped: str) -> str:
 def test_get_stix_one_returns_escaped_xml_of_selected_indicators(
     a1_client: TestClient, calls: list[httpx.Request]
 ) -> None:
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": [1, 3]}], "forExport": True})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": [1, 3]}], "forExport": True})
     assert resp.status_code == 200, resp.text
     assert resp.headers["content-type"].startswith("application/xml")
     # Escaped like the npm ``xml`` package output the client decodes.
@@ -155,7 +155,7 @@ def test_get_stix_one_returns_escaped_xml_of_selected_indicators(
 
 
 def test_get_stix_one_matches_indicator_ids_strictly(a1_client: TestClient) -> None:
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": ["1"]}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": ["1"]}]})
     assert resp.status_code == 200
     assert "bad.example" not in _decode(resp.text)
 
@@ -165,7 +165,7 @@ def test_get_stix_one_renders_accepted_tlp_without_selected_indicators(
     a1_client: TestClient, monkeypatch: pytest.MonkeyPatch, a1_tlp: str
 ) -> None:
     monkeypatch.setitem(EVIDENCE, "tlp", a1_tlp)
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
     assert resp.status_code == 200, resp.text
     xml = _decode(resp.text)
     assert "<stix:Title>Phish wave</stix:Title>" in xml
@@ -188,7 +188,7 @@ def test_get_stix_one_explains_rejected_tlp(
     a1_client: TestClient, monkeypatch: pytest.MonkeyPatch, a1_tlp: str | None, reason: str, indicator_ids: list[int]
 ) -> None:
     monkeypatch.setitem(EVIDENCE, "tlp", a1_tlp)
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": indicator_ids}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": indicator_ids}]})
     assert resp.status_code == 400
     assert resp.json()["message"] == (
         f"STIX 1.1 conversion failed for evidence 42: {reason} Accepted TLPs are GREEN, WHITE and AMBER."
@@ -201,7 +201,7 @@ def test_get_stix_one_rejects_tlp_when_report_has_no_date(
     # Without a date the converter skips the AIS marking, which would otherwise export this unmarked.
     monkeypatch.setitem(EVIDENCE, "tlp", "red")
     monkeypatch.delitem(EVIDENCE, "reportedDate")
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
     assert resp.status_code == 400
     assert "TLP RED is not accepted." in resp.json()["message"]
 
@@ -211,7 +211,7 @@ def test_get_stix_one_explains_converter_rejection(a1_client: TestClient, monkey
         raise ValueError("Report contains values incompatible with STIX 1.1")
 
     monkeypatch.setattr(a1_controller, "produce_xml", reject)
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
     assert resp.status_code == 400
     assert resp.json()["message"] == (
         "STIX 1.1 conversion failed for evidence 42: Report contains values incompatible with STIX 1.1"
@@ -233,19 +233,24 @@ def test_evidence_package_records_actor_country(calls: list[httpx.Request]) -> N
     ],
 )
 def test_get_stix_one_legacy_request_errors(a1_client: TestClient, body: dict, status: int, message: str) -> None:
-    resp = a1_client.post("/get-stix-one", json=body)
+    resp = a1_client.post("/a1/stix-one", json=body)
     assert resp.status_code == status
     assert resp.json()["message"] == message
 
 
 def test_get_stix_one_upstream_failure_is_500(a1_client: TestClient) -> None:
-    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 999, "indIDs": []}]})
+    resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 999, "indIDs": []}]})
     assert resp.status_code == 500
     assert resp.json()["message"] == "Resource not found in Analyst1"
 
 
-def test_get_stix_one_disabled_is_403() -> None:
+def test_get_stix_one_disabled_is_503() -> None:
     with TestClient(create_app(_settings(enabled=False))) as test_client:
-        resp = test_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
-    assert resp.status_code == 403
-    assert resp.json()["message"] == "environment not configured for Stix 1.1. Requires A1 enabled"
+        resp = test_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    assert resp.status_code == 503
+    assert resp.json()["message"] == "Analyst1 integration is not enabled"
+
+
+def test_legacy_stix_one_path_is_removed(a1_client: TestClient) -> None:
+    resp = a1_client.post("/get-stix-one", json={"evPkgs": [{"evID": 42, "indIDs": []}]})
+    assert resp.status_code == 404
