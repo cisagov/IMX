@@ -19,14 +19,12 @@ describe("MISP response contracts", () => {
   it("normalizes incomplete events, ignores absent events and merges duplicate matches", async () => {
     const event = { id: 42, info: "Matching event" };
     const post = vi.fn(() =>
-      of({
-        data: [
-          { value: "missing", misp: {} },
-          { value: "1.2.3.4", misp: { Event: event } },
-          { value: "5.6.7.8", misp: { Event: { id: "42" } } },
-          { value: "5.6.7.8", misp: { Event: { id: 42 } } },
-        ],
-      }),
+      of([
+        { value: "missing", misp: {} },
+        { value: "1.2.3.4", misp: { Event: event } },
+        { value: "5.6.7.8", misp: { Event: { id: "42" } } },
+        { value: "5.6.7.8", misp: { Event: { id: 42 } } },
+      ]),
     );
     const service = new MispService(env, { post } as unknown as HttpClient);
     const results = await service.searchMisp([{ value: "1.2.3.4" }]);

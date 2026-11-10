@@ -4003,12 +4003,10 @@ export class BundleComponent implements OnInit {
    * Switch to MISP page
    */
   switchToMisp() {
-    const httpHeaders = new HttpHeaders();
-
-    const url = `${this.envService.imxServerUrl}/misp-server`;
-    this.httpClient.get(url, { headers: httpHeaders }).subscribe(
-      (resp: any) => {
-        this.mispServers = resp.data;
+    this.mispService
+      .getMispServer()
+      .then((resp: any) => {
+        this.mispServers = resp;
         this.modalCurrentStep = 5;
 
         this.mispTitle = this.reportName;
@@ -4018,8 +4016,8 @@ export class BundleComponent implements OnInit {
         this.saveMisp = false;
 
         this.publishMisp = true;
-      },
-      (_err) => {
+      })
+      .catch((_err) => {
         this.mispServers = [];
         this.modalCurrentStep = 5;
 
@@ -4030,8 +4028,7 @@ export class BundleComponent implements OnInit {
         this.saveMisp = false;
 
         this.publishMisp = true;
-      },
-    );
+      });
   }
 
   openMispLink(event: Event) {
@@ -4118,37 +4115,21 @@ export class BundleComponent implements OnInit {
   exportMisp() {
     this.loadingMisp = true;
 
-    const url = `${this.envService.imxServerUrl}/export-misp`;
-
-    const header = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json");
-
-    const body = {
-      url: this.mispUrl.endsWith("/") ? this.mispUrl : this.mispUrl + "/",
-      api: this.mispApi,
-      json: this.mispJson,
-      report: this.mispTitle,
-    };
-
-    this.httpClient.post(url, body, { headers: header }).subscribe({
-      next: (resp: any) => {
-        const mispPostUrl = `${this.envService.imxServerUrl}/misp-server`;
-
-        const body = {
-          url: this.mispUrl,
-          api: this.mispApi,
-        };
-
+    this.mispService
+      .exportMisp(
+        this.mispUrl.endsWith("/") ? this.mispUrl : this.mispUrl + "/",
+        this.mispApi,
+        this.mispJson,
+        this.mispTitle,
+      )
+      .then((resp: any) => {
         if (this.saveMisp && this.mispApi) {
-          this.httpClient.post(mispPostUrl, body, { headers: header }).subscribe({
-            next: (_resp2: any) => {
-              this.loadingMisp = false;
-              this.expandMisp = false;
-              this.modalCurrentStep = 7;
-              this.mispJson = JSON.stringify(resp, null, 2);
-              this.mispObj = resp;
-            },
+          this.mispService.postMispServer(this.mispUrl, this.mispApi).then((_resp2: any) => {
+            this.loadingMisp = false;
+            this.expandMisp = false;
+            this.modalCurrentStep = 7;
+            this.mispJson = JSON.stringify(resp, null, 2);
+            this.mispObj = resp;
           });
         } else {
           this.loadingMisp = false;
@@ -4157,8 +4138,8 @@ export class BundleComponent implements OnInit {
           this.mispJson = JSON.stringify(resp, null, 2);
           this.mispObj = resp;
         }
-      },
-      error: (err) => {
+      })
+      .catch((err: any) => {
         console.error(err);
         this.announcementService.show(
           "Failed to submit to MISP",
@@ -4168,8 +4149,7 @@ export class BundleComponent implements OnInit {
         );
         this.loadingMisp = false;
         this.expandMisp = false;
-      },
-    });
+      });
   }
 
   getMispEventUrl() {
@@ -4887,8 +4867,9 @@ export class BundleComponent implements OnInit {
     });
   }
 
-  selectMisp(misp: { url: string }) {
+  selectMisp(misp: any) {
     this.mispUrl = misp.url;
+    this.mispApi = misp.api;
   }
 
   openMispDialog(event: Event, modal: unknown) {

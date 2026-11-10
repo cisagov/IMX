@@ -75,10 +75,14 @@ async def post_objects(bundle: dict, root_url: str, col_id: str, conf: dict, req
     return publish_res
 
 
-async def get_stix(root_url: str, col_id: str, query: str, conf: dict, req: Request) -> dict:
-    stix_res: dict = await objects(conf, req, root_url, col_id, query)
+DATE_ADDED_LAST_HEADER: str = "X-TAXII-Date-Added-Last"
 
-    return stix_res
+
+async def get_stix(root_url: str, col_id: str, query: str, conf: dict, req: Request) -> tuple[dict, str | None]:
+    """Returns the TAXII envelope and the X-TAXII-Date-Added-Last header (used for paging, e.g. AIS)."""
+    stix_res, headers = await objects(conf, req, root_url, col_id, query)
+
+    return stix_res, headers.get(DATE_ADDED_LAST_HEADER)
 
 
 async def get_stix_global(root_url: str, query: str, body: dict, conf: dict, req: Request) -> dict:
@@ -93,7 +97,7 @@ async def get_stix_manifests(root_url: str, col_id: str, query: str, conf: dict,
     return manifest_res
 
 
-async def remove_stix(root_url: str, col_id: str, id: str, modified: str, conf: dict, req: Request) -> dict:
+async def remove_stix(root_url: str, col_id: str, id: str, modified: str | None, conf: dict, req: Request) -> dict:
     delete_res: dict = await delete_object(conf, req, root_url, col_id, id, modified)
     return delete_res
 

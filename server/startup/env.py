@@ -176,6 +176,28 @@ class Settings(BaseSettings):
         default=False,
         description="Whether to enable searching for A1 based off an ID",
     )
+    a1_ssl: bool = Field(
+        default=True,
+        description="Whether to validate A1 SSL certificates.",
+    )
+
+    # --- MISP Configuration ---
+    misp_enabled: bool = Field(
+        default=False,
+        description="Whether MISP Integration is enabled or not",
+    )
+    misp_url: str = Field(
+        default="",
+        description="Base URL (host) for the MISP;",
+    )
+    misp_key: SecretStr = Field(
+        default=SecretStr(""),
+        description="API Key generated for MISP",
+    )
+    misp_ssl: bool = Field(
+        default=True,
+        description="Whether to validate MISP SSL certificates.",
+    )
 
     # --- VirusTotal Configuration ---
     vt_enabled: bool = Field(

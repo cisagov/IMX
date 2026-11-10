@@ -47,8 +47,31 @@ return 413, including streamed bodies without a Content-Length header.
 
 `POST /bundles` stores bundles, and TAXII publication saves submissions and
 updates their status. `PUT /bundles` and `DELETE /bundles` acknowledge requests
-without changing stored data. The Analyst1 `/get-stix-one` endpoint is unavailable;
-document conversion uses `/stix_1` with the request format described above.
+without changing stored data. Document conversion uses `/stix_1` with the request
+format described above.
+
+## Analyst1
+
+When `A1_ENABLED` is set, the server proxies Analyst1 so its credentials
+(`A1_USER`/`A1_PASS`) never reach the browser. `A1_URL` is the Analyst1 API base
+(for example `https://a1.example/api/1_0/`); `A1_SSL=false` disables certificate
+verification. The `/a1` routes return 503 while the integration is disabled.
+
+| Route                                            | Purpose                                              |
+| ------------------------------------------------ | ---------------------------------------------------- |
+| `GET /a1/evidence?search_term=&page=&page_size=` | Indicator-value search (wildcards added server-side) |
+| `GET /a1/evidence/{id}`                          | One evidence package                                 |
+| `GET /a1/evidence/{id}/indicators`               | Every indicator for the package, all pages collected |
+| `GET /a1/evidence/{id}/stix`                     | The package as a STIX 2.1 bundle                     |
+| `GET /a1/actor/{id}`                             | One threat actor                                     |
+
+`POST /a1/stix-one` keeps the legacy Node contract: `{evPkgs: [{evID, indIDs}]}`
+in, and each package's STIX 1.1 AIS XML out, XML-escaped and concatenated for the
+client to decode. Errors: 503 when A1 is disabled, 403 when an `evID` is missing,
+400 for no `evPkgs` or unconvertible data (including a report TLP other than GREEN,
+WHITE or AMBER), and 500 when an Analyst1 lookup fails. A 400 for unconvertible data
+says why in `message`. A failed package doesn't stop the others, but the response
+then carries the last error.
 
 ## Extracting STIX from text and documents
 

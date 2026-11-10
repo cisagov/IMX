@@ -12,4 +12,4 @@ async def get_misp_submissions(from_: int, users: str) -> dict:
     hits: list = search_res["hits"]["hits"]
 
     has_more: bool = search_res["hits"]["total"]["value"] > from_ + len(hits)
-    return {"data": list(hits), "hasMore": has_more}
+    return {"data": [hit["_source"] for hit in hits], "hasMore": has_more}

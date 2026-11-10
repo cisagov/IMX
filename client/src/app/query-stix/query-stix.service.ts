@@ -45,7 +45,7 @@ export class TAXIIClientService {
 
   /** DELETE: delete the STIX Object from the TAXII server */
 
-  public deleteStix(id: number, modified: number): Promise<any> {
+  public deleteStix(id: string, modified?: string): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     return new Promise((resolve, reject) => {
       const url = `${this.envService.imxServerUrl}/taxii/delete/stix`;
@@ -91,9 +91,11 @@ export class TAXIIClientService {
         };
 
     return new Promise((resolve, reject) => {
-      this.http.post(url, payload, options).subscribe({
+      // Read the full response so callers can page with the X-TAXII-Date-Added-Last header (AIS).
+      // The envelope is returned with the response headers attached as `headers`.
+      this.http.post<any>(url, payload, { ...options, observe: "response" }).subscribe({
         next: (res) => {
-          return resolve(res);
+          return resolve({ ...(res.body ?? {}), headers: res.headers });
         },
         error: (err) => {
           this.processError(err);

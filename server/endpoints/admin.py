@@ -145,7 +145,7 @@ class CertParams(BaseModel):
 
 
 @router.get("/cert/user")
-async def cert_user(params: CertParams = Depends()) -> list:
+async def cert_user(params: CertParams = Depends()) -> dict | None:
     return await get_cert_user(params.user)
 
 
@@ -331,7 +331,7 @@ class DeleteRoleParams(BaseModel):
     role: str
 
 
-@router.delete("/api-root")
+@router.delete("/role")
 async def delete_role(
     req: Request, params: DeleteRoleParams = Depends(), settings: Settings = Depends(get_settings)
 ) -> dict:
@@ -339,10 +339,10 @@ async def delete_role(
     return await remove_role(taxii_conf, req, params.role)
 
 
-class DeleteCertPayload(BaseModel):
+class DeleteCertParams(BaseModel):
     user: str
 
 
 @router.delete("/cert/user")
-async def delete_cert_user(payload: DeleteCertPayload) -> dict:
-    return await remove_cert_user(payload.user)
+async def delete_cert_user(params: DeleteCertParams = Depends()) -> dict:
+    return await remove_cert_user(params.user)
