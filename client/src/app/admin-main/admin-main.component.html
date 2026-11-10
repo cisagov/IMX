@@ -115,43 +115,6 @@
         <fa-icon [icon]="faUser" class="sidebar-icon"></fa-icon>
         <span class="sidebar-label"> Users </span>
       </div>
-      <div style="height: 45px"></div>
-      <div
-        title="Disable Taxii Server"
-        id="disable-taxii-btn"
-        (click)="setTab('taxii-settings')"
-        tabindex="0"
-        [ngClass]="{
-          'justify-content-center': !expandSidebar,
-          'active-tab': activeTab === 'taxii-settings',
-          '': expandSidebar,
-          'expand-icon': expandSidebar,
-        }"
-        class="d-flex sidebar-item align-items-center"
-      >
-        <fa-icon [icon]="faStop" class="sidebar-icon"></fa-icon>
-        <span class="sidebar-label"> Disable TAXII Server </span>
-      </div>
-
-      <div style="height: 45px"></div>
-      <div
-        title="Kibana"
-        id="kibana-btn"
-        (click)="setTab('kibana-dashboard')"
-        tabindex="0"
-        [ngClass]="{
-          'justify-content-center': !expandSidebar,
-          'active-tab': activeTab === 'kibana-dashboard',
-          '': expandSidebar,
-          'expand-icon': expandSidebar,
-        }"
-        class="d-flex sidebar-item align-items-center"
-      >
-        <span class="sidebar-text">
-          <b> KD </b>
-        </span>
-        <span class="sidebar-label"> Kibana Dashboard </span>
-      </div>
     </div>
   </div>
 
@@ -402,7 +365,7 @@
                   }
                 </td>
                 <td style="font-weight: normal; width: 28%">
-                  @if (apiRoot.rws.length === 1) {
+                  @if (apiRoot.rws?.length === 1) {
                     <div class="p-2">
                       @if (apiRoot.rws[0].cId) {
                         <div>
@@ -427,7 +390,7 @@
                       </div>
                     </div>
                   }
-                  @if (apiRoot.rws.length > 1) {
+                  @if (apiRoot.rws?.length > 1) {
                     <ngb-carousel [interval]="9999999" [animation]="false">
                       @for (rw of apiRoot.rws; track rw) {
                         <ng-template ngbSlide>

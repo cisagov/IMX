@@ -1639,7 +1639,7 @@
         <div id="modal-step-2">
           <h5>TAXII Repository Information</h5>
           <p>Select the API Root and Collection you would like to publish to.</p>
-          @if (!taxiiService.isLoading()) {
+          @if (!taxiiService.loading) {
             <div>
               <div class="input-group mb-3">
                 <span class="input-group-text input-sm" id="taxii-api-root">API Roots</span>
@@ -1649,16 +1649,16 @@
                     style="height: 31px"
                     id="sortMenu"
                     ngbDropdownToggle
-                    [disabled]="taxiiService.getWritableRoots().length === 0"
+                    [disabled]="taxiiService.writableRoots.length === 0"
                   >
-                    @if (taxiiService.getSelectedApiRoot() !== "") {
+                    @if (taxiiService.selectedApiRoot !== "") {
                       <span>
-                        {{ taxiiService.getSelectedApiRoot() }}
+                        {{ taxiiService.selectedApiRoot }}
                       </span>
                     }
                   </button>
                   <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                    @for (apiRoot of this.taxiiService.getWritableRoots(); track apiRoot) {
+                    @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
                       <button
                         class="dropdown-item"
                         (click)="this.taxiiService.selectRoot(apiRoot)"
@@ -1678,24 +1678,24 @@
                     style="height: 31px"
                     id="sortMenu"
                     ngbDropdownToggle
-                    [disabled]="taxiiService.getSelectedApiRoot() === ''"
+                    [disabled]="taxiiService.selectedApiRoot === ''"
                   >
-                    @if (taxiiService.getSelectedCollection()) {
+                    @if (taxiiService.selectedCollectionTitle) {
                       <span>
-                        {{ taxiiService.getSelectedCollection() }}
+                        {{ taxiiService.selectedCollectionTitle }}
                       </span>
                     }
                   </button>
                   @if (
-                    this.taxiiService.getSelectedApiRoot() &&
-                    this.taxiiService.getWritableCollections().length !== 0
+                    this.taxiiService.selectedApiRoot &&
+                    this.taxiiService.writableCollections.length !== 0
                   ) {
                     <div
                       ngbDropdownMenu
                       class="dropdown-menu collections-dropdown"
                       aria-labelledby="sortMenu"
                     >
-                      @for (collection of taxiiService.getWritableCollections(); track collection) {
+                      @for (collection of taxiiService.writableCollections; track collection) {
                         <button
                           class="dropdown-item"
                           (click)="taxiiService.selectCollection(collection)"
@@ -1710,7 +1710,7 @@
               </div>
             </div>
           }
-          @if (!taxiiService.isLoading && taxiiService.getSelectedTaxiiServer() === "ais2") {
+          @if (!taxiiService.loading && taxiiService.selectedTaxiiServer === "ais2") {
             <div>
               <div class="input-group mb-3">
                 <span class="input-group-text input-sm" id="taxii-api-root">API Roots</span>
@@ -1752,7 +1752,7 @@
               </div>
             </div>
           }
-          @if (!taxiiService.isLoading && taxiiService.getSelectedTaxiiServer() === "custom") {
+          @if (!taxiiService.loading && taxiiService.selectedTaxiiServer === "custom") {
             <div>
               <div class="input-group mb-3">
                 <span class="input-group-text input-sm" id="taxii-api-root">API Roots</span>
@@ -1762,18 +1762,16 @@
                     style="height: 31px"
                     id="sortMenu"
                     ngbDropdownToggle
-                    [disabled]="
-                      taxiiService.isLoading() || taxiiService.getWritableRoots().length === 0
-                    "
+                    [disabled]="taxiiService.loading || taxiiService.writableRoots.length === 0"
                   >
-                    @if (taxiiService.getSelectedApiRoot()) {
+                    @if (taxiiService.selectedApiRoot) {
                       <span>
-                        {{ taxiiService.getSelectedApiRoot() }}
+                        {{ taxiiService.selectedApiRoot }}
                       </span>
                     }
                   </button>
                   <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                    @for (apiRoot of this.taxiiService.getWritableRoots(); track apiRoot) {
+                    @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
                       <button
                         class="dropdown-item"
                         (click)="this.taxiiService.selectRoot(apiRoot)"
@@ -1795,14 +1793,14 @@
                     ngbDropdownToggle
                     [disabled]="!selectedAPIRoot"
                   >
-                    @if (taxiiService.getSelectedCollection()) {
+                    @if (taxiiService.selectedCollectionTitle) {
                       <span>
-                        {{ taxiiService.getSelectedCollection() }}
+                        {{ taxiiService.selectedCollectionTitle }}
                       </span>
                     }
                   </button>
                   <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                    @for (collection of taxiiService.getWritableCollections(); track collection) {
+                    @for (collection of taxiiService.writableCollections; track collection) {
                       <button
                         class="dropdown-item"
                         (click)="this.taxiiService.selectCollection(collection)"
@@ -1835,7 +1833,7 @@
             to the Publish STIX page.
           </p>
           <div>
-            <div>TAXII Server URL: {{ taxiiService.getSelectedTaxiiServer() }}</div>
+            <div>TAXII Server URL: {{ taxiiService.selectedTaxiiServer }}</div>
           </div>
         </div>
       }
@@ -2496,36 +2494,16 @@
         }
       }
       @if (savingBundle) {
-        @if (savingModalData.destination == "local" && savingModalData.isNew == false) {
+        @if (savingModalData.isNew == true) {
+          <button type="button" class="btn btn-sm btn-outline-success" (click)="saveBundle()">
+            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
+            Save
+          </button>
+        }
+        @if (savingModalData.isNew == false) {
           <button type="button" class="btn btn-sm btn-outline-success" (click)="overwriteBundle()">
             <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Locally
-          </button>
-        }
-        @if (savingModalData.destination == "local" && savingModalData.isNew == true) {
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-success"
-            (click)="saveBundle('local')"
-          >
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Locally
-          </button>
-        }
-        @if (savingModalData.destination == "profile" && savingModalData.isNew == true) {
-          <button
-            type="button"
-            class="btn btn-sm btn-outline-success"
-            (click)="saveBundle('profile')"
-          >
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Profile
-          </button>
-        }
-        @if (savingModalData.destination == "profile" && savingModalData.isNew == false) {
-          <button type="button" class="btn btn-sm btn-outline-success" (click)="overwriteBundle()">
-            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-            Profile
+            Overwrite
           </button>
         }
       }

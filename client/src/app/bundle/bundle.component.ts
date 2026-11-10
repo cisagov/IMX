@@ -489,8 +489,6 @@ export class BundleComponent implements OnInit {
 
     this.reportName = this.stixService.reportName;
 
-    this.stixService.getUnreadAlerts();
-
     this.setTlpOptions();
 
     if (this.showBundleObjectsSectionOnly) {
@@ -1758,7 +1756,7 @@ export class BundleComponent implements OnInit {
     if (event.status === "save") {
       this.savingModalData = event;
       if (event.isNew === true) {
-        this.saveBundle(event.destination).then((_data) => {
+        this.saveBundle().then((_data) => {
           this.stixService.setReportName(event.name);
           this.reportName = this.stixService.reportName;
         });
@@ -1837,27 +1835,12 @@ export class BundleComponent implements OnInit {
     let tempDoc = this.savingModalData.bundle;
     tempDoc._source = tempBundle;
 
-    let res: any = await this.savedBundlesService.updateSavedBundle(tempDoc);
-    if (!res.data && !res.data.result && res.data.result !== "updated") {
-      this.announcementService.show(
-        "Error in Saving Bundle",
-        "Error saving Bundle to IMX Server, please either try again or saved locally",
-        "error",
-        false,
+    await this.savedBundlesService.updateSavedBundle(tempDoc);
+    this.addObjectsAsync(this.stixService.objectsToLoad);
+    if (this.selectedBundle2 != "") {
+      this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
+        (bundle) => bundle._source.name !== this.selectedBundle2,
       );
-    } else {
-      this.announcementService.show(
-        "Bundle Saved",
-        "The Bundle was successfully overwritten to My Profile",
-        "success",
-        false,
-      );
-      this.addObjectsAsync(this.stixService.objectsToLoad);
-      if (this.selectedBundle2 != "") {
-        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-          (bundle) => bundle._source.name !== this.selectedBundle2,
-        );
-      }
     }
   }
 
@@ -1920,28 +1903,13 @@ export class BundleComponent implements OnInit {
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }
 
-    switch (this.savingModalData.destination) {
-      case "profile":
-        await this.ifSavingModalDataDestinationProfile(tempBundle);
-        break;
-      case "local":
-        await this.stixService.db.savedBundles
-          .where({ name: this.savingModalData.bundle.name, owner: this.envService.getUsername() })
-          .modify(tempBundle);
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was successfully overwritten locally",
-          "success",
-          false,
-        );
-        break;
-    }
+    await this.ifSavingModalDataDestinationProfile(tempBundle);
 
     this.modalService.dismissAll();
     await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
   }
 
-  async saveBundle(destination: string): Promise<void> {
+  async saveBundle(): Promise<void> {
     const newVersionBundle = this.setNewVersionBundle();
 
     this.isSavingBundle = true;
@@ -1987,28 +1955,12 @@ export class BundleComponent implements OnInit {
     }
 
     try {
-      if (destination === "local") {
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was Saved Locally",
-          "success",
-          false,
+      await this.savedBundlesService.postSavedBundle(tempBundle);
+      this.addObjectsAsync(this.stixService.objectsToLoad);
+      if (this.selectedBundle2 != "") {
+        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
+          (bundle) => bundle._source.name !== this.selectedBundle2,
         );
-      } else {
-        await this.savedBundlesService.postSavedBundle(tempBundle);
-
-        this.announcementService.show(
-          "Bundle Saved",
-          "The Bundle was Saved to Server",
-          "success",
-          false,
-        );
-        this.addObjectsAsync(this.stixService.objectsToLoad);
-        if (this.selectedBundle2 != "") {
-          this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-            (bundle) => bundle._source.name !== this.selectedBundle2,
-          );
-        }
       }
     } catch (err) {
       console.error("Error saving bundle:", err);
@@ -2321,7 +2273,7 @@ export class BundleComponent implements OnInit {
 
       if (
         componentDisplay === "Federal and non-Federal Entities" &&
-        this.taxiiService.getSelectedTaxiiServer() === "ais"
+        this.taxiiService.selectedTaxiiServer === "ais"
       )
         componentDisplay = "Federal and CISCP";
     }
@@ -2643,13 +2595,13 @@ export class BundleComponent implements OnInit {
     if (this.modalCurrentStep === 2) {
       if (
         this.reportName === "" ||
-        this.taxiiService.getSelectedApiRoot() === "" ||
-        this.taxiiService.getSelectedCollection() === ""
+        this.taxiiService.selectedApiRoot === "" ||
+        this.taxiiService.selectedCollectionTitle === ""
       ) {
         return true;
       }
     } else if (this.modalCurrentStep === 0) {
-      let result = !this.requiredCheckAll(this.taxiiService.getRequired(), "");
+      let result = !this.requiredCheckAll(this.taxiiService.required, "");
       return result;
     }
     return false;
@@ -2659,7 +2611,7 @@ export class BundleComponent implements OnInit {
     let tempBundle: Bundle = JSON.parse(JSON.stringify(this.stixService.bundle));
     tempBundle.objects = [...tempBundle.objects, ...this.stixService.customObjects];
 
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais")
+    if (this.taxiiService.selectedTaxiiServer === "ais")
       tempBundle.objects.forEach((obj) => delete obj.granular_markings);
 
     if (this.loadingBundle) {
@@ -2788,7 +2740,7 @@ export class BundleComponent implements OnInit {
     try {
       await this.envService.checkAuth("/bundle");
       await this.taxiiService.reconnect();
-      const required = this.taxiiService.getRequired();
+      const required = this.taxiiService.required;
 
       let passesRequiredCheck = required.length === 0;
       if (!passesRequiredCheck) {
@@ -2947,7 +2899,7 @@ export class BundleComponent implements OnInit {
     for (let elem of currCustomObjs) {
       result.objects.push(elem);
     }
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais") {
+    if (this.taxiiService.selectedTaxiiServer === "ais") {
       for (let obj of result.objects) {
         if (obj.granular_markings) delete obj.granular_markings;
       }
@@ -4051,12 +4003,10 @@ export class BundleComponent implements OnInit {
    * Switch to MISP page
    */
   switchToMisp() {
-    const httpHeaders = new HttpHeaders();
-
-    const url = `${this.envService.imxServerUrl}/misp-server`;
-    this.httpClient.get(url, { headers: httpHeaders }).subscribe(
-      (resp: any) => {
-        this.mispServers = resp.data;
+    this.mispService
+      .getMispServer()
+      .then((resp: any) => {
+        this.mispServers = resp;
         this.modalCurrentStep = 5;
 
         this.mispTitle = this.reportName;
@@ -4066,8 +4016,8 @@ export class BundleComponent implements OnInit {
         this.saveMisp = false;
 
         this.publishMisp = true;
-      },
-      (_err) => {
+      })
+      .catch((_err) => {
         this.mispServers = [];
         this.modalCurrentStep = 5;
 
@@ -4078,8 +4028,7 @@ export class BundleComponent implements OnInit {
         this.saveMisp = false;
 
         this.publishMisp = true;
-      },
-    );
+      });
   }
 
   openMispLink(event: Event) {
@@ -4166,37 +4115,21 @@ export class BundleComponent implements OnInit {
   exportMisp() {
     this.loadingMisp = true;
 
-    const url = `${this.envService.imxServerUrl}/export-misp`;
-
-    const header = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json");
-
-    const body = {
-      url: this.mispUrl.endsWith("/") ? this.mispUrl : this.mispUrl + "/",
-      api: this.mispApi,
-      json: this.mispJson,
-      report: this.mispTitle,
-    };
-
-    this.httpClient.post(url, body, { headers: header }).subscribe({
-      next: (resp: any) => {
-        const mispPostUrl = `${this.envService.imxServerUrl}/misp-server`;
-
-        const body = {
-          url: this.mispUrl,
-          api: this.mispApi,
-        };
-
+    this.mispService
+      .exportMisp(
+        this.mispUrl.endsWith("/") ? this.mispUrl : this.mispUrl + "/",
+        this.mispApi,
+        this.mispJson,
+        this.mispTitle,
+      )
+      .then((resp: any) => {
         if (this.saveMisp && this.mispApi) {
-          this.httpClient.post(mispPostUrl, body, { headers: header }).subscribe({
-            next: (_resp2: any) => {
-              this.loadingMisp = false;
-              this.expandMisp = false;
-              this.modalCurrentStep = 7;
-              this.mispJson = JSON.stringify(resp, null, 2);
-              this.mispObj = resp;
-            },
+          this.mispService.postMispServer(this.mispUrl, this.mispApi).then((_resp2: any) => {
+            this.loadingMisp = false;
+            this.expandMisp = false;
+            this.modalCurrentStep = 7;
+            this.mispJson = JSON.stringify(resp, null, 2);
+            this.mispObj = resp;
           });
         } else {
           this.loadingMisp = false;
@@ -4205,8 +4138,8 @@ export class BundleComponent implements OnInit {
           this.mispJson = JSON.stringify(resp, null, 2);
           this.mispObj = resp;
         }
-      },
-      error: (err) => {
+      })
+      .catch((err: any) => {
         console.error(err);
         this.announcementService.show(
           "Failed to submit to MISP",
@@ -4216,8 +4149,7 @@ export class BundleComponent implements OnInit {
         );
         this.loadingMisp = false;
         this.expandMisp = false;
-      },
-    });
+      });
   }
 
   getMispEventUrl() {
@@ -4292,7 +4224,7 @@ export class BundleComponent implements OnInit {
   }
 
   apiRootsPublishTo() {
-    if (this.taxiiService.getSelectedTaxiiServer() === "ais2") {
+    if (this.taxiiService.selectedTaxiiServer === "ais2") {
       this.apiRoots = this.AIS_COLLECTIONS.filter((root) =>
         root.collections.some((collection) => collection.can_write),
       );
@@ -4935,8 +4867,9 @@ export class BundleComponent implements OnInit {
     });
   }
 
-  selectMisp(misp: { url: string }) {
+  selectMisp(misp: any) {
     this.mispUrl = misp.url;
+    this.mispApi = misp.api;
   }
 
   openMispDialog(event: Event, modal: unknown) {

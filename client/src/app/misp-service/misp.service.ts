@@ -22,16 +22,19 @@ export class MispService {
 
   async searchMisp(indicators: MispIndicator[]): Promise<MispSearchResult[]> {
     const headers = new HttpHeaders().set("Content-Type", "application/json");
+    const payload = {
+      indicators: indicators,
+    };
     try {
       const result = await firstValueFrom(
-        this.httpClient.post<{ data: MispSearchResponse[] }>(
-          `${this.envService.imxServerUrl}/search-misp`,
-          { indicators },
+        this.httpClient.post<MispSearchResponse[]>(
+          `${this.envService.imxServerUrl}/misp/search-event`,
+          payload,
           { headers },
         ),
       );
       const events = new Map<string, MispSearchResult>();
-      for (const match of result.data ?? []) {
+      for (const match of result ?? []) {
         const event = match.misp?.Event;
         if (!event || event.id === undefined || event.id === null) continue;
         const eventId = String(event.id);
@@ -77,6 +80,85 @@ export class MispService {
         cause: error,
       });
     }
+  }
+
+  async getMispServer() {
+    const options = this.envService.getImxServerHttpOptions(undefined);
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+      this.httpClient.get(url, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async postMispServer(url: string, api: string) {
+    const body = {
+      url: url,
+      api: api,
+    };
+
+    const options = this.envService.getImxServerHttpOptions(undefined);
+
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+
+      this.httpClient.post(url, body, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async exportMisp(url: string, api: string, json: any, report: string) {
+    const body = {
+      url: url,
+      api: api,
+      misp: json,
+      report: report,
+    };
+
+    const options = this.envService.getImxServerHttpOptions(undefined);
+
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/export`;
+
+      this.httpClient.post(url, body, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
+  }
+
+  async deleteMispServer(docId: string) {
+    const params = {
+      doc_id: docId,
+    };
+    const options = this.envService.getImxServerHttpOptions(params);
+    return new Promise((resolve, reject) => {
+      const url = `${this.envService.imxServerUrl}/misp/server`;
+      this.httpClient.delete(url, options).subscribe({
+        next: (res) => {
+          return resolve(res);
+        },
+        error: (err) => {
+          return reject(err);
+        },
+      });
+    });
   }
 
   validateAndClassifyInputs(text: string): IndicatorClassification {

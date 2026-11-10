@@ -279,6 +279,21 @@
   gap: 0.5rem;
 }
 
+.imx-item-toggle {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.imx-item-toggle:focus-visible {
+  outline: 2px solid var(--imx-primary);
+  outline-offset: 2px;
+}
+
 .imx-item-text {
   flex: 1;
   min-width: 0;

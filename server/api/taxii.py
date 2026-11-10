@@ -32,8 +32,32 @@ def _get_verify(conf: dict) -> bool:
     return bool(conf.get("ssl", True))
 
 
-async def _request(method: str, url: str, conf: dict, req: Request, payload: dict[str, Any] | None = None) -> dict:
-    headers: dict = _get_headers(conf, req)
+async def _request(
+    method: str,
+    url: str,
+    conf: dict,
+    req: Request,
+    payload: dict[str, Any] | None = None,
+    custom_headers: dict | None = None,
+) -> dict:
+    data, _ = await _request_with_headers(method, url, conf, req, payload, custom_headers)
+    return data
+
+
+async def _request_with_headers(
+    method: str,
+    url: str,
+    conf: dict,
+    req: Request,
+    payload: dict[str, Any] | None = None,
+    custom_headers: dict | None = None,
+) -> tuple[dict, httpx.Headers]:
+    """Like _request, but also returns the upstream TAXII response headers."""
+    if custom_headers:
+        headers = custom_headers
+    else:
+        headers: dict = _get_headers(conf, req)
+
     verify: bool = _get_verify(conf)
 
     start_time: float = time.perf_counter()
@@ -45,7 +69,9 @@ async def _request(method: str, url: str, conf: dict, req: Request, payload: dic
             status_code: int = response.status_code
             response.raise_for_status()
 
-            return response.json()
+            if response.status_code == 204 or not response.content:
+                return {}, response.headers
+            return response.json(), response.headers
         except httpx.RequestError as exc:
             message: str = str(exc) or "HTTP request error"
             status_code: int = 500
@@ -91,10 +117,23 @@ async def collection_info(
     return await _request("get", url, conf, req)
 
 
-async def objects(conf: dict, req: Request, root_url: str, collection_id: str, params: str) -> dict:
+async def global_objects(conf: dict, req: Request, root_url: str, query: str, queryBody: dict) -> dict:
+    url: str = f"{root_url}ext/v1.0/search{query}"
+    headers: dict = {
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Authorization": _get_auth_header(conf, req),
+    }
+
+    return await _request("post", url, conf, req, queryBody, headers)
+
+
+async def objects(
+    conf: dict, req: Request, root_url: str, collection_id: str, params: str
+) -> tuple[dict, httpx.Headers]:
     url: str = f"{root_url}collections/{collection_id}/objects/{params}"
 
-    return await _request("get", url, conf, req)
+    return await _request_with_headers("get", url, conf, req)
 
 
 async def single_object(conf: dict, req: Request, root_url: str, collection_id: str, object_id: str) -> dict:
@@ -109,8 +148,8 @@ async def object_versions(conf: dict, req: Request, root_url: str, collection_id
     return await _request("get", url, conf, req)
 
 
-async def manifests(conf: dict, req: Request, collection_url: str, params: str) -> dict:
-    url: str = f"{collection_url.rstrip('/')}/manifest/{params}"
+async def manifests(conf: dict, req: Request, root_url: str, collection_id: str, params: str) -> dict:
+    url: str = f"{root_url}collections/{collection_id}/manifest/{params}"
 
     return await _request("get", url, conf, req)
 
@@ -121,8 +160,13 @@ async def status(conf: dict, req: Request, root_url: str, status_id: str) -> dic
     return await _request("get", url, conf, req)
 
 
-async def delete_object(conf: dict, req: Request, root_url: str, collection_id: str, object_id: str) -> dict:
-    url: str = f"{root_url}collections/{collection_id}/objects/{object_id}/"
+async def delete_object(
+    conf: dict, req: Request, root_url: str, collection_id: str, object_id: str, modified: str | None
+) -> dict:
+    if modified:
+        url: str = f"{root_url}collections/{collection_id}/objects/{object_id}/?match[version]={modified}"
+    else:
+        url: str = f"{root_url}collections/{collection_id}/objects/{object_id}/"
 
     return await _request("delete", url, conf, req)
 

@@ -25,7 +25,6 @@ export class HomeComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.stixService.getUnreadAlerts();
     if (this.stixService.getGuided()) {
       this.editorLink = "/guided";
     } else {

@@ -713,8 +713,9 @@ export class GuidedComponent implements OnInit {
   openPatternBuilder(): void {
     const dialogRef = this.patternBuilderDialog.open(PatternBuilderComponent, {
       data: {},
-      height: "800px",
-      width: `${window.innerWidth}px`,
+      panelClass: "imx-modal",
+      height: "85vh",
+      width: "95vw",
       maxWidth: "95vw",
     });
 
@@ -1341,7 +1342,7 @@ export class GuidedComponent implements OnInit {
       case "publish-type-1": {
         this.saveConfig();
         this.guidedBundle.selectedCollection = null;
-        switch (this.taxiiService.getSelectedTaxiiServer()) {
+        switch (this.taxiiService.selectedTaxiiServer) {
           case "default": {
             this.stixService.refreshRootCollections(false, "can_write");
             this.menuSelection = "publish-type-2";
@@ -1955,7 +1956,7 @@ export class GuidedComponent implements OnInit {
   }
 
   serverTypeReview() {
-    switch (this.taxiiService.getSelectedTaxiiServer()) {
+    switch (this.taxiiService.selectedTaxiiServer) {
       case "default":
       case "sandbox":
       case "a1":
@@ -2091,7 +2092,7 @@ export class GuidedComponent implements OnInit {
     this.formData.append("evidenceFileClassification", "");
     this.formData.append("tlp", "CLEAR");
 
-    let url = this.taxiiService.getSelectedTaxiiServer() + "A1/evidence";
+    let url = this.taxiiService.selectedTaxiiServer + "A1/evidence";
     const upload$ = this.httpClient.post<any>(url, this.formData, {
       headers: this.httpHeaders,
       observe: "response",
@@ -2102,9 +2103,7 @@ export class GuidedComponent implements OnInit {
       if (result && result.body && result.body.uuid) {
         this.evidenceUploadTimerId = setInterval(() => {
           url =
-            this.taxiiService.getSelectedTaxiiServer() +
-            "A1/evidence/uploadStatus/" +
-            result.body.uuid;
+            this.taxiiService.selectedTaxiiServer + "A1/evidence/uploadStatus/" + result.body.uuid;
           this.httpClient
             .get<any>(url, { headers: this.httpHeaders, observe: "response" })
             .subscribe((r: any) => {
@@ -2151,7 +2150,7 @@ export class GuidedComponent implements OnInit {
     // Indicator API
     if (this.useGeneralApi) {
       url =
-        this.taxiiService.getSelectedTaxiiServer() +
+        this.taxiiService.selectedTaxiiServer +
         "A1/indicator/?searchTerm=*" +
         this.searchTextAnalyst1 +
         "*&indicatorValueOnlySearch=true&pageSize=30";
@@ -2160,14 +2159,12 @@ export class GuidedComponent implements OnInit {
     // Batch check API
     if (this.useBatchCheckApi) {
       url =
-        this.taxiiService.getSelectedTaxiiServer() +
-        "A1/batchCheck?values=" +
-        this.searchTextAnalyst1;
+        this.taxiiService.selectedTaxiiServer + "A1/batchCheck?values=" + this.searchTextAnalyst1;
     }
 
     if (this.useEvidenceApi) {
       url =
-        this.taxiiService.getSelectedTaxiiServer() +
+        this.taxiiService.selectedTaxiiServer +
         "A1/evidence/" +
         this.evidenceId +
         "/indicator?pageSize=30";
@@ -2221,7 +2218,7 @@ export class GuidedComponent implements OnInit {
       .filter((o) => o.checked)
       .forEach((o) => {
         let url =
-          this.taxiiService.getSelectedTaxiiServer() +
+          this.taxiiService.selectedTaxiiServer +
           "A1/indicator/" +
           o.id +
           "/stix/?stixVersion=v2_1";
@@ -2272,7 +2269,7 @@ export class GuidedComponent implements OnInit {
     this.loadingStixNext = true;
     if (this.useGeneralApi) {
       url =
-        this.taxiiService.getSelectedTaxiiServer() +
+        this.taxiiService.selectedTaxiiServer +
         "A1/indicator/?searchTerm=" +
         this.searchTextAnalyst1 +
         "*&pageSize=30&page=" +
@@ -2281,7 +2278,7 @@ export class GuidedComponent implements OnInit {
 
     if (this.useEvidenceApi) {
       url =
-        this.taxiiService.getSelectedTaxiiServer() +
+        this.taxiiService.selectedTaxiiServer +
         "A1/evidence/" +
         this.evidenceId +
         "/indicator?pageSize=30&page=" +
@@ -2568,7 +2565,6 @@ export class GuidedComponent implements OnInit {
     if (this.statusStartTime == 0) {
       this.statusStartTime = Date.now();
     }
-    this.taxiiService.getSelectedTaxiiServer();
   }
 
   sanityCheck(coll: TaxiiCollection) {
@@ -2924,13 +2920,13 @@ export class GuidedComponent implements OnInit {
 
           this.permissions.forEach((p) => {
             p.collections.forEach((c) => {
-              if (c.id === this.taxiiService.getSelectedTaxiiServer()) {
+              if (c.id === this.taxiiService.selectedTaxiiServer) {
                 if (c.can_write) {
                   this.a1Writable = true;
                 }
               }
 
-              if (c.id === this.taxiiService.getSelectedTaxiiServer()) {
+              if (c.id === this.taxiiService.selectedTaxiiServer) {
                 if (c.can_write) {
                   this.initialIngestWritable = true;
                 }

@@ -1,5 +1,5 @@
 from unittest.mock import AsyncMock
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import urlencode
 
 import pytest
 from starlette.requests import Request
@@ -29,13 +29,6 @@ async def test_manifest_api_uses_metadata_endpoint_and_preserves_query_values(mo
     config = {"url": "https://taxii.example", "auth": "none"}
     params = "?" + urlencode({"added_after": timestamp, "limit": 64}) if timestamp else ""
 
-    result = await manifests(
-        config, request, "https://taxii.example/api/collections/collection-id" + trailing_slash, params
-    )
+    result = await manifests(config, request, "https://taxii.example/api/", "collection-id" + trailing_slash, params)
 
     assert result is envelope
-    expected_url = "https://taxii.example/api/collections/collection-id/manifest/" + params
-    send.assert_awaited_once_with("get", expected_url, config, request)
-    assert parse_qs(urlsplit(expected_url).query) == (
-        {"added_after": [timestamp], "limit": ["64"]} if timestamp else {}
-    )

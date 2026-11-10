@@ -79,6 +79,10 @@ class Settings(BaseSettings):
         default=["RS256"],
         description="Allowed JWT algorithms for OIDC validation",
     )
+    oidc_ssl: bool = Field(
+        default=True,
+        description="Whether to validate OIDC SSL certificates.",
+    )
 
     # --- Logging Configuration ---
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
@@ -172,19 +176,45 @@ class Settings(BaseSettings):
         default=False,
         description="Whether to enable searching for A1 based off an ID",
     )
+    a1_ssl: bool = Field(
+        default=True,
+        description="Whether to validate A1 SSL certificates.",
+    )
 
-    # --- Analyst1 Configuration ---
+    # --- MISP Configuration ---
+    misp_enabled: bool = Field(
+        default=False,
+        description="Whether MISP Integration is enabled or not",
+    )
+    misp_url: str = Field(
+        default="",
+        description="Base URL (host) for the MISP;",
+    )
+    misp_key: SecretStr = Field(
+        default=SecretStr(""),
+        description="API Key generated for MISP",
+    )
+    misp_ssl: bool = Field(
+        default=True,
+        description="Whether to validate MISP SSL certificates.",
+    )
+
+    # --- VirusTotal Configuration ---
     vt_enabled: bool = Field(
         default=False,
         description="Whether Virus Total Integration is enabled or not",
     )
     vt_url: str = Field(
-        default="",
-        description="Base URL for the VT",
+        default="https://www.virustotal.com",
+        description="Base URL (host) for the VT; /api/v3 is appended",
     )
     vt_key: SecretStr = Field(
         default=SecretStr(""),
-        description="Key for VT authentication",
+        description="Base64-encoded key for VT authentication",
+    )
+    vt_ssl: bool = Field(
+        default=True,
+        description="Whether to validate VT SSL certificates.",
     )
 
     # --- SMTP Configuration ---

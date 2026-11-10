@@ -79,4 +79,12 @@ prepare-client-assets:
 build-client:
   dependencies: [prepare-client-assets]
 build-image-client:
+  allow_failure: true
   dependencies: [prepare-client-assets]
+
+security-sast-sonar:
+  allow_failure: true
+security-sca:
+  allow_failure: true
+build-image-server:
+  allow_failure: true

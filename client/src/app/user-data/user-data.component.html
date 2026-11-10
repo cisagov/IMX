@@ -76,21 +76,6 @@
         <fa-icon [icon]="faSave" class="sidebar-icon"></fa-icon>
         <span class="sidebar-label"> Saved Bundles </span>
       </div>
-      <div
-        title="Alert"
-        id="alerts-bundle-btn"
-        (click)="setTab('alerts')"
-        [ngClass]="{
-          'justify-content-center': !expandSidebar,
-          '': expandSidebar,
-          'expand-icon': expandSidebar,
-          active: activeTab === 'alerts',
-        }"
-        class="d-flex sidebar-item align-items-center"
-      >
-        <fa-icon [icon]="faBell" class="sidebar-icon"></fa-icon>
-        <span class="sidebar-label"> Alerts </span>
-      </div>
     </div>
   </div>
 
@@ -103,15 +88,15 @@
     }
 
     @if (
-      (activeTab == "submissions" && stixService.imxServerConnectionError != "") ||
-      (activeTab == "misp" && stixService.imxServerConnectionError != "" && !isLoading)
+      (activeTab == "submissions" && submissions.getError != "") ||
+      (activeTab == "misp" && submissions.getError != "" && !isLoading)
     ) {
       <div class="row-name ps-3 pt-3 text-center">
-        <span class="color-red">**{{ stixService.imxServerConnectionError }}**</span>
+        <span class="color-red">**{{ submissions.getError }}**</span>
       </div>
     }
 
-    @if (activeTab == "submissions" && stixService.imxServerConnectionError == "") {
+    @if (activeTab == "submissions" && submissions.getError == "") {
       <div class="row w-100" style="margin-top: 20px; overflow: auto">
         <div class="status-table w-100" style="margin-top: 10px; overflow: auto">
           @if (!isLoading) {
@@ -226,7 +211,7 @@
                           class="row-name"
                           (click)="changeStatusShow(i)"
                         >
-                          {{ obj.userID }}
+                          {{ obj.user }}
                         </td>
                         <td
                           style="
@@ -269,13 +254,7 @@
                           class="row-name"
                           (click)="changeStatusShow(i)"
                         >
-                          @if (
-                            getTaxiiServer(obj.taxiiServer) != "Default" &&
-                            getTaxiiServer(obj.taxiiServer) != "AIS"
-                          ) {
-                            <fa-icon [icon]="faStop" class="color-red"></fa-icon>
-                          }
-                          {{ getTaxiiServer(obj.taxiiServer) }}
+                          {{ obj.taxiiName || obj.type || obj.taxiiServer }}
                         </td>
                         <td
                           style="cursor: pointer; color: #1d1e1e; font-weight: normal; width: 10%"
@@ -358,7 +337,7 @@
       </div>
     }
 
-    @if (activeTab == "misp" && stixService.imxServerConnectionError == "") {
+    @if (activeTab == "misp" && submissions.getError == "") {
       <div class="" style="margin-top: 20px">
         <app-misp-submission [selectionOptions]="selectionOptions"></app-misp-submission>
       </div>
@@ -368,14 +347,6 @@
       <div class="row w-100" style="margin-top: 20px; overflow: auto">
         @if (!isLoading) {
           <app-saved-bundles-table class="w-100" [mode]="'basic'"></app-saved-bundles-table>
-        }
-      </div>
-    }
-
-    @if (activeTab == "alerts") {
-      <div class="row w-100" style="margin-top: 20px; overflow: auto">
-        @if (!isLoading) {
-          <app-alert-tab class="w-100"></app-alert-tab>
         }
       </div>
     }

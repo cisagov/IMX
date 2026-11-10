@@ -1462,13 +1462,10 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
       case "stixPatternBuilder":
         let patternRef = this.patternBuilderDialog.open(PatternBuilderComponent, {
           data: {},
-          minHeight: "30vh",
-          maxHeight: `80vh`, //`${window.innerHeight}px`,
-          width: `${window.innerWidth}px`,
+          panelClass: "imx-modal",
+          height: "85vh",
+          width: "95vw",
           maxWidth: "95vw",
-          position: {
-            top: "100px",
-          },
         });
 
         patternRef.afterClosed().subscribe((result) => {

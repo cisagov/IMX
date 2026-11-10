@@ -16,7 +16,7 @@
       class="guided-menu"
       (menuSelection)="selectMenu($event)"
       [currentMenu]="menuSelection"
-      [serverSelected]="this.taxiiService.getSelectedTaxiiServer() !== ''"
+      [serverSelected]="this.taxiiService.selectedTaxiiServer !== ''"
       [publishStatus]="publishStatus"
       (menuExpandedChange)="onMenuExpandedChange($event)"
     >
@@ -1563,7 +1563,7 @@
                 <div
                   class="d-flex justify-content-center align-items-center card card-blue"
                   [ngClass]="{
-                    'item-selected': this.taxiiService.getSelectedTaxiiServer() === 'default',
+                    'item-selected': this.taxiiService.selectedTaxiiServer === 'default',
                   }"
                   (click)="selectPublishType('default')"
                 >
@@ -1572,7 +1572,7 @@
                 <div
                   class="d-flex justify-content-center align-items-center card card-blue"
                   [ngClass]="{
-                    'item-selected': this.taxiiService.getSelectedTaxiiServer() === 'custom',
+                    'item-selected': this.taxiiService.selectedTaxiiServer === 'custom',
                   }"
                   (click)="selectPublishType('custom')"
                 >
@@ -1599,7 +1599,7 @@
                 }
                 @if (!publishToCisa && !publishToCisaAis) {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
-                    @switch (this.taxiiService.getSelectedTaxiiServer()) {
+                    @switch (this.taxiiService.selectedTaxiiServer) {
                       @case ("raw") {
                         <h6 class="mt-5 d-flex justify-content-center">
                           The "Collaboration" collection belongs to "Internal-CISA" API Root and
@@ -1611,9 +1611,9 @@
                       @case ("a1") {
                         <h6 class="mt-5 d-flex justify-content-center">
                           The "Analyst1" collection belongs to
-                          {{ this.taxiiService.getSelectedTaxiiServer() }} API Root and both are
-                          housed on the Default TAXII server. This API root and collection are in
-                          place for analysts to publish CTI to Analyst1.
+                          {{ this.taxiiService.selectedTaxiiServer }} API Root and both are housed
+                          on the Default TAXII server. This API root and collection are in place for
+                          analysts to publish CTI to Analyst1.
                         </h6>
                       }
                       @case ("sandbox") {
@@ -1632,7 +1632,7 @@
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.getSelectedTaxiiServer() === 'cisa',
+                        'item-selected': this.taxiiService.selectedTaxiiServer === 'cisa',
                       }"
                       (click)="selectPublishType('cisa')"
                     >
@@ -1648,7 +1648,7 @@
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.getSelectedTaxiiServer() === 'cisaAis',
+                        'item-selected': this.taxiiService.selectedTaxiiServer === 'cisaAis',
                       }"
                       (click)="selectPublishType('cisaAis')"
                     >
@@ -1660,7 +1660,7 @@
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.getSelectedTaxiiServer() === 'sandbox',
+                        'item-selected': this.taxiiService.selectedTaxiiServer === 'sandbox',
                       }"
                       (click)="selectPublishType('sandbox')"
                     >
@@ -1682,7 +1682,7 @@
         <div class="d-flex flex-column justify-content-center align-items-center">
           <div class="tlp-build">Please provide more detail</div>
           <div class="tlp-select">Add an API Root & Collection</div>
-          @if (this.taxiiService.getSelectedTaxiiServer() === "default") {
+          @if (this.taxiiService.selectedTaxiiServer === "default") {
             <div class="d-flex object-info-wrapper mt-5">
               <div class="d-flex flex-column">
                 <div class="d-flex justify-content-center align-items-center card card-blue">
@@ -1707,22 +1707,18 @@
                           stixService.isLoading || guidedBundle.stixService.apiRoots.length === 0
                         "
                       >
-                        @if (taxiiService.isLoading()) {
+                        @if (taxiiService.loading) {
                           <span> Loading API Roots... </span>
                         }
-                        @if (
-                          !taxiiService.isLoading && !this.taxiiService.getSelectedTaxiiServer()
-                        ) {
+                        @if (!taxiiService.loading && !this.taxiiService.selectedTaxiiServer) {
                           <span>
                             <fa-icon [icon]="faSelect" class="pe-1"></fa-icon>
                             Select
                           </span>
                         }
-                        @if (
-                          !taxiiService.isLoading && this.taxiiService.getSelectedTaxiiServer()
-                        ) {
+                        @if (!taxiiService.loading && this.taxiiService.selectedTaxiiServer) {
                           <span>
-                            {{ this.taxiiService.getSelectedTaxiiServer() }}
+                            {{ this.taxiiService.selectedTaxiiServer }}
                           </span>
                         }
                       </button>
@@ -1753,7 +1749,7 @@
                         style="height: 31px"
                         id="sortMenu"
                         ngbDropdownToggle
-                        [disabled]="!this.taxiiService.getSelectedTaxiiServer()"
+                        [disabled]="!this.taxiiService.selectedTaxiiServer"
                       >
                         @if (!guidedBundle.selectedCollection) {
                           <span>
@@ -1787,7 +1783,7 @@
               </div>
             </div>
           }
-          @if (this.taxiiService.getSelectedTaxiiServer() === "custom") {
+          @if (this.taxiiService.selectedTaxiiServer === "custom") {
             <div class="d-flex object-info-wrapper mt-5">
               <div class="d-flex flex-column">
                 <div class="d-flex justify-content-center align-items-center card card-blue">
@@ -1801,7 +1797,7 @@
                       <div class="relationship-property-name">TAXII Server URL</div>
                     </div>
                   </div>
-                  <!-- [(ngModel)]="this.taxiiService.getSelectedTaxiiServer()" -->
+                  <!-- [(ngModel)]="this.taxiiService.selectedTaxiiServer" -->
                   <div class="relationship-property-input-wrapper">
                     <input
                       type="url"
@@ -1888,10 +1884,7 @@
                         }
                       </button>
                       <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                        @for (
-                          collection of taxiiService.getWritableCollections();
-                          track collection
-                        ) {
+                        @for (collection of taxiiService.writableCollections; track collection) {
                           @if (collection.can_write) {
                             <button
                               class="dropdown-item"
@@ -1954,7 +1947,7 @@
               <div class="review-row">
                 <div class="review-label">Collection</div>
                 <div class="review-value">
-                  @switch (this.taxiiService.getSelectedTaxiiServer()) {
+                  @switch (this.taxiiService.selectedTaxiiServer) {
                     @default {
                       {{ guidedBundle.selectedCollection?.title }}
                     }
@@ -2663,56 +2656,20 @@
       </button>
     }
     @if (guidedBundle.savingBundle) {
-      @if (
-        guidedBundle.savingModalData.destination == "local" &&
-        guidedBundle.savingModalData.isNew == false
-      ) {
+      @if (guidedBundle.savingModalData.isNew == true) {
+        <button type="button" class="btn btn-sm btn-success" (click)="guidedBundle.saveBundle()">
+          <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
+          Save
+        </button>
+      }
+      @if (guidedBundle.savingModalData.isNew == false) {
         <button
           type="button"
           class="btn btn-sm btn-success"
           (click)="guidedBundle.overwriteBundle()"
         >
           <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-          Locally
-        </button>
-      }
-      @if (
-        guidedBundle.savingModalData.destination == "local" &&
-        guidedBundle.savingModalData.isNew == true
-      ) {
-        <button
-          type="button"
-          class="btn btn-sm btn-success"
-          (click)="guidedBundle.saveBundle('local')"
-        >
-          <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-          Locally
-        </button>
-      }
-      @if (
-        guidedBundle.savingModalData.destination == "profile" &&
-        guidedBundle.savingModalData.isNew == true
-      ) {
-        <button
-          type="button"
-          class="btn btn-sm btn-success"
-          (click)="guidedBundle.saveBundle('profile')"
-        >
-          <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-          Profile
-        </button>
-      }
-      @if (
-        guidedBundle.savingModalData.destination == "profile" &&
-        guidedBundle.savingModalData.isNew == false
-      ) {
-        <button
-          type="button"
-          class="btn btn-sm btn-success"
-          (click)="guidedBundle.overwriteBundle()"
-        >
-          <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-          Profile
+          Overwrite
         </button>
       }
     }

@@ -47,7 +47,7 @@ export class ConfigComponent implements OnInit {
   ) {}
 
   public async ngOnInit(): Promise<void> {
-    this.selectedTarget = this.taxiiService.getSelectedTaxiiServer();
+    this.selectedTarget = this.taxiiService.selectedTaxiiServer;
   }
 
   /**

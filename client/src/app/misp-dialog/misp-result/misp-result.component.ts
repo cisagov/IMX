@@ -57,9 +57,9 @@ export class MispResultComponent implements OnInit {
   allExpanded = false;
 
   constructor(
-    public readonly mispService: MispService,
-    public readonly stixService: StixService,
-    public readonly envService: EnvService,
+    protected readonly mispService: MispService,
+    protected readonly stixService: StixService,
+    protected readonly envService: EnvService,
   ) {}
 
   ngOnInit(): void {}

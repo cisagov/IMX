@@ -11,6 +11,10 @@
   color: var(--imx-text);
 }
 
+.imx-modal .mat-mdc-dialog-inner-container {
+  height: 100%;
+}
+
 .imx-modal .mat-mdc-dialog-surface > *,
 .imx-modal .dialog {
   display: flex;
@@ -54,6 +58,18 @@
   margin: 0;
   padding: 0;
   border-radius: var(--imx-radius-sm);
+}
+
+.imx-modal .modal-header.modal-header--stepper {
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+  row-gap: 0.25rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+.imx-modal .modal-header--stepper .imx-stepper {
+  flex: 1;
 }
 
 .imx-modal .modal-body {

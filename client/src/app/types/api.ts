@@ -30,6 +30,25 @@ export function toApiError(error: unknown): ApiError {
   };
 }
 
+/**
+ * The message the server put in an error response. Requests made with `responseType: "text"`
+ * receive that JSON body as an unparsed string, so it is parsed here when necessary.
+ */
+export function serverErrorMessage(error: unknown): string | undefined {
+  let body: unknown =
+    typeof error === "object" && error !== null ? Reflect.get(error, "error") : undefined;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return undefined;
+    }
+  }
+  const message: unknown =
+    typeof body === "object" && body !== null ? Reflect.get(body, "message") : undefined;
+  return typeof message === "string" && message ? message : undefined;
+}
+
 export interface TaxiiCollection {
   id: string;
   title?: string;

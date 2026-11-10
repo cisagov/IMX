@@ -1,0 +1,104 @@
+<div class="vt-section mb-4">
+  <h5 class="vt-section-header mb-3">
+    Last HTTPS Certificate:
+    @if (certDate) {
+      <span class="whois-date">({{ formatWhoisDate(certDate) }})</span>
+    }
+  </h5>
+  <div class="vt-properties cert-content" style="max-height: 400px; overflow-y: auto">
+    <!-- Certificate Version -->
+    @if (cert.version) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Version:</span>
+        <span class="vt-property-value">{{ cert.version }}</span>
+      </div>
+    }
+    <!-- Serial Number -->
+    @if (cert.serial_number) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Serial Number:</span>
+        <span class="vt-property-value" style="word-break: break-all">{{
+          cert.serial_number
+        }}</span>
+      </div>
+    }
+    <!-- Thumbprint -->
+    @if (cert.thumbprint) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Thumbprint:</span>
+        <span class="vt-property-value" style="word-break: break-all">{{ cert.thumbprint }}</span>
+      </div>
+    }
+    <!-- Thumbprint SHA256 -->
+    @if (cert.thumbprint_sha256) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Thumbprint SHA256:</span>
+        <span class="vt-property-value" style="word-break: break-all">{{
+          cert.thumbprint_sha256
+        }}</span>
+      </div>
+    }
+    <!-- Signature Algorithm -->
+    @if (cert.signature_algorithm) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Signature Algorithm:</span>
+        <span class="vt-property-value">{{ cert.signature_algorithm }}</span>
+      </div>
+    }
+    <!-- Issuer -->
+    @if (cert.issuer) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Issuer:</span>
+        <span class="vt-property-value">{{ formatCertificateDN(cert.issuer) }}</span>
+      </div>
+    }
+    <!-- Validity -->
+    @if (cert.validity) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Validity:</span>
+        <span class="vt-property-value">
+          @if (cert.validity.not_before) {
+            <div>
+              Not Before:
+              {{ cert.validity.not_before }}
+            </div>
+          }
+          @if (cert.validity.not_after) {
+            <div>
+              Not After:
+              {{ cert.validity.not_after }}
+            </div>
+          }
+        </span>
+      </div>
+    }
+    <!-- Subject -->
+    @if (cert.subject) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Subject:</span>
+        <span class="vt-property-value">{{ formatCertificateDN(cert.subject) }}</span>
+      </div>
+    }
+    <!-- Subject Alternative Names -->
+    @if (cert.extensions?.subject_alternative_name?.length) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Subject Alt Names:</span>
+        <span class="vt-property-value">
+          {{ cert.extensions.subject_alternative_name.slice(0, 5).join(", ") }}
+          @if (cert.extensions.subject_alternative_name.length > 5) {
+            <span class="text-muted">
+              (+{{ cert.extensions.subject_alternative_name.length - 5 }} more)</span
+            >
+          }
+        </span>
+      </div>
+    }
+    <!-- Public Key Algorithm -->
+    @if (cert.public_key?.algorithm) {
+      <div class="vt-property-row">
+        <span class="vt-property-label">Public Key Algorithm:</span>
+        <span class="vt-property-value">{{ cert.public_key.algorithm }}</span>
+      </div>
+    }
+  </div>
+</div>

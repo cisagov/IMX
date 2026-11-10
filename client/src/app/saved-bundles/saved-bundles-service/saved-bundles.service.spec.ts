@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders, HttpParams } from "@angular/common/http";
 import { of, throwError } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 import type { EnvService } from "../../env-service/env.service";
+import type { AnnouncementService } from "../../announcement-service/announcement-service.service";
 import { SavedBundlesService } from "./saved-bundles.service";
 
 const env = {
@@ -14,6 +15,10 @@ const env = {
   }),
 } as unknown as EnvService;
 
+const announcementService = {
+  show: vi.fn(),
+} as unknown as AnnouncementService;
+
 describe("saved-bundle requests", () => {
   it.each([
     { submissionID: undefined, expectedSubmissionID: "" },
@@ -23,7 +28,11 @@ describe("saved-bundle requests", () => {
     async ({ submissionID, expectedSubmissionID }) => {
       const response = { id: "saved-bundle-1" };
       const post = vi.fn(() => of(response));
-      const service = new SavedBundlesService({ post } as unknown as HttpClient, env);
+      const service = new SavedBundlesService(
+        { post } as unknown as HttpClient,
+        env,
+        announcementService,
+      );
       const bundle = {
         bundle: { type: "bundle", id: "bundle--example", objects: [] },
         new_version_objects: ["indicator--example"],
@@ -62,16 +71,24 @@ describe("saved-bundle requests", () => {
   it("rejects a failed save and makes the failure available to the caller", async () => {
     const failure = new Error("Bundle storage unavailable");
     const post = vi.fn(() => throwError(() => failure));
-    const service = new SavedBundlesService({ post } as unknown as HttpClient, env);
+    const service = new SavedBundlesService(
+      { post } as unknown as HttpClient,
+      env,
+      announcementService,
+    );
     await expect(service.postSavedBundle({ bundle: { objects: [] }, name: "Draft" })).rejects.toBe(
       failure,
     );
-    expect(service.getError()).toBe("Bundle storage unavailable");
+    expect(service.getError).toBe("Bundle storage unavailable");
   });
 
   it("preserves Unicode search text and scopes search to the selected group", async () => {
     const get = vi.fn((_url: string, _options: { params: HttpParams }) => of({ data: [] }));
-    const service = new SavedBundlesService({ get } as unknown as HttpClient, env);
+    const service = new SavedBundlesService(
+      { get } as unknown as HttpClient,
+      env,
+      announcementService,
+    );
     const query = { query_string: { query: "résumé / 雪" } };
     await service.getSavedBundles(1, "", "analysts (group)", query);
     const [url, options] = get.mock.calls[0]!;
@@ -84,7 +101,11 @@ describe("saved-bundle requests", () => {
   it("keeps the document ID separate from saved content and rejects failed updates", async () => {
     const failure = new Error("unavailable");
     const put = vi.fn(() => throwError(() => failure));
-    const service = new SavedBundlesService({ put } as unknown as HttpClient, env);
+    const service = new SavedBundlesService(
+      { put } as unknown as HttpClient,
+      env,
+      announcementService,
+    );
     const bundle = { _id: "doc/1", _source: { name: "Renamed", bundle: [] } };
     await expect(service.updateSavedBundle(bundle)).rejects.toBe(failure);
     expect(put).toHaveBeenCalledWith(
