@@ -10,14 +10,14 @@ import { Window } from "./window";
 import { DropdownQuestion } from "../dynamic-form-component/question-types/question-dropdown";
 
 export class Url extends FormModel {
-  type?: string;
-  id?: string;
-  spec_version?: string;
-  value?: string;
-  defanged?: boolean;
-  object_marking_refs?: string[];
-  granular_markings?: GranularMarking[];
-  extensions?: Extension[];
+  public type?: string;
+  public id?: string;
+  public spec_version?: string;
+  public value?: string;
+  public defanged?: boolean;
+  public object_marking_refs?: string[];
+  public granular_markings?: GranularMarking[];
+  public extensions?: Extension[];
 
   constructor(
     public override stixService: StixService,
@@ -41,23 +41,23 @@ export class Url extends FormModel {
     this.extensions = extensions;
   }
 
-  getExternalReferences(): ExternalReference[] {
+  public getExternalReferences(): ExternalReference[] {
     return [];
   }
-  getContents(): Content[] {
+  public getContents(): Content[] {
     return [];
   }
-  getWindows(): Window[] {
+  public getWindows(): Window[] {
     return [];
   }
 
-  getGranularMarkings(): GranularMarking[] {
+  public getGranularMarkings(): GranularMarking[] {
     return this.granular_markings || [];
   }
-  getExtensions(): Extension[] {
+  public getExtensions(): Extension[] {
     return this.extensions || [];
   }
-  getQuestions(): QuestionBase<any>[] {
+  public getQuestions(): QuestionBase<any>[] {
     let questions: QuestionBase<any>[] = [
       new TextboxQuestion({
         key: "type",
@@ -136,33 +136,33 @@ export class Url extends FormModel {
     return questions.sort((a, b) => a.order - b.order);
   }
 
-  hasX509V3Extensions(): boolean {
+  private hasX509V3Extensions(): boolean {
     return false;
   }
 
-  hasWindows(): boolean {
+  public hasWindows(): boolean {
     return false;
   }
-  hasContents(): boolean {
-    return false;
-  }
-
-  hasExternalReferences(): boolean {
+  public hasContents(): boolean {
     return false;
   }
 
-  hasGranularMarkings(): boolean {
+  public hasExternalReferences(): boolean {
+    return false;
+  }
+
+  public hasGranularMarkings(): boolean {
     return true;
   }
 
-  hasExtensions(): boolean {
+  public hasExtensions(): boolean {
     return true;
   }
 
-  hasObjectMarkingReferences(): boolean {
+  public hasObjectMarkingReferences(): boolean {
     return true;
   }
-  populateFromJSON(componentData: any, _stixService: StixService): void {
+  public populateFromJSON(componentData: any, _stixService: StixService): void {
     this.type = componentData.type;
     this.id = this.genUUIDv5(componentData.type, componentData);
     this.spec_version = componentData.spec_version;
@@ -173,24 +173,24 @@ export class Url extends FormModel {
     this.extensions = componentData.extensions;
   }
 
-  genUUIDv5(id: string, componentData: any): any {
+  private genUUIDv5(id: string, componentData: any): any {
     id = id + "--" + this.stixService.getUUIDFrIdContributingProperties(componentData);
     return id;
   }
 
-  setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
+  public setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
 
-  setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
+  public setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
     this.granular_markings = newGranularMarkings;
   }
 
-  setExtensions(newExtensions: Extension[]): void {
+  public setExtensions(newExtensions: Extension[]): void {
     this.extensions = newExtensions;
   }
-  setContents(_newContents: Content[]): void {}
+  public setContents(_newContents: Content[]): void {}
 
-  setObjectMarkingRefs(newObjectMarkingReferences: string[]): void {
+  public setObjectMarkingRefs(newObjectMarkingReferences: string[]): void {
     this.object_marking_refs = newObjectMarkingReferences;
   }
-  setWindows(_newWindows: Window[]): void {}
+  public setWindows(_newWindows: Window[]): void {}
 }

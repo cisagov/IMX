@@ -16,25 +16,25 @@ import { LANGUAGES } from "./languages";
 import { Content } from "./content";
 import { Window } from "./window";
 export class Grouping extends FormModel {
-  type?: string;
-  id?: string;
-  spec_version?: string;
-  created_by_ref?: string;
-  description?: string;
-  confidence?: number;
-  name?: string;
-  lang?: string;
-  created?: string;
-  modified?: string;
-  revoked?: boolean;
-  context?: string;
-  labels?: string[];
-  external_references?: ExternalReference[];
-  object_marking_refs?: string[];
-  granular_markings?: GranularMarking[];
-  extensions?: Extension[];
-  object_refs?: string[];
-  loaded?: boolean = false;
+  public type?: string;
+  public id?: string;
+  public spec_version?: string;
+  public created_by_ref?: string;
+  public description?: string;
+  public confidence?: number;
+  public name?: string;
+  public lang?: string;
+  public created?: string;
+  public modified?: string;
+  public revoked?: boolean;
+  public context?: string;
+  public labels?: string[];
+  public external_references?: ExternalReference[];
+  public object_marking_refs?: string[];
+  public granular_markings?: GranularMarking[];
+  public extensions?: Extension[];
+  public object_refs?: string[];
+  public loaded?: boolean = false;
 
   constructor(
     public override stixService: StixService,
@@ -78,25 +78,25 @@ export class Grouping extends FormModel {
     this.object_refs = object_refs;
   }
 
-  getExternalReferences(): ExternalReference[] {
+  public getExternalReferences(): ExternalReference[] {
     return this.external_references || [];
   }
-  getContents(): Content[] {
+  public getContents(): Content[] {
     return [];
   }
 
-  getGranularMarkings(): GranularMarking[] {
+  public getGranularMarkings(): GranularMarking[] {
     return this.granular_markings || [];
   }
-  getExtensions(): Extension[] {
+  public getExtensions(): Extension[] {
     return this.extensions || [];
   }
 
-  getWindows(): Window[] {
+  public getWindows(): Window[] {
     return [];
   }
 
-  getQuestions(): QuestionBase<any>[] {
+  public getQuestions(): QuestionBase<any>[] {
     let questions: QuestionBase<any>[] = [
       new TextboxQuestion({
         key: "type",
@@ -315,30 +315,30 @@ export class Grouping extends FormModel {
     return questions.sort((a, b) => a.order - b.order);
   }
 
-  hasExternalReferences(): boolean {
+  public hasExternalReferences(): boolean {
     return true;
   }
-  hasContents(): boolean {
+  public hasContents(): boolean {
     return false;
   }
 
-  hasWindows(): boolean {
+  public hasWindows(): boolean {
     return false;
   }
 
-  hasGranularMarkings(): boolean {
+  public hasGranularMarkings(): boolean {
     return true;
   }
 
-  hasExtensions(): boolean {
+  public hasExtensions(): boolean {
     return true;
   }
 
-  hasObjectMarkingReferences(): boolean {
+  public hasObjectMarkingReferences(): boolean {
     return true;
   }
 
-  populateFromJSON(componentData: any, stixService: StixService): void {
+  public populateFromJSON(componentData: any, stixService: StixService): void {
     this.type = componentData.type;
     this.id = componentData.id;
     this.spec_version = componentData.spec_version;
@@ -359,26 +359,26 @@ export class Grouping extends FormModel {
     this.revoked = JSON.parse(componentData.revoked[0] || '""');
   }
 
-  setExternalReferences(newExternalReferences: ExternalReference[]): void {
+  public setExternalReferences(newExternalReferences: ExternalReference[]): void {
     this.external_references = newExternalReferences;
   }
 
-  setContents(_newContents: Content[]): void {
+  public setContents(_newContents: Content[]): void {
     // N/a
   }
 
-  setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
+  public setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
     this.granular_markings = newGranularMarkings;
   }
 
-  setExtensions(newExtensions: Extension[]): void {
+  public setExtensions(newExtensions: Extension[]): void {
     this.extensions = newExtensions;
   }
 
-  setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
+  public setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
     this.object_marking_refs = newObjectMarkingRefs;
   }
-  setWindows(_newWindows: Window[]): void {
+  public setWindows(_newWindows: Window[]): void {
     // N/a
   }
 }

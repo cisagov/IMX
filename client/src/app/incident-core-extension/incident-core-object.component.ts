@@ -58,153 +58,185 @@ import { db } from "../db.service";
   standalone: false,
 })
 export class IncidentCoreObjectComponent implements OnInit {
-  @Output() componentData = new EventEmitter<{}>();
-  @ViewChild("nameRow") nameRow!: ElementRef<HTMLElement>;
-  @ViewChild("confidenceRow") confidenceRow!: ElementRef<HTMLElement>;
-  @ViewChild("languageRow") languageRow!: ElementRef<HTMLElement>;
-  @ViewChild("createdByRefRow") createdByRefRow!: ElementRef<HTMLElement>;
-  @ViewChild("goalRow") goalRow!: ElementRef<HTMLElement>;
-  @ViewChild("statusRow") statusRow!: ElementRef<HTMLElement>;
-  @ViewChild("descriptionRow") descriptionRow!: ElementRef<HTMLElement>;
-  @ViewChild("eventTypesRow") eventTypesRow!: ElementRef<HTMLElement>;
-  @ViewChild("sightingRefsRow") sightingRefsRow!: ElementRef<HTMLElement>;
-  @ViewChild("changedObjectsRow") changedObjectsRow!: ElementRef<HTMLElement>;
-  @ViewChild("nextEventRefsRow") nextEventRefsRow!: ElementRef<HTMLElement>;
-  @ViewChild("startTimeRow") startTimeRow!: ElementRef<HTMLElement>;
-  @ViewChild("endTimeRow") endTimeRow!: ElementRef<HTMLElement>;
-  @ViewChild("impactCategoryRow") impactCategoryRow!: ElementRef<HTMLElement>;
-  @ViewChild("recoverabilityRow") recoverabilityRow!: ElementRef<HTMLElement>;
-  @ViewChild("criticalityRow") criticalityRow!: ElementRef<HTMLElement>;
-  @ViewChild("impactedEntityCountsRow") impactedEntityCountsRow!: ElementRef<HTMLElement>;
-  @ViewChild("impactedRefsRow") impactedRefsRow!: ElementRef<HTMLElement>;
-  @ViewChild("supersededRow") supersededRow!: ElementRef<HTMLElement>;
-  @ViewChild("outcomeRow") outcomeRow!: ElementRef<HTMLElement>;
-  @ViewChild("priorityRow") priorityRow!: ElementRef<HTMLElement>;
-  @ViewChild("taskTypesRow") taskTypesRow!: ElementRef<HTMLElement>;
-  @ViewChild("errorRow") errorRow!: ElementRef<HTMLElement>;
-  @ViewChild("nextTaskRefsRow") nextTaskRefsRow!: ElementRef<HTMLElement>;
+  @Output() public readonly componentData = new EventEmitter<{}>();
+  @ViewChild("nameRow") private nameRow!: ElementRef<HTMLElement>;
+  @ViewChild("confidenceRow") private confidenceRow!: ElementRef<HTMLElement>;
+  @ViewChild("languageRow") private languageRow!: ElementRef<HTMLElement>;
+  @ViewChild("createdByRefRow") private createdByRefRow!: ElementRef<HTMLElement>;
+  @ViewChild("goalRow") private goalRow!: ElementRef<HTMLElement>;
+  @ViewChild("statusRow") private statusRow!: ElementRef<HTMLElement>;
+  @ViewChild("descriptionRow") private descriptionRow!: ElementRef<HTMLElement>;
+  @ViewChild("eventTypesRow") private eventTypesRow!: ElementRef<HTMLElement>;
+  @ViewChild("sightingRefsRow") private sightingRefsRow!: ElementRef<HTMLElement>;
+  @ViewChild("changedObjectsRow") private changedObjectsRow!: ElementRef<HTMLElement>;
+  @ViewChild("nextEventRefsRow") private nextEventRefsRow!: ElementRef<HTMLElement>;
+  @ViewChild("startTimeRow") private startTimeRow!: ElementRef<HTMLElement>;
+  @ViewChild("endTimeRow") private endTimeRow!: ElementRef<HTMLElement>;
+  @ViewChild("impactCategoryRow") private impactCategoryRow!: ElementRef<HTMLElement>;
+  @ViewChild("recoverabilityRow") private recoverabilityRow!: ElementRef<HTMLElement>;
+  @ViewChild("criticalityRow") private criticalityRow!: ElementRef<HTMLElement>;
+  @ViewChild("impactedEntityCountsRow") private impactedEntityCountsRow!: ElementRef<HTMLElement>;
+  @ViewChild("impactedRefsRow") private impactedRefsRow!: ElementRef<HTMLElement>;
+  @ViewChild("supersededRow") private supersededRow!: ElementRef<HTMLElement>;
+  @ViewChild("outcomeRow") private outcomeRow!: ElementRef<HTMLElement>;
+  @ViewChild("priorityRow") private priorityRow!: ElementRef<HTMLElement>;
+  @ViewChild("taskTypesRow") private taskTypesRow!: ElementRef<HTMLElement>;
+  @ViewChild("errorRow") private errorRow!: ElementRef<HTMLElement>;
+  @ViewChild("nextTaskRefsRow") private nextTaskRefsRow!: ElementRef<HTMLElement>;
 
-  currentIncidentCoreObject: IncidentObjectDraft = {};
-  editedIncidentCoreObject: IncidentObjectDraft | undefined;
-  isAddingIncidentCoreObject: boolean = false;
-  newIncidentCoreObject: IncidentCoreObject[] = [];
+  protected currentIncidentCoreObject: IncidentObjectDraft = {};
+  private editedIncidentCoreObject: IncidentObjectDraft | undefined;
+  private isAddingIncidentCoreObject: boolean = false;
+  private readonly newIncidentCoreObject: IncidentCoreObject[] = [];
 
-  determination: string = "";
-  extension_type: string = "zzz";
-  investigation_status: string = "";
-  criticality: number = 0;
-  recoverability: string = "";
-  traceability_impact: string = "";
-  attacker_activities: any[] = [];
-  availability_impacts: any[] = [];
-  confidentiality_impacts: any[] = [];
-  defender_activities: any[] = [];
-  detection_methods: any[] = [];
-  external_impacts: any[] = [];
-  impacted_entity_counts: any = new Map();
-  incident_types: any[] = [];
-  integrity_impacts: any[] = [];
-  monetary_impacts: any[] = [];
-  physical_impacts: any[] = [];
-  scores: any[] = [];
-  events: ObjectEntry[] = [];
-  tasks: ObjectEntry[] = [];
+  private readonly determination: string = "";
+  private readonly extension_type: string = "zzz";
+  private readonly investigation_status: string = "";
+  private readonly criticality: number = 0;
+  private readonly recoverability: string = "";
+  private readonly traceability_impact: string = "";
+  private readonly attacker_activities: any[] = [];
+  private readonly availability_impacts: any[] = [];
+  private readonly confidentiality_impacts: any[] = [];
+  private readonly defender_activities: any[] = [];
+  private readonly detection_methods: any[] = [];
+  private readonly external_impacts: any[] = [];
+  protected readonly impacted_entity_counts = new Map<string, number>();
+  private readonly incident_types: any[] = [];
+  private readonly integrity_impacts: any[] = [];
+  private readonly monetary_impacts: any[] = [];
+  private readonly physical_impacts: any[] = [];
+  private readonly scores: any[] = [];
+  private readonly events: ObjectEntry[] = [];
+  private readonly tasks: ObjectEntry[] = [];
 
-  isEnabled: boolean = true;
-  toplevelEnabled: boolean = true;
+  private readonly isEnabled: boolean = true;
+  protected toplevelEnabled: boolean = true;
 
-  type: string = "event";
+  protected type: string = "event";
 
-  previousImpactCat: string = "";
-  incidentTypes: string = "";
-  eventTypes: string = "";
-  taskTypes: string = "";
-  impactedRefs: string = "";
-  sightingRefs: string = "";
-  entity_count_string: string = "";
-  entity_count_count: string = "";
-  stateChangeType: string = "";
-  initialRef: string = "";
-  resultRef: string = "";
-  scores_name: string = "";
-  scores_value: string = "";
-  scores_description: string = "";
-  detectionMethods: string = "";
-  newSelector: any = undefined;
-  lang: any;
-  marking_ref: any;
-  errorMessage: string = "";
-  errors: Record<string, string> = {};
+  private previousImpactCat: string = "";
+  private readonly incidentTypes: string = "";
+  protected eventTypes: string = "";
+  protected taskTypes: string = "";
+  protected impactedRefs: string = "";
+  protected sightingRefs: string = "";
+  protected entity_count_string: string = "";
+  protected entity_count_count: string = "";
+  private stateChangeType: string = "";
+  private initialRef: string = "";
+  private resultRef: string = "";
+  private readonly scores_name: string = "";
+  private readonly scores_value: string = "";
+  private readonly scores_description: string = "";
+  private readonly detectionMethods: string = "";
+  private newSelector: any = undefined;
+  private lang: any;
+  private marking_ref: any;
+  protected errorMessage: string = "";
+  protected readonly errors: Record<string, string> = {};
 
-  isFormEditing = true;
-  isLoadingItem = false;
+  private readonly isFormEditing = true;
+  protected isLoadingItem = false;
 
-  faEdit = faEdit;
-  faTrash = faTrash;
-  faBan = faBan;
-  faPlus = faPlus;
-  faAngleDoubleDown = faAngleDoubleDown;
-  faAngleDoubleUp = faAngleDoubleUp;
-  faInfoCircle = faInfoCircle;
-  faFileImport = faFileImport;
-  faExclamation = faExclamationCircle;
-  faNote = faStickyNote;
+  private readonly faEdit = faEdit;
+  protected readonly faTrash = faTrash;
+  protected readonly faBan = faBan;
+  protected readonly faPlus = faPlus;
+  protected readonly faAngleDoubleDown = faAngleDoubleDown;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faInfoCircle = faInfoCircle;
+  protected readonly faFileImport = faFileImport;
+  private readonly faExclamation = faExclamationCircle;
+  protected readonly faNote = faStickyNote;
 
-  tlp_options = [];
-  lang_options: any[] = LANGUAGES;
-  selectors: any[] = [];
-  impactObjects: any[] = this.stixService.bundle.objects.filter((o) => o.id.includes("impact"));
-  filteredImpactObjects = this.impactObjects;
-  sightingObjects: any[] = this.stixService.bundle.objects.filter(
+  private readonly tlp_options = [];
+  protected readonly lang_options = LANGUAGES;
+  private readonly selectors: any[] = [];
+  private readonly impactObjects: any[] = this.stixService.bundle.objects.filter((o) =>
+    o.id.includes("impact"),
+  );
+  protected filteredImpactObjects = this.impactObjects;
+  private readonly sightingObjects: any[] = this.stixService.bundle.objects.filter(
     (o) =>
       o.type === "sighting" &&
       /^(attack-pattern|indicator|malware)--/.test(o.sighting_of_ref ?? ""),
   );
-  filteredSightingObjects = this.sightingObjects;
+  protected filteredSightingObjects = this.sightingObjects;
 
-  changedObjectsRefIds: any[] = this.stixService.bundle.objects
+  private readonly changedObjectsRefIds: any[] = this.stixService.bundle.objects
     .filter((o) => all_schemas["SDOs_SROs"].includes(o.type))
     .map((o) => o.id);
-  state_change_type = "";
-  initialRefs = "";
-  resultRefs = "";
-  filteredInitialRefIds = this.changedObjectsRefIds;
-  filteredResultRefIds = this.changedObjectsRefIds;
+  protected state_change_type = "";
+  protected initialRefs = "";
+  protected resultRefs = "";
+  protected filteredInitialRefIds = this.changedObjectsRefIds;
+  protected filteredResultRefIds = this.changedObjectsRefIds;
 
-  nextEventRefs: string = "";
-  eventRefIds = this.stixService.bundle.objects.filter((o) => o.id.includes("event--"));
-  filteredEventRefIds = this.eventRefIds;
+  protected nextEventRefs: string = "";
+  private readonly eventRefIds = this.stixService.bundle.objects.filter((o) =>
+    o.id.includes("event--"),
+  );
+  protected filteredEventRefIds = this.eventRefIds;
 
-  nextTaskRefs: string = "";
-  taskRefIds = this.stixService.bundle.objects.filter((o) => o.id.includes("task--"));
-  filteredTaskRefIds = this.taskRefIds;
+  protected nextTaskRefs: string = "";
+  private readonly taskRefIds = this.stixService.bundle.objects.filter((o) =>
+    o.id.includes("task--"),
+  );
+  protected filteredTaskRefIds = this.taskRefIds;
 
-  impactedRefIds = this.stixService.bundle.objects;
-  filteredImpactedRefIds = this.impactedRefIds;
+  private readonly impactedRefIds = this.stixService.bundle.objects;
+  protected filteredImpactedRefIds = this.impactedRefIds;
 
-  ids: any[] = [
+  protected readonly ids: any[] = [
     {
       id: this.envService.getConfigObj("default_identity", "id"),
       name: this.envService.getConfigObj("default_identity", "name"),
     },
   ];
 
-  initialForm: FormSnapshot = {};
+  private initialForm: FormSnapshot = {};
 
-  incidentDeterminationEnum = [
+  private readonly incidentDeterminationEnum = [
     "blocked",
     "confirmed",
     "failed-attempt",
     "false-positive",
     "suspected",
   ];
-  eventStatusEnum = ["ongoing", "occurred", "not-occurred", "pending", "undetermined"];
-  taskOutcomeEnum = ["cancelled", "failed", "ongoing", "pending", "successful", "unknown"];
-  timestampFidelityEnum = ["day", "hour", "minute", "month", "second", "year"];
-  stateChangeTypeOV = ["caused", "contributed-to", "input", "mitigated", "output", "resolved"];
-  incidentInvestigationOV = ["closed", "new", "open"];
-  recoverabilityEnum = ["extended", "not-applicable", "not-recoverable", "regular", "supplemented"];
-  incidentDetectionMethodsEnum = [
+  protected readonly eventStatusEnum = [
+    "ongoing",
+    "occurred",
+    "not-occurred",
+    "pending",
+    "undetermined",
+  ];
+  protected readonly taskOutcomeEnum = [
+    "cancelled",
+    "failed",
+    "ongoing",
+    "pending",
+    "successful",
+    "unknown",
+  ];
+  protected readonly timestampFidelityEnum = ["day", "hour", "minute", "month", "second", "year"];
+  protected readonly stateChangeTypeOV = [
+    "caused",
+    "contributed-to",
+    "input",
+    "mitigated",
+    "output",
+    "resolved",
+  ];
+  private readonly incidentInvestigationOV = ["closed", "new", "open"];
+  protected readonly recoverabilityEnum = [
+    "extended",
+    "not-applicable",
+    "not-recoverable",
+    "regular",
+    "supplemented",
+  ];
+  private readonly incidentDetectionMethodsEnum = [
     "automated-tool",
     "commercial-solution",
     "external-notification",
@@ -214,13 +246,13 @@ export class IncidentCoreObjectComponent implements OnInit {
     "system-outage",
     "user-reporting",
   ];
-  incidentEventTypeOV = EVENT_TYPE_OV;
-  filteredIncidentEventType = this.incidentEventTypeOV;
-  incidentEntityTypeOV = ENTITY_TYPE_OV;
-  filteredIncidentEntityType = this.incidentEntityTypeOV;
-  incidentTaskTypeOV = TASK_TYPE_OV;
-  filteredIncidentTaskType = this.incidentTaskTypeOV;
-  impactCategoriesVocab = [
+  private readonly incidentEventTypeOV = EVENT_TYPE_OV;
+  protected filteredIncidentEventType = this.incidentEventTypeOV;
+  private readonly incidentEntityTypeOV = ENTITY_TYPE_OV;
+  protected filteredIncidentEntityType = this.incidentEntityTypeOV;
+  private readonly incidentTaskTypeOV = TASK_TYPE_OV;
+  protected filteredIncidentTaskType = this.incidentTaskTypeOV;
+  protected readonly impactCategoriesVocab = [
     "availability",
     // 'availability-ext',
     "confidentiality",
@@ -236,10 +268,10 @@ export class IncidentCoreObjectComponent implements OnInit {
     "traceability",
     // 'traceability-ext'
   ];
-  filteredImpactCategoriesVocab = this.impactCategoriesVocab;
-  criticalityRegex = new RegExp("^(?:100|[1-9]?[0-9])$");
+  private filteredImpactCategoriesVocab = this.impactCategoriesVocab;
+  private readonly criticalityRegex = new RegExp("^(?:100|[1-9]?[0-9])$");
 
-  eventProperties = [
+  private readonly eventProperties = [
     { name: "Name", row: "nameRow" },
     { name: "Confidence", row: "confidenceRow" },
     { name: "Language", row: "languageRow" },
@@ -257,7 +289,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { name: "End time fidelity", row: "endTimeRow" },
   ];
 
-  impactProperties = [
+  private readonly impactProperties = [
     { name: "Confidence", row: "confidenceRow" },
     { name: "Language", row: "languageRow" },
     { name: "Created by ref", row: "createdByRefRow" },
@@ -274,7 +306,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { name: "Superseded By Ref", row: "supersededRow" },
   ];
 
-  taskProperties = [
+  private readonly taskProperties = [
     { name: "Name", row: "nameRow" },
     { name: "Confidence", row: "confidenceRow" },
     { name: "Language", row: "languageRow" },
@@ -293,7 +325,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { name: "End time fidelity", row: "endTimeRow" },
   ];
 
-  objProps: Record<string, string[]> = {
+  private readonly objProps: Record<string, string[]> = {
     event: [
       "name",
       "goal",
@@ -322,7 +354,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     ],
   };
 
-  impactCategoryOptions: any[] = [
+  private readonly impactCategoryOptions: any[] = [
     "Availability",
     "Confidentiality",
     "External",
@@ -331,8 +363,8 @@ export class IncidentCoreObjectComponent implements OnInit {
     "Physical",
     "Traceability",
   ];
-  impactCategoryFormData: Record<string, any> = {};
-  recoverabilityOptions: any[] = [
+  protected impactCategoryFormData: Record<string, any> = {};
+  private readonly recoverabilityOptions: any[] = [
     "Extended",
     "Not Applicable",
     "Not Recoverable",
@@ -340,7 +372,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     "Supplemented",
   ];
 
-  incidentConfidentialityLossEnum = [
+  private readonly incidentConfidentialityLossEnum = [
     { label: "Confirmed Loss", value: "confirmed-loss" },
     { label: "Contained", value: "contained" },
     { label: "Exploited Loss", value: "exploited-loss" },
@@ -348,7 +380,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "None", value: "none" },
   ];
 
-  physicalAssetType = [
+  private readonly physicalAssetType = [
     { label: "Door", value: "building-doors" },
     { label: "Window", value: "building-windows" },
     { label: "Building", value: "buildings" },
@@ -372,7 +404,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "Vehicles", value: "vehicles" },
   ];
 
-  informationType = [
+  private readonly informationType = [
     { label: "Classified Material", value: "classified-material" },
     { label: "Communications", value: "communication" },
     { label: "Admin Credentials", value: "credentials-admin" },
@@ -386,7 +418,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "System", value: "system" },
   ];
 
-  externalImpactType = [
+  private readonly externalImpactType = [
     { label: "Economic", value: "economic" },
     { label: "Emergency Services", value: "emergency-services" },
     { label: "Foreign Relations", value: "foreign-relations" },
@@ -396,7 +428,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "Public Safety", value: "public-safety" },
   ];
 
-  integrityAlteration = [
+  private readonly integrityAlteration = [
     { label: "Potential Destruction", value: "potential-destruction" },
     { label: "Potential Modification", value: "potential-modification" },
     { label: "Partial Destruction", value: "partial-destruction" },
@@ -406,7 +438,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "None", value: "none" },
   ];
 
-  monetaryImpactTypeOV = [
+  private readonly monetaryImpactTypeOV = [
     { label: "Asset & Fraud", value: "asset-and-fraud" },
     { label: "Brand Damage", value: "brand-damage" },
     { label: "Business Disruption", value: "business-disruption" },
@@ -419,7 +451,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "Uncategorized", value: "uncategorized" },
   ];
 
-  physicalImpactEnum = [
+  private readonly physicalImpactEnum = [
     { label: "Damaged Functional", value: "damaged-functional" },
     { label: "Damaged Nonfunctional", value: "damaged-nonfunctional" },
     { label: "Destruction", value: "destruction" },
@@ -427,13 +459,13 @@ export class IncidentCoreObjectComponent implements OnInit {
     { label: "None", value: "none" },
   ];
 
-  traceabilityEnum = [
+  private readonly traceabilityEnum = [
     { label: "Accountability Lost", value: "accountability-lost" },
     { label: "Partial Accountability", value: "partial-accountability" },
     { label: "Proven Accountability", value: "provable-accountability" },
   ];
 
-  impactCategoryFieldMap: Record<string, ImpactField[]> = {
+  protected readonly impactCategoryFieldMap: Record<string, ImpactField[]> = {
     availability: [
       {
         type: "number",
@@ -560,20 +592,20 @@ export class IncidentCoreObjectComponent implements OnInit {
     ],
   };
 
-  deletable_notes: Set<string> = new Set();
-  notes = "";
-  new_notes = "";
+  private readonly deletable_notes: Set<string> = new Set();
+  private notes = "";
+  private new_notes = "";
 
   constructor(
-    public stixService: StixService,
-    private router: Router,
-    public matDialog: MatDialog,
-    public matAutocomplete: MatAutocompleteModule,
-    private modalService: NgbModal,
-    private envService: EnvService,
+    protected readonly stixService: StixService,
+    private readonly router: Router,
+    private readonly matDialog: MatDialog,
+    private readonly matAutocomplete: MatAutocompleteModule,
+    private readonly modalService: NgbModal,
+    private readonly envService: EnvService,
   ) {}
 
-  async ngOnInit() {
+  public async ngOnInit(): Promise<void> {
     this.isLoadingItem = true;
     this.stixService.objectMarkingReferences = [];
     this.stixService.stringArrays.set("labels", []);
@@ -694,7 +726,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     this.isLoadingItem = false;
   }
 
-  addGranularMarking(): void {
+  private addGranularMarking(): void {
     const component: any = this.currentIncidentCoreObject;
     for (const x in component) {
       if (component[x].length == 0) {
@@ -710,7 +742,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     this.currentIncidentCoreObject = {};
   }
 
-  addOrCancel(): void {
+  private addOrCancel(): void {
     if (this.isAddingIncidentCoreObject && this.stixService.editedGranularMarking) {
       this.stixService.granularMarkings.push(this.stixService.editedGranularMarking);
       this.stixService.editedGranularMarking = undefined;
@@ -721,7 +753,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     this.currentIncidentCoreObject = {};
   }
 
-  editIncidentCoreObject(myobj: any) {
+  private editIncidentCoreObject(myobj: any): void {
     this.stixService.editedGranularMarking = myobj;
     this.currentIncidentCoreObject = myobj;
     this.stixService.granularMarkings = this.stixService.granularMarkings.filter(
@@ -729,13 +761,13 @@ export class IncidentCoreObjectComponent implements OnInit {
     );
   }
 
-  deleteIncidentCoreObject(myobj: any) {
+  private deleteIncidentCoreObject(myobj: any): void {
     this.stixService.granularMarkings = this.stixService.granularMarkings.filter(
       (obj) => obj !== myobj,
     );
   }
 
-  addButton(): any {
+  private addButton(): any {
     const _md_Regex = new RegExp(
       "marking-definition--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
     );
@@ -747,7 +779,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     };
   }
 
-  addString(key: IncidentObjectArrayKey): void {
+  protected addString(key: IncidentObjectArrayKey): void {
     if (key == "sighting_refs") {
       const regex = new RegExp(
         /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -802,7 +834,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  formatReferenceString(refId: string): string {
+  protected formatReferenceString(refId: string): string {
     const obj = this.stixService.bundle.objects.find((o) => o.id === refId);
 
     if (!obj) {
@@ -828,7 +860,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  addObject(key: "changed_objects") {
+  protected addObject(key: "changed_objects"): void {
     let obj: ChangedObject;
 
     switch (key) {
@@ -853,13 +885,13 @@ export class IncidentCoreObjectComponent implements OnInit {
     } else this.currentIncidentCoreObject[key] = [obj];
   }
 
-  deleteChangedObject(object: ChangedObject): void {
+  protected deleteChangedObject(object: ChangedObject): void {
     this.currentIncidentCoreObject.changed_objects = (
       this.currentIncidentCoreObject.changed_objects ?? []
     ).filter((item) => item !== object);
   }
 
-  deleteString(myobj: string, mykey: IncidentObjectArrayKey) {
+  protected deleteString(myobj: string, mykey: IncidentObjectArrayKey): void {
     let curr = this.currentIncidentCoreObject[mykey] || [];
     curr = curr.filter((obj) => obj !== myobj);
     if (curr.length > 0) {
@@ -869,7 +901,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  addEntityCount(): void {
+  protected addEntityCount(): void {
     if (this.entity_count_string.length < 1) {
       this.errors["impacted_entity_counts"] = "Key is required";
       return;
@@ -891,11 +923,11 @@ export class IncidentCoreObjectComponent implements OnInit {
     this.filterRefs("impacted_entity");
   }
 
-  deleteEntityCount(key: string): void {
+  protected deleteEntityCount(key: string): void {
     this.impacted_entity_counts.delete(key);
   }
 
-  addChangedObject(): void {
+  private addChangedObject(): void {
     const temp = new ChangedObject(this.stateChangeType);
     this.stateChangeType = "";
     temp["initial_ref"] = this.initialRef;
@@ -909,7 +941,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  openObjectEntryDialog(type: string) {
+  private openObjectEntryDialog(type: string): void {
     let dialogRef;
     if (type == "Event" || type == "Task") {
       let refs: string[] = [];
@@ -950,11 +982,11 @@ export class IncidentCoreObjectComponent implements OnInit {
     });
   }
 
-  cancel() {
+  protected cancel(): void {
     this.router.navigate(["/bundle"]);
   }
 
-  addIncidentCoreObject(_data = null) {
+  protected addIncidentCoreObject(_data = null): void {
     if (this.type === "impact") {
       this.prepareExtensionsForImpact();
     }
@@ -1047,7 +1079,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     this.router.navigate(["/bundle"]);
   }
 
-  cleanObj(): void {
+  private cleanObj(): void {
     if (this.impacted_entity_counts.size > 0) {
       this.currentIncidentCoreObject["impacted_entity_counts"] = Object.fromEntries(
         this.impacted_entity_counts,
@@ -1101,15 +1133,15 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
+  protected setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
     this.stixService.objectMarkingReferences = newObjectMarkingReferences;
   }
 
-  setLabels(newlabels: string[]): void {
+  protected setLabels(newlabels: string[]): void {
     this.stixService.stringArrays.set("labels", newlabels);
   }
 
-  isChangedObjectValid(): boolean {
+  protected isChangedObjectValid(): boolean {
     if (this.initialRefs) {
       const regex = new RegExp(
         /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -1152,7 +1184,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  isRefsValid(type: "event" | "task"): boolean {
+  protected isRefsValid(type: "event" | "task"): boolean {
     const key = type === "event" ? "nextEventRefs" : "nextTaskRefs";
     if (!this[key]) return false;
 
@@ -1168,7 +1200,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  isFormValid(): boolean {
+  protected isFormValid(): boolean {
     const formKeys = Object.keys(this.currentIncidentCoreObject);
     formKeys.forEach((key) => {
       if (!this.stixService.granularMarkingSelectors.includes(key)) {
@@ -1377,7 +1409,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  filterRefs(type: string) {
+  protected filterRefs(type: string): void {
     switch (type) {
       case "sighting":
         this.filteredSightingObjects = this.sightingObjects.filter((elem) => {
@@ -1441,11 +1473,11 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  scrollTo(rowName: string): void {
+  protected scrollTo(rowName: string): void {
     document.getElementById(rowName)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  openExtension() {
+  private openExtension(): void {
     if (!this.currentIncidentCoreObject["impact_category"]) return;
 
     const dialogRef2 = this.matDialog.open(ImpactExtensionsDialogComponent, {
@@ -1474,11 +1506,11 @@ export class IncidentCoreObjectComponent implements OnInit {
     });
   }
 
-  findImpactCat() {
+  protected findImpactCat() {
     return this.currentIncidentCoreObject["impact_category"];
   }
 
-  openNoteDialogModal() {
+  protected openNoteDialogModal(): void {
     const modalRef = this.modalService.open(NoteDialogComponent, {
       size: "xl",
       modalDialogClass: "modal-note",
@@ -1490,11 +1522,11 @@ export class IncidentCoreObjectComponent implements OnInit {
     modalRef.componentInstance.objectId = this.currentIncidentCoreObject["id"];
   }
 
-  isObject(prop: any): boolean {
+  protected isObject(prop: any): boolean {
     return typeof prop == "object";
   }
 
-  isToplevel(key: string): boolean {
+  private isToplevel(key: string): boolean {
     if (
       [
         "type",
@@ -1522,7 +1554,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  onImpactCategoryChange() {
+  protected onImpactCategoryChange(): void {
     const fields =
       this.impactCategoryFieldMap[this.currentIncidentCoreObject["impact_category"] ?? ""] || [];
 
@@ -1533,7 +1565,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  getDefaultValue(field: any) {
+  private getDefaultValue(field: any) {
     switch (field.type) {
       case "text":
         return "";
@@ -1546,7 +1578,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     }
   }
 
-  validateAvailability() {
+  private validateAvailability(): boolean {
     const value = this.impactCategoryFormData["availabilityImpact"];
 
     if (value === null || value === "" || value === undefined) {
@@ -1563,7 +1595,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  validateConfidentiality() {
+  private validateConfidentiality(): boolean {
     let lossType = this.impactCategoryFormData["lossType"];
     let informationType = this.impactCategoryFormData["informationType"];
     let isValid = true;
@@ -1584,7 +1616,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return isValid;
   }
 
-  validateExternal() {
+  private validateExternal(): boolean {
     let impactType = this.impactCategoryFormData["impactType"];
 
     if (impactType === null || impactType === "" || impactType === undefined) {
@@ -1596,7 +1628,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  validateIntegrity() {
+  private validateIntegrity(): boolean {
     let alteration = this.impactCategoryFormData["alteration"];
     let informationType = this.impactCategoryFormData["informationType"];
     let isValid = true;
@@ -1617,7 +1649,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return isValid;
   }
 
-  validateMonetary() {
+  private validateMonetary(): boolean {
     const value = this.impactCategoryFormData;
     let valid = true;
 
@@ -1698,7 +1730,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return valid;
   }
 
-  validatePhysical() {
+  private validatePhysical(): boolean {
     let impactType = this.impactCategoryFormData["impactType"];
 
     if (impactType === null || impactType === "" || impactType === undefined) {
@@ -1710,7 +1742,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  validateTraceability() {
+  private validateTraceability(): boolean {
     let traceabilityImpact = this.impactCategoryFormData["traceabilityImpact"];
 
     if (
@@ -1726,7 +1758,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return true;
   }
 
-  prepareExtensionsForImpact() {
+  private prepareExtensionsForImpact(): void {
     const extensionsObj: Record<string, JsonObject> = {};
     const extensionPayload: any = {};
 
@@ -1749,7 +1781,7 @@ export class IncidentCoreObjectComponent implements OnInit {
     return;
   }
 
-  prepareExtensionFormFields() {
+  private prepareExtensionFormFields(): void {
     let extensions = this.currentIncidentCoreObject["extensions"];
     if (!extensions) return;
 

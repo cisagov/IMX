@@ -76,7 +76,7 @@ describe("CustomObjectComponent", () => {
     component = fixture.componentInstance;
     component.queryParams = { revocation: true };
     component.objectPropertyTypeSelectionInput = "required";
-    component.customObjType = "new-sco";
+    component["customObjType"] = "new-sco";
     vi.spyOn(window.localStorage, "getItem").mockImplementation(mockLocalStorage.getItem);
     vi.spyOn(window.localStorage, "setItem").mockImplementation(mockLocalStorage.setItem);
     vi.spyOn(window.localStorage, "removeItem").mockImplementation(mockLocalStorage.removeItem);

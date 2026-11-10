@@ -18,28 +18,28 @@ import { Content } from "./content";
 import { Window } from "./window";
 
 export class EmailMessage extends FormModel {
-  type?: string;
-  id?: string;
-  spec_version?: string;
-  object_marking_refs?: string[];
-  granular_markings?: GranularMarking[];
-  extensions?: Extension[];
-  is_multipart?: boolean;
-  date?: string;
-  content_type?: string;
-  from_ref?: string;
-  sender_ref?: string;
-  to_refs?: string[];
-  cc_refs?: string[];
-  bcc_refs?: string[];
-  message_id?: string;
-  subject?: string;
-  received_lines?: string[];
-  additional_header_fields?: any;
-  body?: string;
-  body_multipart?: any[];
-  raw_email_ref?: string;
-  defanged?: boolean;
+  public type?: string;
+  public id?: string;
+  public spec_version?: string;
+  public object_marking_refs?: string[];
+  public granular_markings?: GranularMarking[];
+  public extensions?: Extension[];
+  public is_multipart?: boolean;
+  public date?: string;
+  public content_type?: string;
+  public from_ref?: string;
+  public sender_ref?: string;
+  public to_refs?: string[];
+  public cc_refs?: string[];
+  public bcc_refs?: string[];
+  public message_id?: string;
+  public subject?: string;
+  public received_lines?: string[];
+  public additional_header_fields?: any;
+  public body?: string;
+  public body_multipart?: any[];
+  public raw_email_ref?: string;
+  public defanged?: boolean;
 
   constructor(
     public override stixService: StixService,
@@ -91,26 +91,26 @@ export class EmailMessage extends FormModel {
     this.defanged = defanged;
   }
 
-  getExternalReferences(): ExternalReference[] {
+  public getExternalReferences(): ExternalReference[] {
     return [];
   }
 
-  getContents(): Content[] {
+  public getContents(): Content[] {
     return [];
   }
 
-  getWindows(): Window[] {
+  public getWindows(): Window[] {
     return [];
   }
 
-  getGranularMarkings(): GranularMarking[] {
+  public getGranularMarkings(): GranularMarking[] {
     return this.granular_markings || [];
   }
-  getExtensions(): Extension[] {
+  public getExtensions(): Extension[] {
     return this.extensions || [];
   }
 
-  getQuestions(): QuestionBase<any>[] {
+  public getQuestions(): QuestionBase<any>[] {
     let questions: QuestionBase<any>[] = [
       new TextboxQuestion({
         key: "type",
@@ -425,31 +425,31 @@ export class EmailMessage extends FormModel {
     return questions.sort((a, b) => a.order - b.order);
   }
 
-  hasExternalReferences(): boolean {
+  public hasExternalReferences(): boolean {
     return false;
   }
 
-  hasContents(): boolean {
+  public hasContents(): boolean {
     return false;
   }
 
-  hasGranularMarkings(): boolean {
+  public hasGranularMarkings(): boolean {
     return true;
   }
 
-  hasExtensions(): boolean {
+  public hasExtensions(): boolean {
     return true;
   }
 
-  hasWindows(): boolean {
+  public hasWindows(): boolean {
     return false;
   }
 
-  hasObjectMarkingReferences(): boolean {
+  public hasObjectMarkingReferences(): boolean {
     return true;
   }
 
-  populateFromJSON(componentData: any, stixService: StixService): void {
+  public populateFromJSON(componentData: any, stixService: StixService): void {
     this.type = componentData.type;
     this.id = this.genUUIDv5(componentData.type, componentData);
     this.spec_version = componentData.spec_version;
@@ -500,30 +500,30 @@ export class EmailMessage extends FormModel {
     this.extensions = componentData.extensions;
   }
 
-  genUUIDv5(id: string, componentData: any): any {
+  private genUUIDv5(id: string, componentData: any): any {
     id = id + "--" + this.stixService.getUUIDFrIdContributingProperties(componentData);
     return id;
   }
 
-  setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
+  public setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
 
-  setContents(_newContents: Content[]): void {
+  public setContents(_newContents: Content[]): void {
     // N/a
   }
 
-  setWindows(_newWindows: Window[]): void {
+  public setWindows(_newWindows: Window[]): void {
     // N/a
   }
 
-  setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
+  public setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
     this.granular_markings = newGranularMarkings;
   }
 
-  setExtensions(newExtensions: Extension[]): void {
+  public setExtensions(newExtensions: Extension[]): void {
     this.extensions = newExtensions;
   }
 
-  setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
+  public setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
     this.object_marking_refs = newObjectMarkingRefs;
   }
 }
