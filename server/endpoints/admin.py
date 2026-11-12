@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
@@ -6,6 +8,7 @@ from controllers.admin import (
     change_root_rw,
     get_api_roots,
     get_cert_user,
+    get_client_jobs,
     get_collections,
     get_cui,
     get_fragments,
@@ -16,6 +19,8 @@ from controllers.admin import (
     get_sso_users,
     get_taxii_users,
     post_cert_user,
+    post_client_job,
+    post_client_job_snapshot,
     post_collection,
     post_group,
     post_lenient,
@@ -24,6 +29,7 @@ from controllers.admin import (
     post_user,
     remove_api_root,
     remove_cert_user,
+    remove_client_job,
     remove_collection,
     remove_group,
     remove_role,
@@ -346,3 +352,49 @@ class DeleteCertParams(BaseModel):
 @router.delete("/cert/user")
 async def delete_cert_user(params: DeleteCertParams = Depends()) -> dict:
     return await remove_cert_user(params.user)
+
+
+@router.get("/client-jobs")
+async def client_jobs(
+    req: Request, params: AdminParams = Depends(), settings: Settings = Depends(get_settings)
+) -> list:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await get_client_jobs(taxii_conf, req)
+
+
+class ClientJobPayload(BaseModel):
+    target: str
+    payload: dict
+
+
+@router.post("/client-job")
+async def create_client_job(req: Request, payload: ClientJobPayload, settings: Settings = Depends(get_settings)) -> Any:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_client_job(taxii_conf, req, payload.payload)
+
+
+class ClientJobSnapshotPayload(BaseModel):
+    target: str
+    job: str
+    payload: dict
+
+
+@router.post("/client-job/snapshot")
+async def create_client_job_snapshot(
+    req: Request, payload: ClientJobSnapshotPayload, settings: Settings = Depends(get_settings)
+) -> Any:
+    taxii_conf: dict = get_taxii_conf(settings, payload.target)
+    return await post_client_job_snapshot(taxii_conf, req, payload.job, payload.payload)
+
+
+class DeleteClientJobParams(BaseModel):
+    target: str
+    job: str
+
+
+@router.delete("/client-job")
+async def delete_client_job(
+    req: Request, params: DeleteClientJobParams = Depends(), settings: Settings = Depends(get_settings)
+) -> Any:
+    taxii_conf: dict = get_taxii_conf(settings, params.target)
+    return await remove_client_job(taxii_conf, req, params.job)

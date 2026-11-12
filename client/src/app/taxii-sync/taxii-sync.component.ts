@@ -6,6 +6,7 @@ import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { v4 as uuid } from "uuid";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { forkJoin, Observable } from "rxjs";
+import { AdminService } from "../admin-service/admin.service";
 
 @Component({
   selector: "app-taxii-sync",
@@ -15,7 +16,6 @@ import { forkJoin, Observable } from "rxjs";
   standalone: false,
 })
 export class TaxiiSyncComponent {
-  httpHeaders = new HttpHeaders();
   jobs: any[] = [];
   loading = true;
   page = 1;
@@ -94,13 +94,10 @@ export class TaxiiSyncComponent {
     private readonly httpClient: HttpClient,
     protected readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
+    private readonly adminService: AdminService,
   ) {}
 
   ngOnInit() {
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", `application/json`);
-
     this.getCurrentJobs();
     this.getDestinationApiRoots();
   }
@@ -130,17 +127,22 @@ export class TaxiiSyncComponent {
   getCurrentJobs() {
     this.loading = true;
 
-    this.stixService.getCert(this.httpHeaders, (headers: HttpHeaders) => {
-      this.httpClient
-        .get<any>(`${this.stixService.getBaseURLs().baseAdminURL}clientJob/list`, {
-          headers: headers,
-          observe: "response",
-        })
-        .subscribe((resp) => {
-          this.jobs = resp.body;
-          this.loading = false;
-        });
-    });
+    this.adminService
+      .getClientJobs()
+      .then((jobs) => {
+        this.jobs = jobs ?? [];
+        this.loading = false;
+      })
+      .catch((err: any) => {
+        this.jobs = [];
+        this.loading = false;
+        this.announcementService.show(
+          "Failed to retrieve Jobs",
+          `Error: ${err.message}`,
+          "error",
+          false,
+        );
+      });
   }
 
   setPage(num: number) {
@@ -276,78 +278,62 @@ export class TaxiiSyncComponent {
 
     this.populateJobConfig();
 
-    this.httpClient
-      .post<any>(
-        `${this.stixService.getBaseURLs().baseAdminURL}clientJob/taxii`,
-        JSON.stringify(this.config),
-        {
-          headers: this.httpHeaders,
-          observe: "response",
-        },
-      )
-      .subscribe(
-        (_resp) => {
-          const begin = new Date().toISOString();
-          const snapshot = {
-            uuid: uuid(),
-            workerParams: [
-              {
-                begin: begin,
-                end: new Date(this.until ?? "").toISOString(),
-                filters: {
-                  added_after: [begin],
-                  "match[version]": ["all"],
-                  limit: ["64"],
-                },
+    this.adminService
+      .postClientJob(this.config)
+      .then(() => {
+        const begin = new Date().toISOString();
+        const snapshot = {
+          uuid: uuid(),
+          workerParams: [
+            {
+              begin: begin,
+              end: new Date(this.until ?? "").toISOString(),
+              filters: {
+                added_after: [begin],
+                "match[version]": ["all"],
+                limit: ["64"],
               },
-            ],
-            nextWorker: begin,
-          };
+            },
+          ],
+          nextWorker: begin,
+        };
 
-          const snapshotUrl = `${this.stixService.getBaseURLs().baseAdminURL}clientJob/${this.config.remote.uuid}/snapshot`;
-          this.httpClient
-            .post(snapshotUrl, JSON.stringify(snapshot), {
-              headers: this.httpHeaders,
-              observe: "response",
-            })
-            .subscribe(
-              (_resp) => {
-                this.announcementService.show(
-                  "Successfully created a Job",
-                  "TAXII Server has successfully created a job.",
-                  "success",
-                  false,
-                );
-                this.cancelJob();
-              },
-              (err) => {
-                this.announcementService.show(
-                  "Failed to create Snapshot",
-                  `Job has been created successfully, but creating snapshot has failed. Error: ${err.message}`,
-                  "error",
-                  false,
-                );
-                this.cancelJob();
-              },
+        this.adminService
+          .postClientJobSnapshot(this.config.remote.uuid, snapshot)
+          .then(() => {
+            this.announcementService.show(
+              "Successfully created a Job",
+              "TAXII Server has successfully created a job.",
+              "success",
+              false,
             );
-        },
-        (err) => {
-          this.announcementService.show(
-            "Failed to create Job",
-            `Failed to create job. Error: ${err.message}`,
-            "error",
-            false,
-          );
-          this.loadingJob = false;
-        },
-      );
+            this.cancelJob();
+          })
+          .catch((err: any) => {
+            this.announcementService.show(
+              "Failed to create Snapshot",
+              `Job has been created successfully, but creating snapshot has failed. Error: ${err.message}`,
+              "error",
+              false,
+            );
+            this.cancelJob();
+          });
+      })
+      .catch((err: any) => {
+        this.announcementService.show(
+          "Failed to create Job",
+          `Failed to create job. Error: ${err.message}`,
+          "error",
+          false,
+        );
+        this.loadingJob = false;
+      });
   }
 
   deleteJob() {
-    const url = `${this.stixService.getBaseURLs().baseAdminURL}clientJob/${this.config.remote.uuid}`;
-
-    this.httpClient.delete<any>(url, { headers: this.httpHeaders, observe: "response" }).subscribe(
-      (_resp) => {
+    this.adminService
+      .deleteClientJob(this.config.remote.uuid)
+      .then(() => {
         this.announcementService.show(
           "Successfully deleted a Job",
           "TAXII Server has successfully deleted a job.",
@@ -355,8 +341,8 @@ export class TaxiiSyncComponent {
           false,
         );
         this.cancelJob();
-      },
-      (err) => {
+      })
+      .catch((err: any) => {
         this.announcementService.show(
           "Failed to delete Job",
           `Error: ${err.message}`,
@@ -364,8 +350,7 @@ export class TaxiiSyncComponent {
           false,
         );
         this.loadingJob = false;
-      },
-    );
+      });
   }
 
   cancelJob() {

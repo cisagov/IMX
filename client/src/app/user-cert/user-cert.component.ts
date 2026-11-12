@@ -1,6 +1,5 @@
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import { EnvService } from "../env-service/env.service";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
@@ -34,7 +33,6 @@ export class UserCertComponent {
 
   constructor(
     public activeModal: NgbActiveModal,
-    private envService: EnvService,
     private announcementService: AnnouncementService,
     private readonly adminService: AdminService,
   ) {}

@@ -1,10 +1,15 @@
+from typing import Any
+
 from fastapi import Request
 
 from api.admin import (
     api_roots,
+    client_jobs,
     collections,
     create_api_root,
     create_api_root_alias,
+    create_client_job,
+    create_client_job_snapshot,
     create_collection,
     create_group,
     create_lenient,
@@ -12,6 +17,7 @@ from api.admin import (
     create_user,
     cui,
     delete_api_root,
+    delete_client_job,
     delete_collection,
     delete_role,
     delete_user,
@@ -149,6 +155,26 @@ async def remove_user(conf: dict, req: Request, user: str) -> dict:
 async def remove_role(conf: dict, req: Request, role: str) -> dict:
     role_res: dict = await delete_role(conf, req, role)
     return role_res
+
+
+async def get_client_jobs(conf: dict, req: Request) -> list:
+    jobs_res: list = await client_jobs(conf, req)
+    return jobs_res
+
+
+async def post_client_job(conf: dict, req: Request, payload: dict) -> Any:
+    job_res: Any = await create_client_job(conf, req, payload)
+    return job_res
+
+
+async def post_client_job_snapshot(conf: dict, req: Request, job: str, payload: dict) -> Any:
+    snapshot_res: Any = await create_client_job_snapshot(conf, req, job, payload)
+    return snapshot_res
+
+
+async def remove_client_job(conf: dict, req: Request, job: str) -> Any:
+    job_res: Any = await delete_client_job(conf, req, job)
+    return job_res
 
 
 _INDEX: str = "certificate"

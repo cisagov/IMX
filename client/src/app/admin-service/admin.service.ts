@@ -661,6 +661,90 @@ export class AdminService {
     });
   }
 
+  public getClientJobs(): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      const params = {
+        target: this.taxiiService.selectedTaxiiServer,
+      };
+      const options = this.envService.getImxServerHttpOptions(params);
+      const url = `${this.envService.imxServerUrl}/admin/client-jobs`;
+
+      this.httpClient.get(url, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public postClientJob(config: object) {
+    return new Promise((resolve, reject) => {
+      const payload = {
+        target: this.taxiiService.selectedTaxiiServer,
+        payload: config,
+      };
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/client-job`;
+
+      this.httpClient.post(url, payload, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public postClientJobSnapshot(job: string, snapshot: object) {
+    return new Promise((resolve, reject) => {
+      const payload = {
+        target: this.taxiiService.selectedTaxiiServer,
+        job: job,
+        payload: snapshot,
+      };
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/client-job/snapshot`;
+
+      this.httpClient.post(url, payload, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  public deleteClientJob(job: string) {
+    return new Promise((resolve, reject) => {
+      const params = {
+        target: this.taxiiService.selectedTaxiiServer,
+        job: job,
+      };
+      const options = this.envService.getImxServerHttpOptions(params);
+      const url = `${this.envService.imxServerUrl}/admin/client-job`;
+
+      this.httpClient.delete(url, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
   private processError(err: any): void {
     //TODO
     return err;
