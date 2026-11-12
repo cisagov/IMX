@@ -152,12 +152,18 @@
             </div>
           </div>
           <div class="row w-100 ps-2">
-            <span class="tooltipright">
+            <span>
               <p style="float: left">Phase Name</p>
-              <span style="float: left">
-                <fa-icon class="ps-1" [icon]="faInfoCircle"> </fa-icon>
-                <div class="toolttext">The name of the phase in the kill chain</div>
-              </span>
+              <button
+                type="button"
+                class="imx-info float-start ms-1 mt-1"
+                aria-label="More information"
+                container="body"
+                tooltipClass="imx-tooltip"
+                ngbTooltip="The name of the phase in the kill chain"
+              >
+                <fa-icon [icon]="faInfoCircle"></fa-icon>
+              </button>
             </span>
             <div class="input-group">
               @if (!this.stixService.revoked && !this.stixService.revocation) {

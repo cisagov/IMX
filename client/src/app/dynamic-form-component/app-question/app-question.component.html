@@ -12,7 +12,8 @@
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
         <p class="float-start nowrap input-header" title="{{ description }}">
-          {{ questionLabel(question) }}
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
         </p>
 
         <span class="float-start icon-height" *ngIf="tooltip">
@@ -191,42 +192,48 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <span title="{{ description }}" class="float-start nowrap input-header">{{
-                  questionLabel(question)
-                }}</span>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
+                <span title="{{ description }}" class="float-start nowrap input-header"
+                  >{{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></span
+                >
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip1"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip1>
                   <div [ngSwitch]="question.key">
-                    <div *ngSwitchCase="'confidence'" class="toolttext" style="width: 250px">
-                      <div class="tooltip-wrapper p-1">
-                        <h4>Confidence Scales</h4>
-
-                        <div [innerHTML]="tooltip"></div>
-                        <div class="tooltip-content">
-                          <table>
-                            <tr>
-                              <th>Low/Med/High</th>
-                              <th>Range of Values</th>
-                            </tr>
-                            <tr>
-                              <td>Low</td>
-                              <td>1-29</td>
-                            </tr>
-                            <tr>
-                              <td>Med</td>
-                              <td>30-69</td>
-                            </tr>
-                            <tr>
-                              <td>High</td>
-                              <td>70-100</td>
-                            </tr>
-                          </table>
-                        </div>
-                      </div>
+                    <div *ngSwitchCase="'confidence'">
+                      <div class="fw-bold mb-1">Confidence Scales</div>
+                      <div [innerHTML]="tooltip"></div>
+                      <table class="mt-2">
+                        <tr>
+                          <th class="pe-3">Low/Med/High</th>
+                          <th>Range of Values</th>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">Low</td>
+                          <td>1-29</td>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">Med</td>
+                          <td>30-69</td>
+                        </tr>
+                        <tr>
+                          <td class="pe-3">High</td>
+                          <td>70-100</td>
+                        </tr>
+                      </table>
                     </div>
-                    <div *ngSwitchDefault class="toolttext" [innerHTML]="tooltip"></div>
+                    <div *ngSwitchDefault [innerHTML]="tooltip"></div>
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -419,7 +426,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex   mt-1 pe-`': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start" *ngIf="tooltip" [ngClass]="{ 'pe-1': stixService.guidedUI }">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div [ngSwitch]="question.key">
@@ -457,17 +467,26 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span
-                  class="float-start tooltipright"
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
                   *ngIf="tooltip"
-                  [ngClass]="{ 'pe-1': stixService.guidedUI }"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip2"
                 >
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip2>
                   <div [ngSwitch]="question.key">
-                    <div *ngSwitchDefault class="toolttext" [innerHTML]="tooltip"></div>
+                    <div *ngSwitchDefault [innerHTML]="tooltip"></div>
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -563,7 +582,10 @@
             <div class="col-12 p-0" [ngClass]="{ 'display-inline-flex': stixService.guidedUI }">
               <div [ngClass]="{ 'float-start display-flex  ': stixService.guidedUI }">
                 <span class="nowrap" [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }">
-                  <p class="input-header">{{ questionLabel(question) }}</p>
+                  <p class="input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
                 <input
                   *ngIf="stixService.guidedUI"
@@ -652,7 +674,10 @@
                   class="nowrap input-header"
                   [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }"
                 >
-                  <p>{{ questionLabel(question) }}</p>
+                  <p>
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
               </div>
             </div>
@@ -693,54 +718,58 @@
               </div>
             </div>
           </div>
-          <div
-            *ngIf="
-              this.stixService.modalObjectArray && this.stixService.modalObjectArray.length > 0
-            "
-            class="row"
-          >
-            <div class="col" style="text-decoration: none !important">
-              <!-- template for json   -->
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of this.stixService.modalObjectArray; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getBody_MultipartHeading(x) }}
+          <div class="row">
+            <div class="col">
+              @if (this.stixService.modalObjectArray?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (x of this.stixService.modalObjectArray; track $index; let i = $index) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ getBody_MultipartHeading(x) }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              (click)="editModalObject(x, 'body_multipart', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        (click)="editModalObject(x, 'body_multipart', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -759,7 +788,10 @@
             <div class="col-12 p-0" [ngClass]="{ 'display-inline-flex': stixService.guidedUI }">
               <div [ngClass]="{ 'float-start display-flex': stixService.guidedUI }">
                 <span class="" [ngClass]="{ 'mt-1 pe-1': stixService.guidedUI }">
-                  <p class="nowrap input-header">{{ questionLabel(question) }}</p>
+                  <p class="nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
               </div>
               <div class="input-group" [ngClass]="{ 'float-start': stixService.guidedUI }">
@@ -836,7 +868,10 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="nowrap input-header">{{ questionLabel(question) }}</p>
+                <p class="nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
               </div>
               <div
                 id="{{ question.key }}_error"
@@ -873,54 +908,60 @@
               </ng-container>
             </div>
           </div>
-          <div
-            *ngIf="
-              this.stixService.modalObjectArray && this.stixService.modalObjectArray.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of this.stixService.modalObjectArray; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ x.name || "No Name" }}
+              @if (this.stixService.modalObjectArray?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (x of this.stixService.modalObjectArray; track $index; let i = $index) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ x.name || "No Name" }}</span>
+                          <span class="imx-item-secondary">{{ x.data_type }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              id="{{ question.key }}_list{{ i }}_edit"
+                              (click)="editModalObject(x, 'windows_value', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        id="{{ question.key }}_list{{ i }}_edit"
-                        (click)="editModalObject(x, 'windows_value', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -938,7 +979,10 @@
           <div class="row w-100 m-0">
             <div class="col-12 p-0">
               <span class="tooltipright">
-                <p class="float-start input-header">{{ questionLabel(question) }}</p>
+                <p class="float-start input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
                 <span class="float-start" *ngIf="tooltip">
                   <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
                   <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -1017,11 +1061,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip3"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip3>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -1060,54 +1117,59 @@
               {{ validationMessage }}
             </div>
           </div>
-          <div
-            *ngIf="
-              this.stixService.modalObjectArray && this.stixService.modalObjectArray.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of this.stixService.modalObjectArray; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ x.lang }}
+              @if (this.stixService.modalObjectArray?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (x of this.stixService.modalObjectArray; track $index; let i = $index) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ x.lang }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              id="{{ question.key }}_list{{ i }}_edit"
+                              (click)="editModalObject(x, 'language_contents', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        id="{{ question.key }}_list{{ i }}_edit"
-                        (click)="editModalObject(x, 'language_contents', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -1127,7 +1189,8 @@
               <div [ngClass]="{ 'float-start display-flex  ': stixService.guidedUI }">
                 <span class="tooltipright d-flex" id="{{ question.key }}-title">
                   <p class="float-start nowrap input-header" title="{{ description }}">
-                    {{ questionLabel(question) }}
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                   </p>
                   <span class="float-start icon-height" *ngIf="tooltip">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
@@ -1194,12 +1257,23 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
                 <p class="float-start nowrap input-header" title="{{ description }}">
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip4"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip4>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -1235,47 +1309,41 @@
               </div>
             </div>
           </div>
-          <div
-            class="row"
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-          >
+          <div class="row">
             <div class="col-12">
-              <!-- template -->
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get(question.key);
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    id="{{ question.key }}_list{{ i }}"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -1289,11 +1357,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title" class="d-flex">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip5"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip5>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -1393,11 +1474,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip6"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip6>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -1412,19 +1506,26 @@
           <div class="row">
             <div class="col-12 d-flex input-group">
               <ng-container *ngIf="!question.readonly && !stixService.guidedUI">
-                <select
+                <input
+                  type="text"
                   [id]="question.key"
-                  *ngSwitchCase="'ov-array'"
+                  class="form-control ov-array"
+                  [placeholder]="trimLabel(question.label)"
                   [(ngModel)]="newString"
-                  [ngClass]="{ 'select-placeholder': emptyDropdown() }"
                   [formControlName]="question.key"
-                  class="form-control form-select ov-array"
+                  [matAutocomplete]="ovArrayAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions(newString)"
+                />
+                <mat-autocomplete
+                  #ovArrayAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
                 >
-                  <option disabled selected value="">{{ trimLabel(question.label) }}</option>
-                  <option *ngFor="let opt of question.options" [value]="opt.key">
+                  <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                     {{ opt.value }}
-                  </option>
-                </select>
+                  </mat-option>
+                </mat-autocomplete>
               </ng-container>
               <input
                 *ngIf="question.readonly && !stixService.guidedUI"
@@ -1447,46 +1548,41 @@
               </ng-container>
             </div>
           </div>
-          <div
-            class="row"
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-          >
+          <div class="row">
             <div class="col-12">
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get(question.key);
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                        id="{{ question.key }}_list{{ i }}_delete"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -1500,7 +1596,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start icon-height" *ngIf="tooltip">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -1531,10 +1630,14 @@
               (change)="this.updateTimezone(question.key, timezone.value)"
               #timezone
             >
-              <option hidden selected style="color: rgb(177, 177, 177)" value="Select Time Zone">
+              <option hidden style="color: rgb(177, 177, 177)" value="Select Time Zone">
                 Select Time Zone
               </option>
-              <option *ngFor="let tz of this.stixService.timeZoneOptions" value="{{ tz }}">
+              <option
+                *ngFor="let tz of this.stixService.timeZoneOptions"
+                value="{{ tz }}"
+                [selected]="tz === selectedTimezone(question.key)"
+              >
                 {{ this.stixService.formattedTimeZoneOptions[tz] }}
               </option>
             </select>
@@ -1557,11 +1660,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip7"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip7>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -1587,22 +1703,18 @@
                   <select
                     class="form-control form-select add-right"
                     id="{{ question.key }}_timezone"
-                    [ngClass]="{
-                      'invalid-input': !isValid,
-                      'select-placeholder': !this.stixService.timezones[question.key],
-                    }"
+                    [ngClass]="{ 'invalid-input': !isValid }"
                     (change)="this.updateTimezone(question.key, timezone.value)"
                     #timezone
                   >
-                    <option
-                      hidden
-                      selected
-                      style="color: rgb(177, 177, 177)"
-                      value="Select Time Zone"
-                    >
+                    <option hidden style="color: rgb(177, 177, 177)" value="Select Time Zone">
                       Select Time Zone
                     </option>
-                    <option *ngFor="let tz of this.stixService.timeZoneOptions" value="{{ tz }}">
+                    <option
+                      *ngFor="let tz of this.stixService.timeZoneOptions"
+                      value="{{ tz }}"
+                      [selected]="tz === selectedTimezone(question.key)"
+                    >
                       {{ this.stixService.formattedTimeZoneOptions[tz] }}
                     </option>
                   </select>
@@ -1638,7 +1750,10 @@
           <div class="row w-100 m-0">
             <div class="col-12 p-0" [ngClass]="{ 'display-flex': stixService.guidedUI }">
               <span class="input-group-text">
-                <p>{{ questionLabel(question) }}</p>
+                <p>
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
               </span>
               <div class="input-group">
                 <input
@@ -1693,13 +1808,17 @@
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
         <p class="float-start nowrap input-header" *ngIf="revocation && question.key === 'revoked'">
-          <mark>{{ questionLabel(question) }}</mark>
+          <mark
+            >{{ questionLabel(question)
+            }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></mark
+          >
         </p>
         <p
           class="float-start nowrap input-header"
           *ngIf="!(revocation && question.key === 'revoked')"
         >
-          {{ questionLabel(question) }}
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
         </p>
         <span class="float-start icon-height" *ngIf="tooltip">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
@@ -1737,18 +1856,32 @@
                   class="float-start nowrap input-header"
                   *ngIf="revocation && question.key === 'revoked'"
                 >
-                  <mark>{{ questionLabel(question) }}</mark>
+                  <mark
+                    >{{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></mark
+                  >
                 </p>
                 <p
                   class="float-start nowrap input-header"
                   *ngIf="!(revocation && question.key === 'revoked')"
                 >
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip8"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip8>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -1762,21 +1895,30 @@
                 [type]="question.type"
                 readonly
               />
-              <select
-                *ngIf="!question.readonly"
-                [id]="question.key"
-                [formControlName]="question.key"
-                class="form-control form-select dropdown"
-                [multiple]="question.multiple"
-                [disabled]="question.readonly"
-                [ngClass]="{ 'is-invalid': !isValid, 'select-placeholder': emptyDropdown() }"
-                (ngModelChange)="inputUpdate($event)"
-              >
-                <option value="">{{ trimLabel(question.label) }}</option>
-                <option *ngFor="let opt of question.options" [value]="opt.key">
-                  {{ opt.value }}
-                </option>
-              </select>
+              <ng-container *ngIf="!question.readonly">
+                <input
+                  type="text"
+                  [id]="question.key"
+                  [formControlName]="question.key"
+                  class="form-control dropdown"
+                  [placeholder]="trimLabel(question.label)"
+                  [ngClass]="{ 'is-invalid': !isValid }"
+                  [matAutocomplete]="dropdownAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions('')"
+                  (blur)="clearInvalidOption()"
+                />
+                <mat-autocomplete
+                  #dropdownAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value); inputUpdate($event)"
+                >
+                  <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
+                    {{ opt.value }}
+                  </mat-option>
+                </mat-autocomplete>
+              </ng-container>
 
               <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
                 {{ validationMessage }}
@@ -1799,13 +1941,17 @@
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
         <p class="float-start nowrap input-header" *ngIf="revocation && question.key === 'revoked'">
-          <mark>{{ questionLabel(question) }}</mark>
+          <mark
+            >{{ questionLabel(question)
+            }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></mark
+          >
         </p>
         <p
           class="float-start nowrap input-header"
           *ngIf="!(revocation && question.key === 'revoked')"
         >
-          {{ questionLabel(question) }}
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
         </p>
         <span class="float-start icon-height" *ngIf="tooltip">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
@@ -1843,18 +1989,32 @@
                   class="float-start nowrap input-header"
                   *ngIf="revocation && question.key === 'revoked'"
                 >
-                  <mark>{{ questionLabel(question) }}</mark>
+                  <mark
+                    >{{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></mark
+                  >
                 </p>
                 <p
                   class="float-start nowrap input-header"
                   *ngIf="!(revocation && question.key === 'revoked')"
                 >
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip9"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip9>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -1869,21 +2029,30 @@
                 [type]="question.type"
                 readonly
               />
-              <select
-                [ngClass]="{ 'is-invalid': !isValid, 'select-placeholder': emptyDropdown() }"
-                *ngIf="!question.readonly"
-                [id]="question.key"
-                [formControlName]="question.key"
-                class="form-control form-select dropdown"
-                [multiple]="question.multiple"
-                [disabled]="question.readonly"
-                (change)="isMultipart()"
-              >
-                <option selected value="" hidden>{{ trimLabel(question.label) }}</option>
-                <option *ngFor="let opt of question.options" [value]="opt.key">
-                  {{ opt.value }}
-                </option>
-              </select>
+              <ng-container *ngIf="!question.readonly">
+                <input
+                  type="text"
+                  [id]="question.key"
+                  [formControlName]="question.key"
+                  class="form-control dropdown"
+                  [placeholder]="trimLabel(question.label)"
+                  [ngClass]="{ 'is-invalid': !isValid }"
+                  [matAutocomplete]="nonBlankAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions('')"
+                  (blur)="clearInvalidOption()"
+                />
+                <mat-autocomplete
+                  #nonBlankAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value); isMultipart()"
+                >
+                  <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
+                    {{ opt.value }}
+                  </mat-option>
+                </mat-autocomplete>
+              </ng-container>
               <div class="invalid-feedback" *ngIf="!isValid">
                 {{ validationMessage }}
               </div>
@@ -1896,7 +2065,10 @@
     <!-- Dropdown Summary (Not Used)-->
     <div class="input-group" *ngSwitchCase="'dropdownsum'">
       <span class="input-group-text">
-        <b>{{ questionLabel(question) }}</b>
+        <b
+          >{{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></b
+        >
       </span>
       <ng-container *ngIf="!question.readonly">
         <select
@@ -1936,7 +2108,8 @@
                   [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                 >
                   <p class="float-start nowrap input-header" title="{{ description }}">
-                    {{ questionLabel(question) }}
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                   </p>
                   <span class="float-start icon-height" *ngIf="tooltip">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
@@ -2023,12 +2196,23 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
                 <p class="float-start nowrap input-header" title="{{ description }}">
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip10"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip10>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -2049,7 +2233,7 @@
                   [readonly]="question.readonly"
                 />
 
-                <mat-autocomplete #referenceArrayAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #referenceArrayAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option
                     *ngIf="dynamicForm.question_type === 'report'"
                     [value]="'Add all objects'"
@@ -2098,7 +2282,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <fa-icon class="ps-1 float-start icon-height input-header" [icon]="faInfoCircle"> </fa-icon>
         <span class="toolttext"
           >Dropdown option will become available once valid<br />Source Reference ID and Target
@@ -2137,11 +2324,22 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start tooltipright">
-                  <fa-icon class="ps-1 float-start icon-height input-header" [icon]="faInfoCircle">
-                  </fa-icon>
-                  <span class="toolttext"
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip11"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip11>
+                  <span
                     >Dropdown option will become available once valid<br />Source Reference ID and
                     Target Reference ID<br />are provided (per STIX 2.1
                     <a
@@ -2150,7 +2348,7 @@
                     >).<br />Use the text box on the right to manually<br />enter a custom
                     relationship type.</span
                   >
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -2170,7 +2368,7 @@
                 [readonly]="question.readonly"
               />
 
-              <mat-autocomplete #relationshipAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #relationshipAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of relationshipOptions" [value]="opt">
                   {{ opt }}
                 </mat-option>
@@ -2195,7 +2393,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <fa-icon class="ps-1 float-start input-header" [icon]="faInfoCircle"> </fa-icon>
         <span *ngIf="!tooltip" class="toolttext">
           Dropdown option displays objects currently in the bundle.<br />Use the text box on the
@@ -2238,17 +2439,29 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <span *ngIf="!tooltip" class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip12"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip12>
+                  <span *ngIf="!tooltip">
                     Dropdown option displays objects currently in the bundle.<br />Use the text box
                     on the right to manually<br />enter a custom relationship type.
                   </span>
                   <span *ngIf="tooltip">
-                    <div class="toolttext" [innerHTML]="tooltip"></div>
+                    <div [innerHTML]="tooltip"></div>
                   </span>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -2268,7 +2481,7 @@
                 [readonly]="question.readonly"
               />
 
-              <mat-autocomplete #bundleAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #bundleAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt['id']">
                   {{ getObjDisplayName(opt) }}
                 </mat-option>
@@ -2289,7 +2502,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start" *ngIf="!tooltip" class="toolttext text-center">
           Dropdown option displays identities currently in the bundle.<br />Use the text box on the
           right to manually<br />enter a custom identity.
@@ -2320,37 +2536,58 @@
         <div class="col">
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end">
-              <span id="{{ question.key }}_title" class="tooltipright">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start" *ngIf="!tooltip" class="toolttext text-center">
-                  Dropdown option displays identities currently in the bundle.<br />Use the text box
-                  on the right to manually<br />enter a custom identity.
-                </span>
-                <span *ngIf="tooltip" class="">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+              <span id="{{ question.key }}_title">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="identityTip"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #identityTip>
+                  <span *ngIf="!tooltip">
+                    Dropdown option displays identities currently in the bundle.<br />Use the text
+                    box on the right to manually<br />enter a custom identity.
+                  </span>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                </ng-template>
               </span>
             </div>
           </div>
           <div class="row">
             <div class="col-12">
-              <select
+              <input
+                type="text"
                 id="identities"
                 [formControlName]="question.key"
-                class="form-control form-select dropdown"
+                class="form-control dropdown"
+                [placeholder]="trimLabel(question.label)"
                 [ngClass]="{
                   'mt--2': !stixService.guidedUI,
                   'is-invalid': !isValid && validationMessage,
                 }"
                 [(ngModel)]="question.relString"
-                [disabled]="question.readonly"
+                [readonly]="question.readonly"
+                [matAutocomplete]="identityAuto"
+                (ngModelChange)="filterOptions($event)"
+                (focus)="filterOptions('')"
+              />
+              <mat-autocomplete
+                #identityAuto="matAutocomplete"
+                class="imx-autocomplete"
+                [displayWith]="displayOption"
               >
-                <option value=""></option>
-                <option *ngFor="let opt of question.options" [value]="opt.key">
+                <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
                   {{ opt.value }}
-                </option>
-              </select>
+                </mat-option>
+              </mat-autocomplete>
               <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
                 {{ validationMessage }}
               </div>
@@ -2372,7 +2609,10 @@
             <div class="col-12 p-0" [ngClass]="{ 'display-inline-flex': stixService.guidedUI }">
               <div [ngClass]="{ 'float-start display-flex  ': stixService.guidedUI }">
                 <span class="nowrap" [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }">
-                  <p class="input-header">{{ questionLabel(question) }}</p>
+                  <p class="input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
                 <input
                   *ngIf="stixService.guidedUI"
@@ -2455,7 +2695,10 @@
         <div class="col">
           <div class="col stix-title ms-0 d-flex flex-column">
             <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">{{ questionLabel(question) }}</p>
+              <p class="input-header">
+                {{ questionLabel(question)
+                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+              </p>
               <div class="col">
                 <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
                   <ng-container *ngIf="!question.readonly">
@@ -2477,55 +2720,62 @@
           </div>
 
           <!-- Accordion for Non-Guided -->
-          <div
-            *ngIf="
-              getFilteredModalObjectArray('phone_number') &&
-              getFilteredModalObjectArray('phone_number').length > 0
-            "
-            class="row"
-          >
-            <div class="col" style="text-decoration: none !important">
-              <!-- template for json   -->
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of getFilteredModalObjectArray('phone_number'); let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getIdentityHeading(x, "phone_number") }}
+          <div class="row">
+            <div class="col">
+              @if (getFilteredModalObjectArray("phone_number")?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    x of getFilteredModalObjectArray("phone_number");
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            getIdentityHeading(x, "phone_number")
+                          }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              (click)="editModalObject(x, 'phone_number', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        (click)="editModalObject(x, 'phone_number', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No phone numbers added yet</div>
+              }
             </div>
           </div>
         </div>
@@ -2544,7 +2794,10 @@
             <div class="col-12 p-0" [ngClass]="{ 'display-inline-flex': stixService.guidedUI }">
               <div [ngClass]="{ 'float-start display-flex  ': stixService.guidedUI }">
                 <span class="nowrap" [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }">
-                  <p class="input-header">{{ questionLabel(question) }}</p>
+                  <p class="input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
                 <input
                   *ngIf="stixService.guidedUI"
@@ -2627,7 +2880,10 @@
         <div class="col">
           <div class="col stix-title ms-0 d-flex flex-column">
             <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">{{ questionLabel(question) }}</p>
+              <p class="input-header">
+                {{ questionLabel(question)
+                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+              </p>
               <div class="col">
                 <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
                   <ng-container *ngIf="!question.readonly">
@@ -2649,55 +2905,62 @@
           </div>
 
           <!-- Accordion for Non-Guided -->
-          <div
-            *ngIf="
-              getFilteredModalObjectArray('email_address') &&
-              getFilteredModalObjectArray('email_address').length > 0
-            "
-            class="row"
-          >
-            <div class="col" style="text-decoration: none !important">
-              <!-- template for json   -->
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of getFilteredModalObjectArray('email_address'); let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getIdentityHeading(x, "email_address") }}
+          <div class="row">
+            <div class="col">
+              @if (getFilteredModalObjectArray("email_address")?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    x of getFilteredModalObjectArray("email_address");
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            getIdentityHeading(x, "email_address")
+                          }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              (click)="editModalObject(x, 'email_address', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        (click)="editModalObject(x, 'email_address', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No email addresses added yet</div>
+              }
             </div>
           </div>
         </div>
@@ -2716,7 +2979,10 @@
             <div class="col-12 p-0" [ngClass]="{ 'display-inline-flex': stixService.guidedUI }">
               <div [ngClass]="{ 'float-start display-flex  ': stixService.guidedUI }">
                 <span class="nowrap" [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }">
-                  <p class="input-header">{{ questionLabel(question) }}</p>
+                  <p class="input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
                 <input
                   *ngIf="stixService.guidedUI"
@@ -2799,7 +3065,10 @@
         <div class="col">
           <div class="col stix-title ms-0 d-flex flex-column">
             <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">{{ questionLabel(question) }}</p>
+              <p class="input-header">
+                {{ questionLabel(question)
+                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+              </p>
               <div class="col">
                 <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
                   <ng-container *ngIf="!question.readonly">
@@ -2821,55 +3090,62 @@
           </div>
 
           <!-- Accordion for Non-Guided -->
-          <div
-            *ngIf="
-              getFilteredModalObjectArray('social_media') &&
-              getFilteredModalObjectArray('social_media').length > 0
-            "
-            class="row"
-          >
-            <div class="col" style="text-decoration: none !important">
-              <!-- template for json   -->
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of getFilteredModalObjectArray('social_media'); let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getIdentityHeading(x, "social_media") }}
+          <div class="row">
+            <div class="col">
+              @if (getFilteredModalObjectArray("social_media")?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    x of getFilteredModalObjectArray("social_media");
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            getIdentityHeading(x, "social_media")
+                          }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              (click)="editModalObject(x, 'social_media', i)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        (click)="editModalObject(x, 'social_media', i)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen(question.key + i)">{{
+                        x | json
+                      }}</pre>
                     </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No social media accounts added yet</div>
+              }
             </div>
           </div>
         </div>
@@ -2883,7 +3159,10 @@
         class="tooltipright"
         [ngClass]="{ 'mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="toolttext text-center">
           Dropdown option displays SDOs currently in the bundle.<br />Use the text box on the right
           to manually<br />enter a custom sighting ref.
@@ -2921,15 +3200,26 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start tooltipright">
-                  <fa-icon class="ps-1 float-start icon-height input-header" [icon]="faInfoCircle">
-                  </fa-icon>
-                  <span class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip13"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip13>
+                  <span>
                     Dropdown option displays SDOs currently in the bundle.<br />Use the text box on
                     the right to manually<br />enter a custom sighting ref.
                   </span>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -2949,7 +3239,7 @@
                 [readonly]="question.readonly"
               />
 
-              <mat-autocomplete #sightingAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #sightingAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.key">
                   {{ getObjDisplayName(getObjectById(opt.value)) }}
                 </mat-option>
@@ -2970,15 +3260,27 @@
           <div class="row">
             <div class="col stix-title ms-0 justify-content-center float-end d-flex flex-column">
               <div id="{{ question.key }}_title" class="d-flex">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                  <div *ngIf="!tooltip" class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip14"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip14>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                  <div *ngIf="!tooltip">
                     Dropdown option displays SCOs currently in the bundle.<br />Use the text box on
                     the right to manually<br />enter a custom SCO ref.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3081,15 +3383,27 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                  <div *ngIf="!tooltip" class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip15"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip15>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                  <div *ngIf="!tooltip">
                     Dropdown option displays SCOs currently in the bundle.<br />Use the text box on
                     the right to manually<br />enter a custom SCO ref.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3110,7 +3424,7 @@
                   [readonly]="question.readonly"
                 />
 
-                <mat-autocomplete #scoReferenceAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #scoReferenceAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option *ngFor="let opt of filteredStringArr" [value]="opt['id']">
                     {{ getObjDisplayName(opt) }}
                   </mat-option>
@@ -3142,46 +3456,44 @@
               </div>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get(question.key);
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getObjDisplayName(getObjectById(currentString)) }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            getObjDisplayName(getObjectById(currentString))
+                          }}</span>
+                          <span class="imx-item-secondary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -3199,7 +3511,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start icon-height" *ngIf="tooltip">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -3220,11 +3535,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip16"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip16>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3262,7 +3590,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start icon-height">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -3296,11 +3627,23 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip17"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip17>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -3323,19 +3666,29 @@
                 [type]="question.type"
                 readonly
               />
-              <select
-                *ngIf="!question.readonly"
-                [id]="question.key"
-                [formControlName]="question.key"
-                class="form-control form-select dropdown"
-                [multiple]="question.multiple"
-                [ngClass]="{ 'select-placeholder': emptyDropdown() }"
-              >
-                <option value="" selected>{{ trimLabel(question.label) }}</option>
-                <option *ngFor="let opt of question.options" [value]="opt.key">
-                  {{ opt.value }}
-                </option>
-              </select>
+              <ng-container *ngIf="!question.readonly">
+                <input
+                  type="text"
+                  [id]="question.key"
+                  [formControlName]="question.key"
+                  class="form-control dropdown"
+                  [placeholder]="trimLabel(question.label)"
+                  [matAutocomplete]="tooltipDropdownAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions('')"
+                  (blur)="clearInvalidOption()"
+                />
+                <mat-autocomplete
+                  #tooltipDropdownAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value)"
+                >
+                  <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
+                    {{ opt.value }}
+                  </mat-option>
+                </mat-autocomplete>
+              </ng-container>
             </div>
           </div>
         </div>
@@ -3345,7 +3698,10 @@
     <!-- Tracked Dropdown -->
     <div class="" *ngSwitchCase="'tracked-dropdown'">
       <span *ngIf="stixService.guidedUI" class="tooltipright">
-        <p class="float-start input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start icon-height" *ngIf="tooltip">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -3378,11 +3734,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip18"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip18>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3396,20 +3765,31 @@
                 [type]="question.type"
                 readonly
               />
-              <select
-                *ngIf="!question.readonly"
-                [id]="question.key"
-                [formControlName]="question.key"
-                class="form-control form-select dropdown"
-                [(ngModel)]="question.relString"
-                [multiple]="question.multiple"
-                [ngClass]="{ 'is-invalid': !isValid && validationMessage }"
-              >
-                <option value="" selected>{{ trimLabel(question.label) }}</option>
-                <option *ngFor="let opt of question.options" [value]="opt.key">
-                  {{ opt.value }}
-                </option>
-              </select>
+              <ng-container *ngIf="!question.readonly">
+                <input
+                  type="text"
+                  [id]="question.key"
+                  [formControlName]="question.key"
+                  class="form-control dropdown"
+                  [placeholder]="trimLabel(question.label)"
+                  [(ngModel)]="question.relString"
+                  [ngClass]="{ 'is-invalid': !isValid && validationMessage }"
+                  [matAutocomplete]="trackedDropdownAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions('')"
+                  (blur)="clearInvalidOption()"
+                />
+                <mat-autocomplete
+                  #trackedDropdownAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
+                  (optionSelected)="selectOption($event.option.value)"
+                >
+                  <mat-option *ngFor="let opt of filteredOptions" [value]="opt.key">
+                    {{ opt.value }}
+                  </mat-option>
+                </mat-autocomplete>
+              </ng-container>
               <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
                 {{ validationMessage }}
               </div>
@@ -3435,7 +3815,10 @@
                   [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                   [title]="tooltip"
                 >
-                  <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+                  <p class="float-start nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                   <span class="float-start icon-height">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
                     <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
@@ -3523,15 +3906,27 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                  <div *ngIf="!tooltip" class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip19"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip19>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                  <div *ngIf="!tooltip">
                     Dropdown option displays SCOs currently in the bundle.<br />Use the text box on
                     the right to manually<br />enter a custom SCO ref.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3552,7 +3947,7 @@
                   [readonly]="question.readonly"
                 />
 
-                <mat-autocomplete #scoReferenceAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #scoReferenceAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option *ngFor="let opt of filteredStringArr" [value]="opt['id']">
                     {{ getObjDisplayName(opt) }}
                   </mat-option>
@@ -3590,7 +3985,10 @@
           <div class="row w-100 m-0">
             <div class="col-9">
               <div class="input-group">
-                <span class="input-group-text"> New {{ questionLabel(question) }} </span>
+                <span class="input-group-text">
+                  New {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </span>
                 <input
                   class="form-control"
                   placeholder=""
@@ -3641,7 +4039,10 @@
     <div class="input-group" *ngSwitchCase="'definition'">
       <span class="input-group-text">
         <div class="tooltipright">
-          <b>{{ questionLabel(question) }}</b>
+          <b
+            >{{ questionLabel(question)
+            }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></b
+          >
           <span class="toolttext text-center"
             >Dropdown option displays tlp options.<br />Use the text box on the right to manually<br />enter
             a statement.</span
@@ -3675,11 +4076,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip20"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip20>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -3722,11 +4136,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip21"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip21>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -3754,7 +4181,7 @@
                 [readonly]="question.readonly"
               />
 
-              <mat-autocomplete #mimeAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #mimeAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.key">
                   {{ opt.value }}
                 </mat-option>
@@ -3780,7 +4207,10 @@
                   class="tooltipright"
                   [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                 >
-                  <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+                  <p class="float-start nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                   <span class="float-start icon-height" *ngIf="tooltip">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
                     <div class="toolttext" [innerHTML]="tooltip"></div>
@@ -3874,11 +4304,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div>
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip22"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip22>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -3897,7 +4340,7 @@
                   (ngModelChange)="filterText(question.key)"
                   [matAutocomplete]="hybridArrayAuto"
                 />
-                <mat-autocomplete #hybridArrayAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #hybridArrayAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.key">
                     {{ opt.value }}
                   </mat-option>
@@ -3921,41 +4364,39 @@
               </div>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="let currentString of stixService.stringArrays.get(question.key)"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No protocols added yet</div>
+              }
             </div>
           </div>
         </div>
@@ -3969,7 +4410,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <fa-icon class="float-start ps-1 icon-height input-header" [icon]="faInfoCircle"> </fa-icon>
         <span *ngIf="!tooltip" class="toolttext text-center"
           >Dropdown option displays relevant objects currently in the bundle.<br />Use the text box
@@ -4009,18 +4453,29 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="float-start ps-1 icon-height input-header" [icon]="faInfoCircle">
-                  </fa-icon>
-                  <span *ngIf="!tooltip" class="toolttext text-center"
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip23"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip23>
+                  <span *ngIf="!tooltip"
                     >Dropdown option displays relevant objects currently in the bundle.<br />Use the
                     text box on the right to manually<br />enter an id.</span
                   >
                   <span *ngIf="tooltip">
-                    <div class="toolttext" [innerHTML]="tooltip"></div>
+                    <div [innerHTML]="tooltip"></div>
                   </span>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4041,7 +4496,7 @@
                 type="text"
               />
 
-              <mat-autocomplete #hybridAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #hybridAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.id">
                   {{ getObjDisplayName(opt) }}
                 </mat-option>
@@ -4070,7 +4525,10 @@
                   class="tooltipright"
                   [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                 >
-                  <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+                  <p class="float-start nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                   <fa-icon class="float-start ps-1 icon-height input-header" [icon]="faInfoCircle">
                   </fa-icon>
                   <span *ngIf="!tooltip" class="toolttext"
@@ -4173,17 +4631,29 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <span *ngIf="!tooltip" class="toolttext"
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip24"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip24>
+                  <span *ngIf="!tooltip"
                     >SROs and SCOs in the bundle will be in dropdown -<br />use the box on the right
                     for custom entries.</span
                   >
                   <span *ngIf="tooltip">
-                    <div class="toolttext" [innerHTML]="tooltip"></div>
+                    <div [innerHTML]="tooltip"></div>
                   </span>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4203,7 +4673,7 @@
                   [matAutocomplete]="hybridArrayAuto"
                 />
 
-                <mat-autocomplete #hybridArrayAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #hybridArrayAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.id">
                     {{ getObjDisplayName(opt) }}
                   </mat-option>
@@ -4225,46 +4695,41 @@
               </div>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get(question.key);
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -4282,13 +4747,22 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title" class="d-flex">
                 <p class="float-start nowrap input-header">Hash</p>
-                <span class="float-start tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext">
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip25"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip25>
+                  <div>
                     Cryptographic hash key/algorithm used to encrypt the URL.<br />Use [ MD5,
                     SHA-256, or SHA-512 ] whenever possible.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4397,13 +4871,22 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
                 <p class="float-start nowrap input-header">Hash</p>
-                <span class="float-start tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext">
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip26"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip26>
+                  <div>
                     Cryptographic hash key/algorithm used to encrypt the URL.<br />Use [ MD5,
                     SHA-256, or SHA-512 ] whenever possible.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4476,56 +4959,45 @@
         </div>
       </div>
 
-      <div
-        class="row pb-3"
-        *ngIf="
-          stixService.stringArrays.get(question.key) &&
-          stixService.stringArrays.get(question.key)!.length > 0
-        "
-      >
-        <div class="col">
-          <accordion>
-            <accordion-group
-              *ngFor="
-                let currentString of stixService.stringArrays.get(question.key);
-                let i = index
-              "
-              [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-              [isDisabled]="true"
-            >
-              <div
-                id="{{ question.key }}_list{{ i }}"
-                class="row justify-content-between d-flex pt-0 pb-0"
-                accordion-heading
-                type="button"
-              >
-                <div class="col d-flex justify-content-between align-items-center">
-                  <div class="btn btn-link">
-                    {{ currentString }}
+      @if (stixService.stringArrays.get(question.key)?.length) {
+        <div class="row pb-3">
+          <div class="col">
+            <div class="list-group list-group-flush imx-item-list mt-2">
+              @for (
+                currentString of stixService.stringArrays.get(question.key);
+                track $index;
+                let i = $index
+              ) {
+                <div class="list-group-item">
+                  <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                    <span class="imx-item-text">
+                      <span class="imx-item-primary">{{ currentString }}</span>
+                    </span>
+                    <span class="imx-item-actions">
+                      <button
+                        id="{{ question.key }}_list{{ i }}_delete"
+                        class="btn btn-fa-sm btn-color"
+                        type="button"
+                        [disabled]="question.readonly"
+                        (click)="deleteString(currentString, question.key)"
+                        aria-label="Delete"
+                      >
+                        <fa-icon [icon]="faTrash"></fa-icon>
+                      </button>
+                    </span>
                   </div>
-                  <button
-                    id="{{ question.key }}_list{{ i }}_delete"
-                    class="btn btn-fa-sm btn-color list-trash"
-                    type="button"
-                    [disabled]="question.readonly"
-                    (click)="deleteString(currentString, question.key)"
-                  >
-                    <fa-icon [icon]="faTrash"></fa-icon>
-                  </button>
                 </div>
-              </div>
-            </accordion-group>
-          </accordion>
+              }
+            </div>
+          </div>
         </div>
-      </div>
-      <div
-        class="row pb-3"
-        *ngIf="
-          !stixService.guidedUI &&
-          (!stixService.stringArrays.get(question.key) ||
-            !stixService.stringArrays.get(question.key)?.length)
-        "
-      ></div>
+      } @else if (!stixService.guidedUI) {
+        <div class="row pb-3">
+          <div class="col">
+            <div class="imx-empty mt-2">No hashes added yet</div>
+          </div>
+        </div>
+      }
     </div>
 
     <!-- Reference -->
@@ -4539,7 +5011,10 @@
         class="tooltipright"
         [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
       >
-        <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+        <p class="float-start nowrap input-header">
+          {{ questionLabel(question)
+          }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+        </p>
         <span class="float-start icon-height">
           <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
           <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
@@ -4586,16 +5061,27 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
                 <p class="float-start nowrap input-header" title="{{ description }}">
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                  <div *ngIf="!tooltip" class="toolttext">
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip27"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip27>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                  <div *ngIf="!tooltip">
                     Valid reference types in the bundle will be in dropdown -<br />use the box on
                     the right for custom entries.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4615,7 +5101,7 @@
                 [readonly]="question.readonly"
               />
 
-              <mat-autocomplete #referenceArrayAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #referenceArrayAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt['id']">
                   {{ getObjDisplayName(opt) }}
                 </mat-option>
@@ -4640,7 +5126,10 @@
                   class="tooltipright"
                   [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                 >
-                  <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+                  <p class="float-start nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                   <span class="float-start icon-height">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
                     <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
@@ -4764,15 +5253,27 @@
             <div class="">
               <div class="col stix-title ms-0 justify-content-center float-end d-flex flex-column">
                 <div id="{{ question.key }}_title" class="d-flex">
-                  <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                  <span class="float-start icon-height tooltipright">
-                    <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                    <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                    <div *ngIf="!tooltip" class="toolttext">
+                  <p class="float-start nowrap input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
+                  <button
+                    type="button"
+                    class="imx-info float-start ms-1 mt-1"
+                    aria-label="More information"
+                    container="body"
+                    tooltipClass="imx-tooltip imx-tooltip-wide"
+                    [ngbTooltip]="tip28"
+                  >
+                    <fa-icon [icon]="faInfoCircle"></fa-icon>
+                  </button>
+                  <ng-template #tip28>
+                    <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                    <div *ngIf="!tooltip">
                       Relevant objects in the bundle will be in dropdown -<br />use the box on the
                       right for custom entries.
                     </div>
-                  </span>
+                  </ng-template>
                 </div>
               </div>
             </div>
@@ -4868,15 +5369,27 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                <span class="float-start icon-height tooltipright">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                  <div *ngIf="!tooltip" class="toolttext">
+                <p class="float-start nowrap input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip29"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip29>
+                  <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                  <div *ngIf="!tooltip">
                     Relevant objects in the bundle will be in dropdown -<br />use the box on the
                     right for custom entries.
                   </div>
-                </span>
+                </ng-template>
               </div>
             </div>
           </div>
@@ -4896,7 +5409,7 @@
                   type="text"
                   [readonly]="question.readonly"
                 />
-                <mat-autocomplete #refArrAuto="matAutocomplete" class="autocomplete">
+                <mat-autocomplete #refArrAuto="matAutocomplete" class="imx-autocomplete">
                   <mat-option *ngFor="let opt of filteredStringArr" [value]="opt.id">
                     {{ getObjDisplayName(opt) }}
                   </mat-option>
@@ -4941,7 +5454,10 @@
                     class="tooltipright"
                     [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
                   >
-                    <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
+                    <p class="float-start nowrap input-header">
+                      {{ questionLabel(question)
+                      }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                    </p>
                     <span class="float-start toolttext text-center">{{ question.tooltip }}</span>
                   </span>
                   <input
@@ -5028,7 +5544,10 @@
               class="tooltipright"
               [ngClass]="{ 'display-flex mt-1 pe-1': stixService.guidedUI }"
             >
-              <p class="float-start nowrap input-header">{{ questionLabel(question) }} Key</p>
+              <p class="float-start nowrap input-header">
+                {{ questionLabel(question)
+                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span> Key
+              </p>
               <span class="float-start icon-height">
                 <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
                 <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
@@ -5053,7 +5572,10 @@
           >
             <div [ngClass]="{ 'display-flex  ': stixService.guidedUI }">
               <span class="nowrap" [ngClass]="{ 'mt-1 pe-1': stixService.guidedUI }">
-                <p class="input-header">{{ questionLabel(question) }} Value</p>
+                <p class="input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span> Value
+                </p>
               </span>
               <input
                 *ngIf="stixService.guidedUI"
@@ -5123,11 +5645,23 @@
               <div class="row">
                 <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
                   <div id="{{ question.key }}_title">
-                    <p class="float-start nowrap input-header">{{ questionLabel(question) }}</p>
-                    <span class="float-start icon-height tooltipright">
-                      <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                      <div class="toolttext" *ngIf="tooltip" [innerHTML]="tooltip"></div>
-                    </span>
+                    <p class="float-start nowrap input-header">
+                      {{ questionLabel(question)
+                      }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                    </p>
+                    <button
+                      type="button"
+                      class="imx-info float-start ms-1 mt-1"
+                      aria-label="More information"
+                      container="body"
+                      tooltipClass="imx-tooltip imx-tooltip-wide"
+                      [ngbTooltip]="tip30"
+                    >
+                      <fa-icon [icon]="faInfoCircle"></fa-icon>
+                    </button>
+                    <ng-template #tip30>
+                      <div *ngIf="tooltip" [innerHTML]="tooltip"></div>
+                    </ng-template>
                   </div>
 
                   <div id="{{ question.key }}_error" class="errorMessage warning-message ps-2">
@@ -5175,46 +5709,41 @@
               </div>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get(question.key);
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, question.key)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">
+                  No {{ questionLabel(question) | lowercase }} added yet
+                </div>
+              }
             </div>
           </div>
         </div>
@@ -5231,7 +5760,10 @@
           <div class="row w-100 m-0">
             <div class="col-12 p-0" [ngClass]="{ 'display-flex ': stixService.guidedUI }">
               <span [ngClass]="{ 'nowrap mt-1 pe-1': stixService.guidedUI }">
-                <p class="pb-no-span input-header">{{ questionLabel(question) }}</p>
+                <p class="pb-no-span input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
               </span>
               <div class="input-group">
                 <select
@@ -5269,7 +5801,24 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 input-header float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="float-start nowrap pb-no-span">{{ questionLabel(question) }}</p>
+                <p class="float-start nowrap pb-no-span">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="killChainTip"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #killChainTip>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
               <div
                 id="{{ question.key }}_error"
@@ -5292,7 +5841,7 @@
                 [matAutocomplete]="killChainAuto"
                 [(ngModel)]="question.value"
               />
-              <mat-autocomplete #killChainAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #killChainAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of filteredStringArr" [value]="opt">
                   {{ opt }}
                 </mat-option>
@@ -5319,7 +5868,8 @@
                   [ngClass]="{ 'display-flex nowrap mt-1 pe-1': stixService.guidedUI }"
                 >
                   <p class="float-start input-header" title="{{ description }}">
-                    {{ questionLabel(question) }}
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                   </p>
                   <span class="float-start" *ngIf="tooltip">
                     <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
@@ -5408,12 +5958,23 @@
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
                 <p class="float-start input-header" title="{{ description }}">
-                  {{ questionLabel(question) }}
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
                 </p>
-                <span class="float-start tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip31"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip31>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
 
               <div
@@ -5439,7 +6000,7 @@
                 (ngModelChange)="filterText('phase_name')"
                 [readonly]="!question.relString"
               />
-              <mat-autocomplete #phaseNameAuto="matAutocomplete" class="autocomplete">
+              <mat-autocomplete #phaseNameAuto="matAutocomplete" class="imx-autocomplete">
                 <mat-option *ngFor="let opt of getPhaseNames()" [value]="opt">
                   {{ opt }}
                 </mat-option>
@@ -5466,46 +6027,55 @@
               </ng-container>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get('killChain') &&
-              stixService.stringArrays.get('killChain')!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="
-                    let currentString of stixService.stringArrays.get('killChain');
-                    let i = index
-                  "
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="true"
-                >
-                  <div
-                    id="{{ question.key }}_list{{ i }}"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ currentString }}
+              @if (stixService.stringArrays.get("killChain")?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get("killChain");
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{
+                            killChainPhase(currentString).phase_name
+                          }}</span>
+                          <span class="imx-item-secondary">{{
+                            killChainPhase(currentString).kill_chain_name
+                          }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson('killChain' + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            id="{{ question.key }}_list{{ i }}_delete"
+                            [disabled]="question.readonly"
+                            (click)="deleteString(currentString, 'killChain')"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
                       </div>
-                      <button
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        id="{{ question.key }}_list{{ i }}_delete"
-                        [disabled]="question.readonly"
-                        (click)="deleteString(currentString, 'killChain')"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
+                      <pre class="imx-item-json" [hidden]="!isJsonOpen('killChain' + i)">{{
+                        killChainPhase(currentString) | json
+                      }}</pre>
                     </div>
-                  </div>
-                </accordion-group>
-              </accordion>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No kill chain phases added yet</div>
+              }
             </div>
           </div>
         </div>
@@ -5632,24 +6202,34 @@
         <div class="col">
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
-              <p id="{{ question.key }}_title" class="pb-no-span input-header">Extension Type*</p>
+              <p id="{{ question.key }}_title" class="pb-no-span input-header">
+                Extension Type<span class="imx-required">&nbsp;*</span>
+              </p>
             </div>
           </div>
           <div class="row">
             <div class="col d-flex">
               <ng-container *ngIf="!question.readonly">
-                <select
+                <input
+                  type="text"
                   [id]="question.key"
-                  *ngSwitchCase="'extension-type'"
+                  class="form-control extension-type add-left no-border-right me-0"
+                  [placeholder]="trimLabel(question.label)"
                   [(ngModel)]="newString"
                   [formControlName]="question.key"
-                  class="form-control form-select extension-type add-left no-border-right me-0"
+                  [matAutocomplete]="extensionTypeAuto"
+                  (ngModelChange)="filterOptions($event)"
+                  (focus)="filterOptions(newString)"
+                />
+                <mat-autocomplete
+                  #extensionTypeAuto="matAutocomplete"
+                  class="imx-autocomplete"
+                  [displayWith]="displayOption"
                 >
-                  <option value="">{{ trimLabel(question.label) }}</option>
-                  <option *ngFor="let opt of getExtTypeOpt(question.options)" [value]="opt.key">
+                  <mat-option *ngFor="let opt of getExtTypeOpt(filteredOptions)" [value]="opt.key">
                     {{ opt.value }}
-                  </option>
-                </select>
+                  </mat-option>
+                </mat-autocomplete>
               </ng-container>
               <input
                 *ngIf="question.readonly"
@@ -5673,95 +6253,92 @@
               </ng-container>
             </div>
           </div>
-          <div
-            *ngIf="
-              stixService.stringArrays.get(question.key) &&
-              stixService.stringArrays.get(question.key)!.length > 0
-            "
-            class="row"
-          >
+          <div class="row">
             <div class="col-12">
-              <div
-                *ngFor="
-                  let currentString of stixService.stringArrays.get(question.key);
-                  let i = index
-                "
-                class="panel card accordion-panel-class mt-2 no-btn-decoration"
-              >
-                <div id="{{ question.key }}_list{{ i }}" class="panel-heading card-header">
-                  <div class="panel-title">
-                    <div role="button" class="justify-content-between">
-                      <div class="row">
-                        <div class="col-12 justify-content-between d-flex">
-                          <button type="button" class="btn btn-link">
-                            {{ currentString }}
-                          </button>
+              @if (stixService.stringArrays.get(question.key)?.length) {
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (
+                    currentString of stixService.stringArrays.get(question.key);
+                    track $index;
+                    let i = $index
+                  ) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ currentString }}</span>
+                        </span>
+                        <span class="imx-item-actions">
                           <button
                             id="{{ question.key }}_list{{ i }}_delete"
                             type="button"
-                            class="btn btn-fa-sm btn-color list-trash"
+                            class="btn btn-fa-sm btn-color"
                             (click)="deleteString(currentString, question.key)"
+                            aria-label="Delete"
                           >
                             <fa-icon [icon]="faTrash"></fa-icon>
                           </button>
-                        </div>
+                        </span>
                       </div>
                     </div>
-                  </div>
+                  }
+                </div>
+              } @else {
+                <div class="imx-empty mt-2">No extension types added yet</div>
+              }
+            </div>
+          </div>
+          @if (this.stixService.modalObjectArray?.length) {
+            <div class="row">
+              <div class="col">
+                <div class="list-group list-group-flush imx-item-list mt-2">
+                  @for (x of this.stixService.modalObjectArray; track $index; let i = $index) {
+                    <div class="list-group-item">
+                      <div class="imx-item" id="{{ question.key }}_second_list{{ i }}">
+                        <span class="imx-item-text">
+                          <span class="imx-item-primary">{{ getHeading(x) }}</span>
+                        </span>
+                        <span class="imx-item-actions">
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="toggleJson(question.key + '_second' + i)"
+                            aria-label="Toggle raw JSON"
+                          >
+                            {{ "{ }" }}
+                          </button>
+                          @if (!this.stixService.customObjReadOnly) {
+                            <button
+                              type="button"
+                              class="btn btn-fa-sm btn-color"
+                              id="{{ question.key }}_second_list{{ i }}_edit"
+                              (click)="this.editModalObject(x, custom_obj)"
+                              aria-label="Edit"
+                            >
+                              <fa-icon [icon]="faEdit"></fa-icon>
+                            </button>
+                            <button
+                              id="{{ question.key }}_second_list{{ i }}_delete"
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              [disabled]="question.readonly"
+                              (click)="deleteModalObject(x)"
+                              aria-label="Delete"
+                            >
+                              <fa-icon [icon]="faTrash"></fa-icon>
+                            </button>
+                          }
+                        </span>
+                      </div>
+                      <pre
+                        class="imx-item-json"
+                        [hidden]="!isJsonOpen(question.key + '_second' + i)"
+                        >{{ x | json }}</pre>
+                    </div>
+                  }
                 </div>
               </div>
             </div>
-          </div>
-          <div
-            *ngIf="
-              this.stixService.modalObjectArray && this.stixService.modalObjectArray.length > 0
-            "
-            class="row"
-          >
-            <div class="col">
-              <accordion>
-                <accordion-group
-                  *ngFor="let x of this.stixService.modalObjectArray; let i = index"
-                  tabindex="0"
-                  [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                  [isDisabled]="false"
-                >
-                  <div
-                    id="{{ question.key }}_second_list{{ i }}"
-                    *ngIf="!this.stixService.customObjReadOnly"
-                    class="row justify-content-between d-flex pt-0 pb-0"
-                    accordion-heading
-                    type="button"
-                  >
-                    <div class="col d-flex justify-content-between align-items-center">
-                      <div class="btn btn-link">
-                        {{ getHeading(x) }}
-                      </div>
-                      <button
-                        type="button"
-                        class="btn btn-fa-sm btn-color me-2 list-trash"
-                        id="{{ question.key }}_second_list{{ i }}_edit"
-                        (click)="this.editModalObject(x, custom_obj)"
-                      >
-                        <fa-icon [icon]="faEdit"></fa-icon>
-                      </button>
-                      <button
-                        id="{{ question.key }}_second_list{{ i }}_delete"
-                        class="btn btn-fa-sm btn-color list-trash"
-                        type="button"
-                        [disabled]="question.readonly"
-                        (click)="deleteModalObject(x)"
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </div>
-                  </div>
-
-                  <pre>{{ x | json }}</pre>
-                </accordion-group>
-              </accordion>
-            </div>
-          </div>
+          }
         </div>
       </div>
     </div>
@@ -5778,7 +6355,10 @@
             <div class="col-12 p-0">
               <div id="file-upload">
                 <span class="">
-                  <p class="input-header">{{ questionLabel(question) }}</p>
+                  <p class="input-header">
+                    {{ questionLabel(question)
+                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                  </p>
                 </span>
                 <div class="input-group">
                   <input
@@ -5811,7 +6391,10 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <p class="input-header">{{ questionLabel(question) }}</p>
+                <p class="input-header">
+                  {{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+                </p>
               </div>
 
               <div id="{{ question.key }}_error" *ngIf="message" class="warning-message">
@@ -5820,25 +6403,23 @@
             </div>
           </div>
           <div class="row">
-            <div class="col d-flex">
+            <div class="col input-group">
               <input
                 type="file"
-                class="custom-file-input form-control add-left me-0"
+                class="custom-file-input form-control"
                 id="choosefile"
                 accept=".json"
                 (change)="onChooseFileHandler($event)"
               />
-              <div>
-                <button
-                  type="button"
-                  class="ms-0 btn btn-sm btn-color add-right no-border-left file-upload-btn-width"
-                  id="{{ question.key }}_load"
-                  (click)="onLoadFile()"
-                  [disabled]="!loadedFile"
-                >
-                  Upload
-                </button>
-              </div>
+              <button
+                type="button"
+                class="btn btn-color file-upload-btn-width"
+                id="{{ question.key }}_load"
+                (click)="onLoadFile()"
+                [disabled]="!loadedFile"
+              >
+                Upload
+              </button>
             </div>
           </div>
         </div>
@@ -5852,19 +6433,31 @@
           <div class="row">
             <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
               <div id="{{ question.key }}_title">
-                <span title="{{ description }}" class="float-start nowrap input-header">{{
-                  questionLabel(question)
-                }}</span>
-                <span class="float-start icon-height tooltipright" *ngIf="tooltip">
-                  <fa-icon class="ps-1 input-header" [icon]="faInfoCircle"> </fa-icon>
-                  <div class="toolttext" [innerHTML]="tooltip"></div>
-                </span>
+                <span title="{{ description }}" class="float-start nowrap input-header"
+                  >{{ questionLabel(question)
+                  }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span></span
+                >
+                <button
+                  type="button"
+                  class="imx-info float-start ms-1 mt-1"
+                  *ngIf="tooltip"
+                  aria-label="More information"
+                  container="body"
+                  tooltipClass="imx-tooltip imx-tooltip-wide"
+                  [ngbTooltip]="tip32"
+                >
+                  <fa-icon [icon]="faInfoCircle"></fa-icon>
+                </button>
+                <ng-template #tip32>
+                  <div [innerHTML]="tooltip"></div>
+                </ng-template>
               </div>
             </div>
           </div>
           <div class="row d-flex align-items-stretch">
             <div class="col-8 m-0 pe-0 d-flex">
               <input
+                #fieldFileInput
                 type="file"
                 class="custom-file-input form-control add-left me-0"
                 id="choosefile"
@@ -5874,12 +6467,21 @@
               />
               <button
                 type="button"
-                class="ms-0 btn btn-color add-right add-left no-border-left file-upload-btn-width"
+                class="ms-0 btn btn-color add-both no-border-left file-upload-btn-width"
                 id="{{ question.key }}_load"
                 (click)="onUploadFieldFile()"
                 [disabled]="!loadedFile"
               >
                 Upload
+              </button>
+              <button
+                type="button"
+                class="ms-0 btn btn-secondary add-right no-border-left file-upload-btn-width"
+                id="{{ question.key }}_clear"
+                (click)="onClearFieldFile(fieldFileInput)"
+                [disabled]="isProcessingFile || (!loadedFile && !form.controls[question.key].value)"
+              >
+                Clear
               </button>
             </div>
             <div class="col-2 m-0">
@@ -5993,6 +6595,8 @@
         }
       </div>
     </div>
+  } @else {
+    <div class="imx-empty mt-2">No {{ questionLabel(question) | lowercase }} added yet</div>
   }
 </ng-template>
 

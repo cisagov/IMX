@@ -17,26 +17,26 @@ import { MIME } from "./mime";
 import { NAME_ENC } from "./name_enc";
 
 export class File extends FormModel {
-  type?: string;
-  id?: string;
-  spec_version?: string;
-  object_marking_refs?: string[];
-  granular_markings?: GranularMarking[];
-  extensions?: Extension[];
-  hashes?: any;
-  size?: number;
-  name?: string;
-  name_enc?: string;
-  magic_number_hex?: string;
-  mime_type?: string;
-  ctime?: string;
-  mtime?: string;
-  atime?: string;
-  parent_directory_ref?: string;
-  defanged?: boolean;
-  contains_refs?: string[];
-  content_ref?: string;
-  componentData?: any;
+  public type?: string;
+  public id?: string;
+  public spec_version?: string;
+  public object_marking_refs?: string[];
+  public granular_markings?: GranularMarking[];
+  public extensions?: Extension[];
+  public hashes?: any;
+  public size?: number;
+  public name?: string;
+  public name_enc?: string;
+  public magic_number_hex?: string;
+  public mime_type?: string;
+  public ctime?: string;
+  public mtime?: string;
+  public atime?: string;
+  public parent_directory_ref?: string;
+  public defanged?: boolean;
+  public contains_refs?: string[];
+  public content_ref?: string;
+  public componentData?: any;
 
   constructor(
     public override stixService: StixService,
@@ -82,26 +82,26 @@ export class File extends FormModel {
     this.defanged = defanged;
   }
 
-  getExternalReferences(): ExternalReference[] {
+  public getExternalReferences(): ExternalReference[] {
     return [];
   }
 
-  getContents(): Content[] {
+  public getContents(): Content[] {
     return [];
   }
 
-  getWindows(): Window[] {
+  public getWindows(): Window[] {
     return [];
   }
 
-  getGranularMarkings(): GranularMarking[] {
+  public getGranularMarkings(): GranularMarking[] {
     return this.granular_markings || [];
   }
-  getExtensions(): Extension[] {
+  public getExtensions(): Extension[] {
     return this.extensions || [];
   }
 
-  getQuestions(): QuestionBase<any>[] {
+  public getQuestions(): QuestionBase<any>[] {
     let questions: QuestionBase<any>[] = [
       new TextboxQuestion({
         key: "type",
@@ -387,7 +387,7 @@ export class File extends FormModel {
         },
         value: new Array(),
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
+        nonGuidedCol: "col-12 pe-5",
         order: 17,
       }),
     ];
@@ -395,35 +395,35 @@ export class File extends FormModel {
     return questions.sort((a, b) => a.order - b.order);
   }
 
-  hasX509V3Extensions(): boolean {
+  private hasX509V3Extensions(): boolean {
     return false;
   }
 
-  hasWindows(): boolean {
+  public hasWindows(): boolean {
     return false;
   }
 
-  hasContents(): boolean {
+  public hasContents(): boolean {
     return false;
   }
 
-  hasExternalReferences(): boolean {
+  public hasExternalReferences(): boolean {
     return false;
   }
 
-  hasGranularMarkings(): boolean {
+  public hasGranularMarkings(): boolean {
     return true;
   }
 
-  hasExtensions(): boolean {
+  public hasExtensions(): boolean {
     return true;
   }
 
-  hasObjectMarkingReferences(): boolean {
+  public hasObjectMarkingReferences(): boolean {
     return true;
   }
 
-  populateFromJSON(componentData: any, stixService: StixService): void {
+  public populateFromJSON(componentData: any, stixService: StixService): void {
     this.type = componentData.type;
     this.id = this.genUUIDv5(componentData.type, componentData);
     this.spec_version = componentData.spec_version;
@@ -452,31 +452,31 @@ export class File extends FormModel {
     this.content_ref = componentData.content_ref;
   }
 
-  genUUIDv5(id: string, componentData: any): any {
+  private genUUIDv5(id: string, componentData: any): any {
     id = id + "--" + this.stixService.getUUIDFrIdContributingProperties(componentData);
     return id;
   }
 
-  setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
+  public setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
 
-  setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
+  public setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
     this.granular_markings = newGranularMarkings;
   }
 
-  setExtensions(newExtensions: Extension[]): void {
+  public setExtensions(newExtensions: Extension[]): void {
     this.extensions = newExtensions;
     this.id = this.genUUIDv5("file", this);
   }
 
-  setContents(_newContents: Content[]): void {
+  public setContents(_newContents: Content[]): void {
     // N/a
   }
 
-  setWindows(_newWindows: Window[]): void {
+  public setWindows(_newWindows: Window[]): void {
     // N/a
   }
 
-  setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
+  public setObjectMarkingRefs(newObjectMarkingRefs: string[]): void {
     this.object_marking_refs = newObjectMarkingRefs;
   }
 }
