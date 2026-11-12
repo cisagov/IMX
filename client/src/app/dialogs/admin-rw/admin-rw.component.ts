@@ -2,13 +2,7 @@ import { AdminCollection, CollectionRoles } from "../../types/admin";
 import { inputValue } from "../../shared/utils/admin.utils";
 import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import {
-  faTrash,
-  faTrashAlt,
-  faPlus,
-  faBan,
-  faInfoCircle,
-} from "@fortawesome/free-solid-svg-icons";
+import { faTrash, faPlus, faBan, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
 import { AdminService } from "../../admin-service/admin.service";
 
 @Component({
@@ -25,30 +19,22 @@ export class AdminRwComponent implements OnInit {
   @Input() public collectionsForAllApiRoots: AdminCollection[] = [];
   @Input() public collectionsExisting: AdminCollection[] = [];
 
-  cId: string = "";
-  readers: string[] = [];
-  writers: string[] = [];
+  protected readonly faPlus = faPlus;
+  protected readonly faTrash = faTrash;
+  protected readonly faBan = faBan;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  faPlus = faPlus;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faBan = faBan;
-  faInfoCircle = faInfoCircle;
+  protected useExistingCollection: boolean = false;
+  protected existingRoles: string[] = [];
 
-  rwCidTemp: string = "";
-  useExistingCollection: boolean = false;
-
-  existingRoles: string[] = [];
+  private rwCidTemp: string = "";
 
   constructor(
-    public activeModal: NgbActiveModal,
+    private readonly activeModal: NgbActiveModal,
     private readonly adminService: AdminService,
-  ) {
-    this.readers = [];
-    this.writers = [];
-  }
+  ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.rwCidTemp = this.rw.cId;
     this.useExistingCollection = false;
 
@@ -65,7 +51,7 @@ export class AdminRwComponent implements OnInit {
       });
   }
 
-  collectionsList() {
+  protected collectionsList() {
     const collections: AdminCollection[] = [];
 
     this.collectionsForAllApiRoots.forEach((c) => {
@@ -77,34 +63,34 @@ export class AdminRwComponent implements OnInit {
     return collections;
   }
 
-  setCollectionMode(useExisting: boolean) {
+  protected setCollectionMode(useExisting: boolean) {
     this.useExistingCollection = useExisting;
     this.collectionTitle = "";
     this.rw.cId = this.rwCidTemp;
   }
 
-  collectionTitleChange(event: Event) {
+  protected collectionTitleChange(event: Event) {
     const collection = this.collectionsForAllApiRoots.find((c) => c.title === inputValue(event));
 
     this.rw.cId = collection ? collection.id : this.rwCidTemp;
   }
 
-  close() {
+  protected close() {
     const data = {
       type: "cancel",
     };
     this.activeModal.close(data);
   }
 
-  selectedRoles(type: string): string[] {
+  protected selectedRoles(type: string): string[] {
     return (type === "reader" ? this.rw?.readers : this.rw?.writers) ?? [];
   }
 
-  isSelected(role: string, type: string) {
+  protected isSelected(role: string, type: string) {
     return this.selectedRoles(type).includes(role);
   }
 
-  toggleRole(role: string, type: string) {
+  protected toggleRole(role: string, type: string) {
     const roles = this.selectedRoles(type);
     const index = roles.indexOf(role);
 
@@ -115,17 +101,17 @@ export class AdminRwComponent implements OnInit {
     }
   }
 
-  removeRole(i: number, type: string) {
+  protected removeRole(i: number, type: string) {
     this.selectedRoles(type).splice(i, 1);
   }
 
-  allSelected(type: string) {
+  protected allSelected(type: string) {
     return (
       this.existingRoles.length > 0 && this.existingRoles.every((r) => this.isSelected(r, type))
     );
   }
 
-  toggleSelectAll(type: string) {
+  protected toggleSelectAll(type: string) {
     const roles = this.selectedRoles(type);
 
     if (this.allSelected(type)) {
@@ -135,12 +121,12 @@ export class AdminRwComponent implements OnInit {
     }
   }
 
-  toggleLabel(type: string) {
+  protected toggleLabel(type: string) {
     const count = this.selectedRoles(type).length;
     return count ? `${count} selected` : "Select groups...";
   }
 
-  add() {
+  protected add() {
     let data = {};
 
     if (this.newRW) {
@@ -159,11 +145,11 @@ export class AdminRwComponent implements OnInit {
     this.activeModal.close(data);
   }
 
-  addButtonText() {
+  protected addButtonText() {
     return this.newRW ? "Add" : "Update";
   }
 
-  disableRW(type: string) {
+  protected disableRW(type: string) {
     const thisCollection = this.collectionsExisting.find((c) => c.id === this.rw.cId);
 
     if (thisCollection && !thisCollection.can_read && type === "reader") {
