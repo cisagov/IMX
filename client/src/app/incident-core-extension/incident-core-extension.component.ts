@@ -30,74 +30,83 @@ import { MatAutocompleteModule } from "@angular/material/autocomplete";
   standalone: false,
 })
 export class IncidentCoreExtensionComponent implements OnInit {
-  @Output() isIceValid = new EventEmitter<boolean>();
-  iceForm!: FormGroup;
-  currentIncidentCoreExtension: IncidentExtensionDraft = {};
-  editedIncidentCoreExtension: IncidentExtensionDraft | undefined;
-  criticalityError = "";
-  otherErrors: Record<string, string> = {};
-  isAddingIncidentCoreExtension: boolean = false;
-  newIncidentCoreExtension: IncidentCoreExtension[] = [];
+  @Output() public readonly isIceValid = new EventEmitter<boolean>();
+  private iceForm!: FormGroup;
+  protected currentIncidentCoreExtension: IncidentExtensionDraft = {};
+  private editedIncidentCoreExtension: IncidentExtensionDraft | undefined;
+  private criticalityError = "";
+  protected readonly otherErrors: Record<string, string> = {};
+  private readonly openJson: Set<string> = new Set();
+  private isAddingIncidentCoreExtension: boolean = false;
+  private readonly newIncidentCoreExtension: IncidentCoreExtension[] = [];
 
-  determination: string = "";
-  extension_type: string = "property-extension";
-  investigation_status: string = "";
-  criticality: number = 0;
-  recoverability: string = "";
-  detection_methods: any[] = [];
-  impact_refs: string[] = [];
-  scores: any[] = [];
-  events: ObjectEntry[] = [];
-  tasks: ObjectEntry[] = [];
-  impacted_entity_counts: any = new Map();
-  incident_types: any[] = [];
+  private readonly determination: string = "";
+  private readonly extension_type: string = "property-extension";
+  private readonly investigation_status: string = "";
+  private readonly criticality: number = 0;
+  private readonly recoverability: string = "";
+  private readonly detection_methods: any[] = [];
+  private readonly impact_refs: string[] = [];
+  private readonly scores: any[] = [];
+  private readonly events: ObjectEntry[] = [];
+  private readonly tasks: ObjectEntry[] = [];
+  private readonly impacted_entity_counts = new Map<string, number>();
+  private readonly incident_types: any[] = [];
 
-  impactRefs: string = "";
-  taskRefs: string = "";
-  eventRefs: string = "";
-  incidentTypes: string = "";
-  entity_count_string: string = "";
-  entity_count_count: string = "";
-  scores_name: string = "";
-  scores_value: string = "";
-  scores_description: string = "";
-  detectionMethods: string = "";
-  newSelector: any = undefined;
-  lang: any;
-  marking_ref: any;
-  errorMessage: string = "";
+  protected impactRefs: string = "";
+  protected taskRefs: string = "";
+  protected eventRefs: string = "";
+  protected incidentTypes: string = "";
+  private entity_count_string: string = "";
+  private entity_count_count: string = "";
+  protected scores_name: string = "";
+  protected scores_value: string = "";
+  protected scores_description: string = "";
+  protected detectionMethods: string = "";
+  private newSelector: any = undefined;
+  private lang: any;
+  private marking_ref: any;
+  protected errorMessage: string = "";
 
-  impactRefsList: (StixObject & { impact_category?: string })[] = [];
-  filteredImpactRefsList: (StixObject & { impact_category?: string })[] = [];
-  taskRefsList: (StixObject & { impact_category?: string })[] = [];
-  filteredTaskRefsList: (StixObject & { impact_category?: string })[] = [];
-  eventRefsList: (StixObject & { impact_category?: string })[] = [];
-  filteredEventRefsList: (StixObject & { impact_category?: string })[] = [];
+  private impactRefsList: (StixObject & { impact_category?: string })[] = [];
+  protected filteredImpactRefsList: (StixObject & { impact_category?: string })[] = [];
+  private taskRefsList: (StixObject & { impact_category?: string })[] = [];
+  protected filteredTaskRefsList: (StixObject & { impact_category?: string })[] = [];
+  private eventRefsList: (StixObject & { impact_category?: string })[] = [];
+  protected filteredEventRefsList: (StixObject & { impact_category?: string })[] = [];
 
-  faEdit = faEdit;
-  faTrash = faTrash;
-  faBan = faBan;
-  faPlus = faPlus;
-  faAngleDoubleDown = faAngleDoubleDown;
-  faAngleDoubleUp = faAngleDoubleUp;
-  faInfoCircle = faInfoCircle;
+  private readonly faEdit = faEdit;
+  protected readonly faTrash = faTrash;
+  private readonly faBan = faBan;
+  protected readonly faPlus = faPlus;
+  private readonly faAngleDoubleDown = faAngleDoubleDown;
+  private readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  tlp_options = [];
-  lang_options: any[] = LANGUAGES;
-  selectors: any[] = [];
-  componentData: any;
-  impactObjects: any[] = this.stixService.bundle.objects.filter((o) => o.id.includes("impact"));
+  private readonly tlp_options = [];
+  private readonly lang_options = LANGUAGES;
+  private readonly selectors: any[] = [];
+  private componentData: any;
+  private readonly impactObjects: any[] = this.stixService.bundle.objects.filter((o) =>
+    o.id.includes("impact"),
+  );
 
-  incidentDeterminationEnum = [
+  protected readonly incidentDeterminationEnum = [
     "blocked",
     "confirmed",
     "failed-attempt",
     "false-positive",
     "suspected",
   ];
-  incidentInvestigationOV = ["closed", "new", "open"];
-  recoverabilityEnum = ["extended", "not-applicable", "not-recoverable", "regular", "supplemented"];
-  incidentDetectionMethodsEnum = [
+  protected readonly incidentInvestigationOV = ["closed", "new", "open"];
+  protected readonly recoverabilityEnum = [
+    "extended",
+    "not-applicable",
+    "not-recoverable",
+    "regular",
+    "supplemented",
+  ];
+  protected readonly incidentDetectionMethodsEnum = [
     "automated-tool",
     "commercial-solution",
     "external-notification",
@@ -107,22 +116,26 @@ export class IncidentCoreExtensionComponent implements OnInit {
     "system-outage",
     "user-reporting",
   ];
-  incidentEventTypeOV = EVENT_TYPE_OV;
-  incidentEntityTypeOV = ENTITY_TYPE_OV;
-  traceabilityEnum = ["accountability-lost", "partial-accountability", "provable-accountability"];
-  criticalityRegex = new RegExp("^(?:100|[1-9]?[0-9])$");
+  protected readonly incidentEventTypeOV = EVENT_TYPE_OV;
+  private readonly incidentEntityTypeOV = ENTITY_TYPE_OV;
+  private readonly traceabilityEnum = [
+    "accountability-lost",
+    "partial-accountability",
+    "provable-accountability",
+  ];
+  private readonly criticalityRegex = new RegExp("^(?:100|[1-9]?[0-9])$");
 
-  entityCountsList = this.incidentEntityTypeOV;
+  private entityCountsList = this.incidentEntityTypeOV;
 
-  collapseScore: boolean[] = [];
+  private readonly collapseScore: boolean[] = [];
 
   constructor(
-    public stixService: StixService,
-    public matDialog: MatDialog,
-    public matAutocomplete: MatAutocompleteModule,
+    protected readonly stixService: StixService,
+    private readonly matDialog: MatDialog,
+    private readonly matAutocomplete: MatAutocompleteModule,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.currentIncidentCoreExtension["isEnabled"] = true;
     if (this.stixService.editedIncidentCore) {
       this.currentIncidentCoreExtension = this.editedIncidentCoreExtension =
@@ -150,7 +163,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.isValid();
   }
 
-  isValid() {
+  protected isValid(): void {
     let valid = true;
 
     if (
@@ -182,7 +195,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.stixService.sendIceStatus(valid);
   }
 
-  addGranularMarking(): void {
+  private addGranularMarking(): void {
     const component: any = this.currentIncidentCoreExtension;
     for (const x in component) {
       if (component[x].length == 0) {
@@ -198,7 +211,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.currentIncidentCoreExtension = {};
   }
 
-  addOrCancel(): void {
+  private addOrCancel(): void {
     if (this.isAddingIncidentCoreExtension && this.stixService.editedGranularMarking) {
       this.stixService.granularMarkings.push(this.stixService.editedGranularMarking);
       this.stixService.editedGranularMarking = undefined;
@@ -209,13 +222,13 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.currentIncidentCoreExtension = {};
   }
 
-  deleteIncidentCoreExtension(myobj: any) {
+  private deleteIncidentCoreExtension(myobj: any): void {
     this.stixService.granularMarkings = this.stixService.granularMarkings.filter(
       (obj) => obj !== myobj,
     );
   }
 
-  addButton(): any {
+  private addButton(): any {
     const _md_Regex = new RegExp(
       "marking-definition--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
     );
@@ -227,7 +240,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     };
   }
 
-  addString(key: IncidentArrayKey): void {
+  protected addString(key: IncidentArrayKey): void {
     if (key == "impact_refs") {
       const regex = new RegExp(
         /^impact--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -292,7 +305,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     }
   }
 
-  deleteString(myobj: string, mykey: IncidentArrayKey) {
+  protected deleteString(myobj: string, mykey: IncidentArrayKey): void {
     let curr = this.currentIncidentCoreExtension[mykey] || [];
     curr = curr.filter((obj) => obj !== myobj);
     if (curr.length > 0) {
@@ -302,7 +315,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     }
   }
 
-  addEntityCount(): void {
+  private addEntityCount(): void {
     if (this.entity_count_string.length < 1) {
       this.otherErrors["impacted_entity_counts"] = "Key is required";
       return;
@@ -326,14 +339,14 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.filterEntityCounts();
   }
 
-  deleteEntityCount(key: string): void {
+  private deleteEntityCount(key: string): void {
     this.impacted_entity_counts.delete(key);
     this.currentIncidentCoreExtension["impacted_entity_counts"] = Object.fromEntries(
       this.impacted_entity_counts,
     );
   }
 
-  createScore(): void {
+  protected createScore(): void {
     if (!this.scores_name || this.scores_name.length < 1) {
       this.otherErrors["scores"] = "Please add Score Name & Value";
       return;
@@ -366,14 +379,26 @@ export class IncidentCoreExtensionComponent implements OnInit {
     this.isValid();
   }
 
-  deleteScore(i: number): void {
+  protected toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  protected isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
+  }
+
+  protected deleteScore(i: number): void {
     this.currentIncidentCoreExtension["scores"]?.splice(i, 1);
     this.collapseScore.splice(i, 1);
     if (this.currentIncidentCoreExtension["scores"]?.length === 0)
       delete this.currentIncidentCoreExtension["scores"];
   }
 
-  openObjectEntryDialog(type: string) {
+  private openObjectEntryDialog(type: string): void {
     let refs;
 
     if (this.currentIncidentCoreExtension["event_refs"] && type === "Event") {
@@ -403,22 +428,22 @@ export class IncidentCoreExtensionComponent implements OnInit {
     });
   }
 
-  fixThis(): void {
+  protected fixThis(): void {
     this.stixService.currentIncidentCoreExtension = this.currentIncidentCoreExtension;
   }
 
-  scrollTo(htmlElem: HTMLElement): void {
+  private scrollTo(htmlElem: HTMLElement): void {
     htmlElem.scrollIntoView();
     window.scrollBy({ top: -120 });
   }
 
-  filterEntityCounts() {
+  private filterEntityCounts(): void {
     this.entityCountsList = this.incidentEntityTypeOV.filter((elem) =>
       elem.includes(this.entity_count_string.trim()),
     );
   }
 
-  filterImpactRefs() {
+  protected filterImpactRefs(): void {
     this.filteredImpactRefsList = this.impactRefsList.filter((elem) => {
       if (elem.impact_category) {
         if (elem.impact_category.includes(this.impactRefs.trim())) return true;
@@ -430,7 +455,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     });
   }
 
-  filterTaskRefs() {
+  protected filterTaskRefs(): void {
     this.filteredTaskRefsList = this.taskRefsList.filter((elem) => {
       if (elem.name) {
         if (elem.name.includes(this.taskRefs.trim())) return true;
@@ -442,7 +467,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     });
   }
 
-  filterEventRefs() {
+  protected filterEventRefs(): void {
     this.filteredEventRefsList = this.eventRefsList.filter((elem) => {
       if (elem.name) {
         if (elem.name.includes(this.eventRefs.trim())) return true;
@@ -454,7 +479,7 @@ export class IncidentCoreExtensionComponent implements OnInit {
     });
   }
 
-  getRef(type: "impactRefsList" | "taskRefsList" | "eventRefsList", id: string): string {
+  protected getRef(type: "impactRefsList" | "taskRefsList" | "eventRefsList", id: string): string {
     let refObject = this[type].find((elem) => elem.id === id);
     if (!refObject) return id;
 
@@ -468,11 +493,11 @@ export class IncidentCoreExtensionComponent implements OnInit {
     }
   }
 
-  changeCollapse(index: number) {
+  private changeCollapse(index: number): void {
     this.collapseScore[index] = !this.collapseScore[index];
   }
 
-  formatReferenceString(refId: string): string {
+  protected formatReferenceString(refId: string): string {
     const obj = this.stixService.bundle.objects.find((o) => o.id === refId);
 
     if (!obj) {

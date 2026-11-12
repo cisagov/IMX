@@ -36,6 +36,25 @@
   line-height: 1.45;
 }
 
+.imx-form-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.imx-form-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.imx-form-content {
+  min-width: 0;
+}
+
 .imx-form-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -135,6 +154,17 @@
   color: var(--imx-text);
 }
 
+/* Existing field components share the section card typography. */
+.imx-form-fields .input-header {
+  font-weight: 500;
+  color: var(--imx-text);
+}
+
+.imx-form-fields .input-header fa-icon,
+.imx-form-fields fa-icon.input-header {
+  color: var(--imx-text-muted);
+}
+
 .imx-required {
   color: var(--imx-danger);
 }
@@ -173,6 +203,20 @@
 .imx-form-page .form-control[readonly] {
   background-color: var(--imx-surface-inert) !important;
   color: var(--imx-text-muted) !important;
+}
+
+.imx-form-page textarea.form-control {
+  min-height: 6rem;
+}
+
+.imx-form-page .warning-message {
+  color: var(--imx-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.imx-form-page .invalid-input {
+  border-color: var(--imx-danger) !important;
 }
 
 .imx-autocomplete.mat-mdc-autocomplete-panel {
@@ -390,6 +434,7 @@
   bottom: 0;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
   margin: 1.5rem -3rem 0;
@@ -406,6 +451,26 @@
 
 .imx-tooltip-wide .tooltip-inner {
   max-width: 380px;
+}
+
+.imx-tooltip .tooltip-inner h4 {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.imx-tooltip .tooltip-inner table {
+  --bs-table-bg: transparent;
+  --bs-table-color: inherit;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: inherit;
+}
+
+.imx-tooltip .tooltip-inner th,
+.imx-tooltip .tooltip-inner td {
+  padding: 0.125rem 0.75rem 0.125rem 0;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .imx-info {
@@ -432,180 +497,42 @@
   font-family: var(--bs-font-monospace);
 }
 
-.imx-item-list .list-group-item.imx-item--active {
-  background-color: var(--imx-surface-active);
-}
+@media (max-width: 991.98px) {
+  .imx-rail {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
 
-.imx-item-list .list-group-item.imx-item--editing {
-  background-color: rgba(32, 107, 196, 0.06);
-  box-shadow: inset 3px 0 0 var(--imx-primary);
-}
-
-.imx-input-narrow {
-  width: 7rem;
-}
-
-.imx-input-date {
-  width: 14rem;
-}
-
-/* Stepper */
-.imx-stepper {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.imx-step {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.375rem 0.625rem 0.375rem 0.375rem;
-  border: 0;
-  border-radius: var(--imx-radius-sm);
-  background: transparent;
-  color: var(--imx-text-muted);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.12s;
-}
-
-.imx-step:hover:not(:disabled) {
-  background-color: var(--imx-surface-hover);
-}
-
-.imx-step:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.imx-step:focus-visible {
-  outline: 2px solid var(--imx-primary);
-  outline-offset: 2px;
-}
-
-.imx-step-marker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1.5px solid var(--imx-border);
-  border-radius: 50%;
-  background: var(--imx-surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.imx-step-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.imx-step-label {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--imx-text);
-}
-
-.imx-step-meta {
-  font-size: 0.8125rem;
-  color: var(--imx-text-muted);
-}
-
-.imx-step--done .imx-step-marker {
-  border-color: var(--imx-primary);
-  background: var(--imx-primary);
-  color: #ffffff;
-}
-
-.imx-step--current .imx-step-marker {
-  border-color: var(--imx-primary);
-  background: var(--imx-surface);
-  color: var(--imx-primary);
-  box-shadow: 0 0 0 3px rgba(32, 107, 196, 0.15);
-}
-
-.imx-step--current .imx-step-label {
-  font-weight: 600;
-}
-
-.imx-step-connector {
-  flex: 1 1 1.5rem;
-  min-width: 1rem;
-  height: 1.5px;
-  background: var(--imx-border);
-}
-
-.imx-step-connector--done {
-  background: var(--imx-primary);
-}
-
-@media (max-width: 767.98px) {
-  .imx-step-connector {
-    display: none;
+  .imx-rail-heading {
+    flex-basis: 100%;
   }
 }
 
-/* Live preview of a generated value */
-.imx-preview {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border-radius: var(--imx-radius-sm);
-  background: var(--imx-surface-active);
+@media (max-width: 575.98px) {
+  .imx-form-page {
+    padding: 1rem 1rem 0;
+  }
+
+  .imx-card-header,
+  .imx-card-body {
+    padding: 1rem;
+  }
+
+  .imx-field-head {
+    flex-wrap: wrap;
+  }
+
+  .imx-action-bar {
+    margin-right: -1rem;
+    margin-left: -1rem;
+    padding: 0.75rem 1rem;
+  }
 }
 
-.imx-preview-label {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--imx-text-muted);
-}
-
-.imx-preview-text {
-  flex: 1;
-  min-width: 0;
-  font-size: 0.875rem;
-  color: var(--imx-text);
-  overflow-wrap: anywhere;
-}
-
-.imx-preview--empty .imx-preview-text {
-  font-family: inherit;
-  font-style: italic;
-  color: var(--imx-text-muted);
-}
-
-/* Inline builder of expression tokens joined by operators */
-.imx-token-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px dashed var(--imx-border);
-  border-radius: var(--imx-radius-sm);
-}
-
-.imx-token {
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--imx-border);
-  border-radius: 4px;
-  background: var(--imx-surface-active);
-  color: var(--imx-text);
-  font-size: 0.8125rem;
-  overflow-wrap: anywhere;
-}
-
-.imx-token-bracket {
-  font-family: var(--bs-font-monospace);
-  font-weight: 600;
-  color: var(--imx-text-muted);
+@media (hover: none) {
+  .imx-item-actions {
+    opacity: 1;
+  }
 }

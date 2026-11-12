@@ -2,7 +2,8 @@
   --mat-dialog-container-max-width: 92vw;
 }
 
-.imx-modal .mat-mdc-dialog-surface {
+.imx-modal .mat-mdc-dialog-surface,
+.imx-modal .modal-content {
   overflow: hidden;
   border-radius: var(--imx-radius);
   box-shadow: var(--imx-modal-shadow);

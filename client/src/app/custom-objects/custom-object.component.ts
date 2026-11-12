@@ -22,7 +22,7 @@ import {
 
 import { LANGUAGES } from "../models/languages";
 import { faInfoCircle } from "@fortawesome/free-solid-svg-icons";
-import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
+import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { v4 as uuid } from "uuid";
 import { SDO_SRO } from "./S[DR]O_Common_Properties";
 import { SCO } from "./SCO_Common_Properties";
@@ -37,118 +37,99 @@ import { db } from "../db.service";
   standalone: false,
 })
 export class CustomObjectComponent implements OnInit {
-  @Input() objectPropertyTypeSelectionInput: any;
-  @Input() queryParams: any;
+  @Input() public objectPropertyTypeSelectionInput: any;
+  @Input() public queryParams: any;
 
-  faPlus = faPlus;
-  faEdit = faEdit;
-  faPlusCircle = faPlusCircle;
-  faBan = faBan;
-  faFileImport = faFileImport;
-  faNote = faStickyNote;
+  protected readonly faPlus = faPlus;
+  protected readonly faEdit = faEdit;
+  protected readonly faPlusCircle = faPlusCircle;
+  protected readonly faBan = faBan;
+  protected readonly faFileImport = faFileImport;
+  protected readonly faNote = faStickyNote;
 
-  contents: any = {};
-  contentType: string = "";
-  contentValue: string = "";
-  currentContent = new Content();
-  currentObjectRef = "";
-  dictItems = [];
-  dictKey: string = "";
-  dictValue: string = "";
-  errorMessage: string = "";
-  fieldNameOptions: QuestionBase<any>[] = [];
-  lang: string = "";
-  langOptions = LANGUAGES;
-  listItems: string[] = [];
-  listItemValue: string = "";
+  private readonly contents: any = {};
+  private readonly contentType: string = "";
+  private readonly contentValue: string = "";
+  private readonly currentContent = new Content();
+  private readonly currentObjectRef = "";
+  private readonly dictItems = [];
+  private readonly dictKey: string = "";
+  private readonly dictValue: string = "";
+  protected readonly errorMessage: string = "";
+  private readonly fieldNameOptions: QuestionBase<any>[] = [];
+  private readonly lang: string = "";
+  private readonly langOptions = LANGUAGES;
+  private readonly listItems: string[] = [];
+  private readonly listItemValue: string = "";
 
-  isLoadingItem = false;
+  protected isLoadingItem = false;
 
   //Custom Object Creation
-  newObj = false;
-  newObjTypes: string[][] = [];
-  parent = "";
-  uuid = "--" + uuid();
-  displayType = "";
-  extTypes: string[] = ["new-sdo", "new-sro", "new-sco"];
+  protected newObj = false;
+  private readonly newObjTypes: string[][] = [];
+  protected parent = "";
+  private readonly uuid = "--" + uuid();
+  private readonly displayType = "";
+  protected extTypes: string[] = ["new-sdo", "new-sro", "new-sco"];
 
-  question = { key: "question" };
-  modalRef: any;
+  private readonly question = { key: "question" };
+  private modalRef!: NgbModalRef;
 
-  objectRegex = new RegExp(
+  private readonly objectRegex = new RegExp(
     /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  sdo_sro_props: string[] = SDO_SRO;
-  sco_props: string[] = SCO;
+  private readonly sdo_sro_props: string[] = SDO_SRO;
+  private readonly sco_props: string[] = SCO;
 
-  currentObject: CustomObjectDraft = createCustomObjectDraft();
-  customObjType = ""; // new-sdo/sro/sco
-  capitalizedCustomObjType = ""; // SDO/SRO/SCO
-  currType = ""; // Capitalized Object Type
-  parentObject = ""; // deprecated
-  editedObject: any;
-  revocation: boolean = false;
+  protected currentObject: CustomObjectDraft = createCustomObjectDraft();
+  protected customObjType = ""; // new-sdo/sro/sco
+  protected capitalizedCustomObjType = ""; // SDO/SRO/SCO
+  protected currType = ""; // Capitalized Object Type
+  private readonly parentObject = ""; // deprecated
+  private editedObject: any;
+  private revocation: boolean = false;
 
-  currentCollection = new Map();
-  editedCollection: any;
-  modalProps: Record<string, string> = {};
-  modalError: Record<string, string> = {};
+  private readonly currentCollection = new Map();
+  private editedCollection: any;
+  private readonly modalProps: Record<string, string> = {};
+  protected readonly modalError: Record<string, string> = {};
 
   // Imported data
-  languages = LANGUAGES; // Key/Value List of Supported Languages
-  ids: any[] = [
+  private readonly languages = LANGUAGES; // Key/Value List of Supported Languages
+  private ids: any[] = [
     {
       id: this.envService.getConfigObj("default_identity", "id"),
       name: this.envService.getConfigObj("default_identity", "name"),
     },
   ]; // Cached Identities
-  faInfoCircle = faInfoCircle; // Info button
-  faTrash = faTrash; // Delete button
+  private readonly openJson: Set<string> = new Set();
+  protected readonly faInfoCircle = faInfoCircle; // Info button
+  protected readonly faTrash = faTrash; // Delete button
 
   // Custom Array/Dict Properties
-  customProp = new CustomPropertyForm();
-  customStringPropKeys: string[] = [];
-  customArrPropKeys: string[] = [];
+  protected customProp = new CustomPropertyForm();
+  protected customStringPropKeys: string[] = [];
+  protected customArrPropKeys: string[] = [];
 
-  guidedUI = false;
+  private guidedUI = false;
 
-  prevObj: CustomObjectDraft | undefined;
+  private prevObj: CustomObjectDraft | undefined;
 
-  sdoProperties = [
-    { name: "Object Marking References", row: "OMRrow" },
-    { name: "Labels", row: "labelsRow" },
-    { name: "Confidence", row: "confidenceRow" },
-    { name: "Created by ref", row: "createdByRefRow" },
-    { name: "Language", row: "languageRow" },
-    { name: "Revoked", row: "revokedRow" },
-    { name: "Custom Properties", row: "customRow" },
-    { name: "Granular Markings", row: "GMrow" },
-    { name: "External References", row: "ERrow" },
-    { name: "Extensions", row: "EXrow" },
-  ];
-  scoProperties = [
-    { name: "Defanged", row: "defangedRow" },
-    { name: "Custom Properties", row: "customRow" },
-    { name: "Granular Markings", row: "GMrow" },
-    { name: "External References", row: "ERrow" },
-    { name: "Extensions", row: "EXrow" },
-  ];
-
-  deletable_notes: Set<string> = new Set();
-  notes = "";
-  new_notes = "";
-  isSpecVersionReadOnly = true;
+  private readonly deletable_notes: Set<string> = new Set();
+  private notes = "";
+  private new_notes = "";
+  protected isSpecVersionReadOnly = true;
 
   constructor(
-    private router: Router,
-    public modalService: NgbModal,
-    public stixService: StixService,
-    private envService: EnvService,
+    private readonly router: Router,
+    private readonly modalService: NgbModal,
+    protected readonly stixService: StixService,
+    private readonly envService: EnvService,
   ) {
     this.guidedUI = this.stixService.guidedUI;
   }
 
-  async ngOnInit(): Promise<void> {
+  public async ngOnInit(): Promise<void> {
     this.isLoadingItem = true;
     this.newObj = this.stixService.customObjInfo["new"] ?? false;
     this.ids = this.ids.concat(
@@ -326,7 +307,7 @@ export class CustomObjectComponent implements OnInit {
     this.isLoadingItem = false;
   }
 
-  typeToUpper(str: string) {
+  private typeToUpper(str: string): string {
     return str
       .split("-")
       .map(function (word) {
@@ -335,7 +316,7 @@ export class CustomObjectComponent implements OnInit {
       .join(" ");
   }
 
-  setTypes(currObject: any) {
+  private setTypes(currObject: any): void {
     let temp = JSON.stringify(currObject["extensions"]);
     const typeRegex = new RegExp(/^.*"(new-s[drc]o)".*$/);
     let matches = temp.match(typeRegex);
@@ -358,7 +339,7 @@ export class CustomObjectComponent implements OnInit {
     if (t === "") console.error("ERROR: NOT A VALID EXTENSION TYPE");
   }
 
-  loadCustomProps(currObject: any, x: any): void {
+  private loadCustomProps(currObject: any, x: any): void {
     let type = typeof currObject[x];
 
     if (type == "string" || type == "boolean" || type == "number") {
@@ -370,19 +351,19 @@ export class CustomObjectComponent implements OnInit {
     }
   }
 
-  openTooltipModal(modal: unknown) {
-    this.modalRef = this.modalService.open(modal);
+  private openTooltipModal(modal: unknown): void {
+    this.modalRef = this.modalService.open(modal, { windowClass: "imx-modal" });
   }
 
-  openLargeSubModal(modal: unknown) {
-    this.modalRef = this.modalService.open(modal, { size: "xl" });
+  private openLargeSubModal(modal: unknown): void {
+    this.modalRef = this.modalService.open(modal, { size: "xl", windowClass: "imx-modal" });
   }
 
-  closeTooltip() {
+  private closeTooltip(): void {
     this.modalRef.close();
   }
 
-  addToBundle(): void {
+  protected addToBundle(): void {
     if (this.editedObject) {
       this.stixService.origID = this.editedObject["id"];
       this.stixService.removeComponent(this.editedObject["id"]);
@@ -454,11 +435,11 @@ export class CustomObjectComponent implements OnInit {
     this.router.navigate(["/bundle"]);
   }
 
-  cancel(): void {
+  protected cancel(): void {
     this.router.navigate(["/bundle"]);
   }
 
-  resetObject(): void {
+  private resetObject(): void {
     // Resets properties
     this.customStringPropKeys = [];
     this.customArrPropKeys = [];
@@ -493,7 +474,7 @@ export class CustomObjectComponent implements OnInit {
     this.currentObject["extensions"] = {};
   }
 
-  isFormChanged(): boolean {
+  private isFormChanged(): boolean {
     let prev, curr, prevGranular, prevExtensions, prevExternal;
     if (this.prevObj) {
       prev = JSON.parse(JSON.stringify(this.prevObj));
@@ -554,7 +535,7 @@ export class CustomObjectComponent implements OnInit {
     return false;
   }
 
-  isCustomObjAddEnabled(): boolean {
+  protected isCustomObjAddEnabled(): boolean {
     this.stixService.granularMarkingSelectors = [];
     let mylen = undefined;
     if (this.stixService.objectMarkingReferences.length > 0) {
@@ -670,7 +651,7 @@ export class CustomObjectComponent implements OnInit {
     return ret;
   }
 
-  checkType(currType: string): boolean {
+  private checkType(currType: string): boolean {
     if (currType == undefined || currType == "") {
       delete this.modalError["type"];
       return false;
@@ -719,7 +700,7 @@ export class CustomObjectComponent implements OnInit {
     return true;
   }
 
-  checkName(currName: string): boolean {
+  private checkName(currName: string): boolean {
     if (currName == undefined || currName == "") {
       delete this.modalError["customName"];
       return false;
@@ -750,7 +731,7 @@ export class CustomObjectComponent implements OnInit {
   /**
    * String Array/Dict Functions
    */
-  addString(currString: string, currArray: string): void {
+  private addString(currString: string, currArray: string): void {
     if (Object.hasOwn(this.currentObject, currArray)) {
       let newStringArray = stringList(this.currentObject[currArray])!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -762,14 +743,14 @@ export class CustomObjectComponent implements OnInit {
     if (this.modalProps[currArray] == currString) this.modalProps[currArray] = "";
   }
 
-  deleteString(currString: string, currArray: string) {
+  private deleteString(currString: string, currArray: string): void {
     let curr = stringList(this.currentObject[currArray]);
     curr = curr.filter((obj) => obj !== currString);
     if (curr.length > 0) this.currentObject[currArray] = curr;
     else delete this.currentObject[currArray];
   }
 
-  addSubModalString(currString: string, _currArray: string): void {
+  protected addSubModalString(currString: string, _currArray: string): void {
     if (this.customProp.customArray.length > 0) {
       let newStringArray = this.customProp.customArray!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -781,7 +762,7 @@ export class CustomObjectComponent implements OnInit {
     if (this.customProp["value"] == currString) this.customProp["value"] = "";
   }
 
-  addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
+  protected addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
     this.customProp.customDict.set(currKey, currValue);
 
     if (this.customProp["value"] == currValue) {
@@ -789,18 +770,18 @@ export class CustomObjectComponent implements OnInit {
       this.customProp["value"] = "";
     }
   }
-  deleteSubModalDictString(currKey: string, _currDict: string) {
+  protected deleteSubModalDictString(currKey: string, _currDict: string): void {
     this.customProp.customDict.delete(currKey);
   }
 
-  deleteSubModalString(currString: string, _currArray: string) {
+  protected deleteSubModalString(currString: string, _currArray: string): void {
     let curr = this.customProp.customArray;
     curr = curr.filter((obj) => obj !== currString);
     if (curr.length > 0) this.customProp.customArray = curr;
     else this.customProp.customArray = [];
   }
 
-  createProperty(modal?: any): void {
+  protected createProperty(modal?: any): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
     if (this.currentObject[name]) {
@@ -832,7 +813,7 @@ export class CustomObjectComponent implements OnInit {
     }
   }
 
-  createCollection(): void {
+  protected createCollection(): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
 
@@ -852,7 +833,7 @@ export class CustomObjectComponent implements OnInit {
     this.closeTooltip();
   }
 
-  editCollection(currCollection: any, modal: any): void {
+  protected editCollection(currCollection: any, modal: any): void {
     let currObj = this.currentObject[currCollection];
     this.customProp["name"] = currCollection;
     this.customProp["value"] = "";
@@ -884,13 +865,45 @@ export class CustomObjectComponent implements OnInit {
     this.openLargeSubModal(modal);
   }
 
-  deleteProperty(currString: string): void {
+  protected deleteProperty(currString: string): void {
     this.currentObject[currString] = undefined;
     this.customStringPropKeys = this.customStringPropKeys.filter((obj) => obj !== currString);
     this.customArrPropKeys = this.customArrPropKeys.filter((obj) => obj !== currString);
   }
 
-  attributeWidth(type: string | null) {
+  protected toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  protected isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
+  }
+
+  protected get filteredLanguages() {
+    const term = (this.currentObject["lang"] ?? "").toString().toLowerCase();
+    return this.languages.filter(
+      (lang) => lang.value.toLowerCase().includes(term) || lang.key.toLowerCase().includes(term),
+    );
+  }
+
+  protected get filteredIds() {
+    const term = (this.currentObject["created_by_ref"] ?? "").toString().toLowerCase();
+    return this.ids.filter(
+      (id) => `${id.name}`.toLowerCase().includes(term) || `${id.id}`.toLowerCase().includes(term),
+    );
+  }
+
+  protected readonly displayLanguage = (key: string): string =>
+    this.languages.find((lang) => lang.key === key)?.value ?? key ?? "";
+
+  protected readonly displayIdentity = (id: string): string =>
+    this.ids.find((i) => i.id === id)?.name ?? id ?? "";
+
+  private attributeWidth(type: string | null) {
     if (type) {
       switch (type) {
         case "type":
@@ -931,7 +944,7 @@ export class CustomObjectComponent implements OnInit {
     return "col-12";
   }
 
-  questionWrapperClass(questionType: string | null = null) {
+  protected questionWrapperClass(questionType: string | null = null) {
     if (this.stixService.guidedUI) {
       if (
         (this.objectPropertyTypeSelectionInput === "required" &&
@@ -984,7 +997,7 @@ export class CustomObjectComponent implements OnInit {
     }
   }
 
-  openNoteDialogModal() {
+  protected openNoteDialogModal(): void {
     const modalRef = this.modalService.open(NoteDialogComponent, {
       size: "xl",
       modalDialogClass: "modal-note",
@@ -996,29 +1009,20 @@ export class CustomObjectComponent implements OnInit {
     modalRef.componentInstance.objectId = this.currentObject["id"];
   }
 
-  setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
+  protected setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
     this.stixService.objectMarkingReferences = newObjectMarkingReferences;
   }
 
-  setLabels(newlabels: string[]): void {
+  protected setLabels(newlabels: string[]): void {
     this.stixService.stringArrays.set("labels", newlabels);
   }
 
-  scrollTo(rowName: string): void {
-    const htmlElement = document.getElementById(rowName);
-    if (!htmlElement) return;
-    const position = htmlElement.getBoundingClientRect().top;
-
-    if (position > 84 && position < window.screen.height - 43) return;
-
-    htmlElement.scrollIntoView();
-    if (position < 84) {
-      window.scrollBy({ top: position - 85 });
-    }
+  protected scrollTo(rowName: string): void {
+    document.getElementById(rowName)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   //New Object
-  updateType(): void {
+  protected updateType(): void {
     let t = "";
     switch (this.customObjType) {
       case "new-sdo":

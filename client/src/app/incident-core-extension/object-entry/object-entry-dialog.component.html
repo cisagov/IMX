@@ -85,29 +85,35 @@
             </div>
           }
 
-          @if (this.next_steps.length > 0) {
-            <div class="form-group mt-2 pe-0 col-9 ps-4">
-              <accordion>
+          <div class="form-group mt-2 pe-0 col-9 ps-4">
+            @if (this.next_steps.length > 0) {
+              <div class="list-group list-group-flush imx-item-list">
                 @for (step of this.next_steps; track step; let i = $index) {
-                  <accordion-group [heading]="step" [panelClass]="'accordion-panel-class'">
-                    @if (!this.stixService.revoked && !this.stixService.revocation) {
-                      <div>
-                        <button
-                          type="button"
-                          class="btn btn-fa btn-danger"
-                          style="margin-left: 10px"
-                          (click)="this.next_steps.splice(i, 1)"
-                        >
-                          <fa-icon [icon]="faTrash"></fa-icon>
-                        </button>
-                      </div>
-                    }
-                    <pre>{{ step | json }}</pre>
-                  </accordion-group>
+                  <div class="list-group-item">
+                    <div class="imx-item">
+                      <span class="imx-item-text">
+                        <span class="imx-item-primary">{{ step }}</span>
+                      </span>
+                      @if (!this.stixService.revoked && !this.stixService.revocation) {
+                        <span class="imx-item-actions">
+                          <button
+                            type="button"
+                            class="btn btn-fa-sm btn-color"
+                            (click)="this.next_steps.splice(i, 1)"
+                            aria-label="Delete"
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </span>
+                      }
+                    </div>
+                  </div>
                 }
-              </accordion>
-            </div>
-          }
+              </div>
+            } @else {
+              <div class="imx-empty">No next steps added yet</div>
+            }
+          </div>
         </div>
       </div>
     </div>

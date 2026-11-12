@@ -45,35 +45,40 @@ interface Note {
   standalone: false,
 })
 export class NoteDialogComponent {
-  @Input() type: string = "";
-  @Input() notes = new Map<string, Note>();
-  @Input() new_notes = new Map<string, Note>();
-  @Input() deletable_notes = new Set<string>();
-  @Input() objectId: string = "";
+  @Input() public type: string = "";
+  @Input() public notes = new Map<string, Note>();
+  @Input() public new_notes = new Map<string, Note>();
+  @Input() public deletable_notes = new Set<string>();
+  @Input() public objectId: string = "";
 
-  faBan = faBan;
-  faAddToBundle = faFileImport;
-  faPlus = faPlus;
-  faArrowLeft = faArrowLeft;
-  faArrowRight = faArrowRight;
-  faTrash = faTrash;
+  protected readonly faBan = faBan;
+  protected readonly faAddToBundle = faFileImport;
+  protected readonly faPlus = faPlus;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faArrowRight = faArrowRight;
+  protected readonly faTrash = faTrash;
 
-  pageNum = 1;
-  valid = false;
+  protected pageNum = 1;
+  protected valid = false;
 
-  selectedNote: string = "";
-  lang_options: any[] = LANGUAGES;
-  ids: any[] = [
+  protected selectedNote: string = "";
+  protected readonly lang_options = LANGUAGES;
+  protected readonly ids: any[] = [
     {
       id: this.envService.getConfigObj("default_identity", "id"),
       name: this.envService.getConfigObj("default_identity", "name"),
     },
   ];
-  authors: string = "";
-  object_refs: string = "";
-  object_ref_list: string[] = [];
+  protected authors: string = "";
+  protected object_refs: string = "";
+  private object_ref_list: string[] = [];
 
-  errors: Record<keyof Note, string> = {
+  protected get filteredObjectRefList(): string[] {
+    const term = (this.object_refs ?? "").toLowerCase();
+    return this.object_ref_list.filter((id) => id.toLowerCase().includes(term));
+  }
+
+  protected errors: Record<keyof Note, string> = {
     type: "",
     id: "",
     spec_version: "",
@@ -94,31 +99,31 @@ export class NoteDialogComponent {
     object_refs: "",
   };
 
-  note: Note = {};
+  protected note: Note = {};
 
   constructor(
-    public activeModal: NgbActiveModal,
-    public stixService: StixService,
+    private readonly activeModal: NgbActiveModal,
+    private readonly stixService: StixService,
     private readonly envService: EnvService,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.object_ref_list = this.stixService.bundle.objects.map((elem) => elem.id);
     if (this.notes.size === 0 && this.new_notes.size === 0) {
       this.createNewNote();
     }
   }
 
-  shortenContent(content: string) {
+  protected shortenContent(content: string): string {
     if (content.length > 20) return content.slice(0, 20) + "...";
     else return content;
   }
 
-  selectNote(id: string) {
+  protected selectNote(id: string): void {
     this.selectedNote = id;
   }
 
-  createNewNote() {
+  protected createNewNote(): void {
     let date = new Date().toISOString();
     this.note.type = "note";
     this.note.id = `note--${uuid()}`;
@@ -130,7 +135,7 @@ export class NoteDialogComponent {
     this.pageNum = 2;
   }
 
-  goPrevious() {
+  protected goPrevious(): void {
     this.note = {};
     this.selectedNote = "";
     this.errors = {
@@ -156,7 +161,7 @@ export class NoteDialogComponent {
     this.pageNum = 1;
   }
 
-  goNext() {
+  protected goNext(): void {
     if (this.notes.has(this.selectedNote)) {
       this.note = JSON.parse(JSON.stringify(this.notes.get(this.selectedNote)));
     } else if (this.new_notes.has(this.selectedNote)) {
@@ -170,7 +175,7 @@ export class NoteDialogComponent {
     this.pageNum = 2;
   }
 
-  addString(prop: "authors" | "object_refs") {
+  protected addString(prop: "authors" | "object_refs"): void {
     if (!this[prop]) return;
 
     if (!this.note[prop]) this.note[prop] = [];
@@ -180,13 +185,13 @@ export class NoteDialogComponent {
     this[prop] = "";
   }
 
-  deleteString(prop: "authors" | "object_refs", str: string) {
+  protected deleteString(prop: "authors" | "object_refs", str: string): void {
     this.note[prop] = (this.note[prop] ?? []).filter((elem) => elem !== str);
 
     if (this.note[prop].length === 0) delete this.note[prop];
   }
 
-  addNote() {
+  protected addNote(): void {
     if (!this.note.id) return;
     for (const key of Object.keys(this.note) as (keyof Note)[]) {
       if (
@@ -208,12 +213,12 @@ export class NoteDialogComponent {
     this.close();
   }
 
-  deleteNote(id: string) {
+  protected deleteNote(id: string): void {
     this.new_notes.delete(id);
     this.deletable_notes.delete(id);
   }
 
-  isValid() {
+  protected isValid(): void {
     let valid = true;
 
     if (!this.note.content) {
@@ -236,7 +241,7 @@ export class NoteDialogComponent {
     this.valid = valid;
   }
 
-  close() {
+  protected close(): void {
     this.activeModal.close();
   }
 }
