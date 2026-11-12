@@ -157,9 +157,9 @@ export class AdminMarkingGroupComponent implements OnInit {
 
   private async getCollections(apiRoot: string): Promise<boolean> {
     try {
-      const result: AdminCollection[] = await this.adminService.getAdminCollections();
+      const result = await this.adminService.getAdminApiRootDetails(apiRoot);
 
-      this.collections.set(apiRoot, result ?? []);
+      this.collections.set(apiRoot, result.collections ?? []);
       return true;
     } catch {
       this.collections.set(apiRoot, []);

@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { EnvService } from "../env-service/env.service";
-import type { AdminUser } from "../types/admin";
+import type { AdminCollection, AdminUser } from "../types/admin";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 @Injectable({ providedIn: "root" })
@@ -319,7 +319,8 @@ export class AdminService {
     });
   }
 
-  public getAdminCollections(): any {
+  /** Every collection on the server, including ones not assigned to any API root. */
+  public getAdminCollections(): Promise<AdminCollection[]> {
     return new Promise((resolve, reject) => {
       const params = {
         target: this.taxiiService.selectedTaxiiServer,
@@ -339,7 +340,8 @@ export class AdminService {
     });
   }
 
-  public getAdminApiRootDetails(fragment: string) {
+  /** Only the collections assigned to the given API root. */
+  public getAdminApiRootDetails(fragment: string): Promise<{ collections?: AdminCollection[] }> {
     return new Promise((resolve, reject) => {
       const params = {
         target: this.taxiiService.selectedTaxiiServer,

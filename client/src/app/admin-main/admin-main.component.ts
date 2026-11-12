@@ -117,8 +117,6 @@ export class AdminMainComponent implements OnInit {
   }
 
   public ngOnInit() {
-    this.getCollections();
-
     this.getUsers();
 
     this.getApiRoots();
@@ -286,7 +284,7 @@ export class AdminMainComponent implements OnInit {
   protected getCollections() {
     this.sortKey = "";
 
-    this.adminService.getAdminCollections().then((resp: any) => {
+    this.adminService.getAdminCollections().then((resp) => {
       this.collections = resp;
     });
   }
@@ -314,35 +312,25 @@ export class AdminMainComponent implements OnInit {
   protected getApiRoots() {
     this.sortKey = "";
 
-    this.adminService.getAdminApiRoots().then((resp: any) => {
-      this.apiRoots = resp;
+    this.getCollections();
 
-      this.apiRootsCollections = [];
-      this.getCollectionsList();
+    this.adminService.getAdminApiRoots().then(async (resp: AdminRoot[]) => {
+      this.apiRoots = resp;
+      this.apiRootsCollections = await Promise.all(
+        resp.map((apiRoot) => this.getCollectionsInApiRoot(apiRoot.fragment)),
+      );
     });
   }
 
-  protected getCollectionsList() {
-    this.apiRoots.forEach((apiRoot: any) => {
-      this.adminService.getAdminApiRootDetails(apiRoot.fragment).then((resp: any) => {
-        if (resp.collections) {
-          const apiRootObj: RootCollections = {
-            fragment: apiRoot.fragment,
-            collections: resp.collections,
-          };
-          apiRootObj.collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
-          this.apiRootsCollections.push(apiRootObj);
-        } else {
-          const apiRootObj: RootCollections = {
-            fragment: apiRoot.fragment,
-            collections: [],
-          };
-          this.apiRootsCollections.push(apiRootObj);
-        }
-
-        this.getCollections();
-      });
-    });
+  private async getCollectionsInApiRoot(fragment: string): Promise<RootCollections> {
+    try {
+      const resp = await this.adminService.getAdminApiRootDetails(fragment);
+      const collections = resp.collections ?? [];
+      collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
+      return { fragment, collections };
+    } catch {
+      return { fragment, collections: [] };
+    }
   }
 
   protected getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;
