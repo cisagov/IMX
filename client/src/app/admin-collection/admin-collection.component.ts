@@ -309,7 +309,7 @@ export class AdminCollectionComponent implements OnInit {
               }
             });
           } else {
-            this.setLenientValuesFromServer(resp.body);
+            this.setLenientValuesFromServer(resp);
           }
         } else if (resp?.length > 0) {
           this.setLenientValuesFromServer(resp);

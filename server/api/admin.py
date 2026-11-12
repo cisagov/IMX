@@ -102,13 +102,12 @@ async def groups(conf: dict, req: Request) -> list:
 
 async def lenients(conf: dict, req: Request, fragment: str, collection: str | None = None) -> dict:
     admin_version: str = _get_admin_version(conf)
+    root_url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}"
 
     if collection:
-        url: str = (
-            f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/collection/lenients"
-        )
+        url: str = f"{root_url}/{collection}/lenients"
     else:
-        url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/lenients"
+        url: str = f"{root_url}/lenients"
 
     return await _request("get", url, conf, req)
 
@@ -147,12 +146,11 @@ async def update_collection(conf: dict, req: Request, payload: Any, type: str, c
 
 async def create_lenient(conf: dict, req: Request, fragment: str, collection: str, validations: list) -> dict:
     admin_version: str = _get_admin_version(conf)
+    root_url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}"
     if collection:
-        url: str = (
-            f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/collection/lenients"
-        )
+        url: str = f"{root_url}/{collection}/lenients"
     else:
-        url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/lenients"
+        url: str = f"{root_url}/lenients"
 
     return await _request("post", url, conf, req, validations)
 

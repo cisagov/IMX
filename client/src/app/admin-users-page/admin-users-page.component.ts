@@ -2,6 +2,7 @@ import { AdminUser } from "../types/admin";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
+import { nextSortKey, sortKeyLabel, sortRows } from "../shared/utils/table-sort.utils";
 import {
   faAngleDown,
   faAngleUp,
@@ -101,26 +102,8 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   protected setSortKey(col: string) {
-    this.col = col;
-
-    if (!this.sortKey) {
-      this.sortKey = `${col}-asc`;
-    } else {
-      //Same column
-      if (this.sortKey.split("-")[0] == col) {
-        const sortMethod = this.sortKey.split("-")[1];
-        if (sortMethod == "asc") {
-          this.sortKey = `${col}-des`;
-        } else {
-          this.sortKey = "";
-          this.col = "";
-        }
-      }
-      //Not same column
-      else {
-        this.sortKey = `${col}-asc`;
-      }
-    }
+    this.sortKey = nextSortKey(this.sortKey, col, "asc");
+    this.col = this.sortKey ? col : "";
 
     this.sort(col);
   }
@@ -130,28 +113,15 @@ export class AdminUsersPageComponent implements OnInit {
       return;
     }
 
-    if (!this.sortKey) this.unsort();
-    else {
-      if (this.sortKey.split("-")[1] == "asc") {
-        this.sortUsers(col);
-      } else {
-        this.sortUsers(col).reverse();
-      }
-    }
+    const label = sortKeyLabel(this.sortKey);
+    if (!label) this.unsort();
+    else sortRows(this.users, (user) => Reflect.get(user, col), label === "des");
   }
 
   private unsort() {
     this.sortKey = "";
     this.col = "";
     this.users = [...this.unsortedUsers];
-  }
-
-  private sortUsers(key: string | number) {
-    return this.users.sort((a, b) =>
-      String(Reflect.get(a, key) ?? "")
-        .toLowerCase()
-        .localeCompare(String(Reflect.get(b, key) ?? "").toLowerCase()),
-    );
   }
 
   protected openKeycloak(_user: AdminUser) {

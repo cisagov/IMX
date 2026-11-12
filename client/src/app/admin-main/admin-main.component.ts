@@ -9,6 +9,7 @@ import {
   ValueChangeEvent,
 } from "../types/admin";
 import { inputValue, collectionsInRoot } from "../shared/utils/admin.utils";
+import { nextSortKey, sortKeyLabel, sortRows } from "../shared/utils/table-sort.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
@@ -125,31 +126,44 @@ export class AdminMainComponent implements OnInit {
   }
 
   protected sort(col: string, table: string) {
-    if (this.exitSort(table)) return;
+    const rows = this.tableRows(table);
+    if (rows.length === 0) return;
 
     if (!this.sortKey) this.setUnsortedTable(table);
 
-    if (this.sortKey === "") {
-      this.sortDes(col, table);
-    } else {
-      let keyArr = this.sortKey.split("-");
-      if (col === keyArr[0] && keyArr[1] === "des") {
-        this.sortAsc(col, table);
-      } else if (col === keyArr[0] && keyArr[1] === "asc") {
-        this.unsort(table);
-      } else {
-        this.sortDes(col, table);
-      }
+    this.sortKey = nextSortKey(this.sortKey, col);
+    const label = sortKeyLabel(this.sortKey);
+    if (!label) {
+      this.unsort(table);
+      return;
+    }
+
+    // In this page's sort keys "des" is A to Z and "asc" is Z to A.
+    sortRows(rows, (row) => this.cellValue(row, col, table), label === "asc");
+  }
+
+  private tableRows(table: string): object[] {
+    switch (table) {
+      case "collections":
+        return this.collectionsShown;
+      case "api-roots":
+        return this.apiRoots;
+      case "users":
+        return this.users;
+      case "roles":
+        return this.roleDetails.privileges ?? [];
+      default:
+        return [];
     }
   }
 
-  private exitSort(table: string) {
-    if (table === "collections" && this.collectionsShown.length === 0) return true;
-    if (table === "api-roots" && this.apiRoots.length === 0) return true;
-    if (table === "users" && this.users.length === 0) return true;
-    if (table === "roles" && this.roleDetails.privileges?.length === 0) return true;
-
-    return false;
+  /** API root rows keep every column except the fragment on their nested `apiRoot` object. */
+  private cellValue(row: object, col: string, table: string): unknown {
+    const source: unknown =
+      table === "api-roots" && col !== "fragment" ? Reflect.get(row, "apiRoot") : row;
+    if (!source || typeof source !== "object") return "";
+    const value: unknown = Reflect.get(source, col);
+    return Array.isArray(value) ? value[0] : value;
   }
 
   private setUnsortedTable(_table: string) {
@@ -162,28 +176,6 @@ export class AdminMainComponent implements OnInit {
     };
   }
 
-  private sortDes(col: string, table: string) {
-    if (table === "collections")
-      this.collectionsShown = this.sortResultsDes(col, this.collectionsShown, table);
-    if (table === "api-roots") this.apiRoots = this.sortResultsDes(col, this.apiRoots, table);
-    if (table === "users") this.users = this.sortResultsDes(col, this.users, table);
-    if (table === "roles")
-      this.roleDetails.privileges = this.sortResultsDes(col, this.roleDetails.privileges, table);
-
-    this.sortKey = `${col}-des`;
-  }
-
-  private sortAsc(col: string, table: string) {
-    if (table === "collections")
-      this.collectionsShown = this.sortResultsAsc(col, this.collectionsShown, table);
-    if (table === "api-roots") this.apiRoots = this.sortResultsAsc(col, this.apiRoots, table);
-    if (table === "users") this.users = this.sortResultsAsc(col, this.users, table);
-    if (table === "roles")
-      this.roleDetails.privileges = this.sortResultsAsc(col, this.roleDetails.privileges, table);
-
-    this.sortKey = `${col}-asc`;
-  }
-
   private unsort(table: string) {
     if (table === "collections") this.collectionsShown = this.unsortedTable.collections;
     if (table === "api-roots") this.apiRoots = this.unsortedTable.apiRoots;
@@ -191,38 +183,6 @@ export class AdminMainComponent implements OnInit {
     if (table === "roles") this.roleDetails.privileges = this.unsortedTable.roles;
 
     this.sortKey = "";
-  }
-
-  private compareValues(a: unknown, b: unknown, mode: "asc" | "des") {
-    const left = typeof a === "number" ? a : String(a ?? "").toLowerCase();
-    const right = typeof b === "number" ? b : String(b ?? "").toLowerCase();
-    if (left < right) return mode === "asc" ? 1 : -1;
-    if (left > right) return mode === "asc" ? -1 : 1;
-    return 0;
-  }
-
-  private sortRows<T extends object>(
-    col: string,
-    rows: T[],
-    table: string,
-    mode: "asc" | "des",
-  ): T[] {
-    const value = (row: T): unknown => {
-      const nested: unknown =
-        table === "api-roots" && col !== "fragment" ? Reflect.get(row, "apiRoot") : row;
-      if (!nested || typeof nested !== "object") return "";
-      const result: unknown = Reflect.get(nested, col);
-      return Array.isArray(result) ? result[0] : result;
-    };
-    return rows.sort((a, b) => this.compareValues(value(a), value(b), mode));
-  }
-
-  private sortResultsDes<T extends object>(col: string, tableArray: T[], table: string): T[] {
-    return this.sortRows(col, tableArray, table, "des");
-  }
-
-  private sortResultsAsc<T extends object>(col: string, tableArray: T[], table: string): T[] {
-    return this.sortRows(col, tableArray, table, "asc");
   }
 
   private getApiRootsCollectionsIds() {
