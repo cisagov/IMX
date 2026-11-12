@@ -1,5 +1,6 @@
 import { toApiError } from "../types/api";
 import { AdminCollection, AdminRoot, AdminUser } from "../types/admin";
+import { collectionsInRoot } from "../admin-service/admin.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { EnvService } from "../env-service/env.service";
 import { StixService } from "../stix-service.service";
@@ -138,11 +139,15 @@ export class AdminMarkingGroupComponent implements OnInit {
    */
   private async getApiRoots(): Promise<boolean> {
     try {
-      const roots: AdminRoot[] = await this.adminService.getAdminApiRoots();
+      const [roots, allCollections]: [AdminRoot[], AdminCollection[]] = await Promise.all([
+        this.adminService.getAdminApiRoots(),
+        this.adminService.getAdminCollections(),
+      ]);
 
       this.apiRoots = roots.map((root) => root.fragment);
-      this.collections.clear();
-      await Promise.all(this.apiRoots.map((fragment) => this.getCollections(fragment)));
+      this.collections = new Map(
+        roots.map((root) => [root.fragment, collectionsInRoot(root, allCollections)]),
+      );
       return true;
     } catch (error) {
       this.announcementService.show(
@@ -151,18 +156,6 @@ export class AdminMarkingGroupComponent implements OnInit {
         "error",
         false,
       );
-      return false;
-    }
-  }
-
-  private async getCollections(apiRoot: string): Promise<boolean> {
-    try {
-      const result = await this.adminService.getAdminApiRootDetails(apiRoot);
-
-      this.collections.set(apiRoot, result.collections ?? []);
-      return true;
-    } catch {
-      this.collections.set(apiRoot, []);
       return false;
     }
   }

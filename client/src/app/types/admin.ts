@@ -58,16 +58,3 @@ export interface ServerValidation {
 }
 
 export type ValueChangeEvent = Event | { target: { value: string } };
-
-export function inputValue(event: ValueChangeEvent): string {
-  const target = event.target;
-  return target && "value" in target && typeof target.value === "string" ? target.value : "";
-}
-
-export function emptyApiRoot(): ApiRootConfig {
-  return { title: "", description: "", versions: [], max_content_length: 1048576 };
-}
-
-export function emptyPrivilege(): RolePrivilege {
-  return { api_root: "", collection_id: "", can_read: false, can_write: false };
-}

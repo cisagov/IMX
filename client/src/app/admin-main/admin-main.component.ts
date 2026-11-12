@@ -7,8 +7,8 @@ import {
   RoleDetails,
   RolePrivilege,
   ValueChangeEvent,
-  inputValue,
 } from "../types/admin";
+import { inputValue, collectionsInRoot } from "../admin-service/admin.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
@@ -286,6 +286,7 @@ export class AdminMainComponent implements OnInit {
 
     this.adminService.getAdminCollections().then((resp) => {
       this.collections = resp;
+      this.updateApiRootsCollections();
     });
   }
 
@@ -314,23 +315,18 @@ export class AdminMainComponent implements OnInit {
 
     this.getCollections();
 
-    this.adminService.getAdminApiRoots().then(async (resp: AdminRoot[]) => {
+    this.adminService.getAdminApiRoots().then((resp: AdminRoot[]) => {
       this.apiRoots = resp;
-      this.apiRootsCollections = await Promise.all(
-        resp.map((apiRoot) => this.getCollectionsInApiRoot(apiRoot.fragment)),
-      );
+      this.updateApiRootsCollections();
     });
   }
 
-  private async getCollectionsInApiRoot(fragment: string): Promise<RootCollections> {
-    try {
-      const resp = await this.adminService.getAdminApiRootDetails(fragment);
-      const collections = resp.collections ?? [];
-      collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
-      return { fragment, collections };
-    } catch {
-      return { fragment, collections: [] };
-    }
+  /** Rebuilds the per-root collection lists; called whenever roots or collections reload. */
+  private updateApiRootsCollections() {
+    this.apiRootsCollections = this.apiRoots.map((root: AdminRoot) => ({
+      fragment: root.fragment,
+      collections: collectionsInRoot(root, this.collections),
+    }));
   }
 
   protected getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;

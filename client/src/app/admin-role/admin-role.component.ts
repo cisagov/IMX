@@ -7,9 +7,8 @@ import {
   RoleDetails,
   RolePrivilege,
   ValueChangeEvent,
-  inputValue,
-  emptyPrivilege,
 } from "../types/admin";
+import { inputValue, emptyPrivilege } from "../admin-service/admin.utils";
 import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { StixService } from "@app/stix-service.service";

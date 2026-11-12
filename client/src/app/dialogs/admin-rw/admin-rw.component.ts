@@ -1,4 +1,5 @@
-import { AdminCollection, CollectionRoles, inputValue } from "../../types/admin";
+import { AdminCollection, CollectionRoles } from "../../types/admin";
+import { inputValue } from "../../admin-service/admin.utils";
 import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";

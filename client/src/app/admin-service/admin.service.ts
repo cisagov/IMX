@@ -340,28 +340,6 @@ export class AdminService {
     });
   }
 
-  /** Only the collections assigned to the given API root. */
-  public getAdminApiRootDetails(fragment: string): Promise<{ collections?: AdminCollection[] }> {
-    return new Promise((resolve, reject) => {
-      const params = {
-        target: this.taxiiService.selectedTaxiiServer,
-        fragment: fragment,
-      };
-      const options = this.envService.getImxServerHttpOptions(params);
-      const url = `${this.envService.imxServerUrl}/admin/collection`;
-
-      this.httpClient.get(url, options).subscribe({
-        next: (res: any) => {
-          return resolve(res);
-        },
-        error: (err: any) => {
-          this.processError(err);
-          reject(err);
-        },
-      });
-    });
-  }
-
   public getCertUser(user: string) {
     return new Promise((resolve, reject) => {
       const params = {

@@ -6,9 +6,8 @@ import {
   CollectionRoles,
   ApiRootConfig,
   ServerValidation,
-  inputValue,
-  emptyApiRoot,
 } from "../types/admin";
+import { inputValue, emptyApiRoot } from "../admin-service/admin.utils";
 import {
   Component,
   OnInit,
