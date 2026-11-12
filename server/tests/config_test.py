@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+from typing import Literal
 
 import httpx
 import pytest
@@ -9,6 +10,7 @@ from starlette.requests import Request
 
 from api.keycloak import get_keycloak_users
 from api.taxii import _get_auth_header
+from controllers.admin import get_sso_roles, post_sso_role, remove_sso_role
 from controllers.config import get_taxii_conf
 from controllers.user import _get_group_list, format_user_profile
 from startup.config import load_custom_config
@@ -161,3 +163,157 @@ def test_keycloak_user_lookup_respects_group_selection(monkeypatch, groups, expe
 
     assert [user["username"] for user in users] == expected_users
     assert len(requests) == len(expected_users)
+
+
+@pytest.mark.parametrize(
+    ("auth_mode", "provider", "status", "expected"),
+    [
+        ("oidc", "keycloak", 201, {"role": "analysts", "provider": "keycloak", "created": True}),
+        ("oidc", "keycloak", 409, {"role": "analysts", "provider": "keycloak", "created": False}),
+        ("oidc", "cognito", None, {"role": "analysts", "provider": None, "created": False}),
+        ("basic", "keycloak", None, {"role": "analysts", "provider": None, "created": False}),
+    ],
+)
+def test_sso_role_is_created_as_keycloak_realm_role(monkeypatch, auth_mode, provider, status, expected):
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        assert request.method == "POST"
+        assert request.url.path == "/admin/realms/imx/roles"
+        assert request.headers["Authorization"] == "Bearer admin-token"
+        assert json.loads(request.content) == {"name": "analysts"}
+        return httpx.Response(status)
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+    settings = Settings(
+        auth_mode=auth_mode,
+        oidc_provider=provider,
+        oidc_issuer="https://identity.example/realms/imx",
+        config={"taxii_servers": {}},
+    )
+
+    assert asyncio.run(post_sso_role(request, "analysts", settings)) == expected
+    assert len(requests) == (1 if status else 0)
+
+
+def test_sso_role_reports_keycloak_failures(monkeypatch):
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: client_factory(transport=httpx.MockTransport(lambda _: httpx.Response(403)), **kwargs),
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer user-token")]})
+    settings = Settings(
+        auth_mode="oidc",
+        oidc_provider="keycloak",
+        oidc_issuer="https://identity.example/realms/imx",
+        config={"taxii_servers": {}},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(post_sso_role(request, "analysts", settings))
+
+    assert error.value.status_code == 403
+    assert "manage-realm" in error.value.detail
+
+
+def _keycloak_settings(
+    auth_mode: Literal["none", "basic", "oidc"] = "oidc",
+    oidc_provider: Literal["none", "keycloak", "cognito"] = "keycloak",
+    admin_role: str = "imx-admin",
+) -> Settings:
+    return Settings(
+        auth_mode=auth_mode,
+        oidc_provider=oidc_provider,
+        admin_role=admin_role,
+        oidc_issuer="https://identity.example/realms/imx",
+        config={"taxii_servers": {}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("settings", "status", "expected"),
+    [
+        (_keycloak_settings(), 204, {"role": "red team/a", "provider": "keycloak", "deleted": True}),
+        (_keycloak_settings(), 404, {"role": "red team/a", "provider": "keycloak", "deleted": False}),
+        (_keycloak_settings(oidc_provider="cognito"), None, {"role": "red team/a", "provider": None, "deleted": False}),
+        (_keycloak_settings(auth_mode="basic"), None, {"role": "red team/a", "provider": None, "deleted": False}),
+    ],
+)
+def test_sso_role_is_deleted_from_keycloak_realm(monkeypatch, settings, status, expected):
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        assert request.method == "DELETE"
+        assert request.url.raw_path == b"/admin/realms/imx/roles/red%20team%2Fa"
+        assert request.headers["Authorization"] == "Bearer admin-token"
+        return httpx.Response(status)
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+
+    assert asyncio.run(remove_sso_role(request, "red team/a", settings)) == expected
+    assert len(requests) == (1 if status else 0)
+
+
+@pytest.mark.parametrize(
+    "role", ["imx-admin", "custom-admin", "offline_access", "uma_authorization", "default-roles-imx"]
+)
+def test_sso_role_delete_keeps_roles_needed_for_access(monkeypatch, role):
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        return httpx.Response(204)
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+    settings = _keycloak_settings(admin_role="custom-admin" if role == "custom-admin" else "imx-admin")
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(remove_sso_role(request, role, settings))
+
+    assert error.value.status_code == 409
+    assert requests == []
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        (_keycloak_settings(), ["imx-admin", "imx-user", "analysts"]),
+        (_keycloak_settings(oidc_provider="cognito"), []),
+        (_keycloak_settings(auth_mode="basic"), []),
+    ],
+)
+def test_sso_roles_lists_keycloak_realm_roles_without_built_ins(monkeypatch, settings, expected):
+    requests = []
+    realm_roles = ["offline_access", "imx-admin", "uma_authorization", "imx-user", "default-roles-imx", "analysts"]
+
+    def respond(request):
+        requests.append(request)
+        assert request.method == "GET"
+        assert request.url.path == "/admin/realms/imx/roles"
+        assert request.headers["Authorization"] == "Bearer admin-token"
+        return httpx.Response(200, json=[{"id": name, "name": name, "composite": False} for name in realm_roles])
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+
+    assert asyncio.run(get_sso_roles(request, settings)) == expected
+    assert len(requests) == (1 if expected else 0)

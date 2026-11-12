@@ -69,6 +69,77 @@ export class AdminService {
     });
   }
 
+  /**
+   * Adds a role to the OIDC provider as a realm role. Resolves without creating anything when
+   * the server is not using an OIDC provider that supports it, or when the role already exists.
+   */
+  public postSsoRole(role: string) {
+    return new Promise((resolve, reject) => {
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/sso-role`;
+
+      this.httpClient.post(url, { role: role }, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  /**
+   * Deletes a role's realm role from the OIDC provider, which also removes it from every user
+   * who had it. Resolves without deleting anything when the server is not using an OIDC provider
+   * that supports it, or when the provider has no such role.
+   */
+  public deleteSsoRole(role: string) {
+    return new Promise((resolve, reject) => {
+      const options = this.envService.getImxServerHttpOptions({ role: role });
+      const url = `${this.envService.imxServerUrl}/admin/sso-role`;
+
+      this.httpClient.delete(url, options).subscribe({
+        next: (res: any) => {
+          return resolve(res);
+        },
+        error: (err: any) => {
+          this.processError(err);
+          reject(err);
+        },
+      });
+    });
+  }
+
+  /**
+   * Realm roles from the OIDC provider. Resolves with an empty list when the server has no
+   * OIDC provider that supports it, or when the provider cannot be read.
+   */
+  public getSSORoles(): Promise<string[]> {
+    return new Promise((resolve) => {
+      const options = this.envService.getImxServerHttpOptions(undefined);
+      const url = `${this.envService.imxServerUrl}/admin/sso-roles`;
+
+      this.httpClient.get(url, options).subscribe({
+        next: (roles: any) => {
+          return resolve(Array.isArray(roles) ? roles : []);
+        },
+        error: (err: any) => {
+          console.info(err);
+          return resolve([]);
+        },
+      });
+    });
+  }
+
+  /** Every role known to the TAXII server or the OIDC provider, without duplicates, A to Z. */
+  public async getAllRoles(): Promise<string[]> {
+    const [taxiiRoles, ssoRoles] = await Promise.all([this.getAdminRoles(), this.getSSORoles()]);
+    const roles = new Set([...(taxiiRoles ?? []), ...ssoRoles]);
+    return [...roles].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  }
+
   public async getAllUsers(): Promise<AdminUser[]> {
     const [taxiiUsers, keycloakUsers] = await Promise.all([
       this.getTaxiiUsers(),
@@ -256,6 +327,7 @@ export class AdminService {
     });
   }
 
+  /** Roles known to the TAXII server only. Most callers want `getAllRoles`. */
   public getAdminRoles(): Promise<string[]> {
     return new Promise((resolve, reject) => {
       const params = {

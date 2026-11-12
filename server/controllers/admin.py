@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from api.admin import (
     api_roots,
@@ -30,7 +30,7 @@ from api.admin import (
     update_collection,
     users,
 )
-from api.keycloak import get_keycloak_users
+from api.keycloak import create_keycloak_role, delete_keycloak_role, get_keycloak_roles, get_keycloak_users
 from db import delete_doc, post_doc, search_docs
 from startup.env import Settings
 
@@ -93,6 +93,51 @@ async def get_taxii_users(conf: dict, req: Request) -> list:
 async def get_sso_users(req: Request, settings: Settings) -> list:
     users_res: list = await get_keycloak_users(req, ["all"], settings)
     return users_res
+
+
+def _uses_keycloak(settings: Settings) -> bool:
+    return settings.auth_mode == "oidc" and settings.oidc_provider == "keycloak"
+
+
+def _is_keycloak_built_in_role(role: str) -> bool:
+    return role in ("offline_access", "uma_authorization") or role.startswith("default-roles-")
+
+
+def _is_protected_sso_role(role: str, settings: Settings) -> bool:
+    """Realm roles that must survive: the one that grants IMX admin access, and Keycloak's own."""
+    return _is_keycloak_built_in_role(role) or role == settings.admin_role
+
+
+async def get_sso_roles(req: Request, settings: Settings) -> list[str]:
+    """Realm roles from the OIDC provider, without the ones Keycloak creates for itself."""
+    if not _uses_keycloak(settings):
+        return []
+
+    roles: list[str] = await get_keycloak_roles(req, settings)
+    return [role for role in roles if not _is_keycloak_built_in_role(role)]
+
+
+async def post_sso_role(req: Request, role: str, settings: Settings) -> dict:
+    """Mirror a role into the OIDC provider as a realm role. Only Keycloak is supported."""
+    if not _uses_keycloak(settings):
+        return {"role": role, "provider": None, "created": False}
+
+    created: bool = await create_keycloak_role(req, role, settings)
+    return {"role": role, "provider": "keycloak", "created": created}
+
+
+async def remove_sso_role(req: Request, role: str, settings: Settings) -> dict:
+    """Delete a role's realm role from the OIDC provider, which also takes it away from its users."""
+    if not _uses_keycloak(settings):
+        return {"role": role, "provider": None, "deleted": False}
+    if _is_protected_sso_role(role, settings):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Role '{role}' is required for sign-in or admin access and was kept in the OIDC provider.",
+        )
+
+    deleted: bool = await delete_keycloak_role(req, role, settings)
+    return {"role": role, "provider": "keycloak", "deleted": deleted}
 
 
 async def post_root(conf: dict, req: Request, payload: dict, create: bool) -> dict:

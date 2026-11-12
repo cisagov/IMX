@@ -54,13 +54,14 @@
       <select
         class="form-control form-select dropdown input-lg item-list-wrapper mb-1"
         (change)="selectCollection($event)"
-        [(ngModel)]="currentCollectionTitle"
+        [(ngModel)]="currentCollectionId"
         [disabled]="roleType === 2"
       >
-        <option value="null" disabled selected></option>
-        @for (c of getCollectionsListFromRoot(); track c) {
-          <option [value]="c['title']">
-            {{ c["title"] }}
+        <option value="" disabled selected></option>
+        @let listedCollections = getCollectionsListFromRoot();
+        @for (c of listedCollections; track c.id) {
+          <option [value]="c.id">
+            {{ collectionLabel(c, listedCollections) }}
           </option>
         }
       </select>

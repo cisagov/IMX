@@ -1,4 +1,4 @@
-import { toApiError } from "../types/api";
+import { serverErrorMessage, toApiError } from "../types/api";
 import {
   AdminCollection,
   AdminRoot,
@@ -36,6 +36,9 @@ import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog
 import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
+
+/** Pause before reloading roles after a change, carried over from the original refresh code. */
+const ROLE_REFRESH_DELAY_MS = 1000;
 
 type RemovalRequest =
   | [type: "collection", object: AdminCollection]
@@ -226,17 +229,25 @@ export class AdminMainComponent implements OnInit {
   protected onRoleChange(event: ValueChangeEvent | null = null) {
     if (event && inputValue(event)) {
       this.currentRole = inputValue(event);
-      this.adminService.getAdminRole(this.currentRole).then((resp: any) => {
-        this.roleDetails = resp;
-      });
+      this.adminService
+        .getAdminRole(this.currentRole)
+        .then((resp: any) => {
+          this.roleDetails = resp;
+        })
+        .catch((err: unknown) => {
+          this.roleDetails = { privileges: [] };
+          // A role that exists only in the OIDC provider has no permissions on the TAXII server.
+          if (toApiError(err).status === 404) return;
+          this.handleError(err, `Could not load role ${this.currentRole}.`);
+        });
     } else {
       this.roleDetails = { privileges: [] };
     }
   }
 
   protected getRoles() {
-    this.adminService.getAdminRoles().then((resp: any) => {
-      this.roles = resp;
+    this.adminService.getAllRoles().then((roles) => {
+      this.roles = roles;
     });
   }
 
@@ -316,30 +327,18 @@ export class AdminMainComponent implements OnInit {
 
   protected editRole(roleName: string | null = null, roleDetail: RolePrivilege | null = null) {
     this.modalRef = this.modalService.open(AdminRoleComponent);
-    this.modalRef.componentInstance.roleDetail = JSON.parse(JSON.stringify(roleDetail));
+    this.modalRef.componentInstance.roleDetailInput = roleDetail;
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
     this.modalRef.componentInstance.role = roleName;
     this.modalRef.componentInstance.collections = this.collections;
-    this.modalRef.componentInstance.apiRoots = this.apiRoots;
+    this.modalRef.componentInstance.apiRootsInput = this.apiRoots;
     this.modalRef.componentInstance.apiRootsCollections = this.apiRootsCollections;
 
     this.modalRef.result.then((resp: { type: string; role: string; roleDetail: RolePrivilege }) => {
       switch (resp.type) {
         case "save": {
-          setTimeout(() => {
-            if (
-              this.roleDetails?.privileges?.length === 1 &&
-              !resp.roleDetail.can_read &&
-              !resp.roleDetail.can_write
-            ) {
-              this.getRoles();
-              this.onRoleChange({ target: { value: "" } });
-              this.currentRole = null;
-              this.roleDetails = { privileges: [] };
-            } else {
-              this.onRoleChange({ target: { value: roleName ?? "" } });
-            }
-          }, 1000);
+          const revoked = !resp.roleDetail.can_read && !resp.roleDetail.can_write;
+          this.refreshAfterRolePermissionChange(revoked && this.isLastRolePermission());
           break;
         }
         case "cancel": {
@@ -355,7 +354,7 @@ export class AdminMainComponent implements OnInit {
     this.modalRef = this.modalService.open(AdminRoleComponent);
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
     this.modalRef.componentInstance.collections = this.collections;
-    this.modalRef.componentInstance.apiRoots = this.apiRoots;
+    this.modalRef.componentInstance.apiRootsInput = this.apiRoots;
     this.modalRef.componentInstance.apiRootsCollections = this.apiRootsCollections;
 
     this.modalRef.result.then((resp: { type: string; role: string; roleDetail: RolePrivilege }) => {
@@ -364,7 +363,7 @@ export class AdminMainComponent implements OnInit {
           setTimeout(() => {
             this.getRoles();
             this.onRoleChange({ target: { value: resp.role } });
-          }, 1000);
+          }, ROLE_REFRESH_DELAY_MS);
           break;
         }
         case "cancel": {
@@ -620,12 +619,15 @@ export class AdminMainComponent implements OnInit {
           break;
         }
         case "role": {
-          this.currentRole = null;
           this.adminService
             .deleteRole(object)
-            .then((resp: any) => {
-              this.updateRoles2();
-              return resp;
+            .catch((err: unknown) => {
+              // A role that exists only in the OIDC provider is unknown to the TAXII server.
+              if (toApiError(err).status !== 404) throw err;
+            })
+            .then(async () => {
+              this.refreshAfterRoleDeleted();
+              await this.removeRoleFromOidcProvider(object);
             })
             .catch((err: any) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
@@ -649,6 +651,8 @@ export class AdminMainComponent implements OnInit {
           const fullRoot = this.apiRoots.find((r: any) => r.fragment === object.api_root);
           if (!fullRoot) return;
 
+          const lastPermission = this.isLastRolePermission();
+
           let payload = {
             fragment: fullRoot.fragment,
             apiRoot: fullRoot.apiRoot,
@@ -659,7 +663,7 @@ export class AdminMainComponent implements OnInit {
             .postApiRoot(payload, false)
             .then((results: any) => {
               console.info(results);
-              this.updateRoles();
+              this.refreshAfterRolePermissionChange(lastPermission);
             })
             .catch((err: any) => {
               this.handleError(err, "Delete failed. Please check role parameters.");
@@ -677,28 +681,52 @@ export class AdminMainComponent implements OnInit {
     );
   }
 
-  private updateRoles() {
-    this.getRoles();
-    setTimeout(() => {
-      if (this.roleDetails?.privileges?.length === 1) {
-        this.getRoles();
-        this.onRoleChange({ target: { value: "" } });
-        this.currentRole = null;
-        this.roleDetails = { privileges: [] };
-      } else {
-        this.onRoleChange({ target: { value: this.currentRole ?? "" } });
-      }
-    }, 1000);
+  /** Whether the selected role has a permission on only one collection. */
+  private isLastRolePermission(): boolean {
+    return this.roleDetails?.privileges?.length === 1;
   }
 
-  private updateRoles2() {
+  /** Deselects the role and empties its permissions table. */
+  private clearSelectedRole() {
+    this.currentRole = null;
+    this.roleDetails = { privileges: [] };
+  }
+
+  /**
+   * Refreshes the Roles tab after the selected role gained, changed or lost a collection
+   * permission. A role that loses its last permission no longer exists, so it is deselected;
+   * otherwise its permissions are reloaded.
+   */
+  private refreshAfterRolePermissionChange(roleRemoved: boolean) {
     setTimeout(() => {
       this.getRoles();
-      if (this.roles && this.roles.length > 0) {
-        this.onRoleChange({ target: { value: "" } });
-        this.roleDetails = { privileges: [] };
-      }
-    }, 1000);
+      if (roleRemoved) this.clearSelectedRole();
+      else this.onRoleChange({ target: { value: this.currentRole ?? "" } });
+    }, ROLE_REFRESH_DELAY_MS);
+  }
+
+  /** Refreshes the Roles tab after a role was deleted outright. */
+  private refreshAfterRoleDeleted() {
+    this.clearSelectedRole();
+    setTimeout(() => this.getRoles(), ROLE_REFRESH_DELAY_MS);
+  }
+
+  /**
+   * A deleted role is also deleted from the OIDC provider, which takes it away from every user
+   * who had it. The TAXII server has already removed the role by this point, so a failure here
+   * is reported on its own.
+   */
+  private async removeRoleFromOidcProvider(role: string) {
+    try {
+      await this.adminService.deleteSsoRole(role);
+    } catch (error) {
+      this.announcementService.show(
+        "Role not removed from OIDC provider",
+        `Role ${role} was removed from the TAXII server, but not from the OIDC provider. ${serverErrorMessage(error) ?? toApiError(error).message}`,
+        "error",
+        false,
+      );
+    }
   }
 
   protected removeCollection(collection: AdminCollection) {

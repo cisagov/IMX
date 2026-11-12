@@ -1,7 +1,7 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from controllers.admin import (
     change_collection,
@@ -16,6 +16,7 @@ from controllers.admin import (
     get_lenients,
     get_role,
     get_roles,
+    get_sso_roles,
     get_sso_users,
     get_taxii_users,
     post_cert_user,
@@ -26,6 +27,7 @@ from controllers.admin import (
     post_lenient,
     post_pkcs12_user,
     post_root,
+    post_sso_role,
     post_user,
     remove_api_root,
     remove_cert_user,
@@ -33,6 +35,7 @@ from controllers.admin import (
     remove_collection,
     remove_group,
     remove_role,
+    remove_sso_role,
     remove_user,
     update_root_alias,
 )
@@ -144,6 +147,31 @@ async def users(req: Request, params: UsersParams = Depends(), settings: Setting
 @router.get("/sso-users")
 async def sso_users(req: Request, settings: Settings = Depends(get_settings)) -> list:
     return await get_sso_users(req, settings)
+
+
+@router.get("/sso-roles")
+async def sso_roles(req: Request, settings: Settings = Depends(get_settings)) -> list[str]:
+    return await get_sso_roles(req, settings)
+
+
+class SsoRolePayload(BaseModel):
+    role: str = Field(min_length=1)
+
+
+@router.post("/sso-role")
+async def create_sso_role(req: Request, payload: SsoRolePayload, settings: Settings = Depends(get_settings)) -> dict:
+    return await post_sso_role(req, payload.role, settings)
+
+
+class SsoRoleParams(BaseModel):
+    role: str = Field(min_length=1)
+
+
+@router.delete("/sso-role")
+async def delete_sso_role(
+    req: Request, params: SsoRoleParams = Depends(), settings: Settings = Depends(get_settings)
+) -> dict:
+    return await remove_sso_role(req, params.role, settings)
 
 
 class CertParams(BaseModel):

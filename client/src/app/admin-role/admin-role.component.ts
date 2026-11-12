@@ -1,4 +1,4 @@
-import { toApiError } from "../types/api";
+import { serverErrorMessage, toApiError } from "../types/api";
 import {
   AdminCollection,
   AdminRoot,
@@ -14,6 +14,7 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { StixService } from "@app/stix-service.service";
 import { faBan, faSave } from "@fortawesome/free-solid-svg-icons";
 import { AdminService } from "@app/admin-service/admin.service";
+import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 
 @Component({
   selector: "app-admin-role",
@@ -34,7 +35,7 @@ export class AdminRoleComponent implements OnInit {
   protected readonly faSave = faSave;
 
   protected currentCollection: AdminCollection | undefined;
-  protected currentCollectionTitle = "";
+  protected currentCollectionId = "";
   protected currentRoot: AdminRoot | null = null;
   protected currentRootTitle = "";
   protected roleDetailPrev: RolePrivilege | null = null;
@@ -57,6 +58,7 @@ export class AdminRoleComponent implements OnInit {
     protected readonly activeModal: NgbActiveModal,
     protected readonly stixService: StixService,
     protected readonly adminService: AdminService,
+    private readonly announcementService: AnnouncementService,
   ) {}
 
   public ngOnInit(): void {
@@ -88,12 +90,10 @@ export class AdminRoleComponent implements OnInit {
       if (this.currentCollection) {
         this.currentRootTitle =
           this.getApiRootDetail(this.roleDetail.api_root)?.apiRoot.title ?? "";
-        this.currentCollectionTitle = this.currentCollection.title ?? "";
-
         this.selectApiRoot({
           target: { value: this.getApiRootDetail(this.roleDetail.api_root)?.apiRoot.title ?? "" },
         });
-        this.selectCollection({ target: { value: this.currentCollectionTitle } });
+        this.selectCollection({ target: { value: this.currentCollection.id } });
       }
     }
 
@@ -154,8 +154,7 @@ export class AdminRoleComponent implements OnInit {
     role: string,
     roleType: "readers" | "writers",
   ) {
-    const root: any = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((r: any) => r.cId === cId);
+    const rw = this.findCollectionRoles(rootOfCollection, cId);
     if (!rw) return;
 
     if (roleType === "readers") {
@@ -165,6 +164,11 @@ export class AdminRoleComponent implements OnInit {
     if (roleType === "writers") {
       this.pushWriters(rw, role);
     }
+  }
+
+  private findCollectionRoles(fragment: string, cId: string): CollectionRoles | undefined {
+    const root = this.apiRoots.find((r) => r.fragment === fragment);
+    return root?.rws?.find((rw) => rw.cId === cId);
   }
 
   private pushReaders(rw: CollectionRoles, role: string) {
@@ -221,6 +225,15 @@ export class AdminRoleComponent implements OnInit {
   }
 
   protected async save() {
+    // Without this check an unassigned collection would post the root unchanged and report success.
+    const unassigned = this.rootsToSave.some(
+      (fragment, i) => !this.findCollectionRoles(fragment, this.collectionsToSave[i]),
+    );
+    if (unassigned) {
+      this.handleError(null, "The selected collection is not assigned to the selected API root.");
+      return;
+    }
+
     if (this.roleType == 0 || this.roleType == 1 || this.roleType == 2) {
       if (this.roleDetail.can_read) {
         this.rootsToSave.forEach((r, i) => {
@@ -267,9 +280,27 @@ export class AdminRoleComponent implements OnInit {
         const apiRoot = { fragment: root.fragment, apiRoot: root.apiRoot, rws: root.rws };
         await this.adminService.postApiRoot(apiRoot, false);
       }
+      if (this.roleType === 0) await this.addRoleToOidcProvider();
       this.activeModal.close({ type: "save", role: this.role, roleDetail: this.roleDetail });
     } catch (error) {
       this.handleError(error, "Please check role parameters.");
+    }
+  }
+
+  /**
+   * A new role is also added to the OIDC provider as a realm role. The TAXII server has already
+   * saved the role by this point, so a failure here is reported without undoing the save.
+   */
+  private async addRoleToOidcProvider() {
+    try {
+      await this.adminService.postSsoRole(this.role);
+    } catch (error) {
+      this.announcementService.show(
+        "Role not added to OIDC provider",
+        `Role ${this.role} was saved to the TAXII server, but could not be added to the OIDC provider. ${serverErrorMessage(error) ?? toApiError(error).message}`,
+        "error",
+        false,
+      );
     }
   }
 
@@ -294,22 +325,25 @@ export class AdminRoleComponent implements OnInit {
 
   protected selectCollection(event: ValueChangeEvent) {
     if (inputValue(event)) {
-      const collection = this.collections.find((c) => c.title === inputValue(event));
+      // Collections are picked by id: titles are not unique, even within one API root.
+      this.currentCollection = this.getCollectionById(inputValue(event));
 
-      if (collection) {
-        this.currentCollection = this.getCollectionById(collection.id);
+      if (this.currentCollection) {
+        this.currentCollectionId = this.currentCollection.id;
 
-        if (this.currentCollection) {
-          this.currentCollectionTitle = this.currentCollection.title ?? "";
+        this.collectionsToSave = [];
+        this.collectionsToSave.push(this.currentCollection.id);
 
-          this.collectionsToSave = [];
-          this.collectionsToSave.push(this.currentCollection.id);
-
-          this.collectionPerRolePermission.can_read = this.currentCollection.can_read ?? false;
-          this.collectionPerRolePermission.can_write = this.currentCollection.can_write ?? false;
-        }
+        this.collectionPerRolePermission.can_read = this.currentCollection.can_read ?? false;
+        this.collectionPerRolePermission.can_write = this.currentCollection.can_write ?? false;
       }
     }
+  }
+
+  /** The title, plus the id when another collection in the list has the same title. */
+  protected collectionLabel(collection: AdminCollection, listed: AdminCollection[]) {
+    const duplicated = listed.some((c) => c.id !== collection.id && c.title === collection.title);
+    return duplicated ? `${collection.title} (${collection.id})` : collection.title;
   }
 
   protected selectApiRoot(event: ValueChangeEvent) {
@@ -320,7 +354,8 @@ export class AdminRoleComponent implements OnInit {
         this.currentRootTitle = root.apiRoot.title;
 
         if (this.roleType === 0 || this.roleType === 1) {
-          this.currentCollectionTitle = "";
+          this.currentCollectionId = "";
+          this.collectionsToSave = [];
         }
 
         this.rootsToSave = [];
@@ -337,7 +372,7 @@ export class AdminRoleComponent implements OnInit {
     if (
       !this.role ||
       !this.currentRootTitle ||
-      !this.currentCollectionTitle ||
+      !this.currentCollectionId ||
       ((this.roleType === 0 || this.roleType === 1) &&
         !this.roleDetail.can_read &&
         !this.roleDetail.can_write)

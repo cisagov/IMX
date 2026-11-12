@@ -95,8 +95,8 @@ export class AdminUserComponent implements OnInit, OnDestroy {
       this.editingUsername = true;
     }
 
-    this.adminService.getAdminRoles().then((resp: any) => {
-      this.existingRoles = resp.body;
+    this.adminService.getAllRoles().then((roles) => {
+      this.existingRoles = roles;
 
       this.existingRoles = this.filterExistingRoles();
     });

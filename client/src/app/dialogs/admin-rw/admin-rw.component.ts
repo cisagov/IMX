@@ -42,7 +42,7 @@ export class AdminRwComponent implements OnInit {
     this.rw.writers ??= [];
 
     this.adminService
-      .getAdminRoles()
+      .getAllRoles()
       .then((roles) => {
         this.existingRoles = roles ?? [];
       })
