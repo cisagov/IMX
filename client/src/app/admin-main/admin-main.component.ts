@@ -35,7 +35,6 @@ import { EnvService } from "../env-service/env.service";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
 import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
-import { UserCertComponent } from "../user-cert/user-cert.component";
 import { AdminService } from "../admin-service/admin.service";
 
 type RemovalRequest =
@@ -750,10 +749,6 @@ export class AdminMainComponent implements OnInit {
 
   protected disableSidebar() {
     this.expandSidebar = false;
-  }
-
-  protected uploadCert() {
-    this.modalService.open(UserCertComponent);
   }
 
   protected clickRoles(event: Event) {

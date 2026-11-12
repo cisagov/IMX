@@ -137,7 +137,6 @@ import { MonacoEditorModule, provideMonacoEditor } from "ngx-monaco-editor-v2";
 import { ReportModalComponent } from "./bundle/report-modal/report-modal.component";
 import { VisualizerModalComponent } from "./bundle/visualizer-modal/visualizer-modal.component";
 import { IdentityComponent } from "./identity/identity.component";
-import { UserCertComponent } from "./user-cert/user-cert.component";
 import { TaxiiSyncComponent } from "./taxii-sync/taxii-sync.component";
 
 //MISP
@@ -253,7 +252,6 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     EnabledTaxiiComponent,
     DisabledTaxiiComponent,
     TaxiiSettingsDialogComponent,
-    UserCertComponent,
     MispSubmissionComponent,
     JsonViewComponent,
     TaxiiSyncComponent,
