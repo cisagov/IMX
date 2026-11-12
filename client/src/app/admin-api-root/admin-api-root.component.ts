@@ -7,7 +7,7 @@ import {
   ApiRootConfig,
   ServerValidation,
 } from "../types/admin";
-import { inputValue, emptyApiRoot } from "../admin-service/admin.utils";
+import { inputValue, emptyApiRoot } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,

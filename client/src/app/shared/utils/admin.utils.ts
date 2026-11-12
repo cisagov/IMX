@@ -4,7 +4,7 @@ import type {
   ApiRootConfig,
   RolePrivilege,
   ValueChangeEvent,
-} from "../types/admin";
+} from "../../types/admin";
 
 /**
  * Collections assigned to an API root, sorted by title. A root's `rws` entries are what

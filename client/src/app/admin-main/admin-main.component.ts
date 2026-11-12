@@ -8,7 +8,7 @@ import {
   RolePrivilege,
   ValueChangeEvent,
 } from "../types/admin";
-import { inputValue, collectionsInRoot } from "../admin-service/admin.utils";
+import { inputValue, collectionsInRoot } from "../shared/utils/admin.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
@@ -296,7 +296,6 @@ export class AdminMainComponent implements OnInit {
     this.adminService
       .getAllUsers()
       .then((res) => {
-        console.info(res);
         this.users = res;
       })
       .catch((err) => {

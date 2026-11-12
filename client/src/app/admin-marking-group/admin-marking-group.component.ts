@@ -1,6 +1,6 @@
 import { toApiError } from "../types/api";
 import { AdminCollection, AdminRoot, AdminUser } from "../types/admin";
-import { collectionsInRoot } from "../admin-service/admin.utils";
+import { collectionsInRoot } from "../shared/utils/admin.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { EnvService } from "../env-service/env.service";
 import { StixService } from "../stix-service.service";

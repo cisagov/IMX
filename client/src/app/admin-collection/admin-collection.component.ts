@@ -1,6 +1,6 @@
 import { toApiError } from "../types/api";
 import { AdminCollection, AdminRoot, ServerValidation } from "../types/admin";
-import { inputValue } from "../admin-service/admin.utils";
+import { inputValue } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,
