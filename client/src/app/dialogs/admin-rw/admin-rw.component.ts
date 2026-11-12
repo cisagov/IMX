@@ -1,7 +1,6 @@
 import { AdminCollection, CollectionRoles } from "../../types/admin";
 import { inputValue } from "../../shared/utils/admin.utils";
 import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import {
   faTrash,
@@ -10,8 +9,7 @@ import {
   faBan,
   faInfoCircle,
 } from "@fortawesome/free-solid-svg-icons";
-import { StixService } from "@app/stix-service.service";
-import { EnvService } from "@app/env-service/env.service";
+import { AdminService } from "../../admin-service/admin.service";
 
 @Component({
   selector: "app-admin-rw",
@@ -42,13 +40,9 @@ export class AdminRwComponent implements OnInit {
 
   existingRoles: string[] = [];
 
-  httpHeaders = new HttpHeaders();
-
   constructor(
-    private readonly httpClient: HttpClient,
     public activeModal: NgbActiveModal,
-    public stixService: StixService,
-    private readonly envService: EnvService,
+    private readonly adminService: AdminService,
   ) {
     this.readers = [];
     this.writers = [];
@@ -61,17 +55,13 @@ export class AdminRwComponent implements OnInit {
     this.rw.readers ??= [];
     this.rw.writers ??= [];
 
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
-    this.httpClient
-      .get<any>(this.stixService.getBaseURLs().baseAdminURL + "roles", {
-        headers: this.httpHeaders,
-        observe: "response",
+    this.adminService
+      .getAdminRoles()
+      .then((roles) => {
+        this.existingRoles = roles ?? [];
       })
-      .subscribe((resp) => {
-        this.existingRoles = resp.body;
+      .catch((err: unknown) => {
+        console.error("Failed to retrieve roles", err);
       });
   }
 

@@ -256,7 +256,7 @@ export class AdminService {
     });
   }
 
-  public getAdminRoles() {
+  public getAdminRoles(): Promise<string[]> {
     return new Promise((resolve, reject) => {
       const params = {
         target: this.taxiiService.selectedTaxiiServer,
