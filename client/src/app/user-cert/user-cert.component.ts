@@ -1,10 +1,9 @@
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import { StixService } from "../stix-service.service";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { EnvService } from "../env-service/env.service";
 import { faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
+import { AdminService } from "../admin-service/admin.service";
 
 @Component({
   selector: "app-user-cert",
@@ -33,28 +32,21 @@ export class UserCertComponent {
 
   loading = false;
 
-  private httpHeaders = new HttpHeaders();
-
   constructor(
-    private httpClient: HttpClient,
     public activeModal: NgbActiveModal,
-    public stixService: StixService,
     private envService: EnvService,
     private announcementService: AnnouncementService,
+    private readonly adminService: AdminService,
   ) {}
 
   ngOnInit() {
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
-    this.httpClient
-      .get<any>(this.stixService.getBaseURLs().baseAdminURL + "roles", {
-        headers: this.httpHeaders,
-        observe: "response",
+    this.adminService
+      .getAdminRoles()
+      .then((roles) => {
+        this.roles = roles ?? [];
       })
-      .subscribe((resp) => {
-        this.roles = resp.body;
+      .catch((err: unknown) => {
+        console.error("Failed to retrieve roles", err);
       });
   }
 
@@ -87,33 +79,25 @@ export class UserCertComponent {
   }
 
   createUser() {
-    const byoHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", `application/json`);
-
-    this.httpClient
-      .post(`${this.stixService.getBaseURLs().baseAdminURL}pkcs12/byo`, this.payload, {
-        headers: byoHeaders,
+    this.adminService
+      .postPkcs12(this.payload)
+      .then(() => {
+        this.announcementService.show(
+          "Successfully Uploaded User Certificate",
+          "User certificate was successfully uploaded.",
+          "success",
+          false,
+        );
+        this.close();
       })
-      .subscribe({
-        next: (_data) => {
-          this.announcementService.show(
-            "Successfully Uploaded User Certificate",
-            "User certificate was successfully uploaded.",
-            "success",
-            false,
-          );
-          this.close();
-        },
-        error: (err) => {
-          console.error(err);
-          this.announcementService.show(
-            "Failed To Upload Cert",
-            "TAXII Server has failed to upload user certificate: " + err.message,
-            "error",
-            false,
-          );
-        },
+      .catch((err: any) => {
+        console.error(err);
+        this.announcementService.show(
+          "Failed To Upload Cert",
+          "TAXII Server has failed to upload user certificate: " + err.message,
+          "error",
+          false,
+        );
       });
   }
 

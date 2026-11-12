@@ -9,6 +9,7 @@ from api.admin import (
     create_group,
     create_lenient,
     create_pkcs12_user,
+    create_user,
     cui,
     delete_api_root,
     delete_collection,
@@ -114,7 +115,7 @@ async def post_pkcs12_user(conf: dict, req: Request, payload: dict) -> dict:
 
 
 async def post_user(conf: dict, req: Request, payload: dict, create: bool) -> dict:
-    user_res: dict = await post_user(conf, req, payload, create)
+    user_res: dict = await create_user(conf, req, payload, create)
     return user_res
 
 
