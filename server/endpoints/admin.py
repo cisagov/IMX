@@ -321,7 +321,7 @@ class DeleteGroupParams(BaseModel):
 @router.delete("/group")
 async def delete_group(
     req: Request, params: DeleteGroupParams = Depends(), settings: Settings = Depends(get_settings)
-) -> dict:
+) -> dict | None:
     taxii_conf: dict = get_taxii_conf(settings, params.target)
     return await remove_group(taxii_conf, req, params.group)
 
@@ -347,7 +347,7 @@ class DeleteRoleParams(BaseModel):
 @router.delete("/role")
 async def delete_role(
     req: Request, params: DeleteRoleParams = Depends(), settings: Settings = Depends(get_settings)
-) -> dict:
+) -> dict | None:
     taxii_conf: dict = get_taxii_conf(settings, params.target)
     return await remove_role(taxii_conf, req, params.role)
 

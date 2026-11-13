@@ -242,8 +242,8 @@ export class AdminService {
   }
 
   /**
-   * The saved destinations for CUI marking definitions, as stored on the IMX server. Rejects
-   * with a 404 when none has ever been saved.
+   * The saved destination for CUI marking definitions, as stored on the IMX server. The list
+   * holds one entry, or is empty when no destination has been saved.
    */
   public getCuiServer(): Promise<SearchHit<CuiDestination>[]> {
     return new Promise((resolve, reject) => {
@@ -263,8 +263,8 @@ export class AdminService {
   }
 
   /**
-   * Saves the API root and collection that CUI marking definitions are published to. Each call
-   * stores a new record on the IMX server; earlier ones are kept.
+   * Saves the API root and collection that CUI marking definitions are published to, replacing
+   * the destination saved before. Only one is kept.
    *
    * @param api API root fragment.
    */

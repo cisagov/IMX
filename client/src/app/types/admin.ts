@@ -82,7 +82,6 @@ export interface CuiDestination {
   /** API root fragment. */
   api: string;
   collection: AdminCollection;
-  reportNo?: number;
 }
 
 /** What the IMX database answers after a document is written or deleted. */

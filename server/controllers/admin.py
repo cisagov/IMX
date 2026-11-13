@@ -187,8 +187,8 @@ async def remove_collection(conf: dict, req: Request, id: str) -> dict:
     return coll_res
 
 
-async def remove_group(conf: dict, req: Request, group: str) -> dict:
-    group_res: dict = await delete_group(conf, req, group)
+async def remove_group(conf: dict, req: Request, group: str) -> dict | None:
+    group_res: dict | None = await delete_group(conf, req, group)
     return group_res
 
 
@@ -197,8 +197,8 @@ async def remove_user(conf: dict, req: Request, user: str) -> dict:
     return user_res
 
 
-async def remove_role(conf: dict, req: Request, role: str) -> dict:
-    role_res: dict = await delete_role(conf, req, role)
+async def remove_role(conf: dict, req: Request, role: str) -> dict | None:
+    role_res: dict | None = await delete_role(conf, req, role)
     return role_res
 
 

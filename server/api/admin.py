@@ -222,7 +222,8 @@ async def delete_collection(conf: dict, req: Request, id: str) -> dict:
     return await _request("delete", url, conf, req)
 
 
-async def delete_group(conf: dict, req: Request, group: str) -> dict:
+async def delete_group(conf: dict, req: Request, group: str) -> dict | None:
+    """Delete a marking group. The TAXII server answers a successful delete with an empty body."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/group/{group}"
 
@@ -236,7 +237,8 @@ async def delete_user(conf: dict, req: Request, user: str) -> dict:
     return await _request("delete", url, conf, req)
 
 
-async def delete_role(conf: dict, req: Request, role: str) -> dict:
+async def delete_role(conf: dict, req: Request, role: str) -> dict | None:
+    """Delete a role. The TAXII server answers a successful delete with an empty body."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/role/{role}"
 
