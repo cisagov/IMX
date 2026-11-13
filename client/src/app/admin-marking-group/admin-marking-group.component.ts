@@ -110,16 +110,17 @@ export class AdminMarkingGroupComponent implements OnInit {
    */
   private async getDestinationRootCollection() {
     try {
-      const result = await this.stixService.getCuiRootAndCollections();
+      const result: any = await this.adminService.getCuiServer();
+      const destination = result?.[0]?._source;
 
-      if (result.api && result.collection) {
-        const collectionId = result.collection.id;
+      if (destination?.api && destination?.collection) {
+        const collectionId = destination.collection.id;
         const foundCollection = this.collections
-          .get(result.api)
+          .get(destination.api)
           ?.find((coll) => coll.id == collectionId);
 
-        if (this.apiRoots?.includes(result.api) && foundCollection) {
-          this.api = result.api;
+        if (this.apiRoots?.includes(destination.api) && foundCollection) {
+          this.api = destination.api;
           this.collection = foundCollection;
 
           return true;
