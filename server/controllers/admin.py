@@ -19,6 +19,7 @@ from api.admin import (
     delete_api_root,
     delete_client_job,
     delete_collection,
+    delete_group,
     delete_role,
     delete_user,
     fragments,
@@ -31,7 +32,6 @@ from api.admin import (
     users,
 )
 from api.keycloak import create_keycloak_role, delete_keycloak_role, get_keycloak_roles, get_keycloak_users
-from db import delete_doc, post_doc, search_docs
 from startup.env import Settings
 
 
@@ -188,7 +188,7 @@ async def remove_collection(conf: dict, req: Request, id: str) -> dict:
 
 
 async def remove_group(conf: dict, req: Request, group: str) -> dict:
-    group_res: dict = await delete_collection(conf, req, group)
+    group_res: dict = await delete_group(conf, req, group)
     return group_res
 
 
@@ -220,21 +220,3 @@ async def post_client_job_snapshot(conf: dict, req: Request, job: str, payload: 
 async def remove_client_job(conf: dict, req: Request, job: str) -> Any:
     job_res: Any = await delete_client_job(conf, req, job)
     return job_res
-
-
-_INDEX: str = "certificate"
-
-
-async def get_cert_user(user: str) -> dict | None:
-    doc: dict = {"username": user}
-    res = await search_docs(_INDEX, doc, 0, 1, allow_empty=True)
-    hits = (res or {}).get("hits", {}).get("hits", [])
-    return hits[0].get("_source") if hits else None
-
-
-async def post_cert_user(payload: dict) -> dict:
-    return await post_doc(_INDEX, payload)
-
-
-async def remove_cert_user(user: str) -> dict:
-    return await delete_doc(_INDEX, user)

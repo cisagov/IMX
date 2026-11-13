@@ -61,7 +61,7 @@ export class AdminMainComponent implements OnInit {
   protected collections: AdminCollection[] = [];
   protected collectionsShown: AdminCollection[] = [];
   protected users: AdminUser[] = [];
-  protected apiRoots: any = [];
+  protected apiRoots: AdminRoot[] = [];
   protected apiRootsCollections: RootCollections[] = [];
   protected activeTab: string;
   protected roles: string[] = [];
@@ -199,7 +199,7 @@ export class AdminMainComponent implements OnInit {
   }
 
   protected getApiRootDetail(fragment: string) {
-    return this.apiRoots.find((r: any) => r.fragment === fragment);
+    return this.apiRoots.find((r) => r.fragment === fragment);
   }
 
   protected onAPIRootChanged(event: ValueChangeEvent | null = null) {
@@ -231,7 +231,7 @@ export class AdminMainComponent implements OnInit {
       this.currentRole = inputValue(event);
       this.adminService
         .getAdminRole(this.currentRole)
-        .then((resp: any) => {
+        .then((resp) => {
           this.roleDetails = resp;
         })
         .catch((err: unknown) => {
@@ -486,13 +486,13 @@ export class AdminMainComponent implements OnInit {
     role: string | null,
     roleType: "readers" | "writers",
   ) {
-    const root = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((item: any) => item.cId === cId);
+    const root = this.apiRoots.find((r) => r.fragment === rootOfCollection);
+    const rw = root?.rws?.find((item) => item.cId === cId);
     if (!rw || !role) return;
 
     if (roleType === "readers") {
       if (rw.readers && rw.readers.length > 0) {
-        const index = rw.readers.findIndex((r: any) => r === role);
+        const index = rw.readers.findIndex((r) => r === role);
         if (index !== -1) {
           rw.readers.splice(index, 1);
         }
@@ -501,7 +501,7 @@ export class AdminMainComponent implements OnInit {
 
     if (roleType === "writers") {
       if (rw.writers && rw.writers.length > 0) {
-        const index = rw.writers.findIndex((r: any) => r === role);
+        const index = rw.writers.findIndex((r) => r === role);
         if (index !== -1) {
           rw.writers.splice(index, 1);
         }
@@ -582,14 +582,11 @@ export class AdminMainComponent implements OnInit {
         case "collection": {
           this.adminService
             .deleteCollection(object.id)
-            .then((resp: any) => {
-              let index = this.findIndex(this.collections, "id", resp);
-              this.collections.splice(index, 1);
-
-              index = this.findIndex(this.collectionsShown, "id", resp);
-              this.collectionsShown.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.collections, (c) => c.id === object.id);
+              this.removeRow(this.collectionsShown, (c) => c.id === object.id);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -597,11 +594,10 @@ export class AdminMainComponent implements OnInit {
         case "user": {
           this.adminService
             .deleteUser(object.user)
-            .then((resp: any) => {
-              let index = this.findIndex(this.users, "user", resp);
-              this.users.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.users, (u) => u.user === object.user);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -609,11 +605,10 @@ export class AdminMainComponent implements OnInit {
         case "api-root": {
           this.adminService
             .deleteApiRoot(object.fragment)
-            .then((resp: any) => {
-              let index = this.findIndex(this.apiRoots, "fragment", resp);
-              this.apiRoots.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.apiRoots, (r) => r.fragment === object.fragment);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -629,7 +624,7 @@ export class AdminMainComponent implements OnInit {
               this.refreshAfterRoleDeleted();
               await this.removeRoleFromOidcProvider(object);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -648,7 +643,7 @@ export class AdminMainComponent implements OnInit {
             "writers",
           );
 
-          const fullRoot = this.apiRoots.find((r: any) => r.fragment === object.api_root);
+          const fullRoot = this.apiRoots.find((r) => r.fragment === object.api_root);
           if (!fullRoot) return;
 
           const lastPermission = this.isLastRolePermission();
@@ -661,11 +656,11 @@ export class AdminMainComponent implements OnInit {
 
           this.adminService
             .postApiRoot(payload, false)
-            .then((results: any) => {
+            .then((results) => {
               console.info(results);
               this.refreshAfterRolePermissionChange(lastPermission);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Delete failed. Please check role parameters.");
             });
 
@@ -675,10 +670,10 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  private findIndex<T extends object>(target: T[], field: string, resp: { body: object | null }) {
-    return target.findIndex(
-      (x) => resp !== null && Reflect.get(x, field) === Reflect.get(resp, field),
-    );
+  /** Takes the first matching row out of a table, leaving the table alone when nothing matches. */
+  private removeRow<T>(rows: T[], matches: (row: T) => boolean) {
+    const index = rows.findIndex(matches);
+    if (index !== -1) rows.splice(index, 1);
   }
 
   /** Whether the selected role has a permission on only one collection. */
@@ -744,14 +739,10 @@ export class AdminMainComponent implements OnInit {
       if (resp === "confirm") {
         this.adminService
           .deleteCollection(collection.id)
-          .then((resp: any) => {
-            if (resp.status >= 400) {
-              this.errorMessages.push(resp.statusText);
-            } else {
-              this.getCollections();
-            }
+          .then(() => {
+            this.getCollections();
           })
-          .catch((err: any) => {
+          .catch((err: unknown) => {
             this.handleError(err, "Please check Collection assignment to API Root.");
           });
       }

@@ -164,7 +164,7 @@ export class AdminApiRootComponent implements OnInit {
     },
   ];
 
-  private serverValidationApiRoot: any;
+  private serverValidationApiRoot: string[] | undefined;
 
   constructor(
     protected readonly modalService: NgbModal,
@@ -250,7 +250,7 @@ export class AdminApiRootComponent implements OnInit {
 
     this.adminService
       .postApiRoot(apiRoot, create)
-      .then((resp: any) => {
+      .then((resp) => {
         if (this.errorMessages.length === 0) {
           setTimeout(() => {
             this.updateServerValidation();
@@ -259,7 +259,7 @@ export class AdminApiRootComponent implements OnInit {
         }
         return resp;
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         this.handleError(err, "Please check API Root parameters.");
       });
   }
@@ -435,25 +435,14 @@ export class AdminApiRootComponent implements OnInit {
     // Existing Collection
     if (!this.apiRootInput?.fragment) return;
 
-    if (!this.newObject) {
-      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
-        this.serverValidationApiRoot = resp;
-        this.sortLenients(this.serverValidationApiRoot);
+    this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp) => {
+      this.serverValidationApiRoot = resp;
+      this.sortLenients(this.serverValidationApiRoot);
 
-        if (resp && resp.length > 0) {
-          this.setLenientValuesFromServer(resp);
-        }
-      });
-    } else {
-      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
-        this.serverValidationApiRoot = resp.body;
-        this.sortLenients(this.serverValidationApiRoot);
-
-        if (resp.body && resp.body.length > 0) {
-          this.setLenientValuesFromServer(resp.body);
-        }
-      });
-    }
+      if (resp && resp.length > 0) {
+        this.setLenientValuesFromServer(resp);
+      }
+    });
   }
 
   private setLenientValuesFromServer(serverLenients: string[]) {

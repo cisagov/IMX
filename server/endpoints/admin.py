@@ -7,7 +7,6 @@ from controllers.admin import (
     change_collection,
     change_root_rw,
     get_api_roots,
-    get_cert_user,
     get_client_jobs,
     get_collections,
     get_cui,
@@ -19,7 +18,6 @@ from controllers.admin import (
     get_sso_roles,
     get_sso_users,
     get_taxii_users,
-    post_cert_user,
     post_client_job,
     post_client_job_snapshot,
     post_collection,
@@ -30,7 +28,6 @@ from controllers.admin import (
     post_sso_role,
     post_user,
     remove_api_root,
-    remove_cert_user,
     remove_client_job,
     remove_collection,
     remove_group,
@@ -174,15 +171,6 @@ async def delete_sso_role(
     return await remove_sso_role(req, params.role, settings)
 
 
-class CertParams(BaseModel):
-    user: str
-
-
-@router.get("/cert/user")
-async def cert_user(params: CertParams = Depends()) -> dict | None:
-    return await get_cert_user(params.user)
-
-
 class LenientsPayload(BaseModel):
     target: str
     fragment: str
@@ -299,15 +287,6 @@ async def create_user(req: Request, payload: UserPayload, settings: Settings = D
     return await post_user(taxii_conf, req, payload.payload, payload.create)
 
 
-class PostCertPayload(BaseModel):
-    user: dict
-
-
-@router.post("/cert/user")
-async def create_cert_user(payload: PostCertPayload) -> dict:
-    return await post_cert_user(payload.user)
-
-
 class DeleteRootParams(BaseModel):
     target: str
     fragment: str
@@ -371,15 +350,6 @@ async def delete_role(
 ) -> dict:
     taxii_conf: dict = get_taxii_conf(settings, params.target)
     return await remove_role(taxii_conf, req, params.role)
-
-
-class DeleteCertParams(BaseModel):
-    user: str
-
-
-@router.delete("/cert/user")
-async def delete_cert_user(params: DeleteCertParams = Depends()) -> dict:
-    return await remove_cert_user(params.user)
 
 
 @router.get("/client-jobs")

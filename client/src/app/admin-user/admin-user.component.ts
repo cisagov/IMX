@@ -1,5 +1,5 @@
 import { toApiError } from "../types/api";
-import { AdminUser } from "../types/admin";
+import { AdminUser, Pkcs12UserPayload } from "../types/admin";
 import { inputValue } from "../shared/utils/admin.utils";
 import {
   Component,
@@ -10,7 +10,6 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { StixService } from "@app/stix-service.service";
 import {
   faChevronLeft,
   faEdit,
@@ -62,7 +61,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   protected existingRoles: string[] = [];
 
   protected isChecked = false;
-  private hasCert = false;
 
   protected pem: string = "";
   protected certType: "" | "pk12" | "crt" = "";
@@ -70,7 +68,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   protected loading = false;
 
   constructor(
-    public stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly envService: EnvService,
     private readonly adminService: AdminService,
@@ -100,8 +97,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
 
       this.existingRoles = this.filterExistingRoles();
     });
-
-    this.hasCertificate();
   }
 
   public ngOnDestroy(): void {
@@ -171,10 +166,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
       this.loading = true;
 
       if (event === "save") {
-        if (this.hasCert) {
-          await this.removeCertificate();
-          await this.assignCertificate();
-        }
         let create = false;
         const emitObj = { type: "save-user", data: this.user };
 
@@ -201,7 +192,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
         }
 
         if (this.pem && this.certType) {
-          const payload: any = {
+          const payload: Pkcs12UserPayload = {
             roles: this.user.roles,
           };
 
@@ -217,10 +208,10 @@ export class AdminUserComponent implements OnInit, OnDestroy {
 
           this.adminService
             .postPkcs12(payload)
-            .then((data: any) => {
+            .then((data) => {
               if (data.password) {
                 emitObj.data.password = data.password;
-                emitObj.data.user = data.user;
+                emitObj.data.user = data.user ?? emitObj.data.user;
                 this.announcementService.show(
                   "Successfully Uploaded User Certificate",
                   "User certificate was successfully uploaded.",
@@ -231,11 +222,11 @@ export class AdminUserComponent implements OnInit, OnDestroy {
                 this.closeComponent();
               }
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               console.error(err);
               this.announcementService.show(
                 "Failed To Upload Cert",
-                "TAXII Server has failed to upload user certificate: " + err.message,
+                "TAXII Server has failed to upload user certificate: " + toApiError(err).message,
                 "error",
                 false,
               );
@@ -244,13 +235,13 @@ export class AdminUserComponent implements OnInit, OnDestroy {
         } else {
           this.adminService
             .postUser(this.user, create)
-            .then((resp: any) => {
+            .then((resp) => {
               if (this.errorMessages.length === 0 && resp.password) {
                 emitObj.data.password = resp.password;
                 this.closeComponent();
               }
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check user parameters.");
             });
         }
@@ -283,144 +274,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   protected selectRole(event: any) {
     if (inputValue(event)) {
       this.newRole = event.target.value;
-    }
-  }
-
-  private hasCertificate() {
-    this.adminService
-      .getCertUser(this.user.user)
-      .then((resp: any) => {
-        if (resp?.username) this.hasCert = true;
-        else this.hasCert = false;
-      })
-      .catch((err) => {
-        console.info(err);
-        this.hasCert = false;
-      });
-  }
-
-  //TODO
-  private postRoles() {
-    return new Promise((resolve) => {
-      resolve(true);
-    });
-  }
-
-  private getCert() {
-    return new Promise((resolve) => {
-      resolve(true);
-    });
-  }
-
-  private async assignCertificate() {
-    try {
-      const response: any = await this.postRoles();
-      if (response.body) {
-        try {
-          await this.adminService.postCertUser(this.user.user);
-          this.hasCert = true;
-
-          this.announcementService.show(
-            "Certificate generated",
-            "Certificate has been generated and assigned to the user",
-            "success",
-            false,
-          );
-          try {
-            const certRes: any = await this.getCert();
-            if (certRes.data) {
-              this.stixService.certFound = true;
-              this.stixService.cert = certRes.data.pkcs10;
-            }
-          } catch (error) {
-            const err = toApiError(error);
-            console.error("Cert is not for user");
-            console.error(err);
-          }
-        } catch (imxErr) {
-          this.adminService
-            .deleteUser(response.body.user.user)
-            .then(() => {
-              this.handleError(imxErr, "Failed to post Cert to IMX Server");
-            })
-            .catch((err) => {
-              this.handleError(
-                err,
-                "Error while creating user certificate: certificate persists on TAXII Server",
-              );
-            });
-        }
-      } else this.handleError({}, "TAXII Server did not properly return certification");
-    } catch (error) {
-      const err = toApiError(error);
-      this.handleError(err, "Failed to request TAXII Client for self-signed cert");
-    }
-  }
-
-  private getUserCert() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private deleteUserCert() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private deleteUserTaxiiCert(username: string) {
-    return this.adminService.deleteUser(username);
-  }
-
-  private isCertRemoved() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private async deleteCertFromIMX(isErr: boolean) {
-    try {
-      const imxResp: any = await this.deleteUserCert();
-      if (imxResp.body?.data) {
-        this.hasCert = false;
-        this.stixService.certFound = isErr ? false : this.stixService.certFound;
-        this.stixService.cert = isErr ? "" : this.stixService.cert;
-
-        this.announcementService.show(
-          "Successfully removed certificate",
-          "The certificate associated with the user has been removed",
-          "success",
-          false,
-        );
-
-        await this.isCertRemoved();
-      } else this.handleError({}, "Failed to remove certificate");
-    } catch (imxErr) {
-      this.handleError(imxErr, "IMX Server failed to removed the certificate for user");
-    }
-  }
-
-  private async removeCertificate() {
-    try {
-      const resp: any = await this.getUserCert();
-      if (resp.body?.username) {
-        const username = resp.body.username;
-        try {
-          await this.deleteUserTaxiiCert(username);
-          await this.deleteCertFromIMX(false);
-        } catch (taxiiErr) {
-          console.error(taxiiErr);
-          await this.deleteCertFromIMX(true);
-        }
-      } else
-        this.handleError({}, "IMX Server failed to find the certificate associated with the user");
-    } catch (error) {
-      const err = toApiError(error);
-      this.handleError(err, "IMX Server failed to find the certificate associated with the user");
     }
   }
 

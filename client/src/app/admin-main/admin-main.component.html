@@ -390,7 +390,7 @@
                       </div>
                     </div>
                   }
-                  @if (apiRoot.rws?.length > 1) {
+                  @if ((apiRoot.rws?.length ?? 0) > 1) {
                     <ngb-carousel [interval]="9999999" [animation]="false">
                       @for (rw of apiRoot.rws; track rw) {
                         <ng-template ngbSlide>

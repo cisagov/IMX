@@ -1,4 +1,5 @@
-import { PublishRoot, TaxiiCollection } from "../types/api";
+import { PublishRoot, TaxiiCollection, toApiError } from "../types/api";
+import type { ClientJob } from "../types/admin";
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { StixService } from "../stix-service.service";
@@ -16,7 +17,7 @@ import { AdminService } from "../admin-service/admin.service";
   standalone: false,
 })
 export class TaxiiSyncComponent {
-  jobs: any[] = [];
+  jobs: ClientJob[] = [];
   loading = true;
   page = 1;
   faPlus = faPlus;
@@ -133,12 +134,12 @@ export class TaxiiSyncComponent {
         this.jobs = jobs ?? [];
         this.loading = false;
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         this.jobs = [];
         this.loading = false;
         this.announcementService.show(
           "Failed to retrieve Jobs",
-          `Error: ${err.message}`,
+          `Error: ${toApiError(err).message}`,
           "error",
           false,
         );
@@ -309,20 +310,20 @@ export class TaxiiSyncComponent {
             );
             this.cancelJob();
           })
-          .catch((err: any) => {
+          .catch((err: unknown) => {
             this.announcementService.show(
               "Failed to create Snapshot",
-              `Job has been created successfully, but creating snapshot has failed. Error: ${err.message}`,
+              `Job has been created successfully, but creating snapshot has failed. Error: ${toApiError(err).message}`,
               "error",
               false,
             );
             this.cancelJob();
           });
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         this.announcementService.show(
           "Failed to create Job",
-          `Failed to create job. Error: ${err.message}`,
+          `Failed to create job. Error: ${toApiError(err).message}`,
           "error",
           false,
         );
@@ -342,10 +343,10 @@ export class TaxiiSyncComponent {
         );
         this.cancelJob();
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         this.announcementService.show(
           "Failed to delete Job",
-          `Error: ${err.message}`,
+          `Error: ${toApiError(err).message}`,
           "error",
           false,
         );

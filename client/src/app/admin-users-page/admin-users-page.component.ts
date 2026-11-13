@@ -1,3 +1,4 @@
+import { toApiError } from "../types/api";
 import { AdminUser } from "../types/admin";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
@@ -148,10 +149,10 @@ export class AdminUsersPageComponent implements OnInit {
             this.refreshUsers();
           }, 1000);
         })
-        .catch((err: any) => {
+        .catch((err: unknown) => {
           this.announcementService.show(
             "Error",
-            err.description ? err.description : JSON.stringify(err),
+            toApiError(err).description || JSON.stringify(err),
             "error",
             false,
           );

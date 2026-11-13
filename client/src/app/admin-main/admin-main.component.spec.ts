@@ -7,6 +7,7 @@ import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { NgbActiveModal, NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminService } from "../admin-service/admin.service";
+import type { SsoRoleDeleted } from "../types/admin";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { StixService } from "../stix-service.service";
 import { FormsModule } from "@angular/forms";
@@ -46,7 +47,9 @@ describe("AdminMainComponent", () => {
 
   describe("deleting a role", () => {
     /** Confirms the delete dialog for a role and waits for the delete requests to settle. */
-    async function confirmRoleDelete(taxii: Promise<unknown>, oidc: Promise<unknown>) {
+    const deleted: SsoRoleDeleted = { role: "analysts", provider: "keycloak", deleted: true };
+
+    async function confirmRoleDelete(taxii: Promise<unknown>, oidc: Promise<SsoRoleDeleted>) {
       const admin = TestBed.inject(AdminService);
       const deleteRole = vi.spyOn(admin, "deleteRole").mockReturnValue(taxii);
       const deleteSsoRole = vi.spyOn(admin, "deleteSsoRole").mockReturnValue(oidc);
@@ -71,7 +74,7 @@ describe("AdminMainComponent", () => {
     it("also deletes the role from the OIDC provider once the TAXII server has removed it", async () => {
       const { deleteRole, deleteSsoRole, show } = await confirmRoleDelete(
         Promise.resolve({}),
-        Promise.resolve({}),
+        Promise.resolve(deleted),
       );
 
       expect(deleteRole).toHaveBeenCalledWith("analysts");
@@ -82,7 +85,7 @@ describe("AdminMainComponent", () => {
     it("leaves the OIDC provider alone when the TAXII server refuses the delete", async () => {
       const { deleteSsoRole } = await confirmRoleDelete(
         Promise.reject({ status: 500 }),
-        Promise.resolve({}),
+        Promise.resolve(deleted),
       );
 
       expect(deleteSsoRole).not.toHaveBeenCalled();
@@ -91,7 +94,7 @@ describe("AdminMainComponent", () => {
     it("still deletes from the OIDC provider a role the TAXII server does not know", async () => {
       const { deleteSsoRole, show } = await confirmRoleDelete(
         Promise.reject({ status: 404 }),
-        Promise.resolve({}),
+        Promise.resolve(deleted),
       );
 
       expect(deleteSsoRole).toHaveBeenCalledWith("analysts");

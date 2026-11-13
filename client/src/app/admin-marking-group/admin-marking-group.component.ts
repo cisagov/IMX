@@ -1,5 +1,6 @@
 import { toApiError } from "../types/api";
 import { AdminCollection, AdminRoot, AdminUser } from "../types/admin";
+import type { StixObject } from "../types/stix";
 import { collectionsInRoot } from "../shared/utils/admin.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { EnvService } from "../env-service/env.service";
@@ -110,7 +111,7 @@ export class AdminMarkingGroupComponent implements OnInit {
    */
   private async getDestinationRootCollection() {
     try {
-      const result: any = await this.adminService.getCuiServer();
+      const result = await this.adminService.getCuiServer();
       const destination = result?.[0]?._source;
 
       if (destination?.api && destination?.collection) {
@@ -169,13 +170,16 @@ export class AdminMarkingGroupComponent implements OnInit {
    * Set API Root and Collection destination where CUI Marking Definition objects are stored.
    */
   protected async setApiCollectionDestination() {
+    const collection = this.collection;
+    if (!collection) return;
+
     await this.envService.checkAuth("/admin");
     this.loading = true;
     this.saving = true;
 
     this.adminService
-      .postCuiServer(this.api, this.collection)
-      .then(async (_resp: any) => {
+      .postCuiServer(this.api, collection)
+      .then(async () => {
         try {
           this.loading = false;
           this.saving = false;
@@ -203,7 +207,8 @@ export class AdminMarkingGroupComponent implements OnInit {
           this.saving = false;
         }
       })
-      .catch((err: any) => {
+      .catch((error: unknown) => {
+        const err = toApiError(error);
         this.announcementService.show(
           "Failed to assign API Root and Collection",
           `Something went wrong when trying to assign API Root and Collection for all future CUI marking-definition objects. Error: ${err.message ? err.message : JSON.stringify(err)}`,
@@ -263,11 +268,11 @@ export class AdminMarkingGroupComponent implements OnInit {
 
       const token = next ? `&next=${encodeURIComponent(next)}` : "";
 
-      const result: any = await this.adminService.getCui(this.api, this.collection.id, token);
+      const result = await this.adminService.getCui(this.api, this.collection.id, token);
 
       this.nextMarkingDef = result.more && result.next ? result.next : null;
       return (result.objects ?? []).filter(
-        (item: any) =>
+        (item): item is StixObject & Marking =>
           !!item.extensions?.["extension-definition--dff17fb3-edcb-4f99-ad1b-4b751c95738a"],
       );
     } catch (error) {

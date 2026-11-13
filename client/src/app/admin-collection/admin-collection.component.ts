@@ -145,8 +145,8 @@ export class AdminCollectionComponent implements OnInit {
     },
   ];
 
-  protected serverValidationApiRoot: any;
-  protected serverValidationCollection: any;
+  protected serverValidationApiRoot: string[] | undefined;
+  protected serverValidationCollection: string[] | undefined;
 
   constructor(
     protected readonly stixService: StixService,
@@ -294,13 +294,13 @@ export class AdminCollectionComponent implements OnInit {
     // Existing Collection
     this.adminService
       .getLenients(this.apiRootInput, !this.newObject ? this.collection.id : "")
-      .then((resp: any) => {
+      .then((resp) => {
         this.serverValidationCollection = resp;
         this.sortLenients(this.serverValidationCollection);
 
         if (!this.newObject) {
           if (resp?.length === 0) {
-            this.adminService.getLenients(this.apiRootInput, "").then((resp: any) => {
+            this.adminService.getLenients(this.apiRootInput, "").then((resp) => {
               this.serverValidationApiRoot = resp;
               this.sortLenients(this.serverValidationApiRoot);
 
@@ -374,7 +374,7 @@ export class AdminCollectionComponent implements OnInit {
       if (this.newObject) {
         this.adminService
           .postCollection(this.collection, true)
-          .then((_resp: any) => {
+          .then(() => {
             setTimeout(() => {
               this.updateServerValidation();
             }, 1000);
@@ -387,12 +387,12 @@ export class AdminCollectionComponent implements OnInit {
 
             this.adminService
               .updateApiRootRW(this.apiRootInput, data)
-              .then((_resp: any) => {
+              .then(() => {
                 if (this.errorMessages.length === 0) {
                   this.back.emit(emitObj);
                 }
               })
-              .catch((err: any) => {
+              .catch((err: unknown) => {
                 this.handleError(err, "Please check Collection assignment to API Root.");
               });
           })
@@ -408,11 +408,11 @@ export class AdminCollectionComponent implements OnInit {
           setTimeout(() => {
             this.updateServerValidation();
           }, 1000);
-          let fullRootList: any = this.getFullList();
+          let fullRootList = this.getFullList();
 
           let allRootTasks$ = [];
           for (let r of fullRootList) {
-            let foundCollectionRWs = r.rws.find((rw: any) => rw.cId === this.collection.id);
+            let foundCollectionRWs = r.rws?.find((rw) => rw.cId === this.collection.id);
             if (foundCollectionRWs) {
               if (!this.collection.can_read) {
                 foundCollectionRWs.readers = [];
