@@ -1,5 +1,5 @@
 import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
-import { faPlus, faBan, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faBan } from "@fortawesome/free-solid-svg-icons";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 
 export interface windowsValueData {
@@ -11,14 +11,12 @@ export interface windowsValueData {
 @Component({
   selector: "app-windows-value-dialog",
   templateUrl: "./windows-value-dialog.component.html",
-  styleUrls: ["./windows-value-dialog.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class WindowsValueDialogComponent {
   faPlus = faPlus;
   faBan = faBan;
-  faInfoCircle = faInfoCircle;
 
   name: string = "";
   data: string = "";

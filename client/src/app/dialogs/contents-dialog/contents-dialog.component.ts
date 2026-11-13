@@ -9,7 +9,7 @@ import { COMPONENT_MAP } from "../../models/component-map";
 import { Content } from "../../models/content";
 import { LANGUAGES } from "../../models/languages";
 import { StixService } from "../../stix-service.service";
-import { faTrash, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faTrash, faPlus, faBan, faCheck, faEdit } from "@fortawesome/free-solid-svg-icons";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 
 @Component({
@@ -39,6 +39,9 @@ export class ContentsDialogComponent implements OnInit {
 
   faTrash = faTrash;
   faPlus = faPlus;
+  faBan = faBan;
+  faCheck = faCheck;
+  faEdit = faEdit;
 
   fieldNameOptions: QuestionBase<any>[] = [];
   lang: string = "";
