@@ -13,6 +13,10 @@ def _get_active_handler(app_settings: Settings = settings):
     return _LOGGER_HANDLERS.get(app_settings.logger, none)
 
 
+def log_healtcheck():
+    print("Log Healthcheck")
+
+
 def log_endpoint(
     method: str,
     path: str,

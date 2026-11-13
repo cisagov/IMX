@@ -20,8 +20,14 @@ async def aggregate_docs(index: str, user: str) -> dict[str, Any]:
     return await _get_db().aggregate_docs(index, user)
 
 
-async def check() -> Any:
-    return await _get_db().check()
+async def db_healthcheck() -> int:
+    try:
+        await _get_db().check()
+        print("SUCCESS Healthcheck: DB")
+        return 200
+    except:  # noqa: E722
+        print("FAIL Healthcheck: DB")
+        return 500
 
 
 async def create_index(index: str) -> Any:

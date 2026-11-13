@@ -1,13 +1,30 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from typing import Any
+
 from fastapi import FastAPI
 
+from cron import stop_cron_tasks
 from startup.auth import setup_auth
 from startup.cors import setup_cors
-from startup.cron import lifespan
+from startup.cron import start_cron
 from startup.endpoints import setup_endpoints
 from startup.env import Settings, get_settings
 from startup.errors import setup_errors
+from startup.healthchecks import setup_healthchecks
 from startup.limits import setup_limits
 from startup.logging import setup_logging
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, Any]]:
+    await setup_healthchecks(get_settings())
+    cron_tasks = start_cron(app)
+
+    try:
+        yield {"cron_tasks": cron_tasks}
+    finally:
+        await stop_cron_tasks(cron_tasks)
 
 
 def create_app(app_settings: Settings | None = None) -> FastAPI:

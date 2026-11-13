@@ -236,10 +236,6 @@ class Settings(BaseSettings):
         default="",
         description="Base URL for the dashboard",
     )
-    smtp_to: str = Field(
-        default="",
-        description="Base URL for the dashboard",
-    )
 
     # --- Payload / Request Size Limits ---
     max_request_size: int = Field(
@@ -270,6 +266,20 @@ class Settings(BaseSettings):
     config: dict[str, Any] = Field(
         default_factory=dict,
         description="Arbitrary nested custom configuration loaded from config.json",
+    )
+
+    # --- Healthcheck Configuration ---
+    healthcheck_enabled: bool = Field(
+        default=True,
+        description="Whether healthchecks are enabled",
+    )
+    healthcheck_email: bool = Field(
+        default=False,
+        description="Whether to alert on healthcheck failure",
+    )
+    healthcheck_to: str | None = Field(
+        default=None,
+        description="String of email addresses to send email to if healthcheck_email enabled",
     )
 
     model_config = SettingsConfigDict(
