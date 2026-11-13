@@ -1,3 +1,10 @@
+"""Calls to a TAXII server's admin API.
+
+Each function makes one request to the TAXII server described by `conf`, an entry of `taxii_servers` in the
+configuration file, and signs in the way that entry says (see `api.taxii`). The admin API sits beside the TAXII API, not
+under it, which is why the `/taxii/v2.1-os` suffix is dropped from the configured address.
+"""
+
 import time
 from typing import Any
 
@@ -16,6 +23,11 @@ async def _request(
     payload: dict[str, Any] | list | None = None,
     custom_headers: dict | None = None,
 ) -> Any:
+    """Send one request to a TAXII server's admin API and return its JSON body, or None when the body is empty.
+
+    A TAXII error is raised as an HTTPException with the same status, and a request that got no answer as a 500. Every
+    request is logged, whatever its outcome.
+    """
     headers: dict = {**_get_headers(conf, req), **(custom_headers or {})}
     verify: bool = _get_verify(conf)
 
@@ -48,12 +60,14 @@ async def _request(
 
 
 def _get_admin_version(conf: dict) -> str:
+    """The admin API version configured for a TAXII server, such as v1.0. Raises a 404 when none is configured."""
     if "admin_version" not in conf:
         raise HTTPException(status_code=404, detail="Admin version not found.")
     return conf["admin_version"]
 
 
 async def users(conf: dict, req: Request) -> list:
+    """List every user on the TAXII server."""
     admin_version: str = _get_admin_version(conf)
 
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/users"
@@ -62,6 +76,7 @@ async def users(conf: dict, req: Request) -> list:
 
 
 async def permissions(conf: dict, req: Request) -> dict:
+    """The read and write permissions the caller's own credentials give them."""
     admin_version: str = _get_admin_version(conf)
 
     url: str = f"{conf['url']}/admin/{admin_version}/permissions"
@@ -70,6 +85,7 @@ async def permissions(conf: dict, req: Request) -> dict:
 
 
 async def api_roots(conf: dict, req: Request) -> list:
+    """List every API root, with the roles that may read and write each of its collections."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-roots"
 
@@ -77,6 +93,7 @@ async def api_roots(conf: dict, req: Request) -> list:
 
 
 async def collections(conf: dict, req: Request) -> list:
+    """List every collection, whether or not it is assigned to an API root."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/collections"
 
@@ -84,6 +101,10 @@ async def collections(conf: dict, req: Request) -> list:
 
 
 async def cui(conf: dict, req: Request, fragment: str, collection: str, token: str) -> dict:
+    """One page, of up to 64, of the marking definitions in a collection.
+
+    `token` is appended to the query as is: it is empty for the first page and `&next=...` for a later one.
+    """
     url: str = (
         f"{conf['url']}/{fragment}/collections/{collection}/objects/?match[type]=marking-definition&limit=64{token}"
     )
@@ -92,6 +113,7 @@ async def cui(conf: dict, req: Request, fragment: str, collection: str, token: s
 
 
 async def fragments(conf: dict, req: Request, fragment: str) -> dict:
+    """The collections assigned to an API root."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/collections"
 
@@ -99,6 +121,7 @@ async def fragments(conf: dict, req: Request, fragment: str) -> dict:
 
 
 async def groups(conf: dict, req: Request) -> list:
+    """List every marking group."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/groups"
 
@@ -106,6 +129,7 @@ async def groups(conf: dict, req: Request) -> list:
 
 
 async def lenients(conf: dict, req: Request, fragment: str, collection: str | None = None) -> dict:
+    """The validation checks relaxed on ingest for an API root, or for one of its collections when one is given."""
     admin_version: str = _get_admin_version(conf)
     root_url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}"
 
@@ -118,6 +142,7 @@ async def lenients(conf: dict, req: Request, fragment: str, collection: str | No
 
 
 async def role(conf: dict, req: Request, role: str) -> dict:
+    """Where a role is used: its API root and collection permissions, and the users who have it."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/role/{role}"
 
@@ -125,6 +150,7 @@ async def role(conf: dict, req: Request, role: str) -> dict:
 
 
 async def roles(conf: dict, req: Request) -> list:
+    """List the roles in use. A role exists on the TAXII server only while something refers to it."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/roles"
 
@@ -132,6 +158,7 @@ async def roles(conf: dict, req: Request) -> list:
 
 
 async def create_collection(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    """Create or replace a collection. `create` asks the TAXII server to make sure a new one is created."""
     admin_version: str = _get_admin_version(conf)
     if create:
         url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/collection?create=true"
@@ -142,6 +169,10 @@ async def create_collection(conf: dict, req: Request, payload: dict, create: boo
 
 
 async def update_collection(conf: dict, req: Request, payload: Any, type: str, collection: str) -> dict:
+    """Change one part of a collection.
+
+    `type` is the TAXII action, such as setTitle, setAlias or addMedia_type, and `payload` is its new value.
+    """
     admin_version: str = _get_admin_version(conf)
 
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/collection/{collection}/{type}"
@@ -150,6 +181,7 @@ async def update_collection(conf: dict, req: Request, payload: Any, type: str, c
 
 
 async def create_lenient(conf: dict, req: Request, fragment: str, collection: str, validations: list) -> dict:
+    """Set the validation checks relaxed on ingest for an API root, or for one of its collections when one is given."""
     admin_version: str = _get_admin_version(conf)
     root_url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}"
     if collection:
@@ -161,6 +193,7 @@ async def create_lenient(conf: dict, req: Request, fragment: str, collection: st
 
 
 async def create_api_root(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    """Create or replace an API root. `create` asks the TAXII server to make sure a new one is created."""
     admin_version: str = _get_admin_version(conf)
     if create:
         url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root?create=true"
@@ -171,6 +204,7 @@ async def create_api_root(conf: dict, req: Request, payload: dict, create: bool)
 
 
 async def create_api_root_alias(conf: dict, req: Request, fragment: str, payload: dict) -> dict:
+    """Set an API root's alias."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/add"
 
@@ -178,6 +212,7 @@ async def create_api_root_alias(conf: dict, req: Request, fragment: str, payload
 
 
 async def create_group(conf: dict, req: Request, payload: dict) -> dict:
+    """Create or update a marking group."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/group"
 
@@ -185,6 +220,7 @@ async def create_group(conf: dict, req: Request, payload: dict) -> dict:
 
 
 async def create_pkcs12_user(conf: dict, req: Request, payload: dict) -> dict:
+    """Install an uploaded certificate as a user."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/pkcs12/byo"
 
@@ -192,6 +228,7 @@ async def create_pkcs12_user(conf: dict, req: Request, payload: dict) -> dict:
 
 
 async def create_user(conf: dict, req: Request, payload: dict, create: bool) -> dict:
+    """Create or replace a user. `create` asks the TAXII server to make sure a new one is created."""
     admin_version: str = _get_admin_version(conf)
     if create:
         url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/user?create=true"
@@ -202,6 +239,10 @@ async def create_user(conf: dict, req: Request, payload: dict, create: bool) -> 
 
 
 async def update_api_root_rw(conf: dict, req: Request, fragment: str, payload: dict) -> dict:
+    """Give roles read and write access to a collection within an API root.
+
+    This is also what assigns the collection to the API root.
+    """
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}/addRW"
 
@@ -209,6 +250,7 @@ async def update_api_root_rw(conf: dict, req: Request, fragment: str, payload: d
 
 
 async def delete_api_root(conf: dict, req: Request, fragment: str) -> dict:
+    """Delete an API root."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/api-root/{fragment}"
 
@@ -216,6 +258,7 @@ async def delete_api_root(conf: dict, req: Request, fragment: str) -> dict:
 
 
 async def delete_collection(conf: dict, req: Request, id: str) -> dict:
+    """Delete a collection, by id or alias."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/collection/{id}"
 
@@ -231,6 +274,7 @@ async def delete_group(conf: dict, req: Request, group: str) -> dict | None:
 
 
 async def delete_user(conf: dict, req: Request, user: str) -> dict:
+    """Delete a user by name."""
     admin_version: str = _get_admin_version(conf)
     url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/user/{user}"
 
@@ -249,29 +293,34 @@ _JSON_HEADERS: dict = {"Accept": "application/json", "Content-Type": "applicatio
 
 
 def _client_job_url(conf: dict) -> str:
+    """Base address of the TAXII sync job API."""
     admin_version: str = _get_admin_version(conf)
     return f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/clientJob"
 
 
 async def client_jobs(conf: dict, req: Request) -> list:
+    """List the TAXII sync jobs."""
     url: str = f"{_client_job_url(conf)}/list"
 
     return await _request("get", url, conf, req, custom_headers=_JSON_HEADERS)
 
 
 async def create_client_job(conf: dict, req: Request, payload: dict) -> Any:
+    """Create a TAXII sync job from its configuration."""
     url: str = f"{_client_job_url(conf)}/taxii"
 
     return await _request("post", url, conf, req, payload, _JSON_HEADERS)
 
 
 async def create_client_job_snapshot(conf: dict, req: Request, job: str, payload: dict) -> Any:
+    """Give a TAXII sync job, named by its uuid, its snapshot: the time window it works through."""
     url: str = f"{_client_job_url(conf)}/{job}/snapshot"
 
     return await _request("post", url, conf, req, payload, _JSON_HEADERS)
 
 
 async def delete_client_job(conf: dict, req: Request, job: str) -> Any:
+    """Delete a TAXII sync job by its uuid."""
     url: str = f"{_client_job_url(conf)}/{job}"
 
     return await _request("delete", url, conf, req, custom_headers=_JSON_HEADERS)

@@ -18,6 +18,10 @@ import {
 import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
 
+/**
+ * A list of users on the admin page. The page shows it twice: once for the TAXII server's users,
+ * once for the OIDC provider's.
+ */
 @Component({
   selector: "app-admin-users-page",
   standalone: false,
@@ -32,7 +36,9 @@ export class AdminUsersPageComponent implements OnInit {
   /** Which users the page lists: the TAXII server's, or the OIDC provider's. */
   @Input() source: "taxii" | "sso" = "taxii";
 
+  /** The users listed, in the order shown. */
   protected users: AdminUser[] = [];
+  /** The users in the order they were loaded, put back when the sort is cleared. */
   private unsortedUsers: AdminUser[] = [];
 
   protected loading = false;
@@ -45,7 +51,11 @@ export class AdminUsersPageComponent implements OnInit {
   protected readonly faPlus = faPlus;
   protected readonly faRecycle = faRetweet;
 
+  /**
+   * Column and direction the list is sorted by, such as `user-asc`. Empty when it is not sorted.
+   */
   protected sortKey = "";
+  /** The column the list is sorted by. Empty when it is not sorted. */
   protected col = "";
 
   private modalRef?: NgbModalRef;
@@ -60,6 +70,7 @@ export class AdminUsersPageComponent implements OnInit {
     private readonly envService: EnvService,
   ) {}
 
+  /** Works out where SSO users are created, and loads the list. */
   public ngOnInit(): void {
     if (this.envService.getConfig("oidc_provider") === "keycloak") {
       this.ssoAddUserUrl = keycloakAddUserUrl(this.envService.getConfig("oidc_issuer") ?? "");
@@ -74,6 +85,7 @@ export class AdminUsersPageComponent implements OnInit {
     else if (this.ssoAddUserUrl) window.open(this.ssoAddUserUrl, "_blank");
   }
 
+  /** Reloads the list, keeping the current sort. */
   protected refreshUsers() {
     this.loading = true;
 
@@ -98,6 +110,7 @@ export class AdminUsersPageComponent implements OnInit {
       });
   }
 
+  /** The users of this list's source. */
   private getUsers(): Promise<AdminUser[]> {
     return this.source === "sso"
       ? this.adminService.getSSOUsers()
@@ -122,6 +135,10 @@ export class AdminUsersPageComponent implements OnInit {
     return str;
   }
 
+  /**
+   * Sorts the list by a column. Clicking the same column again reverses the order, and a third
+   * click clears the sort.
+   */
   protected setSortKey(col: string) {
     this.sortKey = nextSortKey(this.sortKey, col, "asc");
     this.col = this.sortKey ? col : "";
@@ -129,6 +146,7 @@ export class AdminUsersPageComponent implements OnInit {
     this.sort(col);
   }
 
+  /** Applies the current sort to the list. */
   private sort(col: string) {
     if (this.users?.length === 0) {
       return;
@@ -139,16 +157,19 @@ export class AdminUsersPageComponent implements OnInit {
     else sortRows(this.users, (user) => Reflect.get(user, col), label === "des");
   }
 
+  /** Puts the list back in the order it was loaded. */
   private unsort() {
     this.sortKey = "";
     this.col = "";
     this.users = [...this.unsortedUsers];
   }
 
+  /** Placeholder for opening an SSO user in the OIDC provider. It does nothing yet. */
   protected openKeycloak(_user: AdminUser) {
     console.info("openKeycloak");
   }
 
+  /** Asks for confirmation, then deletes a TAXII user and reloads the list. */
   protected confirmRemove(user: AdminUser) {
     this.modalRef = this.modalService.open(MessageDialogComponent);
 

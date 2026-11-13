@@ -35,6 +35,12 @@ import { v4 as uuid } from "uuid";
 import { EnvService } from "../env-service/env.service";
 import { AdminService } from "@app/admin-service/admin.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
+/**
+ * Editor for one API root: its details, the collections assigned to it with the roles that may
+ * read and write each one, and the validation checks it relaxes.
+ *
+ * The same editor creates an API root and edits an existing one.
+ */
 @Component({
   selector: "app-admin-api-root",
   templateUrl: "./admin-api-root.component.html",
@@ -43,14 +49,22 @@ import { TaxiiService } from "@app/taxii-service/taxii.service";
   standalone: false,
 })
 export class AdminApiRootComponent implements OnInit {
+  /** The API root to edit. An empty object starts a new one. */
   @Input() apiRootInput: Partial<AdminRoot> = {};
+  /** The collections already assigned to this API root. */
   @Input() apiRootCollectionsInput: RootCollections | null = null;
+  /** Every collection on the TAXII server, so an existing one can be assigned. */
   @Input() collectionsForAllApiRoots: AdminCollection[] = [];
+  /** Emits when the editor closes: `save-api-root` with the saved API root, or `cancel`. */
   @Output() back: EventEmitter<any>;
 
+  /** The API root's details as they are being edited. */
   protected apiRoot: ApiRootConfig = emptyApiRoot();
+  /** The collections assigned to the API root, each with its readers and writers. */
   protected rws: CollectionRoles[] = [];
+  /** The API root's segment in TAXII URLs. */
   protected fragment = "";
+  /** True when the editor is creating an API root. */
   protected newObject = true;
   protected newVersion = "";
   protected newReaders: CollectionRoles | null = null;
@@ -60,6 +74,7 @@ export class AdminApiRootComponent implements OnInit {
   protected currentFragment = "";
   protected errorMessages: string[] = [];
   private modalRef: any;
+  /** The collections assigned to the API root, including ones added here that are not saved yet. */
   protected collections: AdminCollection[] = [];
 
   protected readonly faEdit = faEdit;
@@ -75,6 +90,15 @@ export class AdminApiRootComponent implements OnInit {
 
   private serverRootURL = "";
 
+  /**
+   * The validation checks the TAXII server can run when objects are submitted, with this API
+   * root's setting for each: whether the check runs, and whether an object that fails it is
+   * rejected.
+   *
+   * Each entry names the TAXII "lenient" values that relax it. The order matters, because the
+   * code reads the list by position: entries 0 to 7 have a fail option that is on unless relaxed,
+   * entries 8 and 9 have one that is off unless switched on, and entry 10 is a single switch.
+   */
   protected serverValidation: ServerValidation[] = [
     {
       title: "Check Custom Object",
@@ -164,6 +188,10 @@ export class AdminApiRootComponent implements OnInit {
     },
   ];
 
+  /**
+   * The relaxed checks as last read from the TAXII server, sorted, to tell whether the form
+   * changed them.
+   */
   private serverValidationApiRoot: string[] | undefined;
 
   constructor(
@@ -182,6 +210,7 @@ export class AdminApiRootComponent implements OnInit {
     };
   }
 
+  /** Copies the input into editable state and loads the checks the API root relaxes. */
   public ngOnInit(): void {
     this.newObject = Object.keys(this.apiRootInput).length === 0;
 
@@ -224,6 +253,7 @@ export class AdminApiRootComponent implements OnInit {
     this.getServerValidation();
   }
 
+  /** The collection with this id among those assigned to the API root. */
   protected getCollectionInAPIRoot(cid: string) {
     return this.collections.find((c) => c.id === cid);
   }
@@ -232,6 +262,10 @@ export class AdminApiRootComponent implements OnInit {
     if (this.apiRoot.alias) this.adminService.updateApiRootAlias(this.fragment, this.apiRoot.alias);
   }
 
+  /**
+   * Saves the API root. Once that works, saves its relaxed checks and reports back to the admin
+   * page.
+   */
   private saveApiRoot(
     emitObj: { type: string; data: AdminRoot; collection: AdminCollection[] },
     apiRoot: AdminRoot,
@@ -264,6 +298,10 @@ export class AdminApiRootComponent implements OnInit {
       });
   }
 
+  /**
+   * Closes the editor. On save, collections that were newly created here are saved first, then
+   * the API root.
+   */
   protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
 
@@ -310,6 +348,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Lets the URL segment be typed, showing a placeholder until one is. */
   private editFragment() {
     this.editingFragment = true;
 
@@ -318,6 +357,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Shows the URL segment as fixed text. An existing API root keeps its segment. */
   private doNotEditFragment() {
     this.editingFragment = false;
   }
@@ -332,24 +372,28 @@ export class AdminApiRootComponent implements OnInit {
     this.currentFragment = "";
   }
 
+  /** Takes the URL segment as it is typed. */
   protected updateRoot(event: Event) {
     if (inputValue(event)) {
       this.fragment = inputValue(event);
     }
   }
 
+  /** Clears the placeholder when the URL segment field is entered. */
   protected focusRoot() {
     if (this.fragment === "{api-root}") {
       this.fragment = "";
     }
   }
 
+  /** Puts the placeholder back when the URL segment field is left empty. */
   protected focusOutRoot() {
     if (this.fragment === "") {
       this.fragment = "{api-root}";
     }
   }
 
+  /** Adds a media type the API root accepts, unless it is blank or already listed. */
   protected addVersion(newVersion: string | null = null) {
     const version = (newVersion ?? this.newVersion).trim();
     if (version && !this.apiRoot.versions.includes(version)) this.apiRoot.versions.push(version);
@@ -360,10 +404,15 @@ export class AdminApiRootComponent implements OnInit {
     if (this.newReaders) this.rws.push(this.newReaders);
   }
 
+  /** Removes one of the media types the API root accepts. */
   protected removeVersion(index: number) {
     this.apiRoot.versions.splice(index, 1);
   }
 
+  /**
+   * Opens the access dialog to assign a collection to this API root, or to change who may read
+   * and write one that is already assigned.
+   */
   protected upsertRW(inputRW: CollectionRoles | null = null) {
     this.modalRef = this.modalService.open(AdminRwComponent, { size: "lg", scrollable: true });
 
@@ -412,10 +461,15 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /** Takes a collection's access entry off the API root. It applies when the API root is saved. */
   protected removeRW(index: number) {
     this.rws.splice(index, 1);
   }
 
+  /**
+   * Shows the server's description of a failure, or the given message when it has none, for eight
+   * seconds.
+   */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
@@ -431,6 +485,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Loads the checks the TAXII server relaxes for this API root and shows them in the form. */
   private getServerValidation() {
     // Existing Collection
     if (!this.apiRootInput?.fragment) return;
@@ -445,6 +500,7 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /** Turns the lenient values the TAXII server reports into the form's check and fail settings. */
   private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
@@ -473,6 +529,7 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /** Sorts lenient values A to Z in place, so two lists can be compared. */
   private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
@@ -485,6 +542,10 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /**
+   * Switches a check on or off. A check that does not run cannot reject an object, so its fail
+   * option is switched off and locked.
+   */
   protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
@@ -499,6 +560,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Saves the relaxed checks, unless the form still matches what the TAXII server has. */
   private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),

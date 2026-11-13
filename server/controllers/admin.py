@@ -1,3 +1,10 @@
+"""Admin operations behind the `/admin` endpoints.
+
+Most functions here pass straight through to the matching call in `api.admin`, on the TAXII server the endpoint
+selected; that module says what each call does. The exceptions are the SSO functions, which act on the OIDC provider and
+only support Keycloak.
+"""
+
 from typing import Any
 
 from fastapi import HTTPException, Request
@@ -91,15 +98,18 @@ async def get_taxii_users(conf: dict, req: Request) -> list:
 
 
 async def get_sso_users(req: Request, settings: Settings) -> list:
+    """Every user known to the OIDC provider."""
     users_res: list = await get_keycloak_users(req, ["all"], settings)
     return users_res
 
 
 def _uses_keycloak(settings: Settings) -> bool:
+    """Whether users sign in through Keycloak, the only OIDC provider whose roles IMX can manage."""
     return settings.auth_mode == "oidc" and settings.oidc_provider == "keycloak"
 
 
 def _is_keycloak_built_in_role(role: str) -> bool:
+    """Whether a realm role is one Keycloak creates for itself."""
     return role in ("offline_access", "uma_authorization") or role.startswith("default-roles-")
 
 

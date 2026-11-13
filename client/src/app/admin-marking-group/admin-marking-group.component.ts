@@ -9,22 +9,37 @@ import { AnnouncementService } from "../announcement-service/announcement-servic
 import { faCheck, faExclamationTriangle, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { AdminService } from "../admin-service/admin.service";
 
+/** The CUI extension of a marking definition. */
 type CuiMarking = {
   control?: unknown;
   categories?: string[];
   subcategories?: string[];
   disseminations?: string[];
 };
+/** A marking definition that carries CUI. */
 type Marking = { id: string; extensions: Record<string, CuiMarking> };
+/** A group member: the username as the TAXII server stores it, or the user picked from the list. */
 type GroupUser = string | AdminUser;
+/**
+ * A group's marking: the marking definition id as the TAXII server stores it, or the marking
+ * picked from the list.
+ */
 type GroupMarking = string | Marking;
 
+/** A marking group as this page lists and edits it. */
 type Group = {
   name: string;
   markings: GroupMarking[];
   users: GroupUser[];
 };
 
+/**
+ * The Marking Based roles page.
+ *
+ * It first asks where CUI marking definitions are published: an API root and a collection. Once
+ * that is saved, it lists the marking groups and lets an admin create, edit and delete them. A
+ * marking group is a named set of users and CUI marking definitions.
+ */
 @Component({
   selector: "app-admin-marking-group",
   templateUrl: "./admin-marking-group.component.html",
@@ -37,12 +52,17 @@ export class AdminMarkingGroupComponent implements OnInit {
   protected readonly faCheck = faCheck;
   protected readonly faPlus = faPlus;
 
+  /** Fragment of the API root CUI marking definitions are published to. */
   protected api = "";
+  /** The collection CUI marking definitions are published to. */
   protected collection: AdminCollection | null = null;
 
+  /** Fragments of the API roots to choose a destination from. */
   protected apiRoots: string[] = [];
+  /** Each API root's collections, by fragment. */
   protected collections = new Map<string, AdminCollection[]>();
 
+  /** True once a destination is saved. The groups are only shown then. */
   protected enabled = false;
 
   protected loading = false;
@@ -50,13 +70,19 @@ export class AdminMarkingGroupComponent implements OnInit {
 
   protected groups: Group[] = [];
 
+  /** Which view is shown: 1 lists the groups, 2 edits one. */
   protected page = 1;
 
+  /** True when the editor is changing an existing group, false when it is creating one. */
   protected editing = false;
+  /** The group open in the editor. */
   protected editingGroup: Group = { name: "", markings: [], users: [] };
 
+  /** Token for the next page of marking definitions, or null when there are no more. */
   protected nextMarkingDef: string | null = null;
+  /** The CUI marking definitions loaded so far from the destination collection. */
   protected markingDefinitions: Marking[] = [];
+  /** The TAXII and SSO users a group can hold. */
   protected users: GroupUser[] = [];
 
   private unfilteredUnaddedMarkingDefs: GroupMarking[] = [];
@@ -65,13 +91,19 @@ export class AdminMarkingGroupComponent implements OnInit {
   private unfilteredAddedMarkingDefs: GroupMarking[] = [];
   private unfilteredAddedUsers: GroupUser[] = [];
 
+  /** Markings that are not in the group being edited. */
   protected unaddedMarkingDefs: GroupMarking[] = [];
+  /** Users who are not in the group being edited. */
   protected unaddedUsers: GroupUser[] = [];
 
+  /** Markings highlighted in the available list, waiting to be added. */
   protected selectedMarkingDefs: GroupMarking[] = [];
+  /** Users highlighted in the available list, waiting to be added. */
   protected selectedUsers: GroupUser[] = [];
 
+  /** Users highlighted in the group's own list, waiting to be removed. */
   protected selectedAddedUsers: GroupUser[] = [];
+  /** Markings highlighted in the group's own list, waiting to be removed. */
   protected selectedAddedMarkingDefs: GroupMarking[] = [];
 
   constructor(
@@ -85,6 +117,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.initialize();
   }
 
+  /**
+   * Loads the API roots and the saved destination. When there is one, also loads the groups, the
+   * users and the first page of CUI markings.
+   */
   private async initialize() {
     await this.envService.checkAuth("/admin");
 
@@ -162,6 +198,9 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * Clears the collection when another API root is picked, since it belonged to the previous one.
+   */
   protected setApiRoot(_event: Event) {
     this.collection = null;
   }
@@ -220,6 +259,7 @@ export class AdminMarkingGroupComponent implements OnInit {
       });
   }
 
+  /** Reloads the marking groups. Resolves with whether that worked. */
   private async getGroups(): Promise<boolean> {
     try {
       const result: Group[] = await this.adminService.getAdminGroups();
@@ -238,6 +278,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the users a group can hold, from the TAXII server and the OIDC provider. Resolves with
+   * whether that worked.
+   */
   private async getUsers(): Promise<boolean> {
     try {
       await this.envService.checkAuth("/admin");
@@ -261,6 +305,12 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * One page of CUI marking definitions from the destination collection. The token for the page
+   * after it is kept in `nextMarkingDef`.
+   *
+   * @param next Token of the page to load. Without one, the first page is loaded.
+   */
   private async getCUI(next: string | null = null): Promise<Marking[]> {
     if (!this.collection) return [];
     try {
@@ -286,6 +336,9 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the next page of CUI markings and adds the ones the group lacks to the available list.
+   */
   protected async getNextMarkingDef() {
     const markDefs = await this.getCUI(this.nextMarkingDef);
 
@@ -295,6 +348,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     );
   }
 
+  /**
+   * Opens the group editor: on the group at `index` when editing, otherwise on a new, empty
+   * group.
+   */
   protected async nextPage(editing = false, index: number | null = null) {
     await this.envService.checkAuth("/admin");
     this.editing = editing;
@@ -323,17 +380,20 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.page = 2;
   }
 
+  /** Returns to the group list and reloads it. */
   protected async prevPage() {
     await this.getGroups();
     this.page = 1;
     this.resetValues();
   }
 
+  /** Empties the group editor. */
   private resetValues() {
     this.editingGroup = { name: "", markings: [], users: [] };
     this.editing = false;
   }
 
+  /** Highlights a user in the available list, or removes the highlight. */
   protected selectUnaddedUser(user: GroupUser) {
     if (this.selectedUsers.includes(user)) {
       this.selectedUsers = this.selectedUsers.filter((usr) => usr !== user);
@@ -342,6 +402,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /** Highlights a user in the group's own list, or removes the highlight. */
   protected selectAddedUser(user: GroupUser) {
     if (this.selectedAddedUsers.includes(user)) {
       this.selectedAddedUsers = this.selectedAddedUsers.filter((usr) => usr !== user);
@@ -350,6 +411,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /** Highlights a marking in the available list, or removes the highlight. */
   protected selectUnaddedMarkingDef(markingDef: GroupMarking) {
     if (this.selectedMarkingDefs.includes(markingDef)) {
       this.selectedMarkingDefs = this.selectedMarkingDefs.filter((mdef) => mdef !== markingDef);
@@ -358,6 +420,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /** Highlights a marking in the group's own list, or removes the highlight. */
   protected selectAddedMarkingDef(markingDef: GroupMarking) {
     if (this.selectedAddedMarkingDefs.includes(markingDef)) {
       this.selectedAddedMarkingDefs = this.selectedAddedMarkingDefs.filter(
@@ -376,6 +439,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /** Moves the highlighted users into the group. */
   protected addUsers() {
     this.editingGroup.users = [...this.editingGroup.users, ...this.selectedUsers];
 
@@ -385,6 +449,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
+  /** Moves every available user into the group. */
   protected addAllUsers() {
     this.editingGroup.users = [...this.editingGroup.users, ...this.unaddedUsers];
     this.unaddedUsers = [];
@@ -393,6 +458,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
+  /** Takes every user out of the group. */
   protected removeAllUsers() {
     this.unaddedUsers = [...this.unaddedUsers, ...this.editingGroup.users];
     this.editingGroup.users = [];
@@ -401,6 +467,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedUsers = [];
   }
 
+  /** Takes the highlighted users out of the group. */
   protected removeUsers() {
     this.unaddedUsers = [...this.unaddedUsers, ...this.selectedAddedUsers];
 
@@ -420,6 +487,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /** Moves the highlighted markings into the group. */
   protected addMarkingDefs() {
     this.editingGroup.markings = [...this.editingGroup.markings, ...this.selectedMarkingDefs];
 
@@ -431,6 +499,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
+  /** Moves every available marking into the group. */
   protected addAllMarkingDefs() {
     this.editingGroup.markings = [...this.editingGroup.markings, ...this.unaddedMarkingDefs];
     this.unaddedMarkingDefs = [];
@@ -439,6 +508,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
+  /** Takes every marking out of the group. */
   protected removeAllMarkingDefs() {
     this.unaddedMarkingDefs = [...this.unaddedMarkingDefs, ...this.editingGroup.markings];
     this.editingGroup.markings = [];
@@ -447,6 +517,7 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
+  /** Takes the highlighted markings out of the group. */
   protected removeMarkingDefs() {
     this.unaddedMarkingDefs = [...this.unaddedMarkingDefs, ...this.selectedAddedMarkingDefs];
 
@@ -458,12 +529,14 @@ export class AdminMarkingGroupComponent implements OnInit {
     this.selectedAddedMarkingDefs = [];
   }
 
+  /** A group can be saved once it has a name. */
   protected enableSave() {
     if (!this.editingGroup.name) return false;
 
     return true;
   }
 
+  /** The text shown for a marking: its CUI banner, or the id when only the id is known. */
   protected getDisplayCui(markingDef: GroupMarking) {
     if (typeof markingDef === "string") {
       return markingDef;
@@ -475,12 +548,14 @@ export class AdminMarkingGroupComponent implements OnInit {
     );
   }
 
+  /** The username shown for a group member. */
   protected getDisplayUser(user: GroupUser) {
     if (typeof user === "string") return user;
 
     return user.user;
   }
 
+  /** Saves the group and returns to the list. Resolves with whether it was saved. */
   protected async saveGroup(): Promise<boolean> {
     try {
       const body = {
@@ -511,6 +586,10 @@ export class AdminMarkingGroupComponent implements OnInit {
     }
   }
 
+  /**
+   * Deletes the group open in the editor and returns to the list. Resolves with whether it was
+   * deleted.
+   */
   protected async deleteGroup(): Promise<boolean> {
     try {
       const name = this.editingGroup.name;

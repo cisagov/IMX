@@ -16,6 +16,15 @@ import { faBan, faSave } from "@fortawesome/free-solid-svg-icons";
 import { AdminService } from "@app/admin-service/admin.service";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 
+/**
+ * Dialog for one role's permission on one collection.
+ *
+ * It is opened in three ways: to create a role, to give an existing role a permission on another
+ * collection, or to change a permission it already has. The TAXII server stores roles as the
+ * readers and writers of collections within API roots, so saving a permission saves the API root.
+ *
+ * Closes with `{ type: "save", role, roleDetail }` or `{ type: "cancel", role }`.
+ */
 @Component({
   selector: "app-admin-role",
   templateUrl: "./admin-role.component.html",
@@ -24,11 +33,17 @@ import { AnnouncementService } from "@app/announcement-service/announcement-serv
   standalone: false,
 })
 export class AdminRoleComponent implements OnInit {
+  /** The permission to change. Null when adding one. */
   @Input() roleDetailInput: RolePrivilege | null = null;
+  /** The role's current permissions, so collections it already has are not offered again. */
   @Input() roleDetails: RoleDetails = { privileges: [] };
+  /** The role's name. Empty when creating a role. */
   @Input() role = "";
+  /** Every collection on the TAXII server. */
   @Input() collections: AdminCollection[] = [];
+  /** Every API root. The dialog edits a copy and posts the one it changed. */
   @Input() apiRootsInput: AdminRoot[] = [];
+  /** Each API root's collections. */
   @Input() apiRootsCollections: RootCollections[] = [];
 
   protected readonly faBan = faBan;
@@ -38,17 +53,25 @@ export class AdminRoleComponent implements OnInit {
   protected currentCollectionId = "";
   protected currentRoot: AdminRoot | null = null;
   protected currentRootTitle = "";
+  /** The permission as it was when the dialog opened, to tell which access was taken away. */
   protected roleDetailPrev: RolePrivilege | null = null;
   protected currentCollectionPrev: AdminCollection | null = null;
   protected errorMessages: string[] = [];
+  /** How the dialog was opened. */
   protected roleType = 0; // 0: new role, 1: new collection 2: edit role
+  /** Every collection that is assigned to at least one API root. */
   protected collectionsWithRoot: AdminCollection[] = [];
+  /** The permission being edited. */
   protected roleDetail: RolePrivilege = emptyPrivilege();
+  /** Working copy of the API roots. */
   protected apiRoots: AdminRoot[] = [];
 
+  /** Fragment of the picked API root, as a list of one. */
   private rootsToSave: string[] = [];
+  /** Id of the picked collection, as a list of one. */
   private collectionsToSave: string[] = [];
 
+  /** Whether the picked collection allows reading and writing at all. */
   protected collectionPerRolePermission = {
     can_read: true,
     can_write: true,
@@ -61,6 +84,10 @@ export class AdminRoleComponent implements OnInit {
     private readonly announcementService: AnnouncementService,
   ) {}
 
+  /**
+   * Works out how the dialog was opened, and when changing a permission, preselects its API root
+   * and collection.
+   */
   public ngOnInit(): void {
     if (this.roleDetailInput) {
       this.roleDetail = JSON.parse(JSON.stringify(this.roleDetailInput));
@@ -110,6 +137,7 @@ export class AdminRoleComponent implements OnInit {
     });
   }
 
+  /** Closes the dialog without saving. */
   protected close() {
     this.activeModal.close({ type: "cancel", role: this.role });
   }
@@ -124,6 +152,10 @@ export class AdminRoleComponent implements OnInit {
     return this.collectionsWithRoot;
   }
 
+  /**
+   * The collections to offer: those of the picked API root, leaving out the ones the role already
+   * has when a collection is being added.
+   */
   protected getCollectionsListFromRoot() {
     if (this.rootsToSave && this.rootsToSave.length > 0) {
       const root = this.apiRootsCollections.find((r) => r.fragment === this.rootsToSave[0]);
@@ -144,10 +176,12 @@ export class AdminRoleComponent implements OnInit {
     return this.collections;
   }
 
+  /** The API root with this fragment, from the working copy. */
   private getApiRootDetail(fragment: string) {
     return this.apiRoots.find((r) => r.fragment === fragment);
   }
 
+  /** Adds the role to a collection's readers or writers in the working copy. */
   private addRoleToCollection(
     rootOfCollection: string,
     cId: string,
@@ -166,11 +200,16 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
+  /**
+   * A collection's readers and writers within an API root, or undefined when it is not assigned
+   * there.
+   */
   private findCollectionRoles(fragment: string, cId: string): CollectionRoles | undefined {
     const root = this.apiRoots.find((r) => r.fragment === fragment);
     return root?.rws?.find((rw) => rw.cId === cId);
   }
 
+  /** Adds a role to the readers, once. */
   private pushReaders(rw: CollectionRoles, role: string) {
     if (rw.readers && rw.readers.length > 0) {
       if (!rw.readers.some((r) => r === role)) {
@@ -183,6 +222,7 @@ export class AdminRoleComponent implements OnInit {
     return rw;
   }
 
+  /** Adds a role to the writers, once. */
   private pushWriters(rw: CollectionRoles, role: string) {
     if (rw.writers && rw.writers.length > 0) {
       if (!rw.writers.some((r) => r === role)) {
@@ -195,6 +235,7 @@ export class AdminRoleComponent implements OnInit {
     return rw;
   }
 
+  /** Takes the role out of a collection's readers or writers in the working copy. */
   private removeRoleFromCollection(
     rootOfCollection: string,
     cId: string,
@@ -223,6 +264,10 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
+  /**
+   * Applies the permission to the working copy and saves the API root. A newly created role is
+   * also added to the OIDC provider.
+   */
   protected async save() {
     // Without this check an unassigned collection would post the root unchanged and report success.
     const unassigned = this.rootsToSave.some(
@@ -303,6 +348,10 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
+  /**
+   * Shows the server's description of a failure, or the given message when it has none, for eight
+   * seconds.
+   */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
@@ -318,10 +367,14 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
+  /** The collection with this id. */
   protected getCollectionById(cId: string) {
     return this.collections.find((c) => c.id === cId);
   }
 
+  /**
+   * Takes the collection picked in the dropdown and notes whether it allows reading and writing.
+   */
   protected selectCollection(event: ValueChangeEvent) {
     if (inputValue(event)) {
       // Collections are picked by id: titles are not unique, even within one API root.
@@ -345,6 +398,10 @@ export class AdminRoleComponent implements OnInit {
     return duplicated ? `${collection.title} (${collection.id})` : collection.title;
   }
 
+  /**
+   * Takes the API root picked in the dropdown, by title. When adding, the collection has to be
+   * picked again.
+   */
   protected selectApiRoot(event: ValueChangeEvent) {
     if (inputValue(event)) {
       const root = this.apiRoots.find((r) => r.apiRoot.title === inputValue(event));
@@ -363,10 +420,15 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
+  /** Turns spaces in the role name into hyphens. */
   protected onFocusOutGroup(_event: Event) {
     this.role = this.role.split(" ").join("-");
   }
 
+  /**
+   * Save needs a role name, an API root and a collection. When adding, it also needs read or
+   * write to be ticked.
+   */
   protected disableSave() {
     if (
       !this.role ||
