@@ -24,8 +24,7 @@ import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog
   templateUrl: "./admin-users-page.component.html",
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: [
-    "./admin-users-page.component.css",
-    "../dashboard/dashboard.component.css",
+    "../shared/styles/admin.css",
     "../admin-marking-group/admin-marking-group.component.css",
   ],
 })

@@ -94,3 +94,12 @@
 .cursor-pointer {
   cursor: pointer;
 }
+
+/*
+ * This page also loads the bundle stylesheet, which gives every table header a white border.
+ * Card tables keep the same header line as the other admin pages.
+ */
+.admin-card th {
+  border: 0;
+  border-bottom: 1px solid #dee2e6;
+}

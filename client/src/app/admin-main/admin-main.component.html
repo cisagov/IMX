@@ -325,173 +325,192 @@
   }
 
   @if (activeTab === "apiRoots" && !currentApiRoot) {
-    <div>
-      <div class="action-bar">
-        <div></div>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary me-1 add-button"
-          (click)="addApiRoot()"
-          title="Click to create a new API Root."
-        >
-          <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-          Add API Root
-        </button>
-      </div>
-      <div class="table-wrapper ms-5">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('fragment', 'api-roots')">
-                  URL
-                  @if (sortKey === "fragment-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "fragment-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('title', 'api-roots')">
-                  Title
-                  @if (sortKey === "title-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "title-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('max_content_length', 'api-roots')">
-                  Max Content Length
-                  @if (sortKey === "max_content_length-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "max_content_length-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('versions', 'api-roots')">
-                  Versions
-                  @if (sortKey === "versions-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "versions-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col" style="width: 50%">Collections</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (apiRoot of apiRoots; track apiRoot) {
-              <tr>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.fragment }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.apiRoot.title }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.apiRoot.max_content_length }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  @for (ver of apiRoot.apiRoot.versions; track ver) {
-                    <div>
-                      {{ ver }}
-                    </div>
-                  }
-                </td>
-                <td style="font-weight: normal; width: 28%">
-                  @if (apiRoot.rws?.length === 1) {
-                    <div class="p-2">
-                      @if (apiRoot.rws[0].cId) {
+    <div class="ms-5">
+      <div class="d-flex flex-column mt-3">
+        <div class="row admin-card">
+          <div class="col d-flex flex-column ps-4 pe-4">
+            <div class="pt-3 pb-3 card-title title-border">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>API Roots</div>
+                <div class="d-flex align-items-center gap-2">
+                  <fa-icon
+                    [icon]="faPlus"
+                    (click)="addApiRoot()"
+                    title="Click to create a new API Root."
+                    class="bundle-icon cursor-pointer"
+                  ></fa-icon>
+                </div>
+              </div>
+            </div>
+
+            <table class="table justify-self-center table-striped table-hover">
+              <thead>
+                <tr>
+                  <th
+                    scope="col"
+                    (click)="sort('fragment', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    URL
+                    @if (sortKey === "fragment-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "fragment-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    scope="col"
+                    (click)="sort('title', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Title
+                    @if (sortKey === "title-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "title-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    scope="col"
+                    (click)="sort('max_content_length', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Max Content Length
+                    @if (sortKey === "max_content_length-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "max_content_length-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    scope="col"
+                    (click)="sort('versions', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Versions
+                    @if (sortKey === "versions-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "versions-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th scope="col" class="pt-3 pb-3" style="width: 50%">Collections</th>
+                  <th scope="col" class="pt-3 pb-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (apiRoot of apiRoots; track apiRoot) {
+                  <tr>
+                    <td style="width: 12%">
+                      {{ apiRoot.fragment }}
+                    </td>
+                    <td style="width: 12%">
+                      {{ apiRoot.apiRoot.title }}
+                    </td>
+                    <td style="width: 12%">
+                      {{ apiRoot.apiRoot.max_content_length }}
+                    </td>
+                    <td style="width: 12%">
+                      @for (ver of apiRoot.apiRoot.versions; track ver) {
                         <div>
-                          {{ getCollectionInAPIRoot(apiRoot.fragment, apiRoot.rws[0].cId)?.title }}
+                          {{ ver }}
                         </div>
                       }
-                      <div class="d-flex">
-                        <div>Readers:</div>
-                        @for (r of apiRoot.rws[0].readers; track r) {
-                          <div class="d-flex flex-column ps-2">
-                            {{ r }}
-                          </div>
-                        }
-                      </div>
-                      <div class="d-flex">
-                        <div>Writers:</div>
-                        @for (w of apiRoot.rws[0].writers; track w) {
-                          <div class="d-flex flex-column ps-2">
-                            {{ w }}
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  }
-                  @if ((apiRoot.rws?.length ?? 0) > 1) {
-                    <ngb-carousel [interval]="9999999" [animation]="false">
-                      @for (rw of apiRoot.rws; track rw) {
-                        <ng-template ngbSlide>
-                          <div class="d-flex justify-content-center align-items-center">
-                            <div>
-                              @if (rw.cId) {
-                                <div>
-                                  {{ getCollectionInAPIRoot(apiRoot.fragment, rw.cId)?.title }}
+                    </td>
+                    <td style="width: 28%">
+                      @if (apiRoot.rws?.length === 1) {
+                        <div class="d-flex justify-content-center align-items-center p-2">
+                          <div>
+                            @if (apiRoot.rws[0].cId) {
+                              <div>
+                                {{
+                                  getCollectionInAPIRoot(apiRoot.fragment, apiRoot.rws[0].cId)
+                                    ?.title
+                                }}
+                              </div>
+                            }
+                            <div class="d-flex">
+                              <div>Readers:</div>
+                              @for (r of apiRoot.rws[0].readers; track r) {
+                                <div class="d-flex flex-column ps-2">
+                                  {{ r }}
                                 </div>
                               }
-                              <div class="d-flex">
-                                <div>Readers:</div>
-                                @for (r of rw.readers; track r) {
-                                  <div class="d-flex flex-column ps-2">
-                                    {{ r }}
-                                  </div>
-                                }
-                              </div>
-                              <div class="d-flex">
-                                <div>Writers:</div>
-                                @for (w of rw.writers; track w) {
-                                  <div class="d-flex flex-column ps-2">
-                                    {{ w }}
-                                  </div>
-                                }
-                              </div>
+                            </div>
+                            <div class="d-flex">
+                              <div>Writers:</div>
+                              @for (w of apiRoot.rws[0].writers; track w) {
+                                <div class="d-flex flex-column ps-2">
+                                  {{ w }}
+                                </div>
+                              }
                             </div>
                           </div>
-                        </ng-template>
+                        </div>
                       }
-                    </ngb-carousel>
-                  }
-                </td>
-                <td style="font-weight: normal; width: 22%; min-width: 120px">
-                  <div class="item-action-icons">
-                    <button
-                      type="button"
-                      class="btn btn-fa btn-warning me-1"
-                      (click)="editApiRoot(apiRoot)"
-                      title="Click to edit."
-                    >
-                      <fa-icon [icon]="faList"></fa-icon>
-                    </button>
-                    <button
-                      (click)="removeObject('api-root', apiRoot)"
-                      class="btn btn-fa btn-danger me-1"
-                      title="Click to remove."
-                    >
-                      <fa-icon [icon]="faTrash"></fa-icon>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                      @if ((apiRoot.rws?.length ?? 0) > 1) {
+                        <ngb-carousel [interval]="9999999" [animation]="false">
+                          @for (rw of apiRoot.rws; track rw) {
+                            <ng-template ngbSlide>
+                              <div class="d-flex justify-content-center align-items-center">
+                                <div>
+                                  @if (rw.cId) {
+                                    <div>
+                                      {{ getCollectionInAPIRoot(apiRoot.fragment, rw.cId)?.title }}
+                                    </div>
+                                  }
+                                  <div class="d-flex">
+                                    <div>Readers:</div>
+                                    @for (r of rw.readers; track r) {
+                                      <div class="d-flex flex-column ps-2">
+                                        {{ r }}
+                                      </div>
+                                    }
+                                  </div>
+                                  <div class="d-flex">
+                                    <div>Writers:</div>
+                                    @for (w of rw.writers; track w) {
+                                      <div class="d-flex flex-column ps-2">
+                                        {{ w }}
+                                      </div>
+                                    }
+                                  </div>
+                                </div>
+                              </div>
+                            </ng-template>
+                          }
+                        </ngb-carousel>
+                      }
+                    </td>
+                    <td style="width: 22%; min-width: 120px">
+                      <div class="d-flex justify-content-center align-items-center">
+                        <button
+                          type="button"
+                          class="btn btn-fa btn-color-action me-1"
+                          (click)="editApiRoot(apiRoot)"
+                          title="Click to edit."
+                        >
+                          <fa-icon [icon]="faList"></fa-icon>
+                        </button>
+                        <button
+                          (click)="removeObject('api-root', apiRoot)"
+                          class="btn btn-fa btn-outline-danger me-1"
+                          title="Click to remove."
+                        >
+                          <fa-icon [icon]="faTrash"></fa-icon>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   }

@@ -53,7 +53,11 @@ type AdminBackEvent =
 @Component({
   selector: "app-admin-main",
   templateUrl: "./admin-main.component.html",
-  styleUrls: ["./admin-main.component.css", "../bundle/bundle.component.css"],
+  styleUrls: [
+    "./admin-main.component.css",
+    "../bundle/bundle.component.css",
+    "../shared/styles/admin.css",
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

@@ -12,7 +12,7 @@ import { AdminService } from "../admin-service/admin.service";
 @Component({
   selector: "app-taxii-sync",
   templateUrl: "./taxii-sync.component.html",
-  styleUrls: ["./taxii-sync.component.css", "../dashboard/dashboard.component.css"],
+  styleUrls: ["./taxii-sync.component.css", "../shared/styles/admin.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

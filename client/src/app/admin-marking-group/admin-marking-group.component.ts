@@ -28,7 +28,7 @@ type Group = {
 @Component({
   selector: "app-admin-marking-group",
   templateUrl: "./admin-marking-group.component.html",
-  styleUrls: ["./admin-marking-group.component.css", "../dashboard/dashboard.component.css"],
+  styleUrls: ["./admin-marking-group.component.css", "../shared/styles/admin.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

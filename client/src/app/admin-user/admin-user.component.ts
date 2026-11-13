@@ -30,7 +30,7 @@ import { AdminService } from "../admin-service/admin.service";
   templateUrl: "./admin-user.component.html",
   styleUrls: [
     "./admin-user.component.css",
-    "../dashboard/dashboard.component.css",
+    "../shared/styles/admin.css",
     "../admin-marking-group/admin-marking-group.component.css",
   ],
   changeDetection: ChangeDetectionStrategy.Eager,

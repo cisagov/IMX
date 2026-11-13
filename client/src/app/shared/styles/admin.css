@@ -1,0 +1,102 @@
+/* Shared by the admin pages: cards, their headings, and the tables inside them. */
+
+.admin-card {
+  border-radius: 1rem;
+  background: #fff;
+  padding-top: 15px;
+  padding-bottom: 15px;
+  margin-top: 15px;
+  position: relative;
+  box-shadow: 2px 6px 15px 0px rgba(69, 65, 78, 0.1);
+  border: 0;
+}
+
+.card-title {
+  color: #3c3d40;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.card-header {
+  border-bottom: 1px solid #ebecec !important;
+}
+
+.title-border {
+  border-bottom: 1px solid #ebecec !important;
+}
+
+.no-title-border {
+  border-bottom: none !important;
+}
+
+.admin-card .table {
+  border-top: none;
+  border-bottom: none;
+}
+
+.admin-card td {
+  text-align: center;
+  border-bottom: none;
+  font-size: 14px;
+  height: 60px;
+  vertical-align: middle !important;
+  color: #3c3d40;
+}
+
+.admin-card th {
+  text-align: center !important;
+  font-weight: 600;
+  font-size: 14px;
+  height: 60px;
+  vertical-align: middle !important;
+  color: #3c3d40;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.bundle-icon {
+  color: #8d9498;
+}
+
+.main-text {
+  font-size: 14px;
+  color: #3c3d40;
+}
+
+.prod-color {
+  background-color: rgb(0, 66, 118);
+}
+
+/* Icon buttons in card tables: one size, with the icon centred whatever its width. */
+.admin-card .btn-fa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 14px;
+}
+
+.btn-color-action {
+  background-color: transparent !important;
+  border-color: #ced4da !important;
+  color: #495057 !important;
+}
+
+.btn-color-action:hover {
+  background-color: #6c757d !important;
+  color: white !important;
+}
+
+.btn-color-action:focus {
+  background-color: #6c757d !important;
+  color: white !important;
+}
+
+.btn-color-action:active {
+  background-color: #6c757d !important;
+  color: white !important;
+  border-color: #ced4da !important;
+}
