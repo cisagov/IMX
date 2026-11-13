@@ -667,56 +667,31 @@
 
       <div *ngIf="!stixService.guidedUI" class="row pb-3">
         <div class="col">
-          <div class="row">
-            <div class="col stix-title ms-0 mb-2 float-end d-flex flex-column">
-              <div id="{{ question.key }}_title">
-                <span
-                  class="nowrap input-header"
-                  [ngClass]="{ ' mt-1 pe-1': stixService.guidedUI }"
-                >
-                  <p>
-                    {{ questionLabel(question)
-                    }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
-                  </p>
-                </span>
-              </div>
-            </div>
+          <div class="imx-field-head" id="{{ question.key }}_title">
+            <span class="imx-field-label">
+              {{ questionLabel(question)
+              }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+            </span>
+            <button
+              *ngIf="!question.readonly"
+              id="{{ question.key }}_add"
+              class="btn btn-sm btn-color"
+              type="button"
+              (click)="openModal('body_multipart')"
+              [disabled]="this.form.controls['is_multipart'].value.toString() === 'false'"
+            >
+              <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+              Add Body Multipart
+            </button>
           </div>
-          <div class="row">
-            <div class="col">
-              <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
-                <input
-                  *ngIf="!stixService.guidedUI"
-                  type="text"
-                  class="form-control add-left no-border-right me-0"
-                  [formControlName]="question.key"
-                  [id]="question.key"
-                  [placeholder]="question.placeholder"
-                  [value]="question.value"
-                  [ngClass]="{ 'is-invalid': !isValid }"
-                  readonly="true"
-                  style="text-align: center"
-                />
-                <ng-container *ngIf="!question.readonly">
-                  <button
-                    id="{{ question.key }}_add"
-                    class="btn btn-fa-sm btn-color add-right ms-0"
-                    type="button"
-                    (click)="openModal('body_multipart')"
-                    [ngClass]="{ 'invalid-input': !isValid }"
-                    [disabled]="
-                      question.readonly ||
-                      this.form.controls['is_multipart'].value.toString() === 'false'
-                    "
-                  >
-                    <fa-icon [icon]="faPlus"></fa-icon>
-                  </button>
-                </ng-container>
-              </div>
-              <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
-                {{ validationMessage }}
-              </div>
-            </div>
+          <span
+            class="imx-help"
+            *ngIf="this.form.controls['is_multipart'].value.toString() === 'false'"
+          >
+            Set Is Multipart to True to add parts.
+          </span>
+          <div id="{{ question.key }}_error" class="warning-message" *ngIf="!isValid">
+            {{ validationMessage }}
           </div>
           <div class="row">
             <div class="col">
@@ -2649,30 +2624,24 @@
 
       <div *ngIf="!stixService.guidedUI" class="row pb-3">
         <div class="col">
-          <div class="col stix-title ms-0 d-flex flex-column">
-            <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">
-                {{ questionLabel(question)
-                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
-              </p>
-              <div class="col">
-                <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
-                  <ng-container *ngIf="!question.readonly">
-                    <button
-                      id="{{ question.key }}_add"
-                      class="btn btn-fa-sm btn-color ms-auto"
-                      type="button"
-                      (click)="openModal('phone_number')"
-                    >
-                      <fa-icon [icon]="faPlus"></fa-icon>
-                    </button>
-                  </ng-container>
-                </div>
-                <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
-                  {{ validationMessage }}
-                </div>
-              </div>
-            </div>
+          <div class="imx-field-head" id="{{ question.key }}_title">
+            <span class="imx-field-label">
+              {{ questionLabel(question)
+              }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+            </span>
+            <button
+              *ngIf="!question.readonly"
+              id="{{ question.key }}_add"
+              class="btn btn-sm btn-color"
+              type="button"
+              (click)="openModal('phone_number')"
+            >
+              <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+              Add Phone Number
+            </button>
+          </div>
+          <div id="{{ question.key }}_error" class="warning-message" *ngIf="!isValid">
+            {{ validationMessage }}
           </div>
 
           <!-- Accordion for Non-Guided -->
@@ -2834,30 +2803,24 @@
 
       <div *ngIf="!stixService.guidedUI" class="row pb-3">
         <div class="col">
-          <div class="col stix-title ms-0 d-flex flex-column">
-            <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">
-                {{ questionLabel(question)
-                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
-              </p>
-              <div class="col">
-                <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
-                  <ng-container *ngIf="!question.readonly">
-                    <button
-                      id="{{ question.key }}_add"
-                      class="btn btn-fa-sm btn-color ms-auto"
-                      type="button"
-                      (click)="openModal('email_address')"
-                    >
-                      <fa-icon [icon]="faPlus"></fa-icon>
-                    </button>
-                  </ng-container>
-                </div>
-                <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
-                  {{ validationMessage }}
-                </div>
-              </div>
-            </div>
+          <div class="imx-field-head" id="{{ question.key }}_title">
+            <span class="imx-field-label">
+              {{ questionLabel(question)
+              }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+            </span>
+            <button
+              *ngIf="!question.readonly"
+              id="{{ question.key }}_add"
+              class="btn btn-sm btn-color"
+              type="button"
+              (click)="openModal('email_address')"
+            >
+              <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+              Add Email Address
+            </button>
+          </div>
+          <div id="{{ question.key }}_error" class="warning-message" *ngIf="!isValid">
+            {{ validationMessage }}
           </div>
 
           <!-- Accordion for Non-Guided -->
@@ -3019,30 +2982,24 @@
 
       <div *ngIf="!stixService.guidedUI" class="row pb-3">
         <div class="col">
-          <div class="col stix-title ms-0 d-flex flex-column">
-            <div id="{{ question.key }}_title" class="d-flex">
-              <p class="input-header">
-                {{ questionLabel(question)
-                }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
-              </p>
-              <div class="col">
-                <div class="d-flex" [ngClass]="{ 'is-invalid': !isValid }">
-                  <ng-container *ngIf="!question.readonly">
-                    <button
-                      id="{{ question.key }}_add"
-                      class="btn btn-fa-sm btn-color ms-auto"
-                      type="button"
-                      (click)="openModal('social_media')"
-                    >
-                      <fa-icon [icon]="faPlus"></fa-icon>
-                    </button>
-                  </ng-container>
-                </div>
-                <div id="{{ question.key }}_error" class="invalid-feedback" *ngIf="!isValid">
-                  {{ validationMessage }}
-                </div>
-              </div>
-            </div>
+          <div class="imx-field-head" id="{{ question.key }}_title">
+            <span class="imx-field-label">
+              {{ questionLabel(question)
+              }}<span *ngIf="isRequired(question)" class="imx-required">&nbsp;*</span>
+            </span>
+            <button
+              *ngIf="!question.readonly"
+              id="{{ question.key }}_add"
+              class="btn btn-sm btn-color"
+              type="button"
+              (click)="openModal('social_media')"
+            >
+              <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+              Add Social Media Account
+            </button>
+          </div>
+          <div id="{{ question.key }}_error" class="warning-message" *ngIf="!isValid">
+            {{ validationMessage }}
           </div>
 
           <!-- Accordion for Non-Guided -->
