@@ -107,6 +107,7 @@ export class AdminMainComponent implements OnInit {
   protected expandSidebar = false;
 
   protected roleExpanded = false;
+  protected userExpanded = false;
 
   constructor(
     private modalService: NgbModal,
@@ -448,6 +449,10 @@ export class AdminMainComponent implements OnInit {
         this.getUsers();
         break;
       }
+      case "sso-users": {
+        this.activeTab = "sso-users";
+        break;
+      }
       case "apiRoots": {
         this.activeTab = "apiRoots";
         this.getApiRoots();
@@ -778,6 +783,17 @@ export class AdminMainComponent implements OnInit {
       this.roleExpanded = true;
     } else {
       this.roleExpanded = !this.roleExpanded;
+    }
+  }
+
+  protected clickUsers(event: Event) {
+    event.stopPropagation();
+
+    if (!this.expandSidebar) {
+      this.expandSidebar = true;
+      this.userExpanded = true;
+    } else {
+      this.userExpanded = !this.userExpanded;
     }
   }
 }

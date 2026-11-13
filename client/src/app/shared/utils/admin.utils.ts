@@ -29,3 +29,15 @@ export function emptyApiRoot(): ApiRootConfig {
 export function emptyPrivilege(): RolePrivilege {
   return { api_root: "", collection_id: "", can_read: false, can_write: false };
 }
+
+/**
+ * Address of the "add user" page in Keycloak's admin console, for the realm IMX signs in with.
+ * Returns null when the issuer is not a Keycloak realm address (`<server>/realms/<realm>`).
+ */
+export function keycloakAddUserUrl(issuer: string): string | null {
+  const match = /^(.+)\/realms\/([^/]+)\/?$/.exec(issuer);
+  if (!match) return null;
+
+  const [, server, realm] = match;
+  return `${server}/admin/${realm}/console/#/${realm}/users/add-user`;
+}

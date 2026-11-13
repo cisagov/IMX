@@ -1,8 +1,10 @@
 import { toApiError } from "../types/api";
 import { AdminUser } from "../types/admin";
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
+import { EnvService } from "../env-service/env.service";
+import { keycloakAddUserUrl } from "../shared/utils/admin.utils";
 import { nextSortKey, sortKeyLabel, sortRows } from "../shared/utils/table-sort.utils";
 import {
   faAngleDown,
@@ -28,6 +30,9 @@ import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog
   ],
 })
 export class AdminUsersPageComponent implements OnInit {
+  /** Which users the page lists: the TAXII server's, or the OIDC provider's. */
+  @Input() source: "taxii" | "sso" = "taxii";
+
   protected users: AdminUser[] = [];
   private unsortedUsers: AdminUser[] = [];
 
@@ -46,14 +51,28 @@ export class AdminUsersPageComponent implements OnInit {
 
   private modalRef?: NgbModalRef;
 
+  /** Where SSO users are created. Null when the OIDC provider has no page IMX can link to. */
+  protected ssoAddUserUrl: string | null = null;
+
   constructor(
     private readonly announcementService: AnnouncementService,
     protected readonly adminService: AdminService,
     private readonly modalService: NgbModal,
+    private readonly envService: EnvService,
   ) {}
 
   public ngOnInit(): void {
+    if (this.envService.getConfig("oidc_provider") === "keycloak") {
+      this.ssoAddUserUrl = keycloakAddUserUrl(this.envService.getConfig("oidc_issuer") ?? "");
+    }
+
     this.refreshUsers();
+  }
+
+  /** TAXII users are created in IMX; SSO users are created in the OIDC provider, in a new tab. */
+  protected addUser() {
+    if (this.source === "taxii") this.adminService.addUser();
+    else if (this.ssoAddUserUrl) window.open(this.ssoAddUserUrl, "_blank");
   }
 
   protected refreshUsers() {
@@ -81,7 +100,9 @@ export class AdminUsersPageComponent implements OnInit {
   }
 
   private getUsers(): Promise<AdminUser[]> {
-    return this.adminService.getAllUsers();
+    return this.source === "sso"
+      ? this.adminService.getSSOUsers()
+      : this.adminService.getTaxiiUsers();
   }
 
   private getRoles(user: AdminUser) {

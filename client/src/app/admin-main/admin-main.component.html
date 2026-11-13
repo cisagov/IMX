@@ -101,12 +101,10 @@
       }
       <div
         title="Users"
-        id="users-btn"
-        tabindex="0"
-        (click)="setTab('users')"
+        id="expand-users-btn"
+        (click)="clickUsers($event)"
         [ngClass]="{
           'justify-content-center': !expandSidebar,
-          'active-tab': activeTab === 'users',
           '': expandSidebar,
           'expand-icon': expandSidebar,
         }"
@@ -114,7 +112,48 @@
       >
         <fa-icon [icon]="faUser" class="sidebar-icon"></fa-icon>
         <span class="sidebar-label"> Users </span>
+        @if (expandSidebar && !userExpanded) {
+          <fa-icon [icon]="faCaretDown" class="sidebar-icon ms-auto"></fa-icon>
+        }
+        @if (expandSidebar && userExpanded) {
+          <fa-icon [icon]="faCaretUp" class="sidebar-icon ms-auto"></fa-icon>
+        }
       </div>
+
+      @if (expandSidebar && userExpanded) {
+        <div
+          title="TAXII Users"
+          tabindex="0"
+          id="users-btn"
+          (click)="setTab('users')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            'active-tab': activeTab === 'users',
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5"> TAXII </span>
+        </div>
+      }
+      @if (expandSidebar && userExpanded) {
+        <div
+          title="SSO Users"
+          tabindex="0"
+          id="sso-users-btn"
+          (click)="setTab('sso-users')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            'active-tab': activeTab === 'sso-users',
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5"> SSO </span>
+        </div>
+      }
     </div>
   </div>
 
@@ -275,7 +314,13 @@
 
   @if (activeTab === "users" && !adminService.currentUser) {
     <div class="ms-5">
-      <app-admin-users-page></app-admin-users-page>
+      <app-admin-users-page source="taxii"></app-admin-users-page>
+    </div>
+  }
+
+  @if (activeTab === "sso-users") {
+    <div class="ms-5">
+      <app-admin-users-page source="sso"></app-admin-users-page>
     </div>
   }
 

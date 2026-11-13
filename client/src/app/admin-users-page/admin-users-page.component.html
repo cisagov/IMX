@@ -3,18 +3,21 @@
     <div class="col d-flex flex-column ps-4 pe-4">
       <div class="pt-3 pb-3 card-title title-border">
         <div class="d-flex justify-content-between align-items-center">
-          <div>Users</div>
+          <div>{{ source === "sso" ? "SSO Users" : "TAXII Users" }}</div>
           <div class="d-flex align-items-center gap-2">
             <fa-icon
               [icon]="faRecycle"
               (click)="refreshUsers()"
               class="bundle-icon cursor-pointer me-2"
             ></fa-icon>
-            <fa-icon
-              [icon]="faPlus"
-              (click)="adminService.addUser()"
-              class="bundle-icon cursor-pointer"
-            ></fa-icon>
+            @if (source === "taxii" || ssoAddUserUrl) {
+              <fa-icon
+                [icon]="faPlus"
+                (click)="addUser()"
+                [title]="source === 'taxii' ? 'Add user' : 'Add user in Keycloak'"
+                class="bundle-icon cursor-pointer"
+              ></fa-icon>
+            }
           </div>
         </div>
       </div>
@@ -34,24 +37,26 @@
             }
           </th>
           <th scope="col" class="pt-3 pb-3 align-left ps-2">Roles</th>
-          <th
-            scope="col"
-            (click)="setSortKey('authType')"
-            class="pt-3 pb-3 align-left ps-2 cursor-pointer"
-          >
-            Authentication
-            @if (sortKey == "authType-des") {
-              <fa-icon [icon]="faAngleUp"></fa-icon>
-            } @else if (sortKey == "authType-asc") {
-              <fa-icon [icon]="faAngleDown"></fa-icon>
-            }
-          </th>
+          @if (source === "taxii") {
+            <th
+              scope="col"
+              (click)="setSortKey('authType')"
+              class="pt-3 pb-3 align-left ps-2 cursor-pointer"
+            >
+              Authentication
+              @if (sortKey == "authType-des") {
+                <fa-icon [icon]="faAngleUp"></fa-icon>
+              } @else if (sortKey == "authType-asc") {
+                <fa-icon [icon]="faAngleDown"></fa-icon>
+              }
+            </th>
+          }
           <th scope="col" class="pt-3 pb-3 align-left ps-2">Actions</th>
         </thead>
         @if (loading) {
           <tbody>
             <tr>
-              <td colspan="4">
+              <td [attr.colspan]="source === 'taxii' ? 4 : 3">
                 <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
                   <span class="main-text"> Loading... </span>
                   <span
@@ -67,7 +72,7 @@
           @if (users.length == 0) {
             <tbody>
               <tr>
-                <td colspan="4">
+                <td [attr.colspan]="source === 'taxii' ? 4 : 3">
                   <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
                     <span class="main-text"> No Users Found </span>
                   </div>
@@ -89,9 +94,11 @@
                       }
                     }
                   </td>
-                  <td class="docname align-left">
-                    {{ user.authType }}
-                  </td>
+                  @if (source === "taxii") {
+                    <td class="docname align-left">
+                      {{ user.authType }}
+                    </td>
+                  }
                   <td class="docname align-left">
                     <div class="d-flex justify-content-start align-items-center">
                       @if (user.authType == "SSO") {
