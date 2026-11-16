@@ -6,58 +6,41 @@
     </button>
   </div>
 
-  <div class="modal-body extensions-modal-body">
-    <div class="col-md-12">
-      <span class="tab"></span>
-
-      <div class="row bump">
-        <div class="p-0 col-6">
-          <div class="input-group mb-2">
-            <span
-              class="tooltipright input-group-text"
-              [ngClass]="{ 'display-flex mt-1 pe-1': false }"
-            >
-              <b>Name</b>
-              <span class="float-start icon-height">
-                <fa-icon class="ps-1" [icon]="faInfoCircle"> </fa-icon>
-                <div class="toolttext">
-                  Valid reference types in the bundle will be in dropdown -<br />use the box on the
-                  right for custom entries.
-                </div>
-              </span>
-            </span>
-            <input class="form-control" (input)="isAddEnabled()" [(ngModel)]="name" type="text" />
-          </div>
-        </div>
-        <div class="p-0 col-6">
-          <div class="input-group mb-2">
-            <span class="input-group-text">
-              <b>Data</b>
-            </span>
-            <input class="form-control" (input)="isAddEnabled()" [(ngModel)]="data" type="text" />
-          </div>
-        </div>
+  <div class="modal-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="imx-field-label" for="windows_value_name">Name</label>
+        <input
+          id="windows_value_name"
+          class="form-control"
+          (input)="isAddEnabled()"
+          [(ngModel)]="name"
+          type="text"
+        />
       </div>
-
-      <div class="row bump">
-        <div class="p-0 col-6">
-          <div class="input-group mb-2">
-            <span class="input-group-text">
-              <b>Data Type</b>
-            </span>
-            <select
-              type="text"
-              class="form-control form-select"
-              (change)="isAddEnabled()"
-              [(ngModel)]="data_type"
-            >
-              <option value=""></option>
-              @for (opt of dataOptions; track opt) {
-                <option [value]="opt">{{ opt }}</option>
-              }
-            </select>
-          </div>
-        </div>
+      <div class="col-md-6">
+        <label class="imx-field-label" for="windows_value_data">Data</label>
+        <input
+          id="windows_value_data"
+          class="form-control"
+          (input)="isAddEnabled()"
+          [(ngModel)]="data"
+          type="text"
+        />
+      </div>
+      <div class="col-md-6">
+        <label class="imx-field-label" for="windows_value_data_type">Data Type</label>
+        <select
+          id="windows_value_data_type"
+          class="form-control form-select"
+          (change)="isAddEnabled()"
+          [(ngModel)]="data_type"
+        >
+          <option value=""></option>
+          @for (opt of dataOptions; track opt) {
+            <option [value]="opt">{{ opt }}</option>
+          }
+        </select>
       </div>
     </div>
   </div>
@@ -65,7 +48,7 @@
   <div class="modal-footer">
     <button
       type="button"
-      class="btn btn-sm btn-secondary"
+      class="btn btn-outline-secondary"
       aria-label="Close"
       (click)="cancelModal()"
     >
@@ -73,7 +56,7 @@
       Cancel
     </button>
     <button
-      class="btn btn-sm btn-success btn-windows-key ms-2"
+      class="btn btn-outline-success"
       [disabled]="!addEnabled"
       type="button"
       (click)="onAdd()"
