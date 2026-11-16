@@ -1,4 +1,7 @@
+import logging
 from typing import Any
+
+_logger = logging.getLogger("imx.console")
 
 from startup.env import get_settings
 
@@ -23,10 +26,10 @@ async def aggregate_docs(index: str, user: str) -> dict[str, Any]:
 async def db_healthcheck() -> int:
     try:
         await _get_db().check()
-        print("SUCCESS Healthcheck: DB")
+        _logger.debug("SUCCESS Healthcheck: DB")
         return 200
     except:  # noqa: E722
-        print("FAIL Healthcheck: DB")
+        _logger.debug("FAIL Healthcheck: DB")
         return 500
 
 

@@ -13,8 +13,9 @@ def _get_active_handler(app_settings: Settings = settings):
     return _LOGGER_HANDLERS.get(app_settings.logger, none)
 
 
-def log_healtcheck():
-    print("Log Healthcheck")
+def log_healthcheck(app_settings: Settings, result: dict):
+    handler = _get_active_handler(app_settings)
+    handler.log_healthcheck(result)
 
 
 def log_endpoint(

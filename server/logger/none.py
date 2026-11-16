@@ -3,6 +3,14 @@ import logging
 _logger = logging.getLogger("imx.console")
 
 
+def log_healthcheck(result: dict) -> None:
+    """Log Healthcheck Result."""
+    _logger.debug("N/A Healthcheck: LOGGER")
+    _logger.info(
+        f"{result}",
+    )
+
+
 def log_endpoint(
     method: str,
     path: str,

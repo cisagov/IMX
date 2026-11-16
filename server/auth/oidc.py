@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from fastapi.security.utils import get_authorization_scheme_param
 from starlette.requests import Request
 
-from api.oidc import get_jwks_client
+from api.oidc import get_jwks_client, healthcheck
 from startup.env import Settings
 
 
@@ -65,3 +65,11 @@ async def authenticate(request: Request, settings: Settings) -> dict[str, Any]:
         )
     payload["auth_mode"] = "oidc"
     return payload
+
+
+async def check(app_settings: Settings) -> int:
+    try:
+        await healthcheck(app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500
