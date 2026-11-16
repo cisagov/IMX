@@ -15,16 +15,16 @@ export interface windowsValueData {
   standalone: false,
 })
 export class WindowsValueDialogComponent {
-  faPlus = faPlus;
-  faBan = faBan;
+  protected readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
 
-  name: string = "";
-  data: string = "";
-  data_type: string = "";
+  protected name: string = "";
+  protected data: string = "";
+  protected data_type: string = "";
 
-  addEnabled: boolean = false;
+  protected addEnabled: boolean = false;
 
-  dataOptions: string[] = [
+  protected readonly dataOptions: string[] = [
     "REG_NONE",
     "REG_SZ",
     "REG_EXPAND_SZ",
@@ -42,19 +42,19 @@ export class WindowsValueDialogComponent {
   ];
 
   constructor(
-    public dialogRef: MatDialogRef<WindowsValueDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public passedData: windowsValueData,
+    private readonly dialogRef: MatDialogRef<WindowsValueDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) private readonly passedData: windowsValueData,
   ) {
     this.name = this.passedData.name;
     this.data = this.passedData.data;
     this.data_type = this.passedData.data_type;
   }
 
-  cancelModal(): void {
+  protected cancelModal(): void {
     this.dialogRef.close();
   }
 
-  isAddEnabled() {
+  protected isAddEnabled(): void {
     if (this.name === "" && this.data === "" && this.data_type === "") {
       this.addEnabled = false;
     } else {
@@ -62,7 +62,7 @@ export class WindowsValueDialogComponent {
     }
   }
 
-  onAdd() {
+  protected onAdd(): void {
     let result: Partial<windowsValueData> = {};
 
     result["name"] = this.name;

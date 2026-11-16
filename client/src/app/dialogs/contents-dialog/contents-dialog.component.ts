@@ -1,5 +1,5 @@
 import type { JsonObject, JsonValue } from "../../types/domain";
-import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, OnDestroy, Input, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormGroup } from "@angular/forms";
 import { Subscription } from "rxjs";
 import { FormModel } from "../../dynamic-form-component/form-model";
@@ -19,49 +19,49 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class ContentsDialogComponent implements OnInit {
+export class ContentsDialogComponent implements OnInit, OnDestroy {
   @Input() public inputContent = new Content();
   @Input() public form = new UntypedFormGroup({});
 
-  component: any;
-  componentMap = COMPONENT_MAP;
-  contents: any = {};
-  contentType: string = "";
-  contentValue: string = "";
-  currentContent = new Content();
-  currentObjectRef = "";
-  dictItems: JsonObject = {};
-  dictKey: string = "";
-  dictValue: string = "";
-  errorMessage: string = "";
-  isAddingContents: boolean = true;
-  isParsingSuccessful: boolean = true;
+  private readonly component: any;
+  private readonly componentMap = COMPONENT_MAP;
+  private readonly contents: any = {};
+  private readonly contentType: string = "";
+  private readonly contentValue: string = "";
+  protected currentContent = new Content();
+  private currentObjectRef = "";
+  protected dictItems: JsonObject = {};
+  protected dictKey: string = "";
+  protected dictValue: string = "";
+  private readonly errorMessage: string = "";
+  protected readonly isAddingContents: boolean = true;
+  protected isParsingSuccessful: boolean = true;
 
-  faTrash = faTrash;
-  faPlus = faPlus;
-  faBan = faBan;
-  faCheck = faCheck;
-  faEdit = faEdit;
+  protected readonly faTrash = faTrash;
+  protected readonly faPlus = faPlus;
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faEdit = faEdit;
 
-  fieldNameOptions: QuestionBase<any>[] = [];
-  lang: string = "";
-  langOptions = LANGUAGES;
-  listItems: JsonValue[] = [];
-  listItemValue: JsonValue = "";
-  newContents: Content[] = [];
-  newaddButton: string = "";
-  pristineObjectRefId = "";
-  questionLabels: string[] = [];
-  subscription = new Subscription();
-  editIndex: number | null = null;
-  editList = false;
+  protected fieldNameOptions: QuestionBase<any>[] = [];
+  private readonly lang: string = "";
+  protected readonly langOptions = LANGUAGES;
+  protected listItems: JsonValue[] = [];
+  protected listItemValue: JsonValue = "";
+  private readonly newContents: Content[] = [];
+  private readonly newaddButton: string = "";
+  private pristineObjectRefId = "";
+  private readonly questionLabels: string[] = [];
+  private subscription = new Subscription();
+  private editIndex: number | null = null;
+  protected editList = false;
 
   constructor(
-    public stixService: StixService,
-    public activeModal: NgbActiveModal,
+    private readonly stixService: StixService,
+    private readonly activeModal: NgbActiveModal,
   ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.subscription = this.stixService.getData().subscribe((data) => {
       if (data.data) this.currentContent = data.data;
 
@@ -75,7 +75,7 @@ export class ContentsDialogComponent implements OnInit {
     this.currentContent.contentType = "";
   }
 
-  addNewContent(): void {
+  protected addNewContent(): void {
     this.setCurrentLanguage();
     if (this.stixService.contents.length === 0) {
       this.stixService.contents.push(this.currentContent);
@@ -91,7 +91,7 @@ export class ContentsDialogComponent implements OnInit {
     this.activeModal.dismiss("Cross click");
   }
 
-  setCurrentLanguage() {
+  private setCurrentLanguage(): void {
     let langSet = new Set();
     for (let field in this.currentContent.fields) {
       let lang = field.split("] ")[0].replace("[", "").trim();
@@ -100,7 +100,7 @@ export class ContentsDialogComponent implements OnInit {
     this.currentContent.lang = [...langSet].join(", ");
   }
 
-  addField(): void {
+  protected addField(): void {
     if (this.currentContent.contentType === "list")
       this.currentContent.contentValue = this.listItems;
     else if (this.currentContent.contentType === "dict")
@@ -118,11 +118,11 @@ export class ContentsDialogComponent implements OnInit {
     this.currentContent.contentValue = "";
   }
 
-  addOrCancel(): void {
+  private addOrCancel(): void {
     if (this.isAddingContents) this.buildFieldNameDropdown();
   }
 
-  buildFieldNameDropdown() {
+  private buildFieldNameDropdown(): void {
     try {
       let objectRefId = this.form.getRawValue().object_ref;
       objectRefId = objectRefId.substr(0, objectRefId.indexOf("--"));
@@ -152,56 +152,57 @@ export class ContentsDialogComponent implements OnInit {
     }
   }
 
-  deleteContent(deleteContent: Content): void {
+  private deleteContent(deleteContent: Content): void {
     this.stixService.contents = this.stixService.contents.filter(
       (content) => content !== deleteContent,
     );
   }
 
-  getFieldKeys(): string[] {
+  protected getFieldKeys(): string[] {
     return Object.keys(this.currentContent.fields);
   }
 
-  getKeys(obj: {}): string[] {
+  protected getKeys(obj: object): string[] {
     return Object.keys(obj);
   }
 
-  addDictItem(): void {
+  protected addDictItem(): void {
     this.dictItems[this.dictKey] = this.dictValue;
     this.dictKey = "";
     this.dictValue = "";
   }
 
-  addToList(): void {
+  protected addToList(): void {
     this.listItems.push(this.listItemValue);
     this.listItemValue = "";
   }
 
-  updateList(): void {
+  protected updateList(): void {
     if (this.editIndex !== null) this.listItems[this.editIndex] = this.listItemValue;
     this.listItemValue = "";
     this.editList = false;
   }
 
-  editListItem(val: any): void {
+  protected editListItem(val: number): void {
     this.listItemValue = this.listItems[val];
     this.editIndex = val;
     this.editList = true;
     document.getElementById("contentValue")?.focus();
   }
 
-  editDictItem(key: any, val: any): void {
+  protected editDictItem(key: string, val: JsonValue): void {
     this.dictKey = key;
-    this.dictValue = val;
+    this.dictValue = String(val);
     document.getElementById("contentValue")?.focus();
   }
 
-  removeItem(val: any): void {
-    if (this.currentContent.contentType === "list") this.listItems.splice(val, 1);
+  protected removeItem(val: number | string): void {
+    if (this.currentContent.contentType === "list" && typeof val === "number")
+      this.listItems.splice(val, 1);
     else if (this.currentContent.contentType === "dict") delete this.dictItems[val];
   }
 
-  isAddFieldDisabled(): boolean {
+  protected isAddFieldDisabled(): boolean {
     if (
       !this.currentContent.fieldName ||
       !this.currentContent.lang ||
@@ -228,7 +229,7 @@ export class ContentsDialogComponent implements OnInit {
     }
   }
 
-  displayField(field: any): string {
+  protected displayField(field: JsonValue): string {
     let displayString = "";
 
     if (field instanceof Array) {
@@ -242,16 +243,16 @@ export class ContentsDialogComponent implements OnInit {
         displayString += `${key}: ${field[key]}, `;
       }
       displayString = `{ ${displayString.slice(0, -2)} }`;
-    } else displayString = field;
+    } else displayString = `${field ?? ""}`;
 
     return displayString;
   }
 
-  isLangDisabled(): boolean {
+  protected isLangDisabled(): boolean {
     return Object.keys(this.currentContent.fields).length > 0;
   }
 
-  editField(field: string): void {
+  protected editField(field: string): void {
     this.currentContent.lang = field.substring(1, field.indexOf("]"));
     this.currentContent.fieldName = field.substring(field.indexOf("]") + 2);
 
@@ -269,11 +270,11 @@ export class ContentsDialogComponent implements OnInit {
     document.getElementById("contentValue")?.focus();
   }
 
-  removeField(field: string): void {
+  protected removeField(field: string): void {
     delete this.currentContent.fields[field];
   }
 
-  isAddDisabled(): boolean {
+  protected isAddDisabled(): boolean {
     if (this.currentObjectRef && this.currentObjectRef !== this.form.getRawValue().object_ref) {
       this.currentObjectRef = this.form.getRawValue().object_ref;
       this.buildFieldNameDropdown();
@@ -282,16 +283,16 @@ export class ContentsDialogComponent implements OnInit {
     return !ObjectQuestion.validatorFn(this.form.getRawValue()).valid;
   }
 
-  getContentsDisplay(content: Content): any {
+  private getContentsDisplay(content: Content): JsonObject {
     return JSON.parse(`{ ${content.toString()} }`);
   }
 
-  closeModal() {
+  protected closeModal(): void {
     this.setCurrentLanguage();
     this.activeModal.dismiss("Cross click");
   }
 
-  ngOnDestroy() {
+  public ngOnDestroy(): void {
     if (this.subscription) {
       this.subscription.unsubscribe();
     }
