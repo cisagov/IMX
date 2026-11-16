@@ -103,3 +103,12 @@ async def get_evidence_indicators(settings: Settings, evidence_id: str, tolerate
             break
         page += 1
     return results
+
+
+async def a1_healthcheck(app_settings: Settings) -> int:
+    path: str = ""
+    try:
+        await _request(path, app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500

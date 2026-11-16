@@ -241,3 +241,12 @@ async def update_misp_submission(doc_id: str, status: str, resp: dict | None = N
 async def delete_misp_server(doc_id: str) -> dict:
     """Delete a MISP server document. Raises HTTPException(404) if the doc does not exist."""
     return await delete_doc("misp", doc_id)
+
+
+async def misp_healthcheck(app_settings: Settings) -> int:
+    url: str = f"{app_settings.misp_url}"
+    try:
+        await _request("get", url, app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500

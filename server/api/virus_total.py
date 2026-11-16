@@ -68,3 +68,12 @@ async def get_relationship(
     if cursor:
         params["cursor"] = cursor
     return await _request(f"{collection}/{quote(obj_id, safe='')}/{relationship}", settings, params)
+
+
+async def vt_healthcheck(app_settings: Settings) -> int:
+    path: str = ""
+    try:
+        await _request(path, app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500

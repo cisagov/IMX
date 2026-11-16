@@ -80,7 +80,7 @@ def get_jwks_client(issuer_url: str, ssl_verify: bool = True) -> PyJWKClient:
     )
 
 
-async def healthcheck(app_settings: Settings):
+async def healthcheck(app_settings: Settings) -> dict:
     url: str = f"{app_settings.oidc_issuer}/.well-known/openid-configuration"
 
     return await _request("get", url, {}, app_settings.oidc_ssl)
