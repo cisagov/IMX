@@ -11,7 +11,7 @@ envsubst '${NGINX_RESOLVER}' < /etc/nginx/conf.d/oidc.conf.template > /etc/nginx
 
 if [[ -v DASHBOARD_REVERSE_PROXY && "$DASHBOARD_REVERSE_PROXY" == "true" ]]; then
     echo "Adding dashboards.conf"
-    mv /etc/nginx/oidc/dashboards.conf.template /etc/nginx/oidc/dashboards.conf
+    cp /etc/nginx/oidc/dashboards.conf.template /etc/nginx/oidc/dashboards.conf
 fi
 
 # Execute the command (nginx) as the non-root user

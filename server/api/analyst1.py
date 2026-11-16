@@ -39,7 +39,7 @@ async def _request(path: str, settings: Settings, params: dict | None = None) ->
             status_code = 502
             raise HTTPException(status_code=502, detail="An error occurred while contacting Analyst1") from exc
         except httpx.HTTPStatusError as exc:
-            message = str(exc)
+            message: str = str(exc.response.text)
             status_code = exc.response.status_code
             if status_code == 404:
                 raise HTTPException(status_code=404, detail="Resource not found in Analyst1") from exc

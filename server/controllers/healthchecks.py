@@ -4,6 +4,7 @@ _logger = logging.getLogger("imx.console")
 
 from api.analyst1 import a1_healthcheck
 from api.misp import misp_healthcheck
+from api.taxii import taxii_healthcheck
 from api.virus_total import vt_healthcheck
 from auth import auth_healthcheck
 from db import db_healthcheck
@@ -39,11 +40,23 @@ async def start_healthchecks(email: bool, app_settings: Settings) -> None:
         result = _update_result(misp_res, "misp", result)
 
     # TAXII Servers
+    result = await test_taxii_servers(app_settings, result)
 
     # Logger last as it will test connection (if applicable) as well as log all the results
     log_healthcheck(app_settings, result)
 
     # SMTP
+
+
+async def test_taxii_servers(app_settings: Settings, result: dict) -> dict:
+    taxii_servers: list = app_settings.config.get("taxii_servers", [])
+
+    for key in taxii_servers:
+        curr_config: dict = taxii_servers[key]
+        taxii_res: int = await taxii_healthcheck(curr_config)
+        result = _update_result(taxii_res, f"taxii+{key}", result)
+
+    return result
 
 
 def _update_result(response: int, string: str, result: dict) -> dict:

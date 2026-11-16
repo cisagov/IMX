@@ -25,7 +25,7 @@ async def _request(method: str, url: str, headers: dict, verify: bool, payload: 
             status_code: int = 500
             raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
         except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
+            message: str = str(exc.response.text)
             status_code: int = exc.response.status_code
             if exc.response.status_code == 404:
                 raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")

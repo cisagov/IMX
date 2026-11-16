@@ -5,26 +5,35 @@ from typing import Any
 import httpx
 from fastapi import HTTPException, Request
 
+from api.oidc import get_token
 from logger import log_api
 
 
-def _get_headers(conf: dict, req: Request) -> dict:
+async def _get_headers(conf: dict, req: Request) -> dict:
     return {
         "Accept": "application/taxii+json;version=2.1",
         "Content-Type": "application/taxii+json;version=2.1",
-        "Authorization": _get_auth_header(conf, req),
+        "Authorization": await _get_auth_header(conf, req),
     }
 
 
-def _get_auth_header(conf: dict, req: Request) -> str:
+async def _get_auth_header(conf: dict, req: Request) -> str:
     if conf.get("auth") == "basic":
         username: str = conf["username"]
         password: str = conf["password"]
         auth_str: str = f"{username}:{password}"
         encoded_auth: str = base64.b64encode(auth_str.encode("utf-8")).decode("utf-8")
         return f"Basic {encoded_auth}"
-    if conf.get("auth") == "oidc" and conf.get("client") == "imx":
+    if req is not None and conf.get("auth") == "oidc" and "imx" in conf.get("client"):
         return req.headers.get("Authorization", "")
+    if conf.get("auth") == "oidc":
+        oidc_conf: dict = {
+            "url": conf.get("issuer"),
+            "ssl": conf.get("auth_ssl"),
+            "client_id": conf.get("client"),
+            "client_secret": conf.get("secret"),
+        }
+        return f"Bearer {await get_token(oidc_conf)}"
     return ""
 
 
@@ -36,7 +45,7 @@ async def _request(
     method: str,
     url: str,
     conf: dict,
-    req: Request,
+    req: Request | None = None,
     payload: dict[str, Any] | None = None,
     custom_headers: dict | None = None,
 ) -> dict:
@@ -48,7 +57,7 @@ async def _request_with_headers(
     method: str,
     url: str,
     conf: dict,
-    req: Request,
+    req: Request | None = None,
     payload: dict[str, Any] | None = None,
     custom_headers: dict | None = None,
 ) -> tuple[dict, httpx.Headers]:
@@ -56,7 +65,7 @@ async def _request_with_headers(
     if custom_headers:
         headers = custom_headers
     else:
-        headers: dict = _get_headers(conf, req)
+        headers: dict = await _get_headers(conf, req)
 
     verify: bool = _get_verify(conf)
 
@@ -77,7 +86,7 @@ async def _request_with_headers(
             status_code: int = 500
             raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
         except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
+            message: str = str(exc.response.text)
             status_code: int = exc.response.status_code
             if exc.response.status_code == 404:
                 raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
@@ -90,7 +99,7 @@ async def _request_with_headers(
             log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
 
 
-async def discovery(conf: dict, req: Request) -> dict:
+async def discovery(conf: dict, req: Request | None) -> dict:
     url: str = f"{(conf.get('url'))}/taxii2/"
 
     return await _request("get", url, conf, req)
@@ -175,3 +184,11 @@ async def publish(bundle: dict[str, Any], conf: dict, req: Request, root_url: st
     url: str = f"{root_url}collections/{collection_id}/objects/"
 
     return await _request("post", url, conf, req, bundle)
+
+
+async def taxii_healthcheck(conf: dict) -> int:
+    try:
+        await discovery(conf, None)
+        return 200
+    except:  # noqa: E722
+        return 500

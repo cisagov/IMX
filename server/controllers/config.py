@@ -27,7 +27,7 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
         "oidc_provider": app_settings.oidc_provider,
         "oidc_issuer": app_settings.oidc_issuer,
         "tlp_config": app_settings.config.get("tlp_config", {}),
-        "taxii_servers": list(app_settings.config.get("taxii_servers", {})),
+        "taxii_servers": list(app_settings.config.get("taxii_servers", [])),
         "user": user,
         "user_list": user_list,
     }

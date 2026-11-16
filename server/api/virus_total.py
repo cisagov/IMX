@@ -37,7 +37,7 @@ async def _request(path: str, settings: Settings, params: dict | None = None) ->
             status_code: int = 502
             raise HTTPException(status_code=502, detail="An error occurred while contacting VirusTotal")
         except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
+            message: str = str(exc.response.text)
             status_code: int = exc.response.status_code
             if status_code == 404:
                 raise HTTPException(status_code=404, detail="Resource not found in VirusTotal")
