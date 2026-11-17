@@ -123,9 +123,9 @@ def test_unknown_taxii_target_is_a_not_found_error():
     assert error.value.status_code == 404
 
 
-def test_taxii_basic_auth_reads_config_dictionary():
+async def test_taxii_basic_auth_reads_config_dictionary():
     request = Request({"type": "http", "headers": []})
-    header = _get_auth_header({"auth": "basic", "username": "user", "password": "secret"}, request)
+    header = await _get_auth_header({"auth": "basic", "username": "user", "password": "secret"}, request)
     assert base64.b64decode(header.removeprefix("Basic ")) == b"user:secret"
     assert _get_auth_header({"auth": "oidc", "client": "imx"}, request) == ""
 

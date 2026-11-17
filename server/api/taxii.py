@@ -9,7 +9,7 @@ from api.oidc import get_token
 from logger import log_api
 
 
-async def _get_headers(conf: dict, req: Request) -> dict:
+async def _get_headers(conf: dict, req: Request | None = None) -> dict[str, str]:
     return {
         "Accept": "application/taxii+json;version=2.1",
         "Content-Type": "application/taxii+json;version=2.1",
@@ -17,14 +17,14 @@ async def _get_headers(conf: dict, req: Request) -> dict:
     }
 
 
-async def _get_auth_header(conf: dict, req: Request) -> str:
+async def _get_auth_header(conf: dict, req: Request | None = None) -> str:
     if conf.get("auth") == "basic":
         username: str = conf["username"]
         password: str = conf["password"]
         auth_str: str = f"{username}:{password}"
         encoded_auth: str = base64.b64encode(auth_str.encode("utf-8")).decode("utf-8")
         return f"Basic {encoded_auth}"
-    if req is not None and conf.get("auth") == "oidc" and "imx" in conf.get("client"):
+    if req is not None and conf.get("auth") == "oidc" and "imx" in str(conf.get("client")):
         return req.headers.get("Authorization", "")
     if conf.get("auth") == "oidc":
         oidc_conf: dict = {
@@ -65,7 +65,7 @@ async def _request_with_headers(
     if custom_headers:
         headers = custom_headers
     else:
-        headers: dict = await _get_headers(conf, req)
+        headers: dict[str, str] = await _get_headers(conf, req)
 
     verify: bool = _get_verify(conf)
 

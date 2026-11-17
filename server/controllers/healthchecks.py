@@ -1,7 +1,5 @@
 import logging
 
-_logger = logging.getLogger("imx.console")
-
 from api.analyst1 import a1_healthcheck
 from api.misp import misp_healthcheck
 from api.taxii import taxii_healthcheck
@@ -10,6 +8,8 @@ from auth import auth_healthcheck
 from db import db_healthcheck
 from logger import log_healthcheck
 from startup.env import Settings
+
+_logger = logging.getLogger("imx.console")
 
 
 async def start_healthchecks(email: bool, app_settings: Settings) -> None:
@@ -26,12 +26,12 @@ async def start_healthchecks(email: bool, app_settings: Settings) -> None:
 
     # Virus Total
     if _run_vt(app_settings):
-        vt_res = await a1_healthcheck(app_settings)
+        vt_res = await vt_healthcheck(app_settings)
         result = _update_result(vt_res, "vt", result)
 
     # A1
     if _run_a1(app_settings):
-        vt_res = await vt_healthcheck(app_settings)
+        vt_res = await a1_healthcheck(app_settings)
         result = _update_result(vt_res, "vt", result)
 
     # MISP
@@ -84,7 +84,7 @@ def _run_vt(app_settings: Settings) -> bool:
     if not app_settings.vt_enabled:
         return False
 
-    if not app_settings.vt_url or app_settings.vt_key.get_secret_value().strip():
+    if not app_settings.vt_url or not app_settings.vt_key.get_secret_value().strip():
         return False
 
     return True

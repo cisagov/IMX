@@ -71,7 +71,7 @@ async def get_relationship(
 
 
 async def vt_healthcheck(app_settings: Settings) -> int:
-    path: str = ""
+    path: str = "domains/google.com"
     try:
         await _request(path, app_settings)
         return 200

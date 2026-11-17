@@ -9,7 +9,7 @@ from logger import log_api
 
 
 async def _request(method: str, url: str, conf: dict, req: Request, payload: dict[str, Any] | None = None) -> dict:
-    headers: dict = _get_headers(conf, req)
+    headers: dict[str, str] = await _get_headers(conf, req)
     verify: bool = _get_verify(conf)
 
     start_time: float = time.perf_counter()
