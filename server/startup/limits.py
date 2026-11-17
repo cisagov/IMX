@@ -8,6 +8,9 @@ from starlette.types import ASGIApp
 from logger import log_error
 from startup.env import Settings, settings
 
+# The client sends large text files to these routes in chunks, so they get a larger JSON limit
+_IDENTIFY_TEXT_PATHS = frozenset({"/identify-stix", "/identify-stix-vt"})
+
 
 class _PayloadLimitMiddleware(BaseHTTPMiddleware):
     """Middleware for enforcing maximum payload size limits on incoming HTTP requests."""
@@ -16,12 +19,14 @@ class _PayloadLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         self._settings = app_settings
 
-    def _resolve_limit(self, content_type: str) -> int:
-        """Resolve maximum permitted byte size based on Content-Type."""
+    def _resolve_limit(self, content_type: str, path: str) -> int:
+        """Resolve maximum permitted byte size based on Content-Type and route."""
         media_type = content_type.split(";", 1)[0].strip().lower()
         if media_type.startswith("multipart/form-data"):
             return self._settings.max_upload_size
         if media_type == "application/json" or media_type.endswith("+json"):
+            if path in _IDENTIFY_TEXT_PATHS:
+                return self._settings.max_identify_json_size
             return self._settings.max_json_size
         return self._settings.max_request_size
 
@@ -47,7 +52,7 @@ class _PayloadLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         content_type = request.headers.get("content-type", "")
-        limit = self._resolve_limit(content_type)
+        limit = self._resolve_limit(content_type, request.url.path)
 
         # 1. Early rejection based on Content-Length header
         content_length_header = request.headers.get("content-length")

@@ -252,10 +252,15 @@ class Settings(BaseSettings):
         ge=1,
         description="Maximum JSON request payload size in bytes (default 1MB)",
     )
-    max_upload_size: int = Field(
-        default=20_971_520,
+    max_identify_json_size: int = Field(
+        default=25_165_824,
         ge=1,
-        description="Maximum multipart form and document upload size in bytes (default 20MB)",
+        description="Maximum JSON request payload size in bytes for the identify-stix text routes (default 24MB)",
+    )
+    max_upload_size: int = Field(
+        default=52_428_800,
+        ge=1,
+        description="Maximum multipart form and document upload size in bytes (default 50MB)",
     )
 
     # --- JSON Configuration File ---
