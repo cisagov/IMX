@@ -59,6 +59,14 @@ export class IdentifyStixService {
     });
   }
 
+  /**
+   * True when a file upload failed because the document is encrypted and needs a (correct) password.
+   * The server reports this only through its error message, e.g. "This PDF is encrypted; supply its password."
+   */
+  static isPasswordError(message: string): boolean {
+    return /password/i.test(message);
+  }
+
   /** Returns an error message if the file is over the upload limit for its type, otherwise null. */
   validateUploadSize(file: File): string | null {
     const postfix = file.name.split(".").at(-1)?.toLowerCase() ?? "";

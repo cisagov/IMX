@@ -190,6 +190,28 @@ describe("CopyPasteDialogComponent", () => {
     expect(component.filePassword).toBe("");
     expect(component.isParsed).toBe(success);
     if (!success) expect(component.imxServerConnectionError).toContain("password is incorrect");
+    expect(component.passwordRequired).toBe(!success);
+  });
+
+  it("only asks for a password when the server says the file is encrypted", async () => {
+    component.tab = "upload-file";
+    component.selectedFiles = [new File(["data"], "report.pdf")];
+    identifyStix.postIdentifyStixFile.mockRejectedValue(new Error("The document is malformed."));
+    await component.onParse();
+    expect(component.passwordRequired).toBe(false);
+
+    identifyStix.postIdentifyStixFile.mockRejectedValue(
+      new Error("This PDF is encrypted; supply its password."),
+    );
+    await component.onParse();
+    expect(component.passwordRequired).toBe(true);
+
+    const input = document.createElement("input");
+    input.type = "file";
+    Object.defineProperty(input, "files", { value: [new File(["data"], "other.pdf")] });
+    input.addEventListener("change", (event) => component.onFileChanged(event));
+    input.dispatchEvent(new Event("change"));
+    expect(component.passwordRequired).toBe(false);
   });
 
   it("makes patterns and other extracted STIX types visible for review", async () => {

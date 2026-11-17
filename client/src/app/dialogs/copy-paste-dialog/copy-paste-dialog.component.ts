@@ -58,6 +58,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
   targetFile?: File;
   formData = new FormData();
   filePassword = "";
+  passwordRequired = false;
 
   selectedFile = undefined;
   selectedFiles: File[] = [];
@@ -198,6 +199,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
   onFileChanged(event: Event) {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
+    this.passwordRequired = false;
     this.uploadMessage = "";
     this.uploadError = "";
     this.largeResult = null;
@@ -344,6 +346,9 @@ export class CopyPasteDialogComponent implements OnDestroy {
       this.updateSelectAll();
     } catch (error) {
       const details = toApiError(error);
+      if (this.tab === "upload-file" && IdentifyStixService.isPasswordError(details.message)) {
+        this.passwordRequired = true;
+      }
       this.imxServerConnectionError = `Error code [${details.status}]: ${details.message}`;
       this.announcementService.show(
         "Error Importing STIX",

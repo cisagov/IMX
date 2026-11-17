@@ -131,6 +131,7 @@ export class VtDialogComponent {
   private targetFile?: File;
   private formData = new FormData();
   protected filePassword = "";
+  protected passwordRequired = false;
 
   protected selectedFiles: File[] = [];
   private readonly acceptFileTypes = [
@@ -362,6 +363,7 @@ export class VtDialogComponent {
   protected onFileChanged(event: Event) {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
+    this.passwordRequired = false;
     this.selectedFiles = Array.from(event.target.files ?? []);
     this.targetFile = this.selectedFiles[0];
 
@@ -475,6 +477,7 @@ export class VtDialogComponent {
       this.selectedFiles = [];
     } catch (e) {
       this.extractionError = toApiError(e).message;
+      if (IdentifyStixService.isPasswordError(this.extractionError)) this.passwordRequired = true;
     } finally {
       this.filePassword = "";
       this.isExtracting = false;

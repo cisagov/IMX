@@ -99,9 +99,9 @@
             <div class="file-extract-hint mt-1">
               Supported: {{ acceptFileString }} · Max 250 MB (50 MB for PDF/Office/RTF)
             </div>
-            @if (selectedFiles.length > 0) {
+            @if (passwordRequired && selectedFiles.length > 0) {
               <label for="vtFilePassword" class="file-extract-label mt-2"
-                >File password (if encrypted)</label
+                >This file is encrypted. Enter its password and extract again.</label
               >
               <input
                 type="password"
