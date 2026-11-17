@@ -236,6 +236,14 @@ class Settings(BaseSettings):
         default="",
         description="Base URL for the dashboard",
     )
+    smtp_user: str = Field(
+        default="",
+        description="Username for smtp authentication",
+    )
+    smtp_pass: SecretStr = Field(
+        default=SecretStr(""),
+        description="Password for smtp authentication",
+    )
 
     # --- Payload / Request Size Limits ---
     max_request_size: int = Field(

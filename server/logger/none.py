@@ -80,7 +80,21 @@ def log_api(
     extra = f"[{request_id}] " if request_id else ""
     _logger.info(f"{extra}OUTBOUND API {method} {url} -> {status_code} ({duration_ms:.2f}ms)")
     if message:
-        _logger.info(f"{extra}OUTBOUND API MESSAGE -> {message}")
+        _logger.debug(f"{extra}OUTBOUND API MESSAGE -> {message}")
+
+
+def log_smtp(
+    url: str,
+    status_code: int,
+    duration_ms: float,
+    request_id: str | None = None,
+    message: str | None = None,
+) -> None:
+    """Log outbound SMTP requests to the console."""
+    extra = f"[{request_id}] " if request_id else ""
+    _logger.info(f"{extra}OUTBOUND SMTP {url} -> {status_code} ({duration_ms:.2f}ms)")
+    if message:
+        _logger.debug(f"{extra}OUTBOUND SMTP MESSAGE -> {message}")
 
 
 def log_cron(
