@@ -118,6 +118,11 @@ class Settings(BaseSettings):
         ge=1,
         description="Interval in seconds for the heartbeat cron job",
     )
+    cron_healthcheck_interval: int = Field(
+        default=3600,
+        ge=1,
+        description="Interval in seconds for the healthcheck cron job",
+    )
 
     # --- Database Configuration ---
     db: Literal["elasticsearch", "opensearch"] = Field(
