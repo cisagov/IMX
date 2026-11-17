@@ -10,6 +10,11 @@ class NgbActiveModalMock {
 class IdentifyStixServiceMock {
   postIdentifyStix = vi.fn();
   postIdentifyStixFile = vi.fn();
+  postIdentifyStixChunked = vi.fn();
+  validateUploadSize = vi.fn().mockReturnValue(null);
+  dedupeObjects = vi.fn((objects) => objects);
+  groupIocsByType = vi.fn();
+  buildIocJson = vi.fn(() => new Blob(["{}"]));
 }
 class MispStixServiceMock {
   mispToStix = vi.fn(async (_text: string) => ({
@@ -92,20 +97,79 @@ describe("CopyPasteDialogComponent", () => {
     expect(component.disableParse).toBe(true);
   });
 
-  it("readFileAsText preserves raw JSON content", async () => {
-    const file = new File(['{"a":1}'], "data.json", { type: "application/json" });
-    const text = await component.readFileAsText(file);
-    expect(text).toBe('{"a":1}');
+  it("rejects an oversize file on selection", () => {
+    identifyStix.validateUploadSize.mockReturnValue("big.txt is 300 MB.");
+    const file = new File(["content"], "big.txt", { type: "text/plain" });
+    const input = document.createElement("input");
+    input.type = "file";
+    Object.defineProperty(input, "files", { value: [file] });
+    input.addEventListener("change", (event) => component.onFileChanged(event));
+    input.dispatchEvent(new Event("change"));
+    expect(component.uploadError).toBe("big.txt is 300 MB.");
+    expect(component.selectedFiles).toEqual([]);
+    expect(component.targetFile).toBeUndefined();
+    expect(component.disableParse).toBe(true);
   });
 
-  it("uploads text without changing STIX escapes, Windows paths, or line boundaries", async () => {
-    const text = "[file:name = 'report\\'s.exe']\nC:\\new\\report.exe";
+  it.each(["report.txt", "server.log"])(
+    "parses %s in chunks and dedupes the results",
+    async (name) => {
+      const file = new File(["192.0.2.1"], name, { type: "text/plain" });
+      component.tab = "upload-file";
+      component.selectedFiles = [file];
+      component.targetFile = file;
+      const objects = [{ id: "ipv4-addr--1", type: "ipv4-addr", value: "192.0.2.1" }];
+      identifyStix.postIdentifyStixChunked.mockResolvedValue({ objects });
+      await component.onParse();
+      expect(identifyStix.postIdentifyStixChunked).toHaveBeenCalledWith(
+        file,
+        expect.any(Function),
+        expect.any(AbortSignal),
+        true,
+      );
+      expect(identifyStix.dedupeObjects).toHaveBeenCalledWith(objects);
+      expect(component.isParsed).toBe(true);
+      expect(component.parseProgress).toBeNull();
+      expect(component.uploadMessage).toBe(`Parsed 1 indicator from ${name}`);
+    },
+  );
+
+  it("downloads grouped IOCs instead of listing them when over the object limit", async () => {
+    const file = new File(["data"], "huge.log");
     component.tab = "upload-file";
-    component.selectedFiles = [new File([text], "report.txt", { type: "text/plain" })];
-    identifyStix.postIdentifyStix.mockResolvedValue({ objects: [] });
+    component.selectedFiles = [file];
+    const iocsByType = new Map([
+      ["ipv4-addr", new Map([["192.0.2.1", "192.0.2.1"]])],
+      [
+        "domain-name",
+        new Map([
+          ["a.example", "a.example"],
+          ["b.example", "b.example"],
+        ]),
+      ],
+    ]);
+    identifyStix.postIdentifyStixChunked.mockResolvedValue({ overLimit: true, iocsByType });
+    const download = vi.spyOn(component, "downloadLargeResult").mockImplementation(() => {});
     await component.onParse();
-    expect(identifyStix.postIdentifyStix).toHaveBeenCalledWith(text);
-    expect(component.isParsed).toBe(true);
+    expect(component.largeResult?.fileName).toBe("huge-iocs.json");
+    expect(component.largeResult?.total).toBe(3);
+    expect(component.largeResult?.counts).toEqual([
+      ["ipv4-addr", 1],
+      ["domain-name", 2],
+    ]);
+    expect(download).toHaveBeenCalled();
+    expect(component.isParsed).toBe(false);
+    expect(component.isLoading).toBe(false);
+  });
+
+  it("stops quietly when a chunked parse is aborted", async () => {
+    component.tab = "upload-file";
+    component.selectedFiles = [new File(["data"], "report.txt")];
+    identifyStix.postIdentifyStixChunked.mockResolvedValue({ aborted: true });
+    await component.onParse();
+    expect(component.isParsed).toBe(false);
+    expect(component.isLoading).toBe(false);
+    expect(component.imxServerConnectionError).toBe("");
   });
 
   it.each([true, false])("clears an upload password after parsing succeeds=%s", async (success) => {
@@ -168,12 +232,12 @@ describe("CopyPasteDialogComponent", () => {
     mispStix.mispToStix.mockRejectedValue(new Error("Conversion unavailable"));
     component.tab = "misp-stix";
     component.mispBody = "{}";
-    component.selectedObjects = ["old-object"];
+    component.selectedObjects = new Set(["old-object"]);
     component.isParsed = true;
     await component.onParse();
     expect(component.isLoading).toBe(false);
     expect(component.isParsed).toBe(false);
-    expect(component.selectedObjects).toEqual([]);
+    expect(component.selectedObjects.size).toBe(0);
     expect(component.imxServerConnectionError).toContain("Conversion unavailable");
   });
 
@@ -196,8 +260,27 @@ describe("CopyPasteDialogComponent", () => {
   it("updateSelectAll toggles selection", () => {
     component.allObjects = [{ id: "1" }, { id: "2" }];
     component.updateSelectAll();
-    expect(component.selectedObjects).toEqual(["1", "2"]);
+    expect([...component.selectedObjects]).toEqual(["1", "2"]);
     expect(component.selectAll).toBe(true); // toggled to true after selecting
+  });
+
+  it("toggles every object in a category", () => {
+    component.allObjects = [
+      { id: "1", type: "url" },
+      { id: "2", type: "url" },
+      { id: "3", type: "file" },
+    ];
+    component.parsedObjects = {
+      url: component.allObjects.slice(0, 2),
+      file: [component.allObjects[2]],
+    };
+    component.toggleCategorySelection("url");
+    expect(component.isCategorySelected("url")).toBe(true);
+    expect(component.selectAll).toBe(false);
+    component.toggleCategorySelection("file");
+    expect(component.selectAll).toBe(true);
+    component.toggleCategorySelection("url");
+    expect([...component.selectedObjects]).toEqual(["3"]);
   });
 
   it("getComponentDisplay returns correct string for various types", () => {

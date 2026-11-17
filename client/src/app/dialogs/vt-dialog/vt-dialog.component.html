@@ -88,12 +88,17 @@
                     aria-hidden="true"
                   ></span>
                   Extracting...
+                  @if (extractProgress !== null && extractProgress < 100) {
+                    {{ extractProgress }}%
+                  }
                 } @else {
                   Extract IOCs
                 }
               </button>
             </div>
-            <div class="file-extract-hint mt-1">Supported: {{ acceptFileString }}</div>
+            <div class="file-extract-hint mt-1">
+              Supported: {{ acceptFileString }} · Max 250 MB (50 MB for PDF/Office/RTF)
+            </div>
             @if (selectedFiles.length > 0) {
               <label for="vtFilePassword" class="file-extract-label mt-2"
                 >File password (if encrypted)</label
