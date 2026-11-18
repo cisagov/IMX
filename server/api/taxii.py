@@ -1,31 +1,22 @@
-import base64
-import time
 from typing import Any
 
 import httpx
-from fastapi import HTTPException, Request
+from fastapi import Request
 
+from api.http import BearerAuth, request
 from api.oidc import get_token
-from logger import log_api
 
 
 async def _get_headers(conf: dict, req: Request | None = None) -> dict[str, str]:
-    return {
-        "Accept": "application/taxii+json;version=2.1",
-        "Content-Type": "application/taxii+json;version=2.1",
-        "Authorization": await _get_auth_header(conf, req),
-    }
+    return {"Accept": "application/taxii+json;version=2.1", "Content-Type": "application/taxii+json;version=2.1"}
 
 
-async def _get_auth_header(conf: dict, req: Request | None = None) -> str:
+async def _get_auth(conf: dict, req: Request | None = None) -> httpx.Auth | None:
     if conf.get("auth") == "basic":
-        username: str = conf["username"]
-        password: str = conf["password"]
-        auth_str: str = f"{username}:{password}"
-        encoded_auth: str = base64.b64encode(auth_str.encode("utf-8")).decode("utf-8")
-        return f"Basic {encoded_auth}"
+        return httpx.BasicAuth(conf["username"], conf["password"])
     if req is not None and conf.get("auth") == "oidc" and "imx" in str(conf.get("client")):
-        return req.headers.get("Authorization", "")
+        token: str = req.headers.get("Authorization", "")
+        return BearerAuth(token.removeprefix("Bearer "))
     if conf.get("auth") == "oidc":
         oidc_conf: dict = {
             "url": conf.get("issuer"),
@@ -33,8 +24,8 @@ async def _get_auth_header(conf: dict, req: Request | None = None) -> str:
             "client_id": conf.get("client"),
             "client_secret": conf.get("secret"),
         }
-        return f"Bearer {await get_token(oidc_conf)}"
-    return ""
+        return BearerAuth(await get_token(oidc_conf))
+    return None
 
 
 def _get_verify(conf: dict) -> bool:
@@ -48,55 +39,18 @@ async def _request(
     req: Request | None = None,
     payload: dict[str, Any] | None = None,
     custom_headers: dict | None = None,
-) -> dict:
-    data, _ = await _request_with_headers(method, url, conf, req, payload, custom_headers)
-    return data
-
-
-async def _request_with_headers(
-    method: str,
-    url: str,
-    conf: dict,
-    req: Request | None = None,
-    payload: dict[str, Any] | None = None,
-    custom_headers: dict | None = None,
-) -> tuple[dict, httpx.Headers]:
-    """Like _request, but also returns the upstream TAXII response headers."""
+    include_headers: bool = False,
+) -> Any:
     if custom_headers:
         headers = custom_headers
     else:
         headers: dict[str, str] = await _get_headers(conf, req)
 
     verify: bool = _get_verify(conf)
-
-    start_time: float = time.perf_counter()
-    status_code: int = 0
-    message: str = ""
-    async with httpx.AsyncClient(verify=verify) as client:
-        try:
-            response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
-            status_code: int = response.status_code
-            response.raise_for_status()
-
-            if response.status_code == 204 or not response.content:
-                return {}, response.headers
-            return response.json(), response.headers
-        except httpx.RequestError as exc:
-            message: str = str(exc) or "HTTP request error"
-            status_code: int = 500
-            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
-        except httpx.HTTPStatusError as exc:
-            message: str = str(exc.response.text)
-            status_code: int = exc.response.status_code
-            if exc.response.status_code == 404:
-                raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail=f"An error occurred while requesting: {url}",
-            )
-        finally:
-            duration: float = (time.perf_counter() - start_time) * 1000
-            log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
+    auth: httpx.Auth | None = await _get_auth(conf, req)
+    return await request(
+        method=method, url=url, auth=auth, verify=verify, headers=headers, json=payload, include_headers=include_headers
+    )
 
 
 async def discovery(conf: dict, req: Request | None) -> dict:
@@ -128,11 +82,7 @@ async def collection_info(
 
 async def global_objects(conf: dict, req: Request, root_url: str, query: str, queryBody: dict) -> dict:
     url: str = f"{root_url}ext/v1.0/search{query}"
-    headers: dict = {
-        "Accept": "*/*",
-        "Content-Type": "application/json",
-        "Authorization": _get_auth_header(conf, req),
-    }
+    headers: dict = {"Accept": "*/*", "Content-Type": "application/json"}
 
     return await _request("post", url, conf, req, queryBody, headers)
 
@@ -142,7 +92,7 @@ async def objects(
 ) -> tuple[dict, httpx.Headers]:
     url: str = f"{root_url}collections/{collection_id}/objects/{params}"
 
-    return await _request_with_headers("get", url, conf, req)
+    return await _request("get", url, conf, req, include_headers=True)
 
 
 async def single_object(conf: dict, req: Request, root_url: str, collection_id: str, object_id: str) -> dict:

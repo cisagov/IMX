@@ -1,11 +1,11 @@
 import logging
 from typing import Any
 
+from startup.env import Settings
+
 from . import basic, none, oidc
 
 _logger = logging.getLogger("imx.console")
-
-from startup.env import Settings
 
 _AUTH_HANDLERS = {"none": none, "basic": basic, "oidc": oidc}
 

@@ -27,7 +27,7 @@ async def authenticate(request: Request, settings: Settings) -> dict[str, Any]:
         )
 
     try:
-        jwks_client = get_jwks_client(
+        jwks_client = await get_jwks_client(
             settings.oidc_issuer,
             ssl_verify=settings.oidc_ssl,
         )

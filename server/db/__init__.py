@@ -1,12 +1,12 @@
 import logging
 from typing import Any
 
-_logger = logging.getLogger("imx.console")
-
 from startup.env import get_settings
 
 from .elasticsearch import _client as _elasticsearch_client
 from .opensearch import _client as _opensearch_client
+
+_logger = logging.getLogger("imx.console")
 
 
 def _get_db() -> Any:
