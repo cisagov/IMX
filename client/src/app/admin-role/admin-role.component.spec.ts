@@ -5,24 +5,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminRoleComponent } from "./admin-role.component";
 import type { StixService } from "../stix-service.service";
 import { AdminService } from "@app/admin-service/admin.service";
-import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 
 function createComponent() {
   const modal = { close: vi.fn() };
   const service = {
     getBaseURLs: () => ({ baseAdminURL: "https://taxii.example/admin/" }),
     postApiRoot: vi.fn().mockResolvedValue({}),
-    postSsoRole: vi.fn().mockResolvedValue({}),
   };
-  const announcements = { show: vi.fn() };
   const component = new AdminRoleComponent(
     modal as unknown as NgbActiveModal,
     service as unknown as StixService,
     service as unknown as AdminService,
-    announcements as unknown as AnnouncementService,
   );
   component.role = "new-writer";
-  return { component, modal, service, announcements };
+  return { component, modal, service };
 }
 
 /** Opens the dialog the way the admin page does, picks a root and collection, and saves. */
@@ -83,47 +79,30 @@ describe("TAXII role updates", () => {
   });
 });
 
-describe("OIDC realm role for a new role", () => {
-  it("adds a new role to the OIDC provider after the TAXII server saves it", async () => {
-    const { save, service, modal, announcements } = await saveRole(false);
+describe("saving a role", () => {
+  it("saves a new role to the TAXII server and closes as saved", async () => {
+    const { save, service, modal } = await saveRole(false);
     await save();
 
     expect(service.postApiRoot).toHaveBeenCalledTimes(1);
     expect(service.postApiRoot.mock.calls[0][0].rws[0].readers).toEqual(["new-writer"]);
-    expect(service.postSsoRole).toHaveBeenCalledWith("new-writer");
-    expect(service.postApiRoot.mock.invocationCallOrder[0]).toBeLessThan(
-      service.postSsoRole.mock.invocationCallOrder[0],
-    );
-    expect(announcements.show).not.toHaveBeenCalled();
     expect(modal.close).toHaveBeenCalledWith(expect.objectContaining({ type: "save" }));
   });
 
-  it("does not touch the OIDC provider when a collection is added to an existing role", async () => {
+  it("saves a collection added to an existing role", async () => {
     const { save, service, modal } = await saveRole(true);
     await save();
 
     expect(service.postApiRoot).toHaveBeenCalledTimes(1);
-    expect(service.postSsoRole).not.toHaveBeenCalled();
     expect(modal.close).toHaveBeenCalledWith(expect.objectContaining({ type: "save" }));
   });
 
-  it("still closes as saved and reports the problem when the OIDC provider rejects the role", async () => {
-    const { save, service, modal, announcements } = await saveRole(false);
-    service.postSsoRole.mockRejectedValue({ status: 403, message: "Forbidden" });
-    await save();
-
-    expect(announcements.show).toHaveBeenCalledTimes(1);
-    expect(announcements.show.mock.calls[0][1]).toContain("new-writer");
-    expect(modal.close).toHaveBeenCalledWith(expect.objectContaining({ type: "save" }));
-  });
-
-  it("does not add the role to the OIDC provider when the TAXII server rejects it", async () => {
+  it("stays open when the TAXII server rejects the role", async () => {
     vi.useFakeTimers();
     const { save, service, modal } = await saveRole(false);
     service.postApiRoot.mockRejectedValue({ status: 500 });
     await save();
 
-    expect(service.postSsoRole).not.toHaveBeenCalled();
     expect(modal.close).not.toHaveBeenCalled();
     vi.clearAllTimers();
   });
@@ -145,7 +124,6 @@ describe("choosing a collection", () => {
     await save();
 
     expect(service.postApiRoot).not.toHaveBeenCalled();
-    expect(service.postSsoRole).not.toHaveBeenCalled();
     expect(modal.close).not.toHaveBeenCalled();
     vi.clearAllTimers();
   });

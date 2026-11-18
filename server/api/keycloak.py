@@ -1,7 +1,6 @@
 import asyncio
 import time
 from typing import Any
-from urllib.parse import quote
 
 import httpx
 from fastapi import HTTPException, Request
@@ -69,44 +68,3 @@ async def get_keycloak_roles(req: Request, settings: Settings) -> list[str]:
     roles: list = await _request("get", f"{_admin_url(settings)}/roles", headers, settings.oidc_ssl) or []
 
     return [role["name"] for role in roles if isinstance(role, dict) and role.get("name")]
-
-
-def _role_error(exc: HTTPException) -> HTTPException:
-    """Keycloak answers 403 when the caller's token lacks the role that allows changing realm roles."""
-    if exc.status_code != 403:
-        return exc
-    return HTTPException(
-        status_code=403,
-        detail="Keycloak refused the request: your account needs the 'manage-realm' role "
-        "of the realm's 'realm-management' client to add or remove realm roles.",
-    )
-
-
-async def create_keycloak_role(req: Request, role: str, settings: Settings) -> bool:
-    """Create a realm role. Returns False when a realm role with that name already exists."""
-    headers = {"Authorization": req.headers.get("Authorization")}
-
-    try:
-        await _request("post", f"{_admin_url(settings)}/roles", headers, settings.oidc_ssl, {"name": role})
-    except HTTPException as exc:
-        if exc.status_code == 409:
-            return False
-        raise _role_error(exc) from exc
-
-    return True
-
-
-async def delete_keycloak_role(req: Request, role: str, settings: Settings) -> bool:
-    """Delete a realm role. Keycloak also removes it from every user, group and composite role
-    that had it. Returns False when no realm role with that name exists."""
-    headers = {"Authorization": req.headers.get("Authorization")}
-    url: str = f"{_admin_url(settings)}/roles/{quote(role, safe='')}"
-
-    try:
-        await _request("delete", url, headers, settings.oidc_ssl)
-    except HTTPException as exc:
-        if exc.status_code == 404:
-            return False
-        raise _role_error(exc) from exc
-
-    return True

@@ -17,8 +17,6 @@ import type {
   Pkcs12UserPayload,
   RoleDetails,
   SavedUser,
-  SsoRoleCreated,
-  SsoRoleDeleted,
   TaxiiEnvelope,
 } from "../types/admin";
 import type { SearchHit } from "../types/api";
@@ -116,51 +114,9 @@ export class AdminService {
   }
 
   /**
-   * Adds a role to the OIDC provider as a realm role. Resolves without creating anything when
-   * the server is not using an OIDC provider that supports it, or when the role already exists.
-   */
-  public postSsoRole(role: string): Promise<SsoRoleCreated> {
-    return new Promise((resolve, reject) => {
-      const options = this.envService.getImxServerHttpOptions(undefined);
-      const url = `${this.envService.imxServerUrl}/admin/sso-role`;
-
-      this.httpClient.post<SsoRoleCreated>(url, { role: role }, options).subscribe({
-        next: (res) => {
-          return resolve(res);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.processError(err);
-          reject(err);
-        },
-      });
-    });
-  }
-
-  /**
-   * Deletes a role's realm role from the OIDC provider, which also removes it from every user
-   * who had it. Resolves without deleting anything when the server is not using an OIDC provider
-   * that supports it, or when the provider has no such role.
-   */
-  public deleteSsoRole(role: string): Promise<SsoRoleDeleted> {
-    return new Promise((resolve, reject) => {
-      const options = this.envService.getImxServerHttpOptions({ role: role });
-      const url = `${this.envService.imxServerUrl}/admin/sso-role`;
-
-      this.httpClient.delete<SsoRoleDeleted>(url, options).subscribe({
-        next: (res) => {
-          return resolve(res);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.processError(err);
-          reject(err);
-        },
-      });
-    });
-  }
-
-  /**
-   * Realm roles from the OIDC provider. Resolves with an empty list when the server has no
-   * OIDC provider that supports it, or when the provider cannot be read.
+   * Realm roles from the OIDC provider, which IMX lists but never changes. Resolves with an empty
+   * list when the server has no OIDC provider that supports it, or when the provider cannot be
+   * read.
    */
   public getSSORoles(): Promise<string[]> {
     return new Promise((resolve) => {
@@ -790,7 +746,7 @@ export class AdminService {
 
   /**
    * Deletes a role from the TAXII server. Rejects with a 404 for a role that exists only in the
-   * OIDC provider; use `deleteSsoRole` for that side.
+   * OIDC provider, which IMX cannot delete.
    */
   public deleteRole(role: string): Promise<unknown> {
     return new Promise((resolve, reject) => {

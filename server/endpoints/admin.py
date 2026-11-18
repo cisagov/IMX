@@ -1,13 +1,13 @@
 """Endpoints under `/admin`, used by the admin pages.
 
 A `target` parameter names the TAXII server to act on: a key of `taxii_servers` in the configuration file. Endpoints
-without one act on the OIDC provider. Each endpoint returns what its controller returns, without a wrapper.
+without one read from the OIDC provider. Each endpoint returns what its controller returns, without a wrapper.
 """
 
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from controllers.admin import (
     change_collection,
@@ -31,14 +31,12 @@ from controllers.admin import (
     post_lenient,
     post_pkcs12_user,
     post_root,
-    post_sso_role,
     post_user,
     remove_api_root,
     remove_client_job,
     remove_collection,
     remove_group,
     remove_role,
-    remove_sso_role,
     remove_user,
     update_root_alias,
 )
@@ -166,30 +164,6 @@ async def sso_users(req: Request, settings: Settings = Depends(get_settings)) ->
 async def sso_roles(req: Request, settings: Settings = Depends(get_settings)) -> list[str]:
     """List the OIDC provider's realm roles. The list is empty unless the provider is Keycloak."""
     return await get_sso_roles(req, settings)
-
-
-class SsoRolePayload(BaseModel):
-    role: str = Field(min_length=1)
-
-
-@router.post("/sso-role")
-async def create_sso_role(req: Request, payload: SsoRolePayload, settings: Settings = Depends(get_settings)) -> dict:
-    """Add a role to the OIDC provider as a realm role. Nothing is created unless the provider is Keycloak."""
-    return await post_sso_role(req, payload.role, settings)
-
-
-class SsoRoleParams(BaseModel):
-    role: str = Field(min_length=1)
-
-
-@router.delete("/sso-role")
-async def delete_sso_role(
-    req: Request, params: SsoRoleParams = Depends(), settings: Settings = Depends(get_settings)
-) -> dict:
-    """Delete a role's realm role from the OIDC provider. Answers 409 for a role that sign-in or admin access depends
-    on.
-    """
-    return await remove_sso_role(req, params.role, settings)
 
 
 class LenientsPayload(BaseModel):

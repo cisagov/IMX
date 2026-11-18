@@ -1,4 +1,4 @@
-import { serverErrorMessage, toApiError } from "../types/api";
+import { toApiError } from "../types/api";
 import {
   AdminCollection,
   AdminRoot,
@@ -618,9 +618,9 @@ export class AdminMainComponent implements OnInit {
    * Asks for confirmation, then removes a collection, a user, an API root, a role, or one of a
    * role's collection permissions.
    *
-   * A role is removed from the TAXII server and then from the OIDC provider. A collection
-   * permission is removed by saving the API root without the role among that collection's readers
-   * and writers.
+   * A role is removed from the TAXII server; A
+   * collection permission is removed by saving the API root without the role among that
+   * collection's readers and writers.
    */
   protected removeObject(...request: RemovalRequest) {
     const [type, object] = request;
@@ -725,15 +725,19 @@ export class AdminMainComponent implements OnInit {
         case "role": {
           this.adminService
             .deleteRole(object)
-            .catch((err: unknown) => {
-              // A role that exists only in the OIDC provider is unknown to the TAXII server.
-              if (toApiError(err).status !== 404) throw err;
-            })
-            .then(async () => {
+            .then(() => {
               this.refreshAfterRoleDeleted();
-              await this.removeRoleFromOidcProvider(object);
             })
             .catch((err: unknown) => {
+              if (toApiError(err).status === 404) {
+                this.announcementService.show(
+                  "Role not removed",
+                  `Role ${object} is not on the TAXII server.`,
+                  "error",
+                  false,
+                );
+                return;
+              }
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -813,24 +817,6 @@ export class AdminMainComponent implements OnInit {
   private refreshAfterRoleDeleted() {
     this.clearSelectedRole();
     setTimeout(() => this.getRoles(), ROLE_REFRESH_DELAY_MS);
-  }
-
-  /**
-   * A deleted role is also deleted from the OIDC provider, which takes it away from every user
-   * who had it. The TAXII server has already removed the role by this point, so a failure here
-   * is reported on its own.
-   */
-  private async removeRoleFromOidcProvider(role: string) {
-    try {
-      await this.adminService.deleteSsoRole(role);
-    } catch (error) {
-      this.announcementService.show(
-        "Role not removed from OIDC provider",
-        `Role ${role} was removed from the TAXII server, but not from the OIDC provider. ${serverErrorMessage(error) ?? toApiError(error).message}`,
-        "error",
-        false,
-      );
-    }
   }
 
   protected removeCollection(collection: AdminCollection) {

@@ -1,4 +1,4 @@
-import { serverErrorMessage, toApiError } from "../types/api";
+import { toApiError } from "../types/api";
 import {
   AdminCollection,
   AdminRoot,
@@ -14,7 +14,6 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { StixService } from "@app/stix-service.service";
 import { faBan, faSave } from "@fortawesome/free-solid-svg-icons";
 import { AdminService } from "@app/admin-service/admin.service";
-import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 
 /**
  * Dialog for one role's permission on one collection.
@@ -81,7 +80,6 @@ export class AdminRoleComponent implements OnInit {
     protected readonly activeModal: NgbActiveModal,
     protected readonly stixService: StixService,
     protected readonly adminService: AdminService,
-    private readonly announcementService: AnnouncementService,
   ) {}
 
   /**
@@ -264,10 +262,7 @@ export class AdminRoleComponent implements OnInit {
     }
   }
 
-  /**
-   * Applies the permission to the working copy and saves the API root. A newly created role is
-   * also added to the OIDC provider.
-   */
+  /** Applies the permission to the working copy and saves the API root. */
   protected async save() {
     // Without this check an unassigned collection would post the root unchanged and report success.
     const unassigned = this.rootsToSave.some(
@@ -324,27 +319,9 @@ export class AdminRoleComponent implements OnInit {
         const apiRoot = { fragment: root.fragment, apiRoot: root.apiRoot, rws: root.rws };
         await this.adminService.postApiRoot(apiRoot, false);
       }
-      if (this.roleType === 0) await this.addRoleToOidcProvider();
       this.activeModal.close({ type: "save", role: this.role, roleDetail: this.roleDetail });
     } catch (error) {
       this.handleError(error, "Please check role parameters.");
-    }
-  }
-
-  /**
-   * A new role is also added to the OIDC provider as a realm role. The TAXII server has already
-   * saved the role by this point, so a failure here is reported without undoing the save.
-   */
-  private async addRoleToOidcProvider() {
-    try {
-      await this.adminService.postSsoRole(this.role);
-    } catch (error) {
-      this.announcementService.show(
-        "Role not added to OIDC provider",
-        `Role ${this.role} was saved to the TAXII server, but could not be added to the OIDC provider. ${serverErrorMessage(error) ?? toApiError(error).message}`,
-        "error",
-        false,
-      );
     }
   }
 

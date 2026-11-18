@@ -97,20 +97,6 @@ export interface IndexDeleteResult {
   acknowledged: boolean;
 }
 
-/** Result of adding a new role to the OIDC provider. `provider` is null when none is in use. */
-export interface SsoRoleCreated {
-  role: string;
-  provider: "keycloak" | null;
-  created: boolean;
-}
-
-/** Result of removing a role from the OIDC provider. `provider` is null when none is in use. */
-export interface SsoRoleDeleted {
-  role: string;
-  provider: "keycloak" | null;
-  deleted: boolean;
-}
-
 /** The parts of a collection that are saved one at a time, named as the TAXII server names them. */
 export type CollectionUpdateType =
   | "setAlias"

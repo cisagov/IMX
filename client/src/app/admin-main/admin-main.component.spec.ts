@@ -7,7 +7,6 @@ import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { NgbActiveModal, NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminService } from "../admin-service/admin.service";
-import type { SsoRoleDeleted } from "../types/admin";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { StixService } from "../stix-service.service";
 import { FormsModule } from "@angular/forms";
@@ -46,71 +45,53 @@ describe("AdminMainComponent", () => {
   });
 
   describe("deleting a role", () => {
-    /** Confirms the delete dialog for a role and waits for the delete requests to settle. */
-    const deleted: SsoRoleDeleted = { role: "analysts", provider: "keycloak", deleted: true };
-
-    async function confirmRoleDelete(taxii: Promise<unknown>, oidc: Promise<SsoRoleDeleted>) {
+    /** Confirms the delete dialog for a role and waits for the delete request to settle. */
+    async function confirmRoleDelete(taxii: Promise<unknown>) {
       const admin = TestBed.inject(AdminService);
       const deleteRole = vi.spyOn(admin, "deleteRole").mockReturnValue(taxii);
-      const deleteSsoRole = vi.spyOn(admin, "deleteSsoRole").mockReturnValue(oidc);
       const show = vi.spyOn(TestBed.inject(AnnouncementService), "show").mockReturnValue(0);
       vi.spyOn(TestBed.inject(NgbModal), "open").mockReturnValue({
         componentInstance: {},
         result: Promise.resolve("confirm"),
       } as NgbModalRef);
 
-      (component as unknown as { removeObject(type: "role", role: string): void }).removeObject(
-        "role",
-        "analysts",
-      );
+      const tab = component as unknown as {
+        currentRole: string | null;
+        removeObject(type: "role", role: string): void;
+      };
+      tab.currentRole = "analysts";
+      tab.removeObject("role", "analysts");
       await vi.waitFor(() => expect(deleteRole).toHaveBeenCalled());
       await new Promise((resolve) => setTimeout(resolve));
 
-      return { deleteRole, deleteSsoRole, show };
+      return { tab, deleteRole, show };
     }
 
     afterEach(() => vi.restoreAllMocks());
 
-    it("also deletes the role from the OIDC provider once the TAXII server has removed it", async () => {
-      const { deleteRole, deleteSsoRole, show } = await confirmRoleDelete(
-        Promise.resolve({}),
-        Promise.resolve(deleted),
-      );
+    it("deletes the role from the TAXII server and deselects it", async () => {
+      const { tab, deleteRole, show } = await confirmRoleDelete(Promise.resolve({}));
 
       expect(deleteRole).toHaveBeenCalledWith("analysts");
-      expect(deleteSsoRole).toHaveBeenCalledWith("analysts");
+      expect(tab.currentRole).toBeNull();
       expect(show).not.toHaveBeenCalled();
     });
 
-    it("leaves the OIDC provider alone when the TAXII server refuses the delete", async () => {
-      const { deleteSsoRole } = await confirmRoleDelete(
-        Promise.reject({ status: 500 }),
-        Promise.resolve(deleted),
-      );
+    it("keeps a role the TAXII server does not know and says where to remove it", async () => {
+      const { tab, show } = await confirmRoleDelete(Promise.reject({ status: 404 }));
 
-      expect(deleteSsoRole).not.toHaveBeenCalled();
-    });
-
-    it("still deletes from the OIDC provider a role the TAXII server does not know", async () => {
-      const { deleteSsoRole, show } = await confirmRoleDelete(
-        Promise.reject({ status: 404 }),
-        Promise.resolve(deleted),
-      );
-
-      expect(deleteSsoRole).toHaveBeenCalledWith("analysts");
-      expect(show).not.toHaveBeenCalled();
-    });
-
-    it("reports the server's reason when the OIDC provider keeps the role", async () => {
-      const kept = {
-        status: 409,
-        error: { message: "Role 'analysts' was kept in the OIDC provider." },
-      };
-      const { show } = await confirmRoleDelete(Promise.resolve({}), Promise.reject(kept));
-
+      expect(tab.currentRole).toBe("analysts");
       expect(show).toHaveBeenCalledTimes(1);
-      expect(show.mock.calls[0][0]).toBe("Role not removed from OIDC provider");
-      expect(show.mock.calls[0][1]).toContain("Role 'analysts' was kept in the OIDC provider.");
+      expect(show.mock.calls[0][0]).toBe("Role not removed");
+      expect(show.mock.calls[0][1]).toContain("OIDC provider");
+    });
+
+    it("keeps the role selected and reports the failure when the TAXII server refuses", async () => {
+      const { tab, show } = await confirmRoleDelete(Promise.reject({ status: 500 }));
+
+      expect(tab.currentRole).toBe("analysts");
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(show.mock.calls[0][0]).toBe("Error");
     });
   });
 

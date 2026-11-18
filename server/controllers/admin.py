@@ -1,13 +1,13 @@
 """Admin operations behind the `/admin` endpoints.
 
 Most functions here pass straight through to the matching call in `api.admin`, on the TAXII server the endpoint
-selected; that module says what each call does. The exceptions are the SSO functions, which act on the OIDC provider and
-only support Keycloak.
+selected; that module says what each call does. The exceptions are the SSO functions, which read from the OIDC provider
+and only support Keycloak. IMX never changes the provider's users or roles.
 """
 
 from typing import Any
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 
 from api.admin import (
     api_roots,
@@ -38,7 +38,7 @@ from api.admin import (
     update_collection,
     users,
 )
-from api.keycloak import create_keycloak_role, delete_keycloak_role, get_keycloak_roles, get_keycloak_users
+from api.keycloak import get_keycloak_roles, get_keycloak_users
 from startup.env import Settings
 
 
@@ -104,18 +104,13 @@ async def get_sso_users(req: Request, settings: Settings) -> list:
 
 
 def _uses_keycloak(settings: Settings) -> bool:
-    """Whether users sign in through Keycloak, the only OIDC provider whose roles IMX can manage."""
+    """Whether users sign in through Keycloak, the only OIDC provider whose roles IMX can list."""
     return settings.auth_mode == "oidc" and settings.oidc_provider == "keycloak"
 
 
 def _is_keycloak_built_in_role(role: str) -> bool:
     """Whether a realm role is one Keycloak creates for itself."""
     return role in ("offline_access", "uma_authorization") or role.startswith("default-roles-")
-
-
-def _is_protected_sso_role(role: str, settings: Settings) -> bool:
-    """Realm roles that must survive: the one that grants IMX admin access, and Keycloak's own."""
-    return _is_keycloak_built_in_role(role) or role == settings.admin_role
 
 
 async def get_sso_roles(req: Request, settings: Settings) -> list[str]:
@@ -125,29 +120,6 @@ async def get_sso_roles(req: Request, settings: Settings) -> list[str]:
 
     roles: list[str] = await get_keycloak_roles(req, settings)
     return [role for role in roles if not _is_keycloak_built_in_role(role)]
-
-
-async def post_sso_role(req: Request, role: str, settings: Settings) -> dict:
-    """Mirror a role into the OIDC provider as a realm role. Only Keycloak is supported."""
-    if not _uses_keycloak(settings):
-        return {"role": role, "provider": None, "created": False}
-
-    created: bool = await create_keycloak_role(req, role, settings)
-    return {"role": role, "provider": "keycloak", "created": created}
-
-
-async def remove_sso_role(req: Request, role: str, settings: Settings) -> dict:
-    """Delete a role's realm role from the OIDC provider, which also takes it away from its users."""
-    if not _uses_keycloak(settings):
-        return {"role": role, "provider": None, "deleted": False}
-    if _is_protected_sso_role(role, settings):
-        raise HTTPException(
-            status_code=409,
-            detail=f"Role '{role}' is required for sign-in or admin access and was kept in the OIDC provider.",
-        )
-
-    deleted: bool = await delete_keycloak_role(req, role, settings)
-    return {"role": role, "provider": "keycloak", "deleted": deleted}
 
 
 async def post_root(conf: dict, req: Request, payload: dict, create: bool) -> dict:
