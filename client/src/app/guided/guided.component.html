@@ -1582,14 +1582,14 @@
             }
             @if (activePublishTab === "Automatic") {
               <div class="d-flex flex-column justify-content-center align-items-center mt-3">
-                @if (this.publishType === 'cisa') {
+                @if (this.publishType === "cisa") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     <h6 class="mt-5 d-flex justify-content-center">
                       This will publish your information directly to CISA via Analyst1.
                     </h6>
                   </div>
                 }
-                @if (this.publishType === 'cisaAis') {
+                @if (this.publishType === "cisaAis") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     <h6 class="mt-5 d-flex justify-content-center">
                       This will publish your information directly to AIS (Automated Information
@@ -1597,7 +1597,7 @@
                     </h6>
                   </div>
                 }
-                @if (this.publishType !== 'cisa' && this.publishType !== 'cisaAis') {
+                @if (this.publishType !== "cisa" && this.publishType !== "cisaAis") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     @switch (this.taxiiService.selectedTaxiiServer) {
                       @case ("raw") {
@@ -1783,7 +1783,7 @@
               </div>
             </div>
           }
-          @if (this.publishType === 'custom') {
+          @if (this.publishType === "custom") {
             <div class="d-flex object-info-wrapper mt-5">
               <div class="d-flex flex-column">
                 <div class="d-flex justify-content-center align-items-center card card-blue">
@@ -1791,7 +1791,6 @@
                 </div>
               </div>
               <div class="d-flex flex-column relationship-properties-wrapper mt-5">
-
                 <!-- TAXII Server URL -->
                 <div class="d-flex align-items-center">
                   <div class="d-flex justify-content-end relationship-property-name-wrapper">
@@ -1868,9 +1867,11 @@
                       <button
                         type="button"
                         class="btn btn-sm btn-primary"
-                        style="margin-bottom: 10px;"
+                        style="margin-bottom: 10px"
                         (click)="this.taxiiService.connect(this.customServerURL)"
-                        [disabled]="!customServerURL || !customServerUsername || !customServerPassword"
+                        [disabled]="
+                          !customServerURL || !customServerUsername || !customServerPassword
+                        "
                       >
                         <fa-icon [icon]="faConnect" class="pe-1"></fa-icon>
                         Connect
@@ -1958,9 +1959,7 @@
                           @if (collection.can_write) {
                             <button
                               class="dropdown-item"
-                              (click)="
-                                taxiiService.selectCollection(collection)
-                              "
+                              (click)="taxiiService.selectCollection(collection)"
                               title="{{ collection?.description }}"
                             >
                               {{ collection.title }}

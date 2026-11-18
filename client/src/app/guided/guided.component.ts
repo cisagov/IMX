@@ -94,7 +94,6 @@ import { StixService } from "../stix-service.service";
 import { StringArrayComponent } from "../string-array/string-array.component";
 import { TaxiiService } from "../taxii-service/taxii.service";
 import type { PublishRoot, TaxiiCollection, TaxiiPermission } from "../types/api";
-import { toApiError } from "../types/api";
 import type { StixObjectOption } from "../types/guided";
 import {
   changedChecked,
@@ -367,10 +366,10 @@ export class GuidedComponent implements OnInit {
   // publishToCisaAis: boolean = false;
   // publishToDefault: boolean = false;
   // publishToCustom: boolean = false;
-  publishType: string = '';
-  customServerUsername: string = ""
-  customServerPassword: string = ""
-  customServerURL: string = ""
+  publishType: string = "";
+  customServerUsername: string = "";
+  customServerPassword: string = "";
+  customServerURL: string = "";
 
   updatedMenu = false;
 
@@ -2590,14 +2589,11 @@ export class GuidedComponent implements OnInit {
 
   apiRootsPublishTo() {
     // this.stixService.apiRoots2 = [...new Set(this.stixService.apiRoots2)];
-
     // let roots = this.stixService.apiRoots2.filter((r) => r.collections.some((c) => c.can_write));
-
     // if (roots.length == 1) {
     //   this.selectApiRoot(roots[0]);
     // }
     // return roots;
-
   }
 
   getAPIRoots() {

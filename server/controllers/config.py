@@ -30,7 +30,7 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
         "taxii_servers": list(app_settings.config.get("taxii_servers", {})),
         "user": user,
         "user_list": user_list,
-        "guidedUiConfig": app_settings.config.get("guidedUiConfig", {})
+        "guidedUiConfig": app_settings.config.get("guidedUiConfig", {}),
     }
 
 
