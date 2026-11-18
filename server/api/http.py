@@ -17,6 +17,7 @@ async def request(
     json: dict[str, Any] | list | None = None,
     params: dict | None = None,
     include_headers: bool = False,
+    timeout: float | None = 5.0,
 ) -> Any:
     start_time: float = time.perf_counter()
     status_code: int = 0
@@ -24,7 +25,7 @@ async def request(
     async with httpx.AsyncClient(verify=verify) as client:
         try:
             response: httpx.Response = await client.request(
-                method=method, url=url, auth=auth, headers=headers, data=data, json=json, params=params
+                method=method, url=url, auth=auth, headers=headers, data=data, json=json, params=params, timeout=timeout
             )
             status_code: int = response.status_code
             response.raise_for_status()

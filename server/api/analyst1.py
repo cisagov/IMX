@@ -22,7 +22,9 @@ async def _request(path: str, settings: Settings, params: dict | None = None) ->
     auth = httpx.BasicAuth(settings.a1_user, settings.a1_pass.get_secret_value())
     headers = {"accept": "application/json"}
 
-    return await request(method="get", url=url, auth=auth, verify=settings.a1_ssl, headers=headers, params=params)
+    return await request(
+        method="get", url=url, auth=auth, verify=settings.a1_ssl, headers=headers, params=params, timeout=30.0
+    )
 
 
 async def search_evidence(settings: Settings, search_term: str, page: int, page_size: int) -> dict:

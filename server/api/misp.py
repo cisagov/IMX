@@ -49,7 +49,9 @@ async def _request(
 
     auth: httpx.Auth = ApiKeyAuth(api_key=settings.misp_key.get_secret_value(), header_name="Authorization")
 
-    return await request(method=method, url=url, auth=auth, verify=settings.misp_ssl, headers=headers, json=payload)
+    return await request(
+        method=method, url=url, auth=auth, verify=settings.misp_ssl, headers=headers, json=payload, timeout=10.0
+    )
 
 
 async def get_misp_event(indicators: list, settings: Settings) -> list:
