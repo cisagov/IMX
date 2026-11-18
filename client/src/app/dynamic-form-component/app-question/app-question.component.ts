@@ -1523,11 +1523,10 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
         }
         let windowsValueRef = this.windowsValueDialog.open(WindowsValueDialogComponent, {
           data: windowsValueData,
-          minHeight: "150px",
-          maxHeight: "600px",
-          width: `${window.innerWidth / 1.25}px`,
+          panelClass: "imx-modal",
+          width: "720px",
           position: {
-            top: "200px",
+            top: "5rem",
           },
         });
 
@@ -2201,8 +2200,9 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
 
   protected openLanguageModal(editModalObject: any = null, index: number | null = null): void {
     this.modalRef = this.modalService.open(ContentsDialogComponent, {
-      ariaLabelledBy: "pattern-builder-modal-title",
-      windowClass: "pattern-builder-modal",
+      ariaLabelledBy: "modal-title",
+      windowClass: "imx-modal",
+      size: "lg",
       backdrop: "static",
       keyboard: false,
     });

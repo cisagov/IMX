@@ -849,20 +849,15 @@
               </div>
               <div class="row mb-3">
                 <div class="col-12">
-                  <label class="form-label fw-bold">Alternate Data Streams</label>
-                  <div class="d-flex gap-2 align-items-center">
-                    <input
-                      class="form-control"
-                      value="Use the button on the right to create an Alternate Data Stream"
-                      type="text"
-                      readonly
-                    />
+                  <div class="imx-field-head">
+                    <span class="imx-field-label">Alternate Data Streams</span>
                     <button
-                      class="btn btn-primary flex-shrink-0"
+                      class="btn btn-sm btn-color"
                       type="button"
                       (click)="creatingSubObject('alternate_data_streams')"
                     >
-                      <fa-icon [icon]="faPlusCircle" class="pe-1"></fa-icon>Create
+                      <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+                      Add Alternate Data Stream
                     </button>
                   </div>
                 </div>
@@ -1440,21 +1435,16 @@
               <!-- Optional Header -->
               <div class="row mb-3">
                 <div class="col-12">
-                  <label class="form-label fw-bold">Optional Header</label>
-                  <div class="d-flex gap-2">
-                    <input
-                      class="form-control"
-                      value="Use the button on the right to create an Optional Header"
-                      type="text"
-                      readonly
-                    />
+                  <div class="imx-field-head">
+                    <span class="imx-field-label">Optional Header</span>
                     <button
-                      class="btn btn-primary flex-shrink-0"
+                      class="btn btn-sm btn-color"
                       type="button"
                       (click)="creatingSubObject('optional_header')"
                       [disabled]="isError()"
                     >
-                      <fa-icon [icon]="faPlusCircle" class="pe-1"></fa-icon>Create
+                      <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+                      Add Optional Header
                     </button>
                   </div>
                 </div>
@@ -1510,21 +1500,16 @@
               <!-- Sections -->
               <div class="row mb-3">
                 <div class="col-12">
-                  <label class="form-label fw-bold">Sections</label>
-                  <div class="d-flex gap-2">
-                    <input
-                      class="form-control"
-                      value="Use the button on the right to create a Section"
-                      type="text"
-                      readonly
-                    />
+                  <div class="imx-field-head">
+                    <span class="imx-field-label">Sections</span>
                     <button
-                      class="btn btn-primary flex-shrink-0"
+                      class="btn btn-sm btn-color"
                       type="button"
                       (click)="creatingSubObject('sections')"
                       [disabled]="isError()"
                     >
-                      <fa-icon [icon]="faPlusCircle" class="pe-1"></fa-icon>Create
+                      <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+                      Add Section
                     </button>
                   </div>
                 </div>
