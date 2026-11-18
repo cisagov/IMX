@@ -146,6 +146,7 @@ import { JsonViewComponent } from "./misp-submission/json-view/json-view.compone
 import { AdminMarkingGroupComponent } from "./admin-marking-group/admin-marking-group.component";
 import { MispDialogComponent } from "./misp-dialog/misp-dialog.component";
 import { TextFieldModule } from "@angular/cdk/text-field";
+import { OVERLAY_DEFAULT_CONFIG } from "@angular/cdk/overlay";
 import { AdminUsersPageComponent } from "./admin-users-page/admin-users-page.component";
 import { MispResultComponent } from "./misp-dialog/misp-result/misp-result.component";
 import { LoadingModalComponent } from "./loading-modal/loading-modal.component";
@@ -302,6 +303,8 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     { provide: HTTP_INTERCEPTORS, useClass: ImxHttpInterceptor, multi: true },
     provideCharts(withDefaultRegisterables()),
     provideMonacoEditor({ baseUrl: window.location.origin + "/assets/monaco/min/vs" }),
+    // CDK overlays default to the browser top layer, which no z-index can sit above (hides toasts behind dialogs)
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
   ],
 })
 export class AppModule {}

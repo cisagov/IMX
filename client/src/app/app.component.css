@@ -8,8 +8,8 @@
   right: 0px;
   margin: 0.5em;
 
-  /* 1050 is the z-index of the publish modal; needs to stay under this */
-  z-index: 1049;
+  /* MatDialogs (e.g. VT) render in .cdk-overlay-container, which is raised to 9999; stay above it */
+  z-index: 10000;
 
   width: 600px;
   max-width: 600px !important;
