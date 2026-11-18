@@ -31,8 +31,8 @@ async def start_healthchecks(startup: bool, app_settings: Settings) -> None:
 
     # A1
     if _run_a1(app_settings):
-        vt_res = await a1_healthcheck(app_settings)
-        result = _update_result(vt_res, "vt", result)
+        a1_res = await a1_healthcheck(app_settings)
+        result = _update_result(a1_res, "a1", result)
 
     # MISP
     if _run_misp(app_settings):
@@ -51,7 +51,7 @@ async def start_healthchecks(startup: bool, app_settings: Settings) -> None:
 
 
 async def test_taxii_servers(app_settings: Settings, result: dict) -> dict:
-    taxii_servers: list = app_settings.config.get("taxii_servers", [])
+    taxii_servers: dict = app_settings.config.get("taxii_servers", {})
 
     for key in taxii_servers:
         curr_config: dict = taxii_servers[key]
@@ -73,7 +73,7 @@ def _update_result(response: int, string: str, result: dict) -> dict:
 
 
 def _run_smtp_on_fail(app_settings: Settings, result: dict[str, list[str]], startup: bool) -> bool:
-    if startup or len(result.get("fail", [])) > 0 or not _run_smtp(app_settings):
+    if startup or len(result.get("fail", [])) == 0 or not _run_smtp(app_settings):
         return False
 
     return True
@@ -95,7 +95,7 @@ def _run_a1(app_settings: Settings) -> bool:
     if not app_settings.a1_enabled:
         return False
 
-    if not app_settings.a1_url or not app_settings.a1_user or app_settings.a1_pass.get_secret_value().strip():
+    if not app_settings.a1_url or not app_settings.a1_user or not app_settings.a1_pass.get_secret_value().strip():
         return False
 
     return True
@@ -115,7 +115,7 @@ def _run_misp(app_settings: Settings) -> bool:
     if not app_settings.misp_enabled:
         return False
 
-    if not app_settings.misp_url or app_settings.misp_key.get_secret_value().strip():
+    if not app_settings.misp_url or not app_settings.misp_key.get_secret_value().strip():
         return False
 
     return True
