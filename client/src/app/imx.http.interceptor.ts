@@ -12,6 +12,8 @@ import { LoggingService } from "@app/logging-service/logging.service";
 import { AnnouncementService } from "./announcement-service/announcement-service.service";
 import { serverErrorMessage } from "./types/api";
 
+const MAX_LOG_BODY_LENGTH = 100_000;
+
 @Injectable()
 export class ImxHttpInterceptor implements HttpInterceptor {
   constructor(
@@ -27,7 +29,7 @@ export class ImxHttpInterceptor implements HttpInterceptor {
 
     let log = {
       reqUrl: req.url,
-      reqBody: JSON.stringify(req.body),
+      reqBody: this.truncateBody(JSON.stringify(req.body)),
       reqMethod: req.method,
       reqHeaders: JSON.stringify(req.headers),
       origin: `${window.location.origin}${window.location.pathname}`,
@@ -60,7 +62,10 @@ export class ImxHttpInterceptor implements HttpInterceptor {
         }
       }),
       catchError((error) => {
-        this.processError(error);
+        // An oversized log payload shouldn't surface to the user
+        const isLogTooLarge =
+          req.url.includes(`${this.envService.imxServerUrl}/logging`) && error.status === 413;
+        if (!isLogTooLarge) this.processError(error);
         this.logIntercept(req, log, startTime, error, true);
         throw error;
       }),
@@ -85,12 +90,18 @@ export class ImxHttpInterceptor implements HttpInterceptor {
     } else {
       log.resBody = req.url.includes("assets/CHANGELOG.md")
         ? "CHANGELOG.md"
-        : JSON.stringify(event.body);
+        : this.truncateBody(JSON.stringify(event.body));
     }
 
     if (!req.url.includes(`${this.envService.imxServerUrl}/logging`)) {
-      this.loggingService.sendLog(loggingURL, log, "imx.client");
+      this.loggingService.sendLog(loggingURL, log, "imx.client").catch(() => {});
     }
+  }
+
+  // Keeps log payloads under the server's JSON size limit (MAX_JSON_SIZE, 1 MiB by default)
+  private truncateBody(body: string | undefined): string | undefined {
+    if (!body || body.length <= MAX_LOG_BODY_LENGTH) return body;
+    return `${body.slice(0, MAX_LOG_BODY_LENGTH)}…[truncated, ${body.length} chars total]`;
   }
 
   private processError(err: any): void {
