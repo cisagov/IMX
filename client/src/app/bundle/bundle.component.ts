@@ -2675,7 +2675,6 @@ export class BundleComponent implements OnInit {
   }
 
   onCollectionChanged(collection: TaxiiCollection | null) {
-    // this.selectedCollection = collection;
     this.taxiiService.selectCollection(collection);
   }
 
