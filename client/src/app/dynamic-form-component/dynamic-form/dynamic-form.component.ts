@@ -53,119 +53,193 @@ import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
   standalone: false,
 })
 export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
-  @Input() currentComponent!: FormModel;
-  @Input() hasX509V3Extensions: boolean = false;
-  @Input() hasExternalReferences: boolean = false;
-  @Input() hasContents: boolean = false;
-  @Input() hasGranularMarkings: boolean = false;
-  @Input() hasExtensions: boolean = false;
-  @Input() hasObjectMarkingReferences: boolean = false;
-  @Input() hasLabels: boolean = true;
-  @Input() questions: QuestionBase<any>[] = [];
-  @Input() isFormValid: Function = new Function();
-  @Input() componentMap!: Map<string, FormModel>;
-  @Input() displayName: string = "";
-  @Input() objectPropertyTypeSelectionInput: any;
-  @Input() queryParams: any;
-  @Input() objectSelectionInput: any;
-  @Input() getJsonDisplayForComponent!: (component: any) => any;
-  @Input() compareIdentity!: (id: string) => boolean;
-  @Input() storedIdentities: any;
-  @Input() cisaId: any;
-  @Output() componentData = new EventEmitter<{}>();
-  @Output() checkDuplicates = new EventEmitter<any>();
-  @Output() stringArrayOutput = new EventEmitter<string[]>();
-  @Output() guidedUIEvent: EventEmitter<any>;
-  @Output() editObject = new EventEmitter<any>();
-  @Output() revokeObject = new EventEmitter<any>();
-  @Output() setMainIdentity = new EventEmitter<any>();
-  @Output() removeObject = new EventEmitter<any>();
-  @Output() addCISAIdentity = new EventEmitter<any>();
-  @Output() viewDuplicatesEvent = new EventEmitter<{ event: Event; component: any }>();
+  @Input() public currentComponent!: FormModel;
+  @Input() public hasX509V3Extensions: boolean = false;
+  @Input() public hasExternalReferences: boolean = false;
+  @Input() public hasContents: boolean = false;
+  @Input() public hasGranularMarkings: boolean = false;
+  @Input() public hasExtensions: boolean = false;
+  @Input() public hasObjectMarkingReferences: boolean = false;
+  @Input() public hasLabels: boolean = true;
+  @Input() public questions: QuestionBase<any>[] = [];
+  @Input() public isFormValid: Function = new Function();
+  @Input() public componentMap!: Map<string, FormModel>;
+  @Input() public displayName: string = "";
+  @Input() public objectPropertyTypeSelectionInput: any;
+  @Input() public queryParams: any;
+  @Input() public objectSelectionInput: any;
+  @Input() public getJsonDisplayForComponent!: (component: any) => any;
+  @Input() public compareIdentity!: (id: string) => boolean;
+  @Input() public storedIdentities: any;
+  @Input() public cisaId: any;
+  @Output() public readonly componentData = new EventEmitter<{}>();
+  @Output() public readonly checkDuplicates = new EventEmitter<any>();
+  @Output() public readonly stringArrayOutput = new EventEmitter<string[]>();
+  @Output() public guidedUIEvent: EventEmitter<any>;
+  @Output() public readonly editObject = new EventEmitter<any>();
+  @Output() public readonly revokeObject = new EventEmitter<any>();
+  @Output() public readonly setMainIdentity = new EventEmitter<any>();
+  @Output() public readonly removeObject = new EventEmitter<any>();
+  @Output() public readonly addCISAIdentity = new EventEmitter<any>();
+  @Output() public readonly viewDuplicatesEvent = new EventEmitter<{
+    event: Event;
+    component: any;
+  }>();
 
-  faBan = faBan;
-  faAddToBundle = faFileImport;
-  faClose = faWindowClose;
-  faAngleDoubleUp = faAngleDoubleUp;
-  faAngleDoubleDown = faAngleDoubleDown;
-  faAlert = faExclamationTriangle;
+  protected readonly faBan = faBan;
+  protected readonly faAddToBundle = faFileImport;
+  private readonly faClose = faWindowClose;
+  private readonly faAngleDoubleUp = faAngleDoubleUp;
+  private readonly faAngleDoubleDown = faAngleDoubleDown;
+  protected readonly faAlert = faExclamationTriangle;
 
-  form!: UntypedFormGroup;
-  payLoad = "";
-  errorMessage = "";
-  showClose = false;
+  protected form!: UntypedFormGroup;
+  private readonly payLoad = "";
+  protected errorMessage = "";
+  private showClose = false;
 
-  private checkDuplicates$ = new Subject<void>();
-  private ngUnsubscribe = new Subject<void>();
+  private readonly checkDuplicates$ = new Subject<void>();
+  private readonly ngUnsubscribe = new Subject<void>();
 
-  topColumnProperties = "col-6";
-  topCount = 0;
-  bottomColumnProperties = "col-4 pe-0";
-  bottomCount = 0;
-  question_type = "";
-  faHeart = faHeart;
+  protected topColumnProperties = "col-6";
+  private topCount = 0;
+  private bottomColumnProperties = "col-4 pe-0";
+  private bottomCount = 0;
+  public question_type = "";
+  protected readonly faHeart = faHeart;
 
-  originalData: Record<string, unknown> = {};
-  currentData: Record<string, unknown> = {};
+  protected get formSections() {
+    if (this.stixService.guidedUI) {
+      return [{ id: "guided", label: "", questions: this.questions }];
+    }
 
-  origObjectMarkingRefs = "";
-  origGranularMarkings = "";
-  origExternalRefs = "";
-  origExtensions = "";
-  origLabels = "";
-  origResolvesToRefs = "";
-  origHashes = "";
-  origContent = "";
-  origExtTypes = "";
-  origArrays = "";
-  origIncidentCoreExtension = "";
-  origTopLevelProps = "";
-  origTimezones = "";
-  origMalwareCorpus = "";
-  origModalObjectArray = "";
+    const sections = [
+      { id: "identification", label: "Identification", questions: [] as QuestionBase<any>[] },
+      { id: "common", label: "Common Properties", questions: [] as QuestionBase<any>[] },
+      { id: "pattern", label: "Pattern", questions: [] as QuestionBase<any>[] },
+      {
+        id: "properties",
+        label: `${this.displayName} Properties`,
+        questions: [] as QuestionBase<any>[],
+      },
+      { id: "linked", label: "Linked Objects", questions: [] as QuestionBase<any>[] },
+    ];
 
-  currObjectMarkingRefs = "";
-  currGranularMarkings = "";
-  currExternalRefs = "";
-  currExtensions = "";
-  currModalObjectArray = "";
-  currLabels = "";
-  currResolvesToRefs = "";
-  currHashes = "";
-  currContent = "";
-  currExtTypes = "";
-  currArrays = "";
-  currIncidentCoreExtension = "";
-  currTopLevelProps = "";
-  currTimezones = "";
-  currMalwareCorpus = "";
+    for (const question of this.questions) {
+      let section = "properties";
+      if (["id", "type", "spec_version", "created", "modified"].includes(question.key)) {
+        section = "identification";
+      } else if (
+        [
+          "name",
+          "description",
+          "incident_description",
+          "confidence",
+          "lang",
+          "created_by_ref",
+          "revoked",
+        ].includes(question.key)
+      ) {
+        section = "common";
+      } else if (
+        this.question_type === "indicator" &&
+        ["pattern", "pattern_type", "pattern_version", "valid_from", "valid_until"].includes(
+          question.key,
+        )
+      ) {
+        section = "pattern";
+      } else if (question.key.endsWith("_ref") || question.key.endsWith("_refs")) {
+        section = "linked";
+      }
+      sections.find((item) => item.id === section)!.questions.push(question);
+    }
 
-  addEnabled = false;
-  formDataChanged = false;
-  prevKillChain: string[] = [];
-  toplevelEnabled = false;
+    // Source/target refs are picked before the relationship type, so show them first.
+    if (this.question_type === "relationship") {
+      const linked = sections.splice(
+        sections.findIndex((item) => item.id === "linked"),
+        1,
+      );
+      sections.splice(
+        sections.findIndex((item) => item.id === "properties"),
+        0,
+        ...linked,
+      );
+    }
 
-  isIceValid = true;
-  isMBEValid = true;
-  notes = "";
-  new_notes = "";
+    return sections.filter(
+      (section) =>
+        section.questions.length > 0 ||
+        (section.id === "properties" && ["incident", "malware"].includes(this.question_type)),
+    );
+  }
 
-  toplevelSearch: string = "asd";
-  toplevelIndex: number = 0;
-  toplevelMatches: string[] = [];
-  toplevelResults: string = "";
-  toplevelPrev: string = "";
+  protected onSectionClick(event: Event, id: string): void {
+    event.preventDefault();
+    document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
-  revoked = false;
+  private originalData: Record<string, unknown> = {};
+  private readonly currentData: Record<string, unknown> = {};
+
+  private origObjectMarkingRefs = "";
+  private origGranularMarkings = "";
+  private origExternalRefs = "";
+  private origExtensions = "";
+  private origLabels = "";
+  private origResolvesToRefs = "";
+  private origHashes = "";
+  private origContent = "";
+  private origExtTypes = "";
+  private origArrays = "";
+  private origIncidentCoreExtension = "";
+  private origTopLevelProps = "";
+  private origTimezones = "";
+  private origMalwareCorpus = "";
+  private origModalObjectArray = "";
+
+  private currObjectMarkingRefs = "";
+  private currGranularMarkings = "";
+  private currExternalRefs = "";
+  private currExtensions = "";
+  private currModalObjectArray = "";
+  private currLabels = "";
+  private currResolvesToRefs = "";
+  private currHashes = "";
+  private currContent = "";
+  private currExtTypes = "";
+  private currArrays = "";
+  private currIncidentCoreExtension = "";
+  private currTopLevelProps = "";
+  private currTimezones = "";
+  private currMalwareCorpus = "";
+
+  protected addEnabled = false;
+  private formDataChanged = false;
+  private readonly prevKillChain: string[] = [];
+  private readonly toplevelEnabled = false;
+
+  protected isIceValid = true;
+  protected isMBEValid = true;
+  private notes = "";
+  private new_notes = "";
+
+  private readonly toplevelSearch: string = "asd";
+  private toplevelIndex: number = 0;
+  private toplevelMatches: string[] = [];
+  private toplevelResults: string = "";
+  private toplevelPrev: string = "";
+
+  private revoked = false;
 
   constructor(
-    private qcs: QuestionControlService,
-    public stixService: StixService,
-    private activatedRoute: ActivatedRoute,
-    private router: Router,
-    public guidedService: GuidedService,
-    private envService: EnvService,
-    public modalService: NgbModal,
+    private readonly qcs: QuestionControlService,
+    protected readonly stixService: StixService,
+    private readonly activatedRoute: ActivatedRoute,
+    private readonly router: Router,
+    private readonly guidedService: GuidedService,
+    private readonly envService: EnvService,
+    protected readonly modalService: NgbModal,
   ) {
     this.guidedUIEvent = new EventEmitter();
 
@@ -177,7 +251,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  ngOnChanges(_changes: SimpleChanges): void {
+  public ngOnChanges(_changes: SimpleChanges): void {
     if (!this.stixService.guidedUI) {
       this.form = this.qcs.toFormGroup(this.questions as QuestionBase<any>[]);
     }
@@ -218,7 +292,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.checkDuplicates$
       .pipe(debounceTime(500), takeUntil(this.ngUnsubscribe))
       .subscribe(() => this.checkDuplicates.emit(this.form.getRawValue()));
@@ -305,7 +379,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           this.topColumnProperties = "col-12";
           break;
         case 2:
-          this.topColumnProperties = "col-6";
+          this.topColumnProperties = "col-md-6";
           break;
       }
 
@@ -421,11 +495,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.checkDuplicatesCallback();
   }
 
-  ngAfterViewChecked() {
+  public ngAfterViewChecked(): void {
     this.isAddEnabled();
   }
 
-  ifLabels() {
+  protected ifLabels(): boolean {
     switch (this.question_type) {
       case "attack-pattern":
       case "identity":
@@ -455,7 +529,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  saveFavorite(objectSelection: { type: string }) {
+  private saveFavorite(objectSelection: { type: string }): void {
     const properties = this.questions
       .filter((question) => question.favorite)
       .map((question) => question.key);
@@ -486,16 +560,16 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     else localStorage.removeItem("favorite-attributes");
   }
 
-  addObject(modal: unknown, data = null) {
+  protected addObject(modal: unknown, data = null): void {
     this.envService.checkAuth(window.location.pathname);
     if (this.revoked) {
-      this.modalService.open(modal);
+      this.modalService.open(modal, { windowClass: "imx-modal" });
     } else {
       this.addComponent(data);
     }
   }
 
-  async addComponent(data = null) {
+  protected async addComponent(data = null): Promise<void> {
     await this.envService.checkAuth(this.router.url);
 
     if (this.stixService.editedGranularMarking) {
@@ -525,10 +599,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.componentData.emit(formObj);
   }
 
-  updateComponentForGuidedReport(
+  private updateComponentForGuidedReport(
     formObj: Record<string, unknown>,
     data: { value?: Record<string, unknown>; objectSelection?: { routeName: string } } | null,
-  ) {
+  ): void {
     if (!data?.value || !data.objectSelection) return;
     if (formObj["type"] === "report" && data.objectSelection.routeName === "report") {
       formObj["name"] = data.value["gr_name"];
@@ -549,7 +623,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  addButton() {
+  private addButton(): void {
     // Check whether Modified Date is equal or after to Created Date
     let createdDateTime = Date.parse("this.currentComponentData.created");
 
@@ -560,13 +634,13 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  getStringArray(key: string): any {
+  private getStringArray(key: string): any {
     for (let i = 0; i < STRING_ARRAY_VALIDATORS.length; i++) {
       if (key === STRING_ARRAY_VALIDATORS[i].key) return STRING_ARRAY_VALIDATORS[i];
     }
   }
 
-  isAddEnabled(): boolean {
+  public isAddEnabled(): boolean {
     if (this.questions.length === 0) {
       return (this.addEnabled = false);
     }
@@ -873,19 +947,19 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return (this.addEnabled = valid);
   }
 
-  setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
+  protected setObjectMarkingReferences(newObjectMarkingReferences: string[]): void {
     this.stixService.objectMarkingReferences = newObjectMarkingReferences;
   }
 
-  setLabels(newlabels: string[]): void {
+  protected setLabels(newlabels: string[]): void {
     this.stixService.stringArrays.set("labels", newlabels);
   }
 
-  closeWindow() {
+  private closeWindow(): void {
     window.open("", "_self")?.close();
   }
 
-  showObjectMarkingReference() {
+  protected showObjectMarkingReference(): boolean {
     if (
       ((this.stixService.guidedUI && this.objectPropertyTypeSelectionInput === "required") ||
         !this.stixService.guidedUI) &&
@@ -897,7 +971,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  questionWrapperClass(question: QuestionBase<unknown> | null = null, bottomSection = false) {
+  protected questionWrapperClass(
+    question: QuestionBase<unknown> | null = null,
+    bottomSection = false,
+  ): string {
     if (this.stixService.guidedUI) {
       if (
         (this.objectPropertyTypeSelectionInput === "required" &&
@@ -934,12 +1011,12 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  cancel() {
+  protected cancel(): void {
     this.envService.checkAuth(window.location.pathname);
     this.router.navigate(["/bundle"]);
   }
 
-  showFavIconType(question: QuestionBase<unknown>) {
+  protected showFavIconType(question: QuestionBase<unknown>) {
     if (!question.required && !question.favorite) {
       return "plus";
     }
@@ -951,7 +1028,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return false;
   }
 
-  updateFav(question: QuestionBase<unknown>) {
+  protected updateFav(question: QuestionBase<unknown>): void {
     const data = {
       type: "toggle-favorite",
       value: question,
@@ -966,12 +1043,12 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     this.guidedUIEvent.emit({ type: "update-primary-properties" });
   }
 
-  convertMapToObj(values: Map<string, string[]>): Record<string, string[]> {
+  private convertMapToObj(values: Map<string, string[]>): Record<string, string[]> {
     return Object.fromEntries([...values].filter(([, value]) => value.length > 0));
   }
 
   // Scan the form for data changes and enable [ Add to Bundle ] button if changes detected
-  isFormDataChanged(): boolean {
+  protected isFormDataChanged(): boolean {
     for (let question of this.questions) {
       if (question.key === "phase_name") {
         let currentKillChain = this.stixService.stringArrays.get("killChain");
@@ -1081,24 +1158,24 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     return false;
   }
 
-  checkDuplicatesCallback() {
+  protected checkDuplicatesCallback(): void {
     this.checkDuplicates$.next();
   }
 
-  ngOnDestroy() {
+  public ngOnDestroy(): void {
     this.ngUnsubscribe.next();
     this.ngUnsubscribe.complete();
   }
 
-  parseProp(prop: any): string {
+  private parseProp(prop: any): string {
     return typeof prop == "object" ? JSON.stringify(prop) : prop;
   }
 
-  isObject(prop: any): boolean {
+  private isObject(prop: any): boolean {
     return typeof prop == "object";
   }
 
-  search(backwards?: boolean): void {
+  private search(backwards?: boolean): void {
     if (this.toplevelSearch === "") return;
 
     if (this.toplevelPrev === this.toplevelSearch) {
@@ -1134,19 +1211,19 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  get isDuplicated(): boolean {
+  protected get isDuplicated(): boolean {
     return this.stixService.duplicates?.length > 0;
   }
 
-  get duplicateCount(): number {
+  protected get duplicateCount(): number {
     return this.stixService.duplicates?.[0]?.duplicated?.length || 0;
   }
 
-  onViewDuplicates(event: Event): void {
+  protected onViewDuplicates(event: Event): void {
     this.viewDuplicatesEvent.emit({ event, component: this.currentComponent });
   }
 
-  scrollTo(row: string) {
+  private scrollTo(row: string): void {
     const htmlElement = document.getElementById(row + "Row");
     if (!htmlElement) return;
     const position = htmlElement.getBoundingClientRect().top;
@@ -1158,27 +1235,27 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
-  callEditObject(data: unknown) {
+  private callEditObject(data: unknown): void {
     this.editObject.emit(data);
   }
 
-  callRevokeObject(data: unknown) {
+  private callRevokeObject(data: unknown): void {
     this.revokeObject.emit(data);
   }
 
-  callSetMain(data: unknown) {
+  private callSetMain(data: unknown): void {
     this.setMainIdentity.emit(data);
   }
 
-  callRemoveObject(data: unknown) {
+  private callRemoveObject(data: unknown): void {
     this.removeObject.emit(data);
   }
 
-  callAddCisa(data: unknown) {
+  private callAddCisa(data: unknown): void {
     this.addCISAIdentity.emit(data);
   }
 
-  isIdentity() {
+  protected isIdentity(): boolean {
     return this.form.value.id && this.form.value.id.toLowerCase().startsWith("identity")
       ? true
       : false;

@@ -63,13 +63,16 @@
                   style="float: left"
                 >
                   Criticality
-                  <span class="tooltipright ms-2">
-                    <fa-icon [icon]="faInfoCircle"> </fa-icon>
-                    <div class="toolttext font-weight-normal">
-                      Please reference Appendix B of the Incident Core Extension Docs to find the
-                      table/scoring guidelines most appropriate for the situation
-                    </div>
-                  </span>
+                  <button
+                    type="button"
+                    class="imx-info ms-1"
+                    aria-label="More information"
+                    container="body"
+                    tooltipClass="imx-tooltip"
+                    ngbTooltip="Please reference Appendix B of the Incident Core Extension Docs to find the table/scoring guidelines most appropriate for the situation"
+                  >
+                    <fa-icon [icon]="faInfoCircle"></fa-icon>
+                  </button>
                 </div>
               </div>
               <div class="row">
@@ -134,39 +137,36 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["detection_methods"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="true"
-                      >
-                        <div
-                          id="ice_detection_methods_list{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ currentString }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteString(currentString, 'detection_methods')"
-                              id="ice_detection_methods_list{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["detection_methods"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["detection_methods"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="ice_detection_methods_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{ currentString }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteString(currentString, 'detection_methods')"
+                                id="ice_detection_methods_list{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
                         </div>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No detection methods added yet</div>
+                  }
                 </div>
               </div>
             </div>
@@ -294,39 +294,36 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["incident_types"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="true"
-                      >
-                        <div
-                          id="incident_types_list{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ currentString }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteString(currentString, 'incident_types')"
-                              id="incident_types_list{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["incident_types"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["incident_types"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="incident_types_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{ currentString }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteString(currentString, 'incident_types')"
+                                id="incident_types_list{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
                         </div>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No incident types added yet</div>
+                  }
                 </div>
               </div>
             </div>
@@ -400,39 +397,38 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["impact_refs"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="true"
-                      >
-                        <div
-                          id="impact_refs_list{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ formatReferenceString(getRef("impactRefsList", currentString)) }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteString(currentString, 'impact_refs')"
-                              id="impactRefs_list{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["impact_refs"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["impact_refs"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="impact_refs_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{
+                                formatReferenceString(getRef("impactRefsList", currentString))
+                              }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteString(currentString, 'impact_refs')"
+                                id="impact_refs_list{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
                         </div>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No impact refs added yet</div>
+                  }
                 </div>
               </div>
             </div>
@@ -502,39 +498,38 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["event_refs"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="true"
-                      >
-                        <div
-                          id="event_refslist{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ formatReferenceString(getRef("eventRefsList", currentString)) }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteString(currentString, 'event_refs')"
-                              id="event_refslist{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["event_refs"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["event_refs"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="event_refslist{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{
+                                formatReferenceString(getRef("eventRefsList", currentString))
+                              }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteString(currentString, 'event_refs')"
+                                id="event_refslist{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
                         </div>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No event refs added yet</div>
+                  }
                 </div>
               </div>
             </div>
@@ -604,39 +599,38 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["task_refs"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="true"
-                      >
-                        <div
-                          id="task_refs_list{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ formatReferenceString(getRef("taskRefsList", currentString)) }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteString(currentString, 'task_refs')"
-                              id="task_refs_list{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["task_refs"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["task_refs"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="task_refs_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{
+                                formatReferenceString(getRef("taskRefsList", currentString))
+                              }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteString(currentString, 'task_refs')"
+                                id="task_refs_list{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
                         </div>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No task refs added yet</div>
+                  }
                 </div>
               </div>
             </div>
@@ -729,40 +723,47 @@
               </div>
               <div class="row">
                 <div class="col-12 mb-2 mt-2">
-                  <accordion>
-                    @for (
-                      currentString of this.currentIncidentCoreExtension["scores"];
-                      track currentString;
-                      let i = $index
-                    ) {
-                      <accordion-group
-                        [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                        [isDisabled]="false"
-                      >
-                        <div
-                          id="scores_refs_list{{ i }}"
-                          class="row justify-content-between d-flex pt-0 pb-0"
-                          accordion-heading
-                          type="button"
-                        >
-                          <div class="col d-flex justify-content-between align-items-center">
-                            <div class="btn btn-link">
-                              {{ currentString["name"] }}
-                            </div>
-                            <button
-                              class="btn btn-fa-sm btn-color list-trash"
-                              type="button"
-                              (click)="deleteScore(i)"
-                              id="scores_refs_list{{ i }}_delete"
-                            >
-                              <fa-icon [icon]="faTrash"></fa-icon>
-                            </button>
+                  @if (this.currentIncidentCoreExtension["scores"]?.length) {
+                    <div class="list-group list-group-flush imx-item-list">
+                      @for (
+                        currentString of this.currentIncidentCoreExtension["scores"];
+                        track currentString;
+                        let i = $index
+                      ) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="scores_refs_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{ currentString["name"] }}</span>
+                            </span>
+                            <span class="imx-item-actions">
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="toggleJson('scores' + i)"
+                                aria-label="Toggle raw JSON"
+                              >
+                                {{ "{ }" }}
+                              </button>
+                              <button
+                                class="btn btn-fa-sm btn-color"
+                                type="button"
+                                (click)="deleteScore(i)"
+                                id="scores_refs_list{{ i }}_delete"
+                                aria-label="Delete"
+                              >
+                                <fa-icon [icon]="faTrash"></fa-icon>
+                              </button>
+                            </span>
                           </div>
+                          <pre class="imx-item-json" [hidden]="!isJsonOpen('scores' + i)">{{
+                            currentString | json
+                          }}</pre>
                         </div>
-                        <pre>{{ currentString | json }}</pre>
-                      </accordion-group>
-                    }
-                  </accordion>
+                      }
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No scores added yet</div>
+                  }
                 </div>
               </div>
             </div>

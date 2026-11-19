@@ -12,19 +12,19 @@ import { DropdownQuestion } from "../dynamic-form-component/question-types/quest
 import { OpenVocabArrayQuestion } from "../dynamic-form-component/question-types/question-ov-array";
 
 export class Software extends FormModel {
-  type?: string;
-  id?: string;
-  spec_version?: string;
-  name?: string;
-  cpe?: string;
-  swid?: string;
-  vendor?: string;
-  version?: string;
-  defanged?: boolean;
-  languages?: string[];
-  object_marking_refs?: string[];
-  granular_markings?: GranularMarking[];
-  extensions?: Extension[];
+  public type?: string;
+  public id?: string;
+  public spec_version?: string;
+  public name?: string;
+  public cpe?: string;
+  public swid?: string;
+  public vendor?: string;
+  public version?: string;
+  public defanged?: boolean;
+  public languages?: string[];
+  public object_marking_refs?: string[];
+  public granular_markings?: GranularMarking[];
+  public extensions?: Extension[];
 
   constructor(
     public override stixService: StixService,
@@ -58,23 +58,23 @@ export class Software extends FormModel {
     this.extensions = extensions;
   }
 
-  getWindows(): Window[] {
+  public getWindows(): Window[] {
     return [];
   }
-  getExternalReferences(): ExternalReference[] {
+  public getExternalReferences(): ExternalReference[] {
     return [];
   }
-  getContents(): Content[] {
+  public getContents(): Content[] {
     return [];
   }
 
-  getGranularMarkings(): GranularMarking[] {
+  public getGranularMarkings(): GranularMarking[] {
     return this.granular_markings || [];
   }
-  getExtensions(): Extension[] {
+  public getExtensions(): Extension[] {
     return this.extensions || [];
   }
-  getQuestions(): QuestionBase<any>[] {
+  public getQuestions(): QuestionBase<any>[] {
     let questions: QuestionBase<any>[] = [
       new TextboxQuestion({
         key: "type",
@@ -138,7 +138,7 @@ export class Software extends FormModel {
         columnWidth: "col-12",
         nonGuidedCol: "col-12 pe-5",
       }),
-      new DropdownQuestion({
+      new TextboxQuestion({
         key: "swid",
         label: " Software Identification (SWID)",
         order: 9,
@@ -157,7 +157,7 @@ export class Software extends FormModel {
       new TextboxQuestion({
         key: "version",
         label: "Version",
-        order: 7,
+        order: 5,
         required: false,
         columnWidth: "col-6",
         nonGuidedCol: "col-6 pe-5",
@@ -179,45 +179,45 @@ export class Software extends FormModel {
         label: "Languages",
         options: LANGUAGES,
         columnWidth: "col-6",
-        nonGuidedCol: "col-6 pe-5",
-        order: 5,
+        nonGuidedCol: "col-12 pe-5",
+        order: 7,
       }),
     ];
     return questions.sort((a, b) => a.order - b.order);
   }
-  hasX509V3Extensions(): boolean {
+  private hasX509V3Extensions(): boolean {
     return false;
   }
-  hasContents(): boolean {
-    return false;
-  }
-
-  hasWindows(): boolean {
+  public hasContents(): boolean {
     return false;
   }
 
-  hasExternalReferences(): boolean {
+  public hasWindows(): boolean {
     return false;
   }
 
-  hasGranularMarkings(): boolean {
+  public hasExternalReferences(): boolean {
+    return false;
+  }
+
+  public hasGranularMarkings(): boolean {
     return true;
   }
 
-  hasExtensions(): boolean {
+  public hasExtensions(): boolean {
     return true;
   }
 
-  hasObjectMarkingReferences(): boolean {
+  public hasObjectMarkingReferences(): boolean {
     return true;
   }
-  populateFromJSON(componentData: any, stixService: StixService): void {
+  public populateFromJSON(componentData: any, stixService: StixService): void {
     this.type = componentData.type;
     this.id = this.genUUIDv5(componentData.type, componentData);
     this.spec_version = componentData.spec_version;
     this.name = componentData.name;
     this.cpe = componentData.cpe;
-    this.swid = componentData.swid[0];
+    this.swid = componentData.swid;
     this.vendor = componentData.vendor;
     this.version = componentData.version;
     this.defanged = JSON.parse(componentData.defanged[0] || '""');
@@ -227,24 +227,24 @@ export class Software extends FormModel {
     this.extensions = componentData.extensions;
   }
 
-  genUUIDv5(id: string, componentData: any): any {
+  private genUUIDv5(id: string, componentData: any): any {
     id = id + "--" + this.stixService.getUUIDFrIdContributingProperties(componentData);
     return id;
   }
 
-  setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
-  setContents(_newContents: Content[]): void {}
+  public setExternalReferences(_newExternalReferences: ExternalReference[]): void {}
+  public setContents(_newContents: Content[]): void {}
 
-  setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
+  public setGranularMarkings(newGranularMarkings: GranularMarking[]): void {
     this.granular_markings = newGranularMarkings;
   }
 
-  setExtensions(newExtensions: Extension[]): void {
+  public setExtensions(newExtensions: Extension[]): void {
     this.extensions = newExtensions;
   }
 
-  setObjectMarkingRefs(newObjectMarkingReferences: string[]): void {
+  public setObjectMarkingRefs(newObjectMarkingReferences: string[]): void {
     this.object_marking_refs = newObjectMarkingReferences;
   }
-  setWindows(_newWindows: Window[]): void {}
+  public setWindows(_newWindows: Window[]): void {}
 }

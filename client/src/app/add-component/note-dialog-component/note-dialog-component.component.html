@@ -201,42 +201,36 @@
                   </button>
                 </div>
               </div>
-              @if (note["authors"] && note["authors"].length > 0) {
-                <div class="row">
-                  <div class="col mb-2 mt-2">
-                    <accordion>
+              <div class="row">
+                <div class="col mb-2 mt-2">
+                  @if (note["authors"] && note["authors"].length > 0) {
+                    <div class="list-group list-group-flush imx-item-list">
                       @for (currentString of note["authors"]; track currentString; let i = $index) {
-                        <accordion-group
-                          tabindex="0"
-                          [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                          [isDisabled]="true"
-                        >
-                          <div
-                            id="note_authors_list{{ i }}"
-                            class="row justify-content-between d-flex pt-0 pb-0"
-                            accordion-heading
-                            type="button"
-                          >
-                            <div class="col d-flex justify-content-between align-items-center">
-                              <div class="btn btn-link">
-                                {{ currentString }}
-                              </div>
+                        <div class="list-group-item">
+                          <div class="imx-item" id="note_authors_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{ currentString }}</span>
+                            </span>
+                            <span class="imx-item-actions">
                               <button
                                 id="note_authors_list{{ i }}_delete"
-                                class="btn btn-fa-sm btn-color list-trash"
+                                class="btn btn-fa-sm btn-color"
                                 type="button"
                                 (click)="deleteString('authors', currentString)"
+                                aria-label="Delete"
                               >
                                 <fa-icon [icon]="faTrash"></fa-icon>
                               </button>
-                            </div>
+                            </span>
                           </div>
-                        </accordion-group>
+                        </div>
                       }
-                    </accordion>
-                  </div>
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No authors added yet</div>
+                  }
                 </div>
-              }
+              </div>
             </div>
             <div class="col">
               <div class="row">
@@ -246,23 +240,26 @@
                     class="col stix-title ms-0 mb-2 input-header"
                     style="float: left"
                   >
-                    Object Refs*
+                    Object Refs<span class="imx-required">&nbsp;*</span>
                   </div>
                 </div>
               </div>
               <div class="row">
                 <div class="col d-flex">
-                  <select
+                  <input
+                    type="text"
                     id="note_object_refs"
-                    class="form-control form-select dropdown add-left no-border-right"
+                    class="form-control add-left no-border-right"
                     style="width: 97%"
+                    placeholder="Select reference"
                     [(ngModel)]="object_refs"
-                  >
-                    <option [ngValue]="undefined" disabled>Select reference</option>
-                    @for (id of object_ref_list; track id) {
-                      <option [value]="id">{{ id }}</option>
+                    [matAutocomplete]="noteObjectRefsAuto"
+                  />
+                  <mat-autocomplete #noteObjectRefsAuto="matAutocomplete" class="imx-autocomplete">
+                    @for (id of filteredObjectRefList; track id) {
+                      <mat-option [value]="id">{{ id }}</mat-option>
                     }
-                  </select>
+                  </mat-autocomplete>
                   <button
                     id="note_object_refs_add"
                     class="btn btn-fa-sm add-btn add-right float-end"
@@ -275,48 +272,42 @@
                   </button>
                 </div>
               </div>
-              @if (note["object_refs"] && note["object_refs"].length > 0) {
-                <div class="row">
-                  <div class="col mb-2 mt-2">
-                    <accordion>
+              <div class="row">
+                <div class="col mb-2 mt-2">
+                  @if (note["object_refs"] && note["object_refs"].length > 0) {
+                    <div class="list-group list-group-flush imx-item-list">
                       @for (
                         currentString of note["object_refs"];
                         track currentString;
                         let i = $index
                       ) {
-                        <accordion-group
-                          tabindex="0"
-                          [panelClass]="'accordion-panel-class no-btn-decoration mt-2'"
-                          [isDisabled]="true"
-                        >
-                          <div
-                            id="note_object_refs_list{{ i }}"
-                            class="row justify-content-between d-flex pt-0 pb-0"
-                            accordion-heading
-                            type="button"
-                          >
-                            <div class="col d-flex justify-content-between align-items-center">
-                              <div class="btn btn-link">
-                                {{ currentString }}
-                              </div>
-                              @if (currentString !== objectId) {
+                        <div class="list-group-item">
+                          <div class="imx-item" id="note_object_refs_list{{ i }}">
+                            <span class="imx-item-text">
+                              <span class="imx-item-primary">{{ currentString }}</span>
+                            </span>
+                            @if (currentString !== objectId) {
+                              <span class="imx-item-actions">
                                 <button
                                   id="note_object_refs_list{{ i }}_delete"
-                                  class="btn btn-fa-sm btn-color list-trash"
+                                  class="btn btn-fa-sm btn-color"
                                   type="button"
                                   (click)="deleteString('object_refs', currentString)"
+                                  aria-label="Delete"
                                 >
                                   <fa-icon [icon]="faTrash"></fa-icon>
                                 </button>
-                              }
-                            </div>
+                              </span>
+                            }
                           </div>
-                        </accordion-group>
+                        </div>
                       }
-                    </accordion>
-                  </div>
+                    </div>
+                  } @else {
+                    <div class="imx-empty">No object references added yet</div>
+                  }
                 </div>
-              }
+              </div>
             </div>
           </div>
           <div class="row">

@@ -21,7 +21,7 @@ import {
 } from "@angular/core";
 import { UntypedFormGroup } from "@angular/forms";
 import { ActivatedRoute } from "@angular/router";
-import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
+import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import {
   faInfoCircle,
   faTrash,
@@ -108,74 +108,86 @@ import extension_schemas from "../../schemas/common/extension-definitions/extens
   standalone: false,
 })
 export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
-  @Input() question!: QuestionBase<any>;
-  @Input() form!: UntypedFormGroup;
-  @Input() componentMap!: Map<string, FormModel>;
-  @Input() displayName!: string;
-  @Output("isAddEnabled") isAddEnabled: EventEmitter<any> = new EventEmitter();
-  @Output() checkDuplicates = new EventEmitter<any>();
-  @ViewChild("patternUploader") patternUploader!: ElementRef;
+  @Input() public question!: QuestionBase<any>;
+  @Input() public form!: UntypedFormGroup;
+  @Input() public componentMap!: Map<string, FormModel>;
+  @Input() public displayName!: string;
+  @Output("isAddEnabled") public readonly isAddEnabled: EventEmitter<any> = new EventEmitter();
+  @Output() public readonly checkDuplicates = new EventEmitter<any>();
+  @ViewChild("patternUploader") protected patternUploader!: ElementRef;
 
-  nrSelect = false;
+  protected nrSelect = false;
+  private readonly openJson: Set<string> = new Set();
+  protected filteredOptions: { key: string; value: string }[] = [];
 
   // CONSTANTS
-  COMPARISON_OPERATORS = ["=", "!=", ">", "<", "<=", ">=", "IN", "LIKE", "MATCHES"];
-  OBSERVATION_EXPRESSION_QUALIFIERS = ["", "WITHIN", "REPEATS", "START"];
-  COMPARISON_EXPRESSION_OPERATORS = ["AND", "OR"];
-  OBSERVATION_EXPRESSION_OPERATORS = ["AND", "OR", "FOLLOWEDBY"];
+  protected readonly COMPARISON_OPERATORS = [
+    "=",
+    "!=",
+    ">",
+    "<",
+    "<=",
+    ">=",
+    "IN",
+    "LIKE",
+    "MATCHES",
+  ];
+  protected readonly OBSERVATION_EXPRESSION_QUALIFIERS = ["", "WITHIN", "REPEATS", "START"];
+  protected readonly COMPARISON_EXPRESSION_OPERATORS = ["AND", "OR"];
+  protected readonly OBSERVATION_EXPRESSION_OPERATORS = ["AND", "OR", "FOLLOWEDBY"];
   // FONT AWESOME ICONS
-  faArrowDown = faArrowDown;
-  faTrash = faTrash;
-  faPlus = faPlus;
-  faUpload = faUpload;
-  faSearch = faSearch;
-  faEdit = faEdit;
-  faSave = faSave;
-  faBan = faBan;
-  faArrowLeft = faArrowLeft;
-  faArrowRight = faArrowRight;
-  faUndo = faUndo;
-  faPlusCircle = faPlusCircle;
-  faDecider = faTools;
+  private readonly faArrowDown = faArrowDown;
+  protected readonly faTrash = faTrash;
+  protected readonly faPlus = faPlus;
+  protected readonly faUpload = faUpload;
+  protected readonly faSearch = faSearch;
+  protected readonly faEdit = faEdit;
+  protected readonly faSave = faSave;
+  protected readonly faBan = faBan;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faArrowRight = faArrowRight;
+  protected readonly faUndo = faUndo;
+  protected readonly faPlusCircle = faPlusCircle;
+  protected readonly faDecider = faTools;
 
-  comparisonConstant: any = null;
-  comparisonExpressions: ComparisonExpression[] = [];
-  currObjectPath: { type: string; displayName?: string } | null = null;
-  currPropertyName: string = "";
-  newString: string = "";
-  newString2: string = "";
-  newString3: string = "";
-  listSearch: string = "";
-  listFilter: string = "";
-  private listSearch$ = new Subject<string>();
-  readonly listSearchThreshold = 15;
-  private refLabelCache = new Map<string, string>();
+  protected comparisonConstant: any = null;
+  protected comparisonExpressions: ComparisonExpression[] = [];
+  protected currObjectPath: { type: string; displayName?: string } | null = null;
+  protected currPropertyName: string = "";
+  protected newString: string = "";
+  protected newString2: string = "";
+  protected newString3: string = "";
+  protected listSearch: string = "";
+  protected listFilter: string = "";
+  private readonly listSearch$ = new Subject<string>();
+  private readonly listSearchThreshold = 15;
+  private readonly refLabelCache = new Map<string, string>();
   private refLabelCacheSize = -1;
-  relString: string = "";
-  objectPaths = STIX_OBJECTS[1]["objects"];
-  observationExpressionBuilder: ObservationExpression | null = null;
-  observationExpressions: ObservationExpression[] = [];
-  patternExpressions: ObservationExpression[] = [];
-  page = 1;
-  pageSize = 4;
-  selectedComparisonOperator = "=";
-  selectedObservationOperator = "AND";
-  selectedStixPatternBuilder: StixPattern | null = null;
-  validationMessage: string = "";
-  new_version: boolean = false;
-  object_type: string = "";
-  currentModalObject: CustomObjectDraft = createCustomObjectDraft();
-  editedModalObject: any;
-  modalProps: Record<string, string> = {};
-  modalError: Record<string, string> = {};
-  customObjType = "";
-  languages = LANGUAGES;
-  objReadonly = false; // Deprecated
-  ids: any[] = [];
-  customProp = new CustomPropertyForm();
-  customStringPropKeys: string[] = [];
-  customArrPropKeys: string[] = [];
-  dataOptions: string[] = [
+  private readonly relString: string = "";
+  private readonly objectPaths = STIX_OBJECTS[1]["objects"];
+  protected observationExpressionBuilder: ObservationExpression | null = null;
+  protected observationExpressions: ObservationExpression[] = [];
+  protected patternExpressions: ObservationExpression[] = [];
+  protected page = 1;
+  protected pageSize = 4;
+  protected selectedComparisonOperator = "=";
+  private selectedObservationOperator = "AND";
+  protected selectedStixPatternBuilder: StixPattern | null = null;
+  protected validationMessage: string = "";
+  private new_version: boolean = false;
+  protected object_type: string = "";
+  protected currentModalObject: CustomObjectDraft = createCustomObjectDraft();
+  private editedModalObject: any;
+  private readonly modalProps: Record<string, string> = {};
+  protected readonly modalError: Record<string, string> = {};
+  protected customObjType = "";
+  private readonly languages = LANGUAGES;
+  private readonly objReadonly = false; // Deprecated
+  private readonly ids: any[] = [];
+  protected readonly customProp = new CustomPropertyForm();
+  private customStringPropKeys: string[] = [];
+  private customArrPropKeys: string[] = [];
+  protected readonly dataOptions: string[] = [
     "REG_NONE",
     "REG_SZ",
     "REG_EXPAND_SZ",
@@ -192,74 +204,75 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     "REG_INVALID_TYPE",
   ];
   // extension_schemas = extension_schemas;
-  digitalNumberOptions =
+  private readonly digitalNumberOptions =
     extension_schemas["extension-definition--66e2492a-bbd3-4be6-88f5-cc91a017a498"].definitions[
       "digital-number-ov"
     ].enum;
-  contactNumberOptions =
+  private readonly contactNumberOptions =
     extension_schemas["extension-definition--66e2492a-bbd3-4be6-88f5-cc91a017a498"].definitions[
       "contact-number-ov"
     ].enum;
-  timeZoneOptions: any[] = [];
-  moment = moment;
-  moment_tz = moment_tz;
+  private readonly timeZoneOptions: string[] = [];
+  private readonly moment = moment;
+  private readonly moment_tz = moment_tz;
+  private readonly browserTimezone = moment_tz.tz.guess();
 
-  isTypeReadOnly: boolean = true;
-  isSpecVersionReadOnly: boolean = true;
-  isIDReadOnly: boolean = true;
-  SCO_LIST = SCO_LIST;
-  TLP_OPTIONS = TLP_OPTIONS;
-  MIME = MIME;
-  malwareAnalysisRegex = new RegExp(
+  protected readonly isTypeReadOnly: boolean = true;
+  protected isSpecVersionReadOnly: boolean = true;
+  protected readonly isIDReadOnly: boolean = true;
+  protected readonly SCO_LIST = SCO_LIST;
+  protected readonly TLP_OPTIONS = TLP_OPTIONS;
+  private readonly MIME = MIME;
+  private readonly malwareAnalysisRegex = new RegExp(
     /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  objectRegex = new RegExp(
+  protected readonly objectRegex = new RegExp(
     /^(\w[-[a-z0-9]+]*)--[0-9a-f]{8}-[0-9a-f]{4}-[45][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
-  hashError = "";
-  dictError = "";
-  revocation: boolean = false;
-  description = "";
-  modalRef: any;
-  faInfoCircle = faInfoCircle;
-  showInfoIcon = false;
-  mockNames = [];
-  bundle = new Bundle([]);
-  scoBundleObjects: { type: string; displayName?: string }[] = [];
-  scoBundleObjectSelected: StixObject | null = null;
-  tooltip: string = "";
-  propertyNames: string[] = [];
-  filteredBundleObj: StixObject[] = [];
-  loadedFile: File | null = null;
-  loadedFileName = "";
-  schema: any;
-  message = "";
-  modalEnabled = false;
-  payload_bin_encoded: string | null = null;
-  isProcessingFile: boolean = false;
+  protected hashError = "";
+  protected dictError = "";
+  protected revocation: boolean = false;
+  protected description = "";
+  private modalRef!: NgbModalRef;
+  protected readonly faInfoCircle = faInfoCircle;
+  private showInfoIcon = false;
+  private mockNames = [];
+  protected bundle = new Bundle([]);
+  protected readonly scoBundleObjects: { type: string; displayName?: string }[] = [];
+  protected scoBundleObjectSelected: StixObject | null = null;
+  protected tooltip: string = "";
+  protected propertyNames: string[] = [];
+  private filteredBundleObj: StixObject[] = [];
+  protected loadedFile: File | null = null;
+  private loadedFileName = "";
+  private schema: any;
+  protected message = "";
+  protected modalEnabled = false;
+  private payload_bin_encoded: string | null = null;
+  protected isProcessingFile: boolean = false;
 
-  defaultStringArr: any[] = [];
-  filteredStringArr: any[] = [];
+  private defaultStringArr: any[] = [];
+  protected filteredStringArr: any[] = [];
 
-  private ngUnsubscribe = new Subject<void>();
+  private readonly ngUnsubscribe = new Subject<void>();
 
   constructor(
-    private http: HttpClient,
-    public modalService: NgbModal,
-    public stixService: StixService,
-    private guidedService: GuidedService,
-    private activatedRoute: ActivatedRoute,
-    public dynamicForm: DynamicFormComponent,
-    public patternBuilderDialog: MatDialog,
-    public multipartDialog: MatDialog,
-    public identityDialog: MatDialog,
-    public windowsValueDialog: MatDialog,
-    private decider: DeciderServiceService,
-    private envService: EnvService,
-    public matAutocomplete: MatAutocompleteModule,
+    private readonly http: HttpClient,
+    private readonly modalService: NgbModal,
+    protected readonly stixService: StixService,
+    private readonly guidedService: GuidedService,
+    private readonly activatedRoute: ActivatedRoute,
+    protected readonly dynamicForm: DynamicFormComponent,
+    private readonly patternBuilderDialog: MatDialog,
+    private readonly multipartDialog: MatDialog,
+    private readonly identityDialog: MatDialog,
+    private readonly windowsValueDialog: MatDialog,
+    private readonly decider: DeciderServiceService,
+    private readonly envService: EnvService,
+    private readonly matAutocomplete: MatAutocompleteModule,
   ) {}
 
-  ngOnChanges(_change: SimpleChanges): void {
+  public ngOnChanges(_change: SimpleChanges): void {
     if (this.stixService.guidedUI) {
       if (this.question.key === "source_ref" || this.question.key === "target_ref") {
         this.question.relString = this.question.value;
@@ -283,7 +296,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.listSearch$
       .pipe(debounceTime(500), takeUntil(this.ngUnsubscribe))
       .subscribe((term) => (this.listFilter = term));
@@ -571,7 +584,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.checkDuplicates.emit();
   }
 
-  mapBundleObjToSCOObj(bundleObj: { type: string }) {
+  protected mapBundleObjToSCOObj(bundleObj: { type: string }): void {
     const objectPath = this.objectPaths.find((obj) => obj.type === bundleObj.type);
     this.filteredBundleObj = this.bundle.objects.filter((elem) => elem.type === objectPath?.type);
     this.scoBundleObjectSelected =
@@ -582,7 +595,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.updatePropertyNames(objectPath);
   }
 
-  checkLanguageContents() {
+  private checkLanguageContents(): boolean {
     if (this.question.controlType === "language-contents") {
       if (!ObjectQuestion.validatorFn(this.form.getRawValue()).valid) {
         this.question.placeholder = "Please provide the Object Reference ID";
@@ -598,7 +611,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return this.stixService.contents?.length > 0;
   }
 
-  set observationQualifierData1(data1: string) {
+  protected set observationQualifierData1(data1: string) {
     if (!this.selectedStixPatternBuilder) return;
     this.selectedStixPatternBuilder.setQualifierData(
       this.selectedStixPatternBuilder.qualifierForDropdown,
@@ -607,7 +620,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     );
   }
 
-  set observationQualifierData2(data2: string) {
+  protected set observationQualifierData2(data2: string) {
     if (!this.selectedStixPatternBuilder) return;
     this.selectedStixPatternBuilder.setQualifierData(
       this.selectedStixPatternBuilder.qualifierForDropdown,
@@ -616,7 +629,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     );
   }
 
-  get isValid() {
+  protected get isValid(): boolean {
     const currValue = this.form.getRawValue()[this.question.key];
     const objType = this.form?.value?.type;
 
@@ -769,14 +782,14 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  emptyDropdown() {
+  protected emptyDropdown(): boolean {
     const currValue = this.form.getRawValue()[this.question.key];
     if (!currValue || currValue.length === 0 || currValue[0] === "") return true;
 
     return false;
   }
 
-  regexTest() {
+  protected regexTest(): boolean {
     const objType = this.form?.value?.type;
     if (this.question.key === "product" && objType === "malware-analysis") {
       const regex = new RegExp(/^[a-z-]*$/);
@@ -788,7 +801,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  arrayIsValid() {
+  protected arrayIsValid(): boolean {
     const objType = this.form?.value?.type;
     if (
       objType === "grouping" ||
@@ -841,7 +854,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   }
 
   /** Add selected comparison expression to the builder view for construction */
-  addComparisonExpression(): void {
+  protected addComparisonExpression(): void {
     if (!this.currObjectPath) return;
     this.comparisonExpressions.push(
       new ComparisonExpression(
@@ -861,7 +874,9 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
    *
    * @param comparisonExpression constructed comparison expression
    */
-  addComparisonExpressionToObservationExpression(comparisonExpression: StixExpression): void {
+  protected addComparisonExpressionToObservationExpression(
+    comparisonExpression: StixExpression,
+  ): void {
     if (!this.observationExpressionBuilder)
       this.observationExpressionBuilder = new ObservationExpression();
 
@@ -871,7 +886,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Add selected observation expression to the builder view for construction
    */
-  addObservationExpression(): void {
+  protected addObservationExpression(): void {
     if (!this.observationExpressionBuilder) return;
     this.observationExpressions.push(this.observationExpressionBuilder);
     this.observationExpressionBuilder = null;
@@ -880,7 +895,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Add selected observation expression to the builder view for construction
    */
-  addPatternExpression(): void {
+  protected addPatternExpression(): void {
     if (!this.observationExpressionBuilder) return;
     this.patternExpressions.push(this.observationExpressionBuilder);
     this.observationExpressionBuilder = null;
@@ -891,12 +906,14 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
    *
    * @param observationExpression previously constructed observation expression
    */
-  addObservationExpressionToStixPattern(observationExpression: ObservationExpression): void {
+  protected addObservationExpressionToStixPattern(
+    observationExpression: ObservationExpression,
+  ): void {
     this.selectedStixPatternBuilder = new StixPattern();
     this.selectedStixPatternBuilder.observationExpression = observationExpression;
   }
 
-  addString(): void {
+  protected addString(): void {
     if (
       this.dynamicForm.question_type === "report" &&
       this.question.key === "object_refs" &&
@@ -931,7 +948,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.newString = "";
   }
 
-  addString3(): void {
+  protected addString3(): void {
     if (this.stixService.stringArrays.has(this.question.key)) {
       let newStringArray = this.stixService.stringArrays.get(this.question.key)!;
       newStringArray.push(this.newString3);
@@ -943,7 +960,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.newString3 = "";
   }
 
-  isHashEnabled(): boolean {
+  protected isHashEnabled(): boolean {
     const MD5Regex = new RegExp("^[a-fA-F0-9]{32}$");
     const SHA1Regex = new RegExp("^[0-9a-fA-F]{5,40}$");
     const SHA256Regex = new RegExp("^[A-Fa-f0-9]{64}$");
@@ -1026,7 +1043,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  isDictEnabled(): boolean {
+  protected isDictEnabled(): boolean {
     let type = this.question.relString;
     let value = this.newString;
 
@@ -1062,7 +1079,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  addDict(): void {
+  protected addDict(): void {
     let s = this.question.relString + ": " + this.newString;
     let defined = false;
     let newStringArray: string[] = [];
@@ -1083,7 +1100,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.checkDuplicates.emit();
   }
 
-  addKillChain(cartItems: any[] = []): void {
+  protected addKillChain(cartItems: any[] = []): void {
     let str = ``;
     if (cartItems.length > 0) {
       for (let item of cartItems) {
@@ -1132,7 +1149,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.stixService.kill_chainTrack = true;
   }
 
-  getDeciderDomain() {
+  private getDeciderDomain(): string {
     let deciderHostArr = this.envService.getConfigObj("decider", "url").split(".");
     let domain = "";
     deciderHostArr.splice(0, 1);
@@ -1147,7 +1164,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return domain;
   }
 
-  async openDeciderTool(): Promise<void> {
+  protected async openDeciderTool(): Promise<void> {
     let domain = this.getDeciderDomain();
 
     document.cookie = `imx_attack_patterns=; expires=Thu, 01 Jan 9070 00:00:00 GMT; path=/; domain=${domain}; SameSite=None; Secure`;
@@ -1157,7 +1174,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.addKillChain(result);
   }
 
-  refLabel(id: string): string {
+  protected refLabel(id: string): string {
     if (this.refLabelCacheSize !== this.stixService.bundle.objects.length) {
       this.refLabelCache.clear();
       this.refLabelCacheSize = this.stixService.bundle.objects.length;
@@ -1171,19 +1188,19 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return label;
   }
 
-  refCount(key: string): number {
+  protected refCount(key: string): number {
     return this.stixService.stringArrays.get(key)?.length ?? 0;
   }
 
-  onListSearchChange(term: string): void {
+  protected onListSearchChange(term: string): void {
     this.listSearch$.next(term);
   }
 
-  showListSearch(count: number): boolean {
+  protected showListSearch(count: number): boolean {
     return count > this.listSearchThreshold || !!this.listSearch || !!this.listFilter;
   }
 
-  filteredRefs(key: string): string[] {
+  protected filteredRefs(key: string): string[] {
     const items = this.stixService.stringArrays.get(key) ?? [];
     const term = this.listFilter.trim().toLowerCase();
     if (!term) return items;
@@ -1192,7 +1209,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     );
   }
 
-  deleteString(myobj: any, mykey: any) {
+  protected deleteString(myobj: string, mykey: string): void {
     let curr = this.stixService.stringArrays.get(mykey) ?? [];
     curr = curr.filter((obj) => obj !== myobj);
     this.stixService.stringArrays.set(mykey, curr);
@@ -1214,11 +1231,11 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.checkDuplicates.emit();
   }
 
-  getPropertyNames(): string[] {
+  private getPropertyNames(): string[] {
     return this.propertyNames;
   }
 
-  populatePropertyNames(): string[] {
+  private populatePropertyNames(): string[] {
     let propertyNames: string[] = [];
     if (this.currObjectPath) {
       const currentObject = COMPONENT_MAP.get(this.currObjectPath.type) as FormModel;
@@ -1242,7 +1259,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return propertyNames;
   }
 
-  setPropertyNames(): void {
+  private setPropertyNames(): void {
     if (!this.scoBundleObjectSelected) {
       this.propertyNames = this.populatePropertyNames();
       return;
@@ -1395,7 +1412,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return refValues;
   }
 
-  uploadPattern(event: Event): void {
+  protected uploadPattern(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || !input.files?.length) return;
 
@@ -1412,7 +1429,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.patternUploader.nativeElement.value = "";
   }
 
-  patternFileType() {
+  protected patternFileType() {
     const pattern_type = this.form.getRawValue().pattern_type;
 
     switch (pattern_type[0]) {
@@ -1436,7 +1453,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
    *
    * @param modal modal content sent in from the local variable in the HTML (might want to data bind this to a typescript variable but for now it's good)
    */
-  openModal(modal: unknown, editing = false): void {
+  protected openModal(modal: unknown, editing = false): void {
     if (this.stixService.currentType != "extension-definition" && !editing) {
       this.currentModalObject = createCustomObjectDraft();
     }
@@ -1506,11 +1523,10 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
         }
         let windowsValueRef = this.windowsValueDialog.open(WindowsValueDialogComponent, {
           data: windowsValueData,
-          minHeight: "150px",
-          maxHeight: "600px",
-          width: `${window.innerWidth / 1.25}px`,
+          panelClass: "imx-modal",
+          width: "720px",
           position: {
-            top: "200px",
+            top: "5rem",
           },
         });
 
@@ -1604,17 +1620,17 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  getEmailExtensionRefs() {
+  private getEmailExtensionRefs() {
     let result = this.stixService.bundle.objects;
     return result.filter((obj) => obj.type === "email-addr");
   }
 
-  getSocialExtensionRefs() {
+  private getSocialExtensionRefs() {
     let result = this.stixService.bundle.objects;
     return result.filter((obj) => obj.type === "user-account");
   }
 
-  getFilteredModalObjectArray(type: string) {
+  protected getFilteredModalObjectArray(type: string) {
     if (type === "email_address")
       return this.stixService.modalObjectArray.filter(
         (obj) => obj.email_address_ref !== undefined && obj.email_address_ref !== null,
@@ -1630,7 +1646,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     else return [];
   }
 
-  getEmailMessageAllowedRefs() {
+  private getEmailMessageAllowedRefs() {
     let result = this.stixService.bundle.objects;
     return result.filter((obj) => obj.type === "artifact" || obj.type === "file");
   }
@@ -1640,14 +1656,14 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
    *
    * @param index index of the comparison expression in the array to remove
    */
-  removeComparisonExpression(index: number): void {
+  private removeComparisonExpression(index: number): void {
     this.comparisonExpressions.splice(index, 1);
   }
 
   /**
    * Reset stix pattern builder modal for new creation if user selects it again
    */
-  resetStixPatternBuilder(): void {
+  protected resetStixPatternBuilder(): void {
     this.comparisonConstant = null;
     this.comparisonExpressions = [];
     this.currObjectPath = null;
@@ -1666,7 +1682,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Add stix pattern to form/question
    */
-  saveStixPattern(): void {
+  protected saveStixPattern(): void {
     if (!this.selectedStixPatternBuilder) return;
     this.form.controls["pattern"].setValue(
       this.selectedStixPatternBuilder.getDisplayForStixPattern().trim(),
@@ -1675,7 +1691,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.resetStixPatternBuilder();
   }
 
-  updatePropertyNames(objectPath: any): void {
+  private updatePropertyNames(objectPath: any): void {
     this.currObjectPath = objectPath;
     this.setPropertyNames();
     let propertyNames = this.getPropertyNames();
@@ -1685,13 +1701,13 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  typeInBundle() {
+  protected typeInBundle(): boolean {
     return this.currObjectPath
       ? this.bundle.objects.some((x) => x.type === this.currObjectPath?.type)
       : false;
   }
 
-  getBundleObjects() {
+  protected getBundleObjects() {
     let result: StixObject[] = [];
     let objs = this.stixService.bundle.objects.concat(this.stixService.customObjects);
 
@@ -1736,28 +1752,28 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  openTooltipModal(modal: unknown) {
+  private openTooltipModal(modal: unknown): void {
     this.modalRef = this.modalService.open(modal);
   }
 
-  openLargeSubModal(modal: unknown) {
+  private openLargeSubModal(modal: unknown): void {
     this.modalRef = this.modalService.open(modal, { size: "xl" });
   }
 
-  openCustomObjModal(modal: unknown) {
+  private openCustomObjModal(modal: unknown): void {
     this.modalService
       .open(modal, { ariaLabelledBy: "custom-obj-modal-title", windowClass: "custom-obj-modal" })
       .result.finally(() => {});
   }
 
-  closeTooltip() {
+  private closeTooltip(): void {
     this.modalRef.close();
   }
 
   /**
    * Add current object being created in modal to parent
    */
-  isModalAddEnabled(): boolean {
+  protected isModalAddEnabled(): boolean {
     if (this.currentModalObject["body_raw_ref"])
       this.validType(["artifact", "file"], this.currentModalObject["body_raw_ref"], "body_raw_ref");
 
@@ -1790,7 +1806,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return (this.modalEnabled = true);
   }
 
-  addModalObject(_type: string): void {
+  protected addModalObject(_type: string): void {
     if (this.editedModalObject) {
       this.deleteModalObject(this.editedModalObject);
       this.editedModalObject = undefined;
@@ -1831,7 +1847,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.modalEnabled = false;
   }
 
-  editModalObject(currObject: any, modal: any, index: number | null = null): void {
+  protected editModalObject(currObject: any, modal: any, index: number | null = null): void {
     this.currentModalObject = createCustomObjectDraft();
     this.editedModalObject = currObject;
 
@@ -1872,7 +1888,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  deleteModalObject(currObject: any): void {
+  protected deleteModalObject(currObject: any): void {
     this.stixService.modalObjectArray = this.stixService.modalObjectArray.filter(
       (obj) => obj !== currObject,
     );
@@ -1886,7 +1902,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.stixService.contents = this.stixService.contents.filter((obj) => obj !== currObject);
   }
 
-  isEmpty(currObject: any, _arrays?: string[]): boolean {
+  private isEmpty(currObject: any, _arrays?: string[]): boolean {
     for (let prop in currObject) {
       let p = currObject[prop];
       if (
@@ -1905,7 +1921,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Input Validation Functions
    */
-  validType(types: any, currString: string, currObject: string): boolean {
+  private validType(types: any, currString: string, currObject: string): boolean {
     if (currString == "")
       // Does not run on (change) when empty -- DOES NOT WORK
       delete this.modalError[currObject];
@@ -1922,7 +1938,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  getBody_MultipartHeading(curr: any): string {
+  protected getBody_MultipartHeading(curr: any): string {
     let heading = "";
     if (curr["body"]) {
       heading = curr["body"];
@@ -1932,7 +1948,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return heading;
   }
 
-  getIdentityHeading(curr: any, type: string): string {
+  protected getIdentityHeading(curr: any, type: string): string {
     let result = null;
 
     if (type === "email_address") result = this.getObjectById(curr.email_address_ref).value;
@@ -1945,12 +1961,14 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return result;
   }
 
-  getUserAccountHeading(curr: any): string {
+  private getUserAccountHeading(curr: any): string {
     let userAccountObject = this.getObjectById(curr.user_account_ref);
     return userAccountObject.value;
   }
 
-  getExtTypeOpt(options: { key: string; value: string }[]): { key: string; value: string }[] {
+  protected getExtTypeOpt(
+    options: { key: string; value: string }[],
+  ): { key: string; value: string }[] {
     let ret = options;
     if (this.stixService.stringArrays.has(this.question.key)) {
       for (let x of this.stixService.stringArrays.get(this.question.key) ?? []) {
@@ -1963,7 +1981,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return ret;
   }
 
-  addExtensionType(_modal: any): void {
+  protected addExtensionType(_modal: any): void {
     this.currentModalObject = createCustomObjectDraft();
     this.editedModalObject = undefined;
     let currType = this.newString;
@@ -1982,7 +2000,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  isCustomObjAddEnabled(): boolean {
+  protected isCustomObjAddEnabled(): boolean {
     let ret = this.checkType(this.currentModalObject["type"]);
 
     for (let key of Object.keys(this.modalError)) {
@@ -2002,7 +2020,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return ret;
   }
 
-  checkType(currType: string): boolean {
+  private checkType(currType: string): boolean {
     if (currType == undefined || currType == "") {
       delete this.modalError["type"];
       return false;
@@ -2041,7 +2059,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  checkName(currName: string): boolean {
+  private checkName(currName: string): boolean {
     if (currName == undefined || currName == "") {
       delete this.modalError["customName"];
       return false;
@@ -2072,7 +2090,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * String Array/Dict Functions
    */
-  addModalString(currString: string, currArray: string): void {
+  private addModalString(currString: string, currArray: string): void {
     if (Object.hasOwn(this.currentModalObject, currArray)) {
       let newStringArray = stringList(this.currentModalObject[currArray])!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -2084,14 +2102,14 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     if (this.modalProps[currArray] == currString) this.modalProps[currArray] = "";
   }
 
-  deleteModalString(currString: string, currArray: string) {
+  private deleteModalString(currString: string, currArray: string): void {
     let curr = stringList(this.currentModalObject[currArray]);
     curr = curr.filter((obj) => obj !== currString);
     if (curr.length > 0) this.currentModalObject[currArray] = curr;
     else delete this.currentModalObject[currArray];
   }
 
-  addSubModalString(currString: string, _currArray: string): void {
+  protected addSubModalString(currString: string, _currArray: string): void {
     if (this.customProp.customArray.length > 0) {
       let newStringArray = this.customProp.customArray!;
       if (newStringArray.indexOf(currString) == -1) {
@@ -2103,7 +2121,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     if (this.customProp["value"] == currString) this.customProp["value"] = "";
   }
 
-  addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
+  protected addSubModalDictString(currKey: string, currValue: string, _currDict: string): void {
     this.customProp.customDict.set(currKey, currValue);
 
     if (this.customProp["value"] == currValue) {
@@ -2111,18 +2129,18 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
       this.customProp["value"] = "";
     }
   }
-  deleteSubModalDictString(currKey: string, _currDict: string) {
+  protected deleteSubModalDictString(currKey: string, _currDict: string): void {
     this.customProp.customDict.delete(currKey);
   }
 
-  deleteSubModalString(currString: string, _currArray: string) {
+  protected deleteSubModalString(currString: string, _currArray: string): void {
     let curr = this.customProp.customArray;
     curr = curr.filter((obj) => obj !== currString);
     if (curr.length > 0) this.customProp.customArray = curr;
     else this.customProp.customArray = [];
   }
 
-  createProperty(modal?: any): void {
+  private createProperty(modal?: any): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
     if (this.currentModalObject[name]) {
@@ -2155,7 +2173,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  createSubProperty(): void {
+  protected createSubProperty(): void {
     let type = this.customProp["type"];
     let name = this.customProp["name"];
     if (type == "array") {
@@ -2174,16 +2192,17 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.closeTooltip();
   }
 
-  deleteProperty(currString: string): void {
+  private deleteProperty(currString: string): void {
     this.currentModalObject[currString] = undefined;
     this.customStringPropKeys = this.customStringPropKeys.filter((obj) => obj !== currString);
     this.customArrPropKeys = this.customArrPropKeys.filter((obj) => obj !== currString);
   }
 
-  openLanguageModal(editModalObject: any = null, index: number | null = null) {
+  protected openLanguageModal(editModalObject: any = null, index: number | null = null): void {
     this.modalRef = this.modalService.open(ContentsDialogComponent, {
-      ariaLabelledBy: "pattern-builder-modal-title",
-      windowClass: "pattern-builder-modal",
+      ariaLabelledBy: "modal-title",
+      windowClass: "imx-modal",
+      size: "lg",
       backdrop: "static",
       keyboard: false,
     });
@@ -2205,15 +2224,15 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     });
   }
 
-  getContentsDisplay(content: Content): any {
+  protected getContentsDisplay(content: Content): any {
     return JSON.parse(`{ ${content.toString()} }`);
   }
 
-  deleteExpression(
+  protected deleteExpression(
     compExpIndex: number | null = null,
     observationExpIndex: number | null = null,
     patternExpIndex: number | null = null,
-  ) {
+  ): void {
     if (compExpIndex !== null) {
       this.comparisonExpressions.splice(compExpIndex, 1);
     }
@@ -2227,7 +2246,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  disableContinue() {
+  protected disableContinue(): boolean {
     switch (this.page) {
       case 1:
         return this.comparisonExpressions.length === 0 && this.observationExpressions.length === 0;
@@ -2240,7 +2259,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  disableSaveStixPattern() {
+  protected disableSaveStixPattern(): boolean {
     if (this.selectedStixPatternBuilder) {
       if (
         this.selectedStixPatternBuilder.qualifierForDropdown === "START" &&
@@ -2270,7 +2289,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  showSetOperator() {
+  protected showSetOperator(): boolean {
     if (!this.currObjectPath) return false;
     if (
       (this.currObjectPath.type === "ipv4-addr" && this.currPropertyName === "value") ||
@@ -2288,11 +2307,11 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  clickContinue() {
+  protected clickContinue(): void {
     this.selectedStixPatternBuilder = null;
   }
 
-  updateExpressionConstant(_event: unknown, component: StixObject | null = null) {
+  protected updateExpressionConstant(_event: unknown, component: StixObject | null = null): void {
     if (component !== null) this.scoBundleObjectSelected = component;
     this.setPropertyNames();
     let firstPropertyName = this.currPropertyName,
@@ -2324,14 +2343,17 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Get display name from each object either the name or a predefined field/format
    */
-  getObjDisplayName(opt: any): string {
+  protected getObjDisplayName(opt: any): string {
     let displayString = "";
     switch (opt.type) {
       case "malware-analysis":
         return opt.id;
 
       case "artifact":
-        displayString = (opt.url ? opt.url : "") + (opt.payload_bin ? opt.payload_bin : "");
+        if (opt.hashes && Object.keys(opt.hashes).length)
+          displayString =
+            Object.keys(opt.hashes)[0] + ": " + opt.hashes[Object.keys(opt.hashes)[0]];
+        else displayString = opt.url || opt.payload_bin || "";
         break;
 
       case "autonomous-system":
@@ -2466,7 +2488,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Sort bundle objects with the order predefined in STIX_OBJECTS. Custom Objects attached at last.
    */
-  sortBundleObjects() {
+  private sortBundleObjects(): void {
     let objOrder = [];
     for (let stixObj of STIX_OBJECTS) {
       for (let obj of stixObj.objects) objOrder.push(obj.type);
@@ -2478,18 +2500,70 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     });
   }
 
-  questionLabel(question: QuestionBase<unknown>) {
-    if (this.stixService.guidedUI) {
-      let label = question.label;
-      if (label[label.length - 1] === "*") {
-        label = label.slice(0, label.length - 1);
-      }
-      return label;
+  protected questionLabel(question: QuestionBase<unknown>): string {
+    let label = question.label;
+    if (label[label.length - 1] === "*") {
+      label = label.slice(0, label.length - 1);
     }
-    return question.label;
+    return label;
   }
 
-  onChooseFileHandler(event: Event) {
+  // The required "*" is rendered separately (red, after a space) on the non-guided form.
+  protected isRequired(question: QuestionBase<unknown>): boolean {
+    return !this.stixService.guidedUI && question.label.endsWith("*");
+  }
+
+  protected toggleJson(key: string): void {
+    if (this.openJson.has(key)) {
+      this.openJson.delete(key);
+    } else {
+      this.openJson.add(key);
+    }
+  }
+
+  protected isJsonOpen(key: string): boolean {
+    return this.openJson.has(key);
+  }
+
+  // Shared by the imx-autocomplete pickers that replaced the question.options <select>s.
+  protected filterOptions(text: string | null): void {
+    const term = (text ?? "").toString().toLowerCase();
+    this.filteredOptions = (this.question.options ?? []).filter(
+      (opt) => opt.value.toLowerCase().includes(term) || opt.key.toLowerCase().includes(term),
+    );
+  }
+
+  protected readonly displayOption = (key: string | string[]): string => {
+    const value = Array.isArray(key) ? key[0] : key;
+    return this.question.options?.find((opt) => opt.key === value)?.value ?? value ?? "";
+  };
+
+  // Fixed-option pickers keep the [key] shape the old <select multiple> produced;
+  // the models read these values as componentData[key][0].
+  protected selectOption(key: string): void {
+    this.form.get(this.question.key)?.setValue([key]);
+  }
+
+  // Fixed-option pickers: drop typed text that doesn't match an option.
+  protected clearInvalidOption(): void {
+    const ctrl = this.form.get(this.question.key);
+    const value = Array.isArray(ctrl?.value) ? ctrl.value[0] : ctrl?.value;
+    if (!value) return;
+    if (!this.question.options.some((opt) => opt.key === value)) {
+      if (this.question.relString === value) this.question.relString = "";
+      ctrl?.setValue("");
+    } else if (!Array.isArray(ctrl?.value)) {
+      ctrl?.setValue([value]);
+    }
+  }
+
+  // killChain entries are stored as "phase_name: kill_chain_name" (see addKillChain).
+  protected killChainPhase(str: string) {
+    const sep = str.indexOf(": ");
+    return { kill_chain_name: str.slice(sep + 2), phase_name: str.slice(0, sep) };
+  }
+
+  protected onChooseFileHandler(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) return;
     const file = input.files?.[0];
@@ -2515,13 +2589,13 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     reader.readAsText(file, "UTF-8");
   }
 
-  onChooseFieldFileHandler(event: Event) {
+  protected onChooseFieldFileHandler(event: Event): void {
     this.message = "";
     this.isProcessingFile = true;
     setTimeout(() => this.processSelectedFile(event), 0);
   }
 
-  private processSelectedFile(event: Event) {
+  private processSelectedFile(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) {
       this.isProcessingFile = false;
@@ -2637,7 +2711,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return btoa(binary);
   }
 
-  onUploadFieldFile() {
+  protected onUploadFieldFile(): void {
     this.isProcessingFile = true;
     setTimeout(() => {
       this.form.controls[this.question.key].setValue(this.schema);
@@ -2645,11 +2719,21 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }, 0);
   }
 
-  onLoadFieldFile(): void {
+  protected onClearFieldFile(fileInput: HTMLInputElement): void {
+    fileInput.value = "";
+    this.loadedFile = null;
+    this.loadedFileName = "";
+    this.schema = null;
+    this.payload_bin_encoded = null;
+    this.message = "";
+    this.form.controls[this.question.key].setValue("");
+  }
+
+  private onLoadFieldFile(): void {
     this.form.controls[this.question.key].setValue(this.schema);
   }
 
-  updateEncoded(): void {
+  private updateEncoded(): void {
     if (this.newString.length > 0) {
       this.newString = "encoded";
     } else {
@@ -2657,7 +2741,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  onLoadFile(): Promise<any> {
+  protected onLoadFile(): Promise<any> {
     this.message = "";
     const url = this.envService.getConfigObj("extensionSchema", "url") + this.schema?.title + "/";
     const username = this.envService.getConfigObj("extensionSchema", "username");
@@ -2691,7 +2775,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     });
   }
 
-  uploadSchemaErrorHandler(message = "") {
+  private uploadSchemaErrorHandler(message = "") {
     if (message.includes("0 Unknown")) return "certificate not trusted";
     if (message.includes("undefined"))
       return "Your schema is missing a TITLE property. Please double check your file.";
@@ -2705,7 +2789,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   /**
    * Custom Objects - Edit Collection
    */
-  editCollection(currCollection: any, modal: any): void {
+  private editCollection(currCollection: any, modal: any): void {
     let currObj = this.currentModalObject[currCollection];
     this.customProp["name"] = currCollection;
     this.customProp["value"] = "";
@@ -2737,7 +2821,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.openLargeSubModal(modal);
   }
 
-  isMultipart() {
+  protected isMultipart(): void {
     if (this.object_type !== "email-message") return;
 
     this.question.value = this.form.controls["is_multipart"].value;
@@ -2750,41 +2834,46 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  setHashType() {
+  protected setHashType(): void {
     this.question.relString = this.form.controls["hashes"].value;
   }
 
-  inputUpdate(_event: Event) {
+  protected inputUpdate(_event: unknown): void {
     this.checkDuplicates.emit();
   }
 
-  onYearSelected(normalizedYear: Date, questionKey: string): void {
+  protected onYearSelected(normalizedYear: Date, questionKey: string): void {
     const ctrl = this.form.get(questionKey);
     const updated = this.guidedService.applyNewYear(normalizedYear, ctrl?.value || new Date());
     if (updated) ctrl?.setValue(updated);
   }
 
-  ngOnDestroy() {
+  public ngOnDestroy(): void {
     this.ngUnsubscribe.next();
     this.ngUnsubscribe.complete();
   }
 
-  updateTimezone(field: string, timezone: string) {
+  protected updateTimezone(field: string, timezone: string): void {
     this.stixService.timezones[field] = timezone;
   }
 
-  trimLabel(str: string): string {
+  // No stored zone means the time is read in the browser's zone, so show that
+  protected selectedTimezone(field: string): string {
+    return this.stixService.timezones[field] || this.browserTimezone;
+  }
+
+  protected trimLabel(str: string): string {
     if (str.endsWith("*")) return str.substring(0, str.length - 1);
     else return str;
   }
 
-  getHeading(obj: StixObject) {
+  protected getHeading(obj: StixObject): string {
     const type = obj?.extensions?.[this.form.value.id]?.["extension_type"];
     if (type) return obj.id + " (" + type + ")";
     else return obj.id;
   }
 
-  filterText(_type: string) {
+  protected filterText(_type: string): void {
     if (
       this.question instanceof KillChainQuestion ||
       this.question instanceof RelationshipQuestion
@@ -2853,7 +2942,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
   }
 
-  get relationshipOptions(): string[] {
+  protected get relationshipOptions(): string[] {
     if (this.question instanceof RelationshipQuestion) {
       const rawValue = this.question.value;
       const searchValue = (typeof rawValue === "string" ? rawValue : "").toLowerCase().trim();
@@ -2867,7 +2956,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return this.filteredStringArr;
   }
 
-  getPhaseNames(): string[] {
+  protected getPhaseNames(): string[] {
     if (this.stixService.killChainType == "lockheed-martin-cyber-kill-chain") {
       this.defaultStringArr = [
         "reconnaissance",
@@ -2928,7 +3017,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return this.filteredStringArr;
   }
 
-  getObjectById(id: string) {
+  protected getObjectById(id: string) {
     return this.stixService.bundle.objects.find((obj) => obj.id === id);
   }
 }
