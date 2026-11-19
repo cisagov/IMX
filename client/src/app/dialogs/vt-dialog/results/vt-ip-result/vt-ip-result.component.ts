@@ -19,6 +19,8 @@ import {
   formatLastAnalysisDate,
   formatResolutionDate,
   formatWhoisDate,
+  getDetectionBadgeClass,
+  getDetectionBadgeText,
   getDetectionCategory,
   getDetectionDisplayText,
 } from "../../vt-dialog.utils";
@@ -65,6 +67,8 @@ export class VtIpResultComponent {
   protected readonly formatLastAnalysisDate = formatLastAnalysisDate;
   protected readonly formatResolutionDate = formatResolutionDate;
   protected readonly formatWhoisDate = formatWhoisDate;
+  protected readonly getDetectionBadgeClass = getDetectionBadgeClass;
+  protected readonly getDetectionBadgeText = getDetectionBadgeText;
   protected readonly getDetectionCategory = getDetectionCategory;
   protected readonly getDetectionDisplayText = getDetectionDisplayText;
 

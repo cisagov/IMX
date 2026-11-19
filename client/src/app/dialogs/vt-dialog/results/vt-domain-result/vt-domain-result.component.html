@@ -627,21 +627,8 @@
                             @let stats =
                               resolution.attributes.ip_address_last_analysis_stats ||
                               resolution.attributes.host_name_last_analysis_stats;
-                            <span
-                              class="badge"
-                              [ngClass]="{
-                                'bg-danger': stats.malicious > 0,
-                                'bg-warning': stats.suspicious > 0 && stats.malicious === 0,
-                                'bg-success': stats.malicious === 0 && stats.suspicious === 0,
-                              }"
-                            >
-                              {{ stats.malicious || 0 }}/{{
-                                (stats.malicious || 0) +
-                                  (stats.suspicious || 0) +
-                                  (stats.undetected || 0) +
-                                  (stats.harmless || 0)
-                              }}
-                              detections
+                            <span [class]="getDetectionBadgeClass(stats)">
+                              {{ getDetectionBadgeText(stats) }}
                             </span>
                           }
                         </div>
@@ -702,24 +689,11 @@
                           <div class="text-end ms-3">
                             @if (file.attributes?.last_analysis_stats) {
                               <span
-                                class="badge"
-                                [ngClass]="{
-                                  'bg-danger': file.attributes.last_analysis_stats.malicious > 0,
-                                  'bg-warning':
-                                    file.attributes.last_analysis_stats.suspicious > 0 &&
-                                    file.attributes.last_analysis_stats.malicious === 0,
-                                  'bg-success':
-                                    file.attributes.last_analysis_stats.malicious === 0 &&
-                                    file.attributes.last_analysis_stats.suspicious === 0,
-                                }"
+                                [class]="
+                                  getDetectionBadgeClass(file.attributes.last_analysis_stats)
+                                "
                               >
-                                {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
-                                  (file.attributes.last_analysis_stats.malicious || 0) +
-                                    (file.attributes.last_analysis_stats.suspicious || 0) +
-                                    (file.attributes.last_analysis_stats.undetected || 0) +
-                                    (file.attributes.last_analysis_stats.harmless || 0)
-                                }}
-                                detections
+                                {{ getDetectionBadgeText(file.attributes.last_analysis_stats) }}
                               </span>
                             }
                             <div class="text-muted small mt-1">
@@ -771,24 +745,11 @@
                           <div class="text-end ms-3">
                             @if (file.attributes?.last_analysis_stats) {
                               <span
-                                class="badge"
-                                [ngClass]="{
-                                  'bg-danger': file.attributes.last_analysis_stats.malicious > 0,
-                                  'bg-warning':
-                                    file.attributes.last_analysis_stats.suspicious > 0 &&
-                                    file.attributes.last_analysis_stats.malicious === 0,
-                                  'bg-success':
-                                    file.attributes.last_analysis_stats.malicious === 0 &&
-                                    file.attributes.last_analysis_stats.suspicious === 0,
-                                }"
+                                [class]="
+                                  getDetectionBadgeClass(file.attributes.last_analysis_stats)
+                                "
                               >
-                                {{ file.attributes.last_analysis_stats.malicious || 0 }}/{{
-                                  (file.attributes.last_analysis_stats.malicious || 0) +
-                                    (file.attributes.last_analysis_stats.suspicious || 0) +
-                                    (file.attributes.last_analysis_stats.undetected || 0) +
-                                    (file.attributes.last_analysis_stats.harmless || 0)
-                                }}
-                                detections
+                                {{ getDetectionBadgeText(file.attributes.last_analysis_stats) }}
                               </span>
                             }
                             <div class="text-muted small mt-1">
