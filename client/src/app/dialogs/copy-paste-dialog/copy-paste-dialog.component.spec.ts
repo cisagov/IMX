@@ -12,6 +12,8 @@ class IdentifyStixServiceMock {
   postIdentifyStixFile = vi.fn();
   postIdentifyStixChunked = vi.fn();
   validateUploadSize = vi.fn().mockReturnValue(null);
+  maxTextBytes = 250 * 1024 * 1024;
+  maxBinaryBytes = 50 * 1024 * 1024;
   dedupeObjects = vi.fn((objects) => objects);
   groupIocsByType = vi.fn();
   buildIocJson = vi.fn(() => new Blob(["{}"]));

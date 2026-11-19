@@ -24,6 +24,8 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
         "decider": app_settings.config.get("decider", {}),
         "default_identity": app_settings.config.get("default_identity", {}),
         "last_access": await get_and_update_last_access(str(user.get("username"))),
+        "max_text_upload_size": app_settings.max_text_upload_size,
+        "max_upload_size": app_settings.max_upload_size,
         "oidc_provider": app_settings.oidc_provider,
         "oidc_issuer": app_settings.oidc_issuer,
         "tlp_config": app_settings.config.get("tlp_config", {}),

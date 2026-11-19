@@ -262,6 +262,11 @@ class Settings(BaseSettings):
         ge=1,
         description="Maximum multipart form and document upload size in bytes (default 50MB)",
     )
+    max_text_upload_size: int = Field(
+        default=262_144_000,
+        ge=1,
+        description="Maximum text file size in bytes the client uploads to identify-stix in chunks (default 250MB)",
+    )
 
     # --- JSON Configuration File ---
     config_path: str | None = Field(

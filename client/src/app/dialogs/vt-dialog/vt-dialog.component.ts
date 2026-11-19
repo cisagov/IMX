@@ -245,6 +245,14 @@ export class VtDialogComponent {
     private readonly stixFactory: VtStixFactoryService,
   ) {}
 
+  get maxTextMb(): number {
+    return Math.floor(this.identifyStix.maxTextBytes / (1024 * 1024));
+  }
+
+  get maxBinaryMb(): number {
+    return Math.floor(this.identifyStix.maxBinaryBytes / (1024 * 1024));
+  }
+
   ngOnInit(): void {
     this.disableParse = false;
 

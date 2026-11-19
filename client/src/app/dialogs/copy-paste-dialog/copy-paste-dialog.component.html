@@ -60,7 +60,8 @@
             />
           </div>
           <div class="file-extract-hint mt-1">
-            Supported: {{ acceptFileString }} · Max 250 MB (50 MB for PDF/Office/RTF)
+            Supported: {{ acceptFileString }} · Max {{ maxTextMb }} MB ({{ maxBinaryMb }} MB for
+            PDF/Office/RTF)
           </div>
           <div class="file-extract-hint">
             If more than {{ maxObjects.toLocaleString() }} IOCs are found, they'll be downloaded as

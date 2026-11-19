@@ -119,6 +119,14 @@ export class CopyPasteDialogComponent implements OnDestroy {
     private mispStix: MispStixService,
   ) {}
 
+  get maxTextMb(): number {
+    return Math.floor(this.identifyStix.maxTextBytes / (1024 * 1024));
+  }
+
+  get maxBinaryMb(): number {
+    return Math.floor(this.identifyStix.maxBinaryBytes / (1024 * 1024));
+  }
+
   ngOnDestroy(): void {
     this.parseAbort?.abort();
   }

@@ -7,8 +7,6 @@ import { EnvService } from "@app/env-service/env.service";
 })
 export class IdentifyStixService {
   static readonly CHUNK_BYTES = 10 * 1024 * 1024;
-  static readonly MAX_TEXT_BYTES = 250 * 1024 * 1024;
-  static readonly MAX_BINARY_BYTES = 50 * 1024 * 1024;
   static readonly BINARY_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "rtf"];
   static readonly MAX_OBJECTS = 5000;
 
@@ -23,6 +21,14 @@ export class IdentifyStixService {
     private httpClient: HttpClient,
     private envService: EnvService,
   ) {}
+
+  get maxTextBytes(): number {
+    return this.envService.getConfig("max_text_upload_size") ?? 250 * 1024 * 1024;
+  }
+
+  get maxBinaryBytes(): number {
+    return this.envService.getConfig("max_upload_size") ?? 50 * 1024 * 1024;
+  }
 
   private identifyError(error: unknown): unknown {
     if (error instanceof HttpErrorResponse && typeof error.error?.message === "string") {
@@ -71,9 +77,7 @@ export class IdentifyStixService {
   validateUploadSize(file: File): string | null {
     const postfix = file.name.split(".").at(-1)?.toLowerCase() ?? "";
     const isBinary = IdentifyStixService.BINARY_EXTENSIONS.includes(postfix);
-    const max = isBinary
-      ? IdentifyStixService.MAX_BINARY_BYTES
-      : IdentifyStixService.MAX_TEXT_BYTES;
+    const max = isBinary ? this.maxBinaryBytes : this.maxTextBytes;
 
     if (file.size <= max) return null;
 

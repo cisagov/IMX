@@ -8,8 +8,10 @@ import { IdentifyStixService } from "./identify-stix.service";
 describe("IdentifyStixService", () => {
   let service: IdentifyStixService;
   let http: HttpTestingController;
+  let config: Record<string, unknown>;
 
   beforeEach(() => {
+    config = {};
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -18,6 +20,7 @@ describe("IdentifyStixService", () => {
           provide: EnvService,
           useValue: {
             imxServerUrl: "http://localhost:8080",
+            getConfig: (field: string) => config[field],
           },
         },
       ],
@@ -106,21 +109,27 @@ describe("IdentifyStixService", () => {
     };
 
     it("allows files at the limit for their type", () => {
-      expect(
-        service.validateUploadSize(fileOfSize("a.log", IdentifyStixService.MAX_TEXT_BYTES)),
-      ).toBeNull();
-      expect(
-        service.validateUploadSize(fileOfSize("a.PDF", IdentifyStixService.MAX_BINARY_BYTES)),
-      ).toBeNull();
+      expect(service.validateUploadSize(fileOfSize("a.log", service.maxTextBytes))).toBeNull();
+      expect(service.validateUploadSize(fileOfSize("a.PDF", service.maxBinaryBytes))).toBeNull();
     });
 
     it("rejects files over the limit for their type", () => {
-      expect(
-        service.validateUploadSize(fileOfSize("a.txt", IdentifyStixService.MAX_TEXT_BYTES + 1)),
-      ).toBe("a.txt is 251 MB. The maximum for text files is 250 MB.");
-      expect(
-        service.validateUploadSize(fileOfSize("a.docx", IdentifyStixService.MAX_BINARY_BYTES + 1)),
-      ).toBe("a.docx is 51 MB. The maximum for PDF/Office/RTF files is 50 MB.");
+      expect(service.validateUploadSize(fileOfSize("a.txt", service.maxTextBytes + 1))).toBe(
+        "a.txt is 251 MB. The maximum for text files is 250 MB.",
+      );
+      expect(service.validateUploadSize(fileOfSize("a.docx", service.maxBinaryBytes + 1))).toBe(
+        "a.docx is 51 MB. The maximum for PDF/Office/RTF files is 50 MB.",
+      );
+    });
+
+    it("uses the limits from the server config", () => {
+      config = { max_text_upload_size: 100 * 1024 * 1024, max_upload_size: 20 * 1024 * 1024 };
+      expect(service.validateUploadSize(fileOfSize("a.txt", 100 * 1024 * 1024 + 1))).toBe(
+        "a.txt is 101 MB. The maximum for text files is 100 MB.",
+      );
+      expect(service.validateUploadSize(fileOfSize("a.pdf", 20 * 1024 * 1024 + 1))).toBe(
+        "a.pdf is 21 MB. The maximum for PDF/Office/RTF files is 20 MB.",
+      );
     });
   });
 
