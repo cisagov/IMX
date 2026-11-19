@@ -44,7 +44,7 @@ def test_database_transport_failures_preserve_error_contract(monkeypatch, client
 
 @pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
 @pytest.mark.parametrize("allow_empty", [False, True])
-@pytest.mark.parametrize("status_code", [404, 503])
+@pytest.mark.parametrize("status_code", [401, 403, 404, 503])
 def test_missing_index_is_optional_only_for_requested_searches(monkeypatch, client_type, allow_empty, status_code):
     def respond(request):
         return httpx.Response(status_code, json={"error": "Index unavailable"})
