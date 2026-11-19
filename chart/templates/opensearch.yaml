@@ -66,8 +66,6 @@ spec:
           imagePullPolicy: "{{ .Values.opensearch.imagePullPolicy }}"
 
           env:
-            - name: DISABLE_SECURITY_PLUGIN
-              value: {{ .Values.opensearch.pluginsSecurityDisabled | quote }}
             - name: discovery.type
               value: {{ .Values.opensearch.discoveryType | quote }}
 

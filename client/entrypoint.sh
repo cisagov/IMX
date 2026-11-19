@@ -1,18 +1,23 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+
+# Ensure writable runtime directories exist (Kubernetes emptyDir mounts start empty).
+mkdir -p /tmp/nginx/client /tmp/nginx/proxy /tmp/nginx/fastcgi /tmp/nginx/uwsgi /tmp/nginx/scgi
+mkdir -p /etc/nginx/conf.d/optional
 
 # Use the container's resolver by default (Docker and Kubernetes differ).
 NGINX_RESOLVER=${NGINX_RESOLVER:-$(awk '/^nameserver / { print $2; exit }' /etc/resolv.conf)}
 export NGINX_RESOLVER
 
-# Substitute only deployment variables; preserve nginx variables.
-envsubst '${NGINX_RESOLVER}' < /usr/local/openresty/nginx/conf/nginx.conf.template > /usr/local/openresty/nginx/conf/nginx.conf
-envsubst '${NGINX_RESOLVER}' < /etc/nginx/conf.d/oidc.conf.template > /etc/nginx/conf.d/oidc.conf
+# Render runtime configs from read-only templates into writable /etc/nginx/conf.d
+envsubst '${NGINX_RESOLVER}' < /etc/nginx/templates/oidc.conf.template > /etc/nginx/conf.d/oidc.conf
 
-if [[ -v DASHBOARD_REVERSE_PROXY && "$DASHBOARD_REVERSE_PROXY" == "true" ]]; then
+if [[ "${DASHBOARD_REVERSE_PROXY:-}" == "true" ]]; then
     echo "Adding dashboards.conf"
-    mv /etc/nginx/oidc/dashboards.conf.template /etc/nginx/oidc/dashboards.conf
+    cp /etc/nginx/templates/dashboards.conf.template /etc/nginx/conf.d/optional/dashboards.conf
+else
+    rm -f /etc/nginx/conf.d/optional/dashboards.conf
 fi
 
-# Execute the command (nginx) as the non-root user
-exec /usr/local/openresty/bin/openresty -g "daemon off;"
+# Start OpenResty using the static read-only main config
+exec /usr/local/openresty/bin/openresty -c /etc/nginx/nginx.conf -g "daemon off;"
