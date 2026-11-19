@@ -1,12 +1,11 @@
 """Outbound Analyst1 REST calls. ``a1_url`` is the API base, e.g. ``https://host/api/1_0/``."""
 
-import time
 from urllib.parse import quote
 
 import httpx
 from fastapi import HTTPException
 
-from logger import log_api
+from api.http import request
 from startup.env import Settings
 
 # Guards against a misbehaving upstream that keeps reporting more pages.
@@ -21,37 +20,11 @@ def _path_id(value: str) -> str:
 async def _request(path: str, settings: Settings, params: dict | None = None) -> dict:
     url = f"{settings.a1_url.rstrip('/')}/{path}"
     auth = httpx.BasicAuth(settings.a1_user, settings.a1_pass.get_secret_value())
+    headers = {"accept": "application/json"}
 
-    start_time: float = time.perf_counter()
-    status_code: int = 0
-    message: str = ""
-    async with httpx.AsyncClient(verify=settings.a1_ssl, timeout=30) as client:
-        try:
-            response: httpx.Response = await client.get(
-                url, auth=auth, params=params, headers={"accept": "application/json"}
-            )
-            status_code = response.status_code
-            response.raise_for_status()
-
-            return response.json()
-        except httpx.RequestError as exc:
-            message = str(exc) or "HTTP request error"
-            status_code = 502
-            raise HTTPException(status_code=502, detail="An error occurred while contacting Analyst1") from exc
-        except httpx.HTTPStatusError as exc:
-            message = str(exc)
-            status_code = exc.response.status_code
-            if status_code == 404:
-                raise HTTPException(status_code=404, detail="Resource not found in Analyst1") from exc
-            if status_code in (401, 403):
-                raise HTTPException(status_code=403, detail="Analyst1 denied access to this resource") from exc
-            raise HTTPException(status_code=502, detail="An error occurred while contacting Analyst1") from exc
-        except ValueError as exc:
-            message = "Analyst1 returned a non-JSON response"
-            raise HTTPException(status_code=502, detail=message) from exc
-        finally:
-            duration: float = (time.perf_counter() - start_time) * 1000
-            log_api(method="get", url=url, status_code=status_code, duration_ms=duration, message=message)
+    return await request(
+        method="get", url=url, auth=auth, verify=settings.a1_ssl, headers=headers, params=params, timeout=30.0
+    )
 
 
 async def search_evidence(settings: Settings, search_term: str, page: int, page_size: int) -> dict:
@@ -103,3 +76,12 @@ async def get_evidence_indicators(settings: Settings, evidence_id: str, tolerate
             break
         page += 1
     return results
+
+
+async def a1_healthcheck(app_settings: Settings) -> int:
+    path: str = ""
+    try:
+        await _request(path, app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500

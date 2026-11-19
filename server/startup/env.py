@@ -118,6 +118,11 @@ class Settings(BaseSettings):
         ge=1,
         description="Interval in seconds for the heartbeat cron job",
     )
+    cron_healthcheck_interval: int = Field(
+        default=3600,
+        ge=1,
+        description="Interval in seconds for the healthcheck cron job",
+    )
 
     # --- Database Configuration ---
     db: Literal["elasticsearch", "opensearch"] = Field(
@@ -236,9 +241,13 @@ class Settings(BaseSettings):
         default="",
         description="Base URL for the dashboard",
     )
-    smtp_to: str = Field(
+    smtp_user: str = Field(
         default="",
-        description="Base URL for the dashboard",
+        description="Username for smtp authentication",
+    )
+    smtp_pass: SecretStr = Field(
+        default=SecretStr(""),
+        description="Password for smtp authentication",
     )
 
     # --- Payload / Request Size Limits ---
@@ -270,6 +279,20 @@ class Settings(BaseSettings):
     config: dict[str, Any] = Field(
         default_factory=dict,
         description="Arbitrary nested custom configuration loaded from config.json",
+    )
+
+    # --- Healthcheck Configuration ---
+    healthcheck_enabled: bool = Field(
+        default=True,
+        description="Whether healthchecks are enabled",
+    )
+    healthcheck_email: bool = Field(
+        default=False,
+        description="Whether to alert on healthcheck failure",
+    )
+    healthcheck_to: str | None = Field(
+        default=None,
+        description="String of email addresses to send email to if healthcheck_email enabled",
     )
 
     model_config = SettingsConfigDict(
