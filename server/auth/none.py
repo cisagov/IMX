@@ -10,3 +10,7 @@ async def authenticate(request: Request, settings: Settings) -> dict:
         "roles": ["imx-admin"],
         "auth_mode": "none",
     }
+
+
+async def check(app_settings: Settings) -> int:
+    return 0

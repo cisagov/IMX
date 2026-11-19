@@ -13,6 +13,7 @@ dependencies = [
   "misp-stix>=2026.4.28",
   "stix2>=3.0.2",
   "pypdf[crypto]>=6.19",
+  "aiosmtplib>=5.1.3",
   "defusedxml>=0.7.1",
   "striprtf>=0.0.29",
   "xlrd>=2.0.2",

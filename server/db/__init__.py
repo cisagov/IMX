@@ -1,9 +1,12 @@
+import logging
 from typing import Any
 
 from startup.env import get_settings
 
 from .elasticsearch import _client as _elasticsearch_client
 from .opensearch import _client as _opensearch_client
+
+_logger = logging.getLogger("imx.console")
 
 
 def _get_db() -> Any:
@@ -20,8 +23,14 @@ async def aggregate_docs(index: str, user: str) -> dict[str, Any]:
     return await _get_db().aggregate_docs(index, user)
 
 
-async def check() -> Any:
-    return await _get_db().check()
+async def db_healthcheck() -> int:
+    try:
+        await _get_db().check()
+        _logger.debug("SUCCESS Healthcheck: DB")
+        return 200
+    except:  # noqa: E722
+        _logger.debug("FAIL Healthcheck: DB")
+        return 500
 
 
 async def create_index(index: str) -> Any:
