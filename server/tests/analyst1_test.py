@@ -241,7 +241,7 @@ def test_get_stix_one_legacy_request_errors(a1_client: TestClient, body: dict, s
 def test_get_stix_one_upstream_failure_is_500(a1_client: TestClient) -> None:
     resp = a1_client.post("/a1/stix-one", json={"evPkgs": [{"evID": 999, "indIDs": []}]})
     assert resp.status_code == 500
-    assert resp.json()["message"] == "Resource not found in Analyst1"
+    assert resp.json()["message"] == "Resource not found at: https://a1.example/api/1_0/evidence/999"
 
 
 def test_get_stix_one_disabled_is_503() -> None:

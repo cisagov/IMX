@@ -1,12 +1,10 @@
-import time
 from datetime import UTC, datetime
 from typing import Any, Literal, overload
 
 import httpx
-from fastapi import HTTPException
 from pydantic import BaseModel
 
-from logger import log_db
+from db.http import request
 from startup.env import settings
 
 
@@ -31,7 +29,7 @@ class AggregateDocsResponse(BaseModel):
 class ElasticSearchClient:
     def __init__(self):
         self._base_url = settings.db_url
-        self._auth = (
+        self._auth: httpx.Auth = httpx.BasicAuth(
             settings.db_user,
             settings.db_pass.get_secret_value(),
         )
@@ -65,43 +63,16 @@ class ElasticSearchClient:
         allow_empty: bool | None = False,
     ) -> dict | None:
         url = f"{self._base_url.rstrip('/')}/{path.lstrip('/')}"
-        start_time: float = time.perf_counter()
-        status_code: int = 0
-        message: str = ""
-        async with httpx.AsyncClient() as client:
-            try:
-                response: httpx.Response = await client.request(
-                    method=method,
-                    url=url,
-                    headers={"Content-Type": "application/json"},
-                    auth=self._auth,
-                    params=params,
-                    json=json_data,
-                )
-                status_code: int = response.status_code
-                response.raise_for_status()
-
-                return response.json()
-            except httpx.RequestError as exc:
-                message: str = str(exc) or "HTTP request error"
-                status_code: int = 500
-                raise HTTPException(status_code=500, detail=f"An error occurred while requesting {exc.request.url!r}.")
-            except httpx.HTTPStatusError as exc:
-                message: str = exc.response.text
-                status_code: int = exc.response.status_code
-                messageIsEmptyString: str = "@created_timestamp"
-
-                if exc.response.status_code == 404 or messageIsEmptyString in message:
-                    if allow_empty:
-                        return None
-                    raise HTTPException(status_code=404, detail="Resource not found.")
-                raise HTTPException(
-                    status_code=exc.response.status_code,
-                    detail=f"An error occurred while requesting {exc.request.url!r}.",
-                )
-            finally:
-                duration: float = (time.perf_counter() - start_time) * 1000
-                log_db(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
+        headers = {"Content-Type": "application/json"}
+        return await request(
+            method=method,
+            url=url,
+            headers=headers,
+            auth=self._auth,
+            params=params,
+            json=json_data,
+            allow_empty=allow_empty,
+        )
 
     async def check(self) -> dict:
         return await self._request("GET", "")

@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 import ssl
@@ -17,7 +18,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from jwt.algorithms import RSAAlgorithm
 
-from api.oidc import get_jwks_client
+from api.oidc import _create_jwks_client, get_jwks_client
 
 pytestmark = pytest.mark.unit
 
@@ -116,12 +117,12 @@ def provider(tmp_path, monkeypatch):
     monkeypatch.setattr(httpx, "Client", lambda **kwargs: client_factory(sync_client, **kwargs))
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: client_factory(async_client, **kwargs))
     monkeypatch.setattr("urllib.request.HTTPSHandler.https_open", https_open)
-    get_jwks_client.cache_clear()
+    _create_jwks_client.cache_clear()
     yield state
-    get_jwks_client.cache_clear()
+    _create_jwks_client.cache_clear()
 
 
 def test_oidc_missing_discovery_uses_verified_legacy_keys(provider):
     provider["status"] = 404
-    assert get_jwks_client(_ISSUER).get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
+    assert asyncio.run(get_jwks_client(_ISSUER)).get_signing_key_from_jwt(provider["token"]).key_id == "test-key"
     assert provider["key_requests"] == [f"{_ISSUER}/.well-known/jwks.json"]

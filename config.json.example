@@ -4,6 +4,8 @@
       "url": "http://localhost:9443",
       "ssl": false,
       "auth": "oidc",
+      "auth_ssl": true,
+      "issuer": "",
       "client": "imx",
       "secret": "",
       "api_version": "v2.1-os",
