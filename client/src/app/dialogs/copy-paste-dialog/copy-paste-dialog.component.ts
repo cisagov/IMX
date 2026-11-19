@@ -19,7 +19,7 @@ import { HttpHeaders } from "@angular/common/http";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { EnvService } from "@app/env-service/env.service";
 import { toApiError } from "@app/types/api";
-import { isStixObject } from "@app/types/stix";
+import { isStixObject, type StixObject } from "@app/types/stix";
 
 @Component({
   selector: "app-copy-paste-dialog",
@@ -29,40 +29,40 @@ import { isStixObject } from "@app/types/stix";
   standalone: false,
 })
 export class CopyPasteDialogComponent implements OnDestroy {
-  faBan = faBan;
-  faCheck = faCheck;
-  faPlay = faPlay;
-  faArrowLeft = faArrowLeft;
-  faFileImport = faFileImport;
-  faFileUpload = faFileUpload;
-  faAngleUp = faAngleUp;
-  faCheckCircle = faCheckCircle;
-  faExclamationTriangle = faExclamationTriangle;
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faPlay = faPlay;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faFileImport = faFileImport;
+  protected readonly faFileUpload = faFileUpload;
+  protected readonly faAngleUp = faAngleUp;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  textBody: string = "";
-  mispBody: string = "";
+  protected textBody: string = "";
+  protected mispBody: string = "";
 
-  isParsed: boolean = false;
-  isConfirm: boolean = false;
-  selectAll: boolean = false;
-  parsedObjects: any = {};
-  allObjects: any[] = [];
-  selectedObjects = new Set<string>();
-  showId: string = "";
-  activeTab = "jsonViewer";
-  isLoading: boolean = false;
+  protected isParsed: boolean = false;
+  protected isConfirm: boolean = false;
+  protected selectAll: boolean = false;
+  protected parsedObjects: Record<string, StixObject[]> = {};
+  private allObjects: StixObject[] = [];
+  private selectedObjects = new Set<string>();
+  protected showId: string = "";
+  protected activeTab = "jsonViewer";
+  protected isLoading: boolean = false;
 
-  imxServerConnectionError: string = "";
+  private imxServerConnectionError: string = "";
 
-  tab: string = "copy-paste";
-  targetFile?: File;
-  formData = new FormData();
-  filePassword = "";
-  passwordRequired = false;
+  protected tab: string = "copy-paste";
+  protected targetFile?: File;
+  private formData = new FormData();
+  protected filePassword = "";
+  protected passwordRequired = false;
 
-  selectedFile = undefined;
-  selectedFiles: File[] = [];
-  acceptFileTypes = [
+  protected selectedFile: File | undefined = undefined;
+  private selectedFiles: File[] = [];
+  private readonly acceptFileTypes = [
     ".json",
     ".txt",
     ".log",
@@ -76,21 +76,25 @@ export class CopyPasteDialogComponent implements OnDestroy {
     ".xlsx",
     ".rtf",
   ];
-  acceptFileString = this.acceptFileTypes.join(",");
-  uploadMessage = "";
-  uploadError = "";
-  largeResult: { fileName: string; total: number; counts: [string, number][]; blob: Blob } | null =
-    null;
-  maxObjects = IdentifyStixService.MAX_OBJECTS;
-  parseProgress: number | null = null;
+  protected readonly acceptFileString = this.acceptFileTypes.join(",");
+  protected uploadMessage = "";
+  protected uploadError = "";
+  protected largeResult: {
+    fileName: string;
+    total: number;
+    counts: [string, number][];
+    blob: Blob;
+  } | null = null;
+  protected readonly maxObjects = IdentifyStixService.MAX_OBJECTS;
+  protected parseProgress: number | null = null;
   private parseAbort: AbortController | null = null;
 
-  tempBundle = new Bundle([]);
-  disableParse = true;
+  private tempBundle = new Bundle([]);
+  protected disableParse = true;
 
-  collapsedCategories: Set<string> = new Set();
+  private readonly collapsedCategories: Set<string> = new Set();
 
-  objects2DArray = [
+  protected readonly objects2DArray = [
     ["artifact", "Artifact"],
     ["autonomous-system", "Autonomous System"],
     ["directory", "Directory"],
@@ -111,35 +115,35 @@ export class CopyPasteDialogComponent implements OnDestroy {
   ];
 
   constructor(
-    public activeModal: NgbActiveModal,
-    private identifyStix: IdentifyStixService,
-    private stixService: StixService,
-    private announcementService: AnnouncementService,
-    private envService: EnvService,
-    private mispStix: MispStixService,
+    private readonly activeModal: NgbActiveModal,
+    private readonly identifyStix: IdentifyStixService,
+    private readonly stixService: StixService,
+    private readonly announcementService: AnnouncementService,
+    private readonly envService: EnvService,
+    private readonly mispStix: MispStixService,
   ) {}
 
-  get maxTextMb(): number {
+  protected get maxTextMb(): number {
     return Math.floor(this.identifyStix.maxTextBytes / (1024 * 1024));
   }
 
-  get maxBinaryMb(): number {
+  protected get maxBinaryMb(): number {
     return Math.floor(this.identifyStix.maxBinaryBytes / (1024 * 1024));
   }
 
-  ngOnDestroy(): void {
+  public ngOnDestroy(): void {
     this.parseAbort?.abort();
   }
 
-  onNoClick(): void {
+  private onNoClick(): void {
     this.activeModal.dismiss();
   }
 
-  onX(): void {
+  protected onX(): void {
     this.activeModal.dismiss();
   }
 
-  setTab(tab: string) {
+  protected setTab(tab: string): void {
     this.tab = tab;
     if (tab !== "upload-file") this.filePassword = "";
 
@@ -173,12 +177,12 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  onBack(): void {
+  protected onBack(): void {
     if (this.isParsed && this.isConfirm) this.isConfirm = false;
     else if (this.isParsed) this.isParsed = false;
   }
 
-  textBodyChange() {
+  protected textBodyChange(): void {
     switch (this.tab) {
       case "copy-paste":
         if (this.textBody === "") {
@@ -204,7 +208,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  onFileChanged(event: Event) {
+  protected onFileChanged(event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
     this.passwordRequired = false;
@@ -238,7 +242,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  async onParse(): Promise<void> {
+  protected async onParse(): Promise<void> {
     this.selectAll = false;
     this.parsedObjects = {};
     this.allObjects = [];
@@ -371,7 +375,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  showLargeResult(iocsByType: Map<string, Map<string, any>>, sourceName: string) {
+  private showLargeResult(iocsByType: Map<string, Map<string, any>>, sourceName: string): void {
     const counts: [string, number][] = [...iocsByType].map(([type, entries]) => [
       type,
       entries.size,
@@ -385,7 +389,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     this.downloadLargeResult();
   }
 
-  downloadLargeResult() {
+  protected downloadLargeResult(): void {
     if (!this.largeResult) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(this.largeResult.blob);
@@ -394,12 +398,12 @@ export class CopyPasteDialogComponent implements OnDestroy {
     URL.revokeObjectURL(a.href);
   }
 
-  getTypeLabel(type: string): string {
+  protected getTypeLabel(type: string): string {
     const match = this.objects2DArray.find((map) => map[0] === type);
     return match ? match[1] : type;
   }
 
-  onConfirm() {
+  protected onConfirm(): void {
     let temp = this.allObjects.filter((obj) => this.selectedObjects.has(obj.id));
 
     this.tempBundle = new Bundle(temp);
@@ -407,15 +411,15 @@ export class CopyPasteDialogComponent implements OnDestroy {
     this.isConfirm = true;
   }
 
-  getStixPreview() {
+  protected getStixPreview(): Bundle {
     return this.tempBundle;
   }
 
-  onAddToBundle(): void {
+  protected onAddToBundle(): void {
     this.activeModal.close({ selectedObjects: this.tempBundle });
   }
 
-  updateSelectAll() {
+  protected updateSelectAll(): void {
     this.selectedObjects = new Set<string>();
 
     if (this.selectAll === false) {
@@ -428,7 +432,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     else this.selectAll = true;
   }
 
-  updateSelectedObjects(id: string) {
+  protected updateSelectedObjects(id: string): void {
     if (this.selectedObjects.has(id)) this.selectedObjects.delete(id);
     else this.selectedObjects.add(id);
 
@@ -439,15 +443,15 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  getSelected(id: string) {
+  protected getSelected(id: string): boolean {
     return this.selectedObjects.has(id);
   }
 
-  isCategorySelected(type: string): boolean {
-    return this.parsedObjects[type].every((obj: any) => this.selectedObjects.has(obj.id));
+  protected isCategorySelected(type: string): boolean {
+    return this.parsedObjects[type].every((obj) => this.selectedObjects.has(obj.id));
   }
 
-  toggleCategorySelection(type: string) {
+  protected toggleCategorySelection(type: string): void {
     const select = !this.isCategorySelected(type);
     for (let obj of this.parsedObjects[type]) {
       if (select) this.selectedObjects.add(obj.id);
@@ -457,7 +461,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     this.selectAll = this.allObjects.length === this.selectedObjects.size;
   }
 
-  toggleCategory(key: string) {
+  protected toggleCategory(key: string): void {
     if (this.collapsedCategories.has(key)) {
       this.collapsedCategories.delete(key);
     } else {
@@ -465,11 +469,11 @@ export class CopyPasteDialogComponent implements OnDestroy {
     }
   }
 
-  isCategoryCollapsed(key: string): boolean {
+  protected isCategoryCollapsed(key: string): boolean {
     return this.collapsedCategories.has(key);
   }
 
-  changeShow(id: string) {
+  protected changeShow(id: string): void {
     if (this.showId === id) {
       this.showId = "";
       return;
@@ -478,7 +482,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     this.showId = id;
   }
 
-  getComponentDisplay(component: any): string {
+  protected getComponentDisplay(component: any): string {
     if (component.type) {
       let componentDisplay = "";
       switch (component.type) {
@@ -584,7 +588,7 @@ export class CopyPasteDialogComponent implements OnDestroy {
     } else return component.name ? component.name : "<NO NAME>";
   }
 
-  headers = new HttpHeaders({
+  private readonly headers = new HttpHeaders({
     "Content-Type": "application/json",
   });
 }

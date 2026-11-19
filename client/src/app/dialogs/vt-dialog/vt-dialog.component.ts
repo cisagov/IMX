@@ -1,6 +1,7 @@
 import type { StixObject } from "../../types/stix";
 import {
   Component,
+  OnInit,
   Inject,
   Optional,
   Input,
@@ -89,7 +90,7 @@ export interface VtDataInput {}
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ["./vt-dialog.component.css", "./results/vt-results.css"],
 })
-export class VtDialogComponent {
+export class VtDialogComponent implements OnInit {
   @Input() mode: "standalone" | "embedded" = "standalone";
   @Input() preloadIndicator: string = "";
   @Input() preloadType: "hash" | "ip" | "domain" | "url" | null = null;
@@ -245,15 +246,15 @@ export class VtDialogComponent {
     private readonly stixFactory: VtStixFactoryService,
   ) {}
 
-  get maxTextMb(): number {
+  protected get maxTextMb(): number {
     return Math.floor(this.identifyStix.maxTextBytes / (1024 * 1024));
   }
 
-  get maxBinaryMb(): number {
+  protected get maxBinaryMb(): number {
     return Math.floor(this.identifyStix.maxBinaryBytes / (1024 * 1024));
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.disableParse = false;
 
     this.placeholderTextarea =
@@ -360,7 +361,7 @@ export class VtDialogComponent {
     }
   }
 
-  protected textBodyChange() {
+  protected textBodyChange(): void {
     if (this.textBody === "") {
       this.disableParse = true;
     } else {
@@ -368,7 +369,7 @@ export class VtDialogComponent {
     }
   }
 
-  protected onFileChanged(event: Event) {
+  protected onFileChanged(event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
     this.passwordRequired = false;
@@ -994,7 +995,7 @@ export class VtDialogComponent {
     }
   }
 
-  protected onConfirm() {
+  protected onConfirm(): void {
     let temp = [];
 
     for (let id of this.selectedObjects) {
@@ -1013,7 +1014,7 @@ export class VtDialogComponent {
     this.onAddToBundle();
   }
 
-  protected getStixPreview() {
+  protected getStixPreview(): Bundle {
     return this.tempBundle;
   }
 
@@ -1025,7 +1026,7 @@ export class VtDialogComponent {
     }
   }
 
-  protected updateSelectAll() {
+  protected updateSelectAll(): void {
     this.selectedObjects = [];
 
     if (this.selectAll === false) {
@@ -1044,7 +1045,7 @@ export class VtDialogComponent {
     this.rebuildGroupedView();
   }
 
-  protected updateSelectedObjects(id: string) {
+  protected updateSelectedObjects(id: string): void {
     let found = false;
 
     let i = this.selectedObjects.indexOf(id);
@@ -1234,7 +1235,7 @@ export class VtDialogComponent {
     this.selectAll = this.allObjects.length === this.selectedObjects.length;
   }
 
-  private getSelected(id: string) {
+  private getSelected(id: string): boolean {
     return this.selectedObjects?.includes(id);
   }
 
@@ -2283,7 +2284,7 @@ export class VtDialogComponent {
 
   /** Downloads the raw VT JSON ("vt") or a STIX bundle of the indicator's objects ("stix"),
    *  including objects the user unchecked. */
-  protected async download(kind: ResultKind, value: string, type: "vt" | "stix") {
+  protected async download(kind: ResultKind, value: string, type: "vt" | "stix"): Promise<void> {
     const name = kind === "url" ? getUrlHostname(this.vtResultsByUrl.get(value)) || "url" : value;
     const files = [];
 
@@ -2345,7 +2346,10 @@ export class VtDialogComponent {
     }[kind];
   }
 
-  private async downloadFiles(files: { data: BlobPart; name: string }[], _name: unknown) {
+  private async downloadFiles(
+    files: { data: BlobPart; name: string }[],
+    _name: unknown,
+  ): Promise<void> {
     files.forEach((file: { data: BlobPart; name: string }) => {
       const blob = new Blob([file.data], { type: "application/json" });
       const url = window.URL.createObjectURL(blob);

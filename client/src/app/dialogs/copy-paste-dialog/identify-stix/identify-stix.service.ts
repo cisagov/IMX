@@ -6,27 +6,27 @@ import { EnvService } from "@app/env-service/env.service";
   providedIn: "root",
 })
 export class IdentifyStixService {
-  static readonly CHUNK_BYTES = 10 * 1024 * 1024;
-  static readonly BINARY_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "rtf"];
-  static readonly MAX_OBJECTS = 5000;
+  private static readonly CHUNK_BYTES = 10 * 1024 * 1024;
+  private static readonly BINARY_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "rtf"];
+  public static readonly MAX_OBJECTS = 5000;
 
-  imxServerUrl = this.envService.imxServerUrl;
-  headers = new HttpHeaders({});
+  private readonly imxServerUrl = this.envService.imxServerUrl;
+  private headers = new HttpHeaders({});
 
-  postPath = "/identify-stix";
-  postPathVt = "/identify-stix-vt";
-  postFilePath = "/identify-stix-file";
+  private readonly postPath = "/identify-stix";
+  private readonly postPathVt = "/identify-stix-vt";
+  private readonly postFilePath = "/identify-stix-file";
 
   constructor(
-    private httpClient: HttpClient,
-    private envService: EnvService,
+    private readonly httpClient: HttpClient,
+    private readonly envService: EnvService,
   ) {}
 
-  get maxTextBytes(): number {
+  public get maxTextBytes(): number {
     return this.envService.getConfig("max_text_upload_size") ?? 250 * 1024 * 1024;
   }
 
-  get maxBinaryBytes(): number {
+  public get maxBinaryBytes(): number {
     return this.envService.getConfig("max_upload_size") ?? 50 * 1024 * 1024;
   }
 
@@ -37,9 +37,9 @@ export class IdentifyStixService {
     return error;
   }
 
-  async postIdentifyStix(text: string, signal?: AbortSignal) {
+  public async postIdentifyStix(text: string, signal?: AbortSignal): Promise<unknown> {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body = {
+    const body = {
       text: text,
     };
 
@@ -69,12 +69,12 @@ export class IdentifyStixService {
    * True when a file upload failed because the document is encrypted and needs a (correct) password.
    * The server reports this only through its error message, e.g. "This PDF is encrypted; supply its password."
    */
-  static isPasswordError(message: string): boolean {
+  public static isPasswordError(message: string): boolean {
     return /password/i.test(message);
   }
 
   /** Returns an error message if the file is over the upload limit for its type, otherwise null. */
-  validateUploadSize(file: File): string | null {
+  public validateUploadSize(file: File): string | null {
     const postfix = file.name.split(".").at(-1)?.toLowerCase() ?? "";
     const isBinary = IdentifyStixService.BINARY_EXTENSIONS.includes(postfix);
     const max = isBinary ? this.maxBinaryBytes : this.maxTextBytes;
@@ -94,7 +94,7 @@ export class IdentifyStixService {
    * (see groupIocsByType) and returns { overLimit: true, iocsByType }. Returns the first error result if
    * any chunk fails, or { aborted: true } if the signal is aborted.
    */
-  async postIdentifyStixChunked(
+  public async postIdentifyStixChunked(
     file: File,
     onProgress?: (percent: number) => void,
     signal?: AbortSignal,
@@ -162,7 +162,7 @@ export class IdentifyStixService {
    * type becomes its identifying string. Entries are deduped by value since object ids aren't always
    * deterministic.
    */
-  groupIocsByType(
+  public groupIocsByType(
     objects: Iterable<any>,
     into = new Map<string, Map<string, any>>(),
   ): Map<string, Map<string, any>> {
@@ -189,7 +189,7 @@ export class IdentifyStixService {
    * chunked uploads merge results by id. A file with only a name or only hashes is dropped when a named
    * file with those hashes exists; files with the same name but different hashes are kept.
    */
-  dedupeObjects<T>(items: T[]): T[] {
+  public dedupeObjects<T>(items: T[]): T[] {
     const objects: any[] = items;
     const hasHashes = (obj: any) => obj.hashes && Object.keys(obj.hashes).length > 0;
     const namesWithHashes = new Set<string>();
@@ -231,7 +231,7 @@ export class IdentifyStixService {
   }
 
   /** Builds the downloadable JSON of IOCs grouped by type. */
-  buildIocJson(iocsByType: Map<string, Map<string, any>>, sourceName: string): Blob {
+  public buildIocJson(iocsByType: Map<string, Map<string, any>>, sourceName: string): Blob {
     const counts: Record<string, number> = {};
     const iocs: Record<string, any[]> = {};
     let total = 0;
@@ -254,7 +254,11 @@ export class IdentifyStixService {
     });
   }
 
-  async postIdentifyStixFile(formData: FormData, fileName: string, password?: string) {
+  public async postIdentifyStixFile(
+    formData: FormData,
+    fileName: string,
+    password?: string,
+  ): Promise<unknown> {
     this.headers = this.headers.delete("Content-Type");
     let body = formData;
     if (password !== undefined) {
@@ -279,9 +283,9 @@ export class IdentifyStixService {
     });
   }
 
-  async postIdentifyStixVirusTotal(text: string) {
+  public async postIdentifyStixVirusTotal(text: string): Promise<unknown> {
     this.headers = this.headers.set("Content-Type", "application/json");
-    let body = {
+    const body = {
       text: text,
     };
 
