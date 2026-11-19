@@ -77,13 +77,13 @@ describe("AdminMainComponent", () => {
       expect(show).not.toHaveBeenCalled();
     });
 
-    it("keeps a role the TAXII server does not know and says where to remove it", async () => {
+    it("keeps a role the TAXII server does not know and says it is not there", async () => {
       const { tab, show } = await confirmRoleDelete(Promise.reject({ status: 404 }));
 
       expect(tab.currentRole).toBe("analysts");
       expect(show).toHaveBeenCalledTimes(1);
       expect(show.mock.calls[0][0]).toBe("Role not removed");
-      expect(show.mock.calls[0][1]).toContain("OIDC provider");
+      expect(show.mock.calls[0][1]).toBe("Role analysts is not on the TAXII server.");
     });
 
     it("keeps the role selected and reports the failure when the TAXII server refuses", async () => {
