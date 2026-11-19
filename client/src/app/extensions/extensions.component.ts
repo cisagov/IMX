@@ -16,7 +16,6 @@ import {
   faEdit,
   faPlus,
   faBan,
-  faPlusCircle,
   faSave,
   faArrowLeft,
   faInfoCircle,
@@ -47,7 +46,6 @@ export class ExtensionsComponent {
 
   private readonly openJson: Set<string> = new Set();
   protected readonly faBan = faBan;
-  protected readonly faPlusCircle = faPlusCircle;
   protected readonly faSave = faSave;
   protected readonly faArrowLeft = faArrowLeft;
 

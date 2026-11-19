@@ -1,6 +1,6 @@
 <div>
   <div class="modal-header">
-    <h2 class="modal-title" id="modal-title">Contents</h2>
+    <h2 class="modal-title" id="modal-title">Language Contents</h2>
     <button
       type="button"
       class="btn-close"
@@ -12,326 +12,258 @@
     </button>
   </div>
 
-  <div class="modal-body extensions-modal-body">
-    <div class="col-md-12">
-      <div class="ps-2" *ngIf="isAddDisabled() || !isParsingSuccessful">
-        Please provide the Object Reference ID that this Language Content applies to.
-      </div>
+  <div class="modal-body">
+    <div class="imx-empty" *ngIf="isAddDisabled() || !isParsingSuccessful">
+      Please provide the Object Reference ID that this Language Content applies to.
     </div>
-    <div *ngIf="isAddingContents && !isAddDisabled() && isParsingSuccessful" class="col-md-12">
-      <div class="row" id="content-dialog-form">
+    <div *ngIf="isAddingContents && !isAddDisabled() && isParsingSuccessful">
+      <div class="row g-3 mb-3" id="content-dialog-form">
         <div class="col-12">
-          <div class="input-group mb-2">
-            <span class="input-group-text">
-              <b>Language</b>
-            </span>
-            <select
-              type="text"
-              class="form-control form-select"
-              [(ngModel)]="currentContent.lang"
-              id="lang"
-            >
-              <option *ngFor="let item of langOptions" [value]="item.key">
-                {{ item.value }}
-              </option>
-            </select>
-          </div>
+          <label class="imx-field-label" for="lang">Language</label>
+          <select class="form-control form-select" [(ngModel)]="currentContent.lang" id="lang">
+            <option *ngFor="let item of langOptions" [value]="item.key">
+              {{ item.value }}
+            </option>
+          </select>
         </div>
 
-        <div class="col-6">
-          <div class="input-group mb-2">
-            <span class="input-group-text">
-              <b>Property Name</b>
-            </span>
-            <select
-              type="text"
-              class="form-control form-select"
-              [(ngModel)]="currentContent.fieldName"
-              [disabled]="!currentContent.lang"
-              id="fieldName"
-            >
-              <option *ngFor="let item of fieldNameOptions" [value]="item.key">
-                {{ item.label }}
-              </option>
-            </select>
-          </div>
-        </div>
-
-        <div class="col-6">
-          <div class="input-group mb-2">
-            <span class="input-group-text">
-              <b>Property Type</b>
-            </span>
-            <select
-              type="text"
-              class="form-control form-select"
-              [(ngModel)]="currentContent.contentType"
-              name="contentType"
-              [disabled]="!this.currentContent.lang"
-              id="contentType"
-            >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="date">Date</option>
-              <option value="list">List</option>
-              <option value="dict">Dictionary</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="col-12">
-          <div
-            class="mb-3"
-            [ngClass]="{
-              'input-section-offset':
-                this.currentContent.contentType === 'list' ||
-                this.currentContent.contentType === 'dict',
-              'input-group': true,
-            }"
+        <div class="col-md-6">
+          <label class="imx-field-label" for="fieldName">Property Name</label>
+          <select
+            class="form-control form-select"
+            [(ngModel)]="currentContent.fieldName"
+            [disabled]="!currentContent.lang"
+            id="fieldName"
           >
-            <ng-container [ngSwitch]="this.currentContent.contentType">
-              <span
-                class="input-group-text"
-                *ngIf="
-                  this.currentContent.contentType !== 'dict' &&
-                  this.currentContent.contentType !== ''
-                "
-              >
-                <b>Property Value</b>
-              </span>
-              <ng-container *ngSwitchCase="'text'">
-                <input
-                  class="form-control"
-                  [(ngModel)]="this.currentContent.contentValue"
-                  type="text"
-                  id="contentValue"
-                />
-              </ng-container>
-              <ng-container *ngSwitchCase="'number'">
-                <input
-                  class="form-control"
-                  [(ngModel)]="this.currentContent.contentValue"
-                  type="number"
-                  id="contentValue"
-                />
-              </ng-container>
-              <ng-container *ngSwitchCase="'date'">
-                <input
-                  class="form-control"
-                  [owlDateTime]="contentPicker"
-                  [owlDateTimeTrigger]="contentPicker"
-                  [(ngModel)]="this.currentContent.contentValue"
-                  id="contentValue"
-                />
-                <owl-date-time #contentPicker></owl-date-time>
-              </ng-container>
-              <ng-container *ngSwitchCase="'list'">
-                <input
-                  [(ngModel)]="listItemValue"
-                  class="form-control"
-                  [type]="currentContent.contentType"
-                  id="contentValue"
-                />
-                <div class="text-end">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    (click)="addToList()"
-                    [disabled]="!listItemValue"
-                    *ngIf="!editList"
-                  >
-                    Add to List
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    (click)="updateList()"
-                    [disabled]="!listItemValue"
-                    *ngIf="editList"
-                  >
-                    Update List Item
-                  </button>
-                </div>
-              </ng-container>
-              <ng-container *ngSwitchCase="'dict'">
-                <div class="input-group">
-                  <span class="input-group-text">
-                    <b>Property Key</b>
-                  </span>
-                  <input class="form-control" [(ngModel)]="dictKey" type="text" id="contentKey" />
-                  <span class="input-group-text">
-                    <b>Property Value</b>
-                  </span>
-                  <input
-                    class="form-control"
-                    [(ngModel)]="dictValue"
-                    type="text"
-                    id="contentValue"
-                  />
-                  <button
-                    class="btn btn-sm btn-primary"
-                    type="button"
-                    (click)="addDictItem()"
-                    [disabled]="!dictKey || !dictValue"
-                  >
-                    Add Dict Item
-                  </button>
-                </div>
-              </ng-container>
-            </ng-container>
+            <option *ngFor="let item of fieldNameOptions" [value]="item.key">
+              {{ item.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="imx-field-label" for="contentType">Property Type</label>
+          <select
+            class="form-control form-select"
+            [(ngModel)]="currentContent.contentType"
+            name="contentType"
+            [disabled]="!this.currentContent.lang"
+            id="contentType"
+          >
+            <option value="text">Text</option>
+            <option value="number">Number</option>
+            <option value="date">Date</option>
+            <option value="list">List</option>
+            <option value="dict">Dictionary</option>
+          </select>
+        </div>
+
+        <ng-container [ngSwitch]="this.currentContent.contentType">
+          <div class="col-12" *ngSwitchCase="'text'">
+            <label class="imx-field-label" for="contentValue">Property Value</label>
+            <input
+              class="form-control"
+              [(ngModel)]="this.currentContent.contentValue"
+              type="text"
+              id="contentValue"
+            />
           </div>
+          <div class="col-12" *ngSwitchCase="'number'">
+            <label class="imx-field-label" for="contentValue">Property Value</label>
+            <input
+              class="form-control"
+              [(ngModel)]="this.currentContent.contentValue"
+              type="number"
+              id="contentValue"
+            />
+          </div>
+          <div class="col-12" *ngSwitchCase="'date'">
+            <label class="imx-field-label" for="contentValue">Property Value</label>
+            <input
+              class="form-control"
+              [owlDateTime]="contentPicker"
+              [owlDateTimeTrigger]="contentPicker"
+              [(ngModel)]="this.currentContent.contentValue"
+              id="contentValue"
+            />
+            <owl-date-time #contentPicker></owl-date-time>
+          </div>
+          <div class="col-12" *ngSwitchCase="'list'">
+            <label class="imx-field-label" for="contentValue">Property Value</label>
+            <div class="input-group">
+              <input
+                [(ngModel)]="listItemValue"
+                class="form-control"
+                type="text"
+                id="contentValue"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                aria-label="Add to list"
+                (click)="addToList()"
+                [disabled]="!listItemValue"
+                *ngIf="!editList"
+              >
+                <fa-icon [icon]="faPlus"></fa-icon>
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                aria-label="Update list item"
+                (click)="updateList()"
+                [disabled]="!listItemValue"
+                *ngIf="editList"
+              >
+                <fa-icon [icon]="faCheck"></fa-icon>
+              </button>
+            </div>
+          </div>
+          <ng-container *ngSwitchCase="'dict'">
+            <div class="col-md-5">
+              <label class="imx-field-label" for="contentKey">Property Key</label>
+              <input class="form-control" [(ngModel)]="dictKey" type="text" id="contentKey" />
+            </div>
+            <div class="col-md-7">
+              <label class="imx-field-label" for="contentValue">Property Value</label>
+              <div class="input-group">
+                <input class="form-control" [(ngModel)]="dictValue" type="text" id="contentValue" />
+                <button
+                  class="btn btn-outline-primary"
+                  type="button"
+                  aria-label="Add key and value"
+                  (click)="addDictItem()"
+                  [disabled]="!dictKey || !dictValue"
+                >
+                  <fa-icon [icon]="faPlus"></fa-icon>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+        </ng-container>
+
+        <div
+          class="col-12"
+          *ngIf="this.currentContent.contentType === 'list' && listItems.length > 0"
+        >
+          <div class="imx-field-label">List Items</div>
+          <ul class="list-group imx-item-list">
+            <li class="list-group-item imx-item" *ngFor="let listItem of listItems; let i = index">
+              <span class="imx-item-text">{{ listItem }}</span>
+              <div class="imx-item-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-color"
+                  aria-label="Edit list item"
+                  (click)="editListItem(i)"
+                >
+                  <fa-icon [icon]="faEdit"></fa-icon>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-color"
+                  aria-label="Delete list item"
+                  (click)="removeItem(i)"
+                >
+                  <fa-icon [icon]="faTrash"></fa-icon>
+                </button>
+              </div>
+            </li>
+          </ul>
         </div>
 
         <div
           class="col-12"
-          *ngIf="
-            (this.currentContent.contentType === 'list' && listItems.length > 0) ||
-            (this.currentContent.contentType === 'dict' && getKeys(dictItems).length > 0)
-          "
+          *ngIf="this.currentContent.contentType === 'dict' && getKeys(dictItems).length > 0"
         >
-          <div class="mt-2 ps-2 h6">
-            Added {{ this.currentContent.contentType === "list" ? "List" : "Dict" }} Items:
-          </div>
-          <div class="added-properties-font" *ngIf="this.currentContent.contentType === 'dict'">
-            <ol>
-              <li *ngFor="let dictItem of dictItems | keyvalue" tabindex="0">
-                <span class="text-start me-3">{{ dictItem.key }}: {{ dictItem.value }}</span>
-                <span
-                  ><img
-                    src="./assets/pencil-square.svg"
-                    width="16"
-                    height="16"
-                    role="button"
-                    tabindex="0"
-                    class="ms-2 center trash-can"
-                    title="Edit"
-                    alt="Edit"
-                    (click)="editDictItem(dictItem.key, dictItem.value)"
-                    (keydown.enter)="editDictItem(dictItem.key, dictItem.value)"
-                  />
-                </span>
-                <span
-                  ><img
-                    src="./assets/trash.svg"
-                    width="16"
-                    height="16"
-                    role="button"
-                    tabindex="0"
-                    class="ms-2 center trash-can"
-                    title="Delete"
-                    alt="Delete"
-                    (click)="removeItem(dictItem.key)"
-                    (keydown.enter)="removeItem(dictItem.key)"
-                  />
-                </span>
-              </li>
-            </ol>
-          </div>
-          <div class="added-properties-font" *ngIf="this.currentContent.contentType === 'list'">
-            <ol>
-              <li *ngFor="let listItem of listItems; let i = index" tabindex="0">
-                <span class="text-start me-3">{{ listItem }}</span>
-                <span
-                  ><img
-                    src="./assets/pencil-square.svg"
-                    width="16"
-                    height="16"
-                    role="button"
-                    tabindex="0"
-                    class="ms-2 center trash-can"
-                    title="Edit"
-                    alt="Edit"
-                    (click)="editListItem(i)"
-                    (keydown.enter)="editListItem(i)"
-                  />
-                </span>
-                <span
-                  ><img
-                    src="./assets/trash.svg"
-                    width="16"
-                    height="16"
-                    role="button"
-                    tabindex="0"
-                    class="ms-2 center trash-can"
-                    title="Delete"
-                    alt="Delete"
-                    (click)="removeItem(i)"
-                    (keydown.enter)="removeItem(i)"
-                  />
-                </span>
-              </li>
-            </ol>
-          </div>
-          <hr />
-        </div>
-
-        <div class="col-6 mt-2 ps-4 h6">
-          {{ getFieldKeys().length > 0 ? "Added Properties:" : "" }}
-        </div>
-        <div class="col-6 text-end">
-          <button
-            class="btn btn-sm btn-primary"
-            type="button"
-            (click)="addField()"
-            [disabled]="isAddFieldDisabled()"
-          >
-            <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-            Add Property
-          </button>
-        </div>
-        <div class="col-10 text-start added-properties-font">
-          <ol>
-            <li *ngFor="let field of getFieldKeys()" tabindex="0">
-              <span class="text-start me-3"
-                >{{ field }}: {{ displayField(this.currentContent.fields[field]) }}</span
-              >
-              <span
-                ><img
-                  src="./assets/pencil-square.svg"
-                  width="16"
-                  height="16"
-                  role="button"
-                  tabindex="0"
-                  class="ms-2 center trash-can"
-                  title="Edit"
-                  alt="Edit"
-                  (click)="editField(field)"
-                  (keydown.enter)="editField(field)"
-                />
-              </span>
-              <span
-                ><img
-                  src="./assets/trash.svg"
-                  width="16"
-                  height="16"
-                  role="button"
-                  tabindex="0"
-                  class="ms-2 center trash-can"
-                  title="Delete"
-                  alt="Delete"
-                  (click)="removeField(field)"
-                  (keydown.enter)="removeField(field)"
-                />
-              </span>
+          <div class="imx-field-label">Dictionary Items</div>
+          <ul class="list-group imx-item-list">
+            <li class="list-group-item imx-item" *ngFor="let dictItem of dictItems | keyvalue">
+              <span class="imx-item-text">{{ dictItem.key }}: {{ dictItem.value }}</span>
+              <div class="imx-item-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-color"
+                  aria-label="Edit key and value"
+                  (click)="editDictItem(dictItem.key, dictItem.value)"
+                >
+                  <fa-icon [icon]="faEdit"></fa-icon>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-color"
+                  aria-label="Delete key and value"
+                  (click)="removeItem(dictItem.key)"
+                >
+                  <fa-icon [icon]="faTrash"></fa-icon>
+                </button>
+              </div>
             </li>
-          </ol>
+          </ul>
         </div>
       </div>
-      <hr />
-      <div class="col text-end mt-2 pe-0">
+
+      <div class="imx-field-head">
+        <span class="imx-field-label">Added Properties</span>
         <button
-          class="btn btn-sm btn-success content-button"
+          class="btn btn-sm btn-color"
           type="button"
-          (click)="addNewContent()"
-          [disabled]="
-            (!currentContent.fieldName || !currentContent.contentValue || !currentContent.lang) &&
-            !isLangDisabled()
-          "
+          (click)="addField()"
+          [disabled]="isAddFieldDisabled()"
         >
-          <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-          Add Content
+          <fa-icon [icon]="faPlus" class="me-1"></fa-icon>
+          Add Property
         </button>
       </div>
+      <ul class="list-group imx-item-list" *ngIf="getFieldKeys().length > 0; else noProperties">
+        <li class="list-group-item imx-item" *ngFor="let field of getFieldKeys()">
+          <span class="imx-item-text"
+            >{{ field }}: {{ displayField(this.currentContent.fields[field]) }}</span
+          >
+          <div class="imx-item-actions">
+            <button
+              type="button"
+              class="btn btn-sm btn-color"
+              aria-label="Edit property"
+              (click)="editField(field)"
+            >
+              <fa-icon [icon]="faEdit"></fa-icon>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-color"
+              aria-label="Delete property"
+              (click)="removeField(field)"
+            >
+              <fa-icon [icon]="faTrash"></fa-icon>
+            </button>
+          </div>
+        </li>
+      </ul>
+      <ng-template #noProperties>
+        <div class="imx-empty">No properties added yet</div>
+      </ng-template>
     </div>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">
+      <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
+      Cancel
+    </button>
+    <button
+      class="btn btn-outline-success"
+      type="button"
+      (click)="addNewContent()"
+      [disabled]="
+        isAddDisabled() ||
+        !isParsingSuccessful ||
+        ((!currentContent.fieldName || !currentContent.contentValue || !currentContent.lang) &&
+          !isLangDisabled())
+      "
+    >
+      <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
+      Add Content
+    </button>
   </div>
 </div>
