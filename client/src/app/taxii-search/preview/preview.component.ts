@@ -11,10 +11,9 @@ import { editor } from "monaco-editor";
   styleUrl: "./preview.component.css",
 })
 export class PreviewComponent {
-  @Input() component!: StixObject;
+  @Input() public component!: StixObject;
 
-  objectType = "";
-  editorOptions: editor.IStandaloneEditorConstructionOptions = {
+  protected readonly editorOptions: editor.IStandaloneEditorConstructionOptions = {
     theme: "vs",
     language: "json",
     minimap: {
@@ -26,12 +25,14 @@ export class PreviewComponent {
     scrollBeyondLastLine: false,
     wordWrap: "on",
   };
-  json = "";
-  isLoading = true;
+  protected json = "";
+  protected isLoading = true;
 
-  constructor(public dialogRef: NgbActiveModal) {}
+  private objectType = "";
 
-  ngOnInit() {
+  constructor(private readonly dialogRef: NgbActiveModal) {}
+
+  public ngOnInit() {
     this.json = JSON.stringify(this.component, null, 2);
     this.objectType = this.component.type;
 
@@ -40,13 +41,13 @@ export class PreviewComponent {
     }, 100);
   }
 
-  getObjectType() {
+  protected getObjectType() {
     const arr = this.objectType.split("-");
 
     return arr.map((elem) => `${elem.charAt(0).toUpperCase() + elem.slice(1)}`).join(" ");
   }
 
-  close() {
+  protected close() {
     this.dialogRef.close({ action: "close" });
   }
 }

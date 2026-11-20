@@ -19,20 +19,21 @@ export interface RelationshipData {
   standalone: false,
 })
 export class RelationshipDialogComponent implements OnInit {
-  faCheck = faCheck;
-  faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faBan = faBan;
 
-  relationshipOptions: StixObject[] = [];
-  relationshipSourceID = "";
-  relationshipTargetID = "";
-  sourceWarning = "";
-  targetWarning = "";
-  from = "";
+  protected readonly relationshipOptions: StixObject[] = [];
+  protected relationshipSourceID = "";
+  protected relationshipTargetID = "";
+  protected sourceWarning = "";
+  protected targetWarning = "";
+
+  private readonly from: string;
 
   constructor(
-    public stixService: StixService,
-    public dialogRef: MatDialogRef<RelationshipDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: RelationshipData,
+    protected readonly stixService: StixService,
+    private readonly dialogRef: MatDialogRef<RelationshipDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) data: RelationshipData,
   ) {
     this.relationshipSourceID = data.source.id;
     this.relationshipTargetID = data.target.id;
@@ -40,15 +41,15 @@ export class RelationshipDialogComponent implements OnInit {
     this.from = data.from || "";
   }
 
-  onNoClick(): void {
+  protected onNoClick(): void {
     this.dialogRef.close();
   }
 
-  onX(): void {
+  protected onX(): void {
     this.dialogRef.close();
   }
 
-  onConfirm(): void {
+  protected onConfirm(): void {
     const source = this.relationshipOptions.find(
       (option) => option.id === this.relationshipSourceID,
     );
@@ -58,7 +59,7 @@ export class RelationshipDialogComponent implements OnInit {
     if (source && target) this.dialogRef.close({ source, target });
   }
 
-  sourceChange(): void {
+  protected sourceChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipSourceID) this.relationshipTargetID = option.id;
     }
@@ -66,7 +67,7 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
-  targetChange(): void {
+  protected targetChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipTargetID) this.relationshipSourceID = option.id;
     }
@@ -74,7 +75,7 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
-  checkWarning(): void {
+  private checkWarning(): void {
     if (this.from === "bundle") return;
 
     this.targetWarning = "";
@@ -101,7 +102,7 @@ export class RelationshipDialogComponent implements OnInit {
     }
   }
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.checkWarning();
   }
 }
