@@ -11,6 +11,10 @@ export interface RelationshipData {
   from?: string;
 }
 
+/**
+ * Dialog for choosing the source and target of a new relationship. Closes with
+ * `{ source, target }` on confirm and with nothing on cancel.
+ */
 @Component({
   selector: "app-relationship-dialog",
   templateUrl: "./relationship-dialog.component.html",
@@ -41,14 +45,24 @@ export class RelationshipDialogComponent implements OnInit {
     this.from = data.from || "";
   }
 
+  /**
+   * Close the dialog without choosing a relationship
+   */
   protected onNoClick(): void {
     this.dialogRef.close();
   }
 
+  /**
+   * Close the dialog without choosing a relationship
+   */
   protected onX(): void {
     this.dialogRef.close();
   }
 
+  /**
+   * Close the dialog with the chosen source and target objects. Does nothing if either is not one
+   * of the options.
+   */
   protected onConfirm(): void {
     const source = this.relationshipOptions.find(
       (option) => option.id === this.relationshipSourceID,
@@ -59,6 +73,9 @@ export class RelationshipDialogComponent implements OnInit {
     if (source && target) this.dialogRef.close({ source, target });
   }
 
+  /**
+   * After the source changes, move the target to an option other than the new source
+   */
   protected sourceChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipSourceID) this.relationshipTargetID = option.id;
@@ -67,6 +84,9 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
+  /**
+   * After the target changes, move the source to an option other than the new target
+   */
   protected targetChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipTargetID) this.relationshipSourceID = option.id;
@@ -75,6 +95,10 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
+  /**
+   * Warn when the chosen source or target is already in the current bundle, noting when the bundle
+   * holds a different version. Skipped when the dialog was opened from the bundle page.
+   */
   private checkWarning(): void {
     if (this.from === "bundle") return;
 
@@ -102,6 +126,9 @@ export class RelationshipDialogComponent implements OnInit {
     }
   }
 
+  /**
+   * Check the initial source and target against the current bundle
+   */
   public ngOnInit(): void {
     this.checkWarning();
   }

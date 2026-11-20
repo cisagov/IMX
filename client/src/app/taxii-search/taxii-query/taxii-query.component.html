@@ -408,7 +408,7 @@
                   <td class="table-hover">
                     <div class="d-flex">
                       @if (
-                        (!obj.revoked || obj.revoked == false) &&
+                        !obj.revoked &&
                         scoList.indexOf(obj.type) == -1 &&
                         existingCISAIdentity == obj.created_by_ref &&
                         obj.type !== "marking-definition"

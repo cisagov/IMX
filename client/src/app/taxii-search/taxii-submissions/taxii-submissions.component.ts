@@ -24,9 +24,13 @@ import { SubmissionInfoComponent } from "./submission-info/submission-info.compo
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { sort } from "../utils";
 import { toApiError } from "../../types/api";
-import { TaxiiSubmission, TaxiiStatusDetails } from "../types";
+import { SubmissionRow, TaxiiSubmission, TaxiiStatusDetails } from "../types";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
+/**
+ * Submission status view of the search page. Lists past TAXII submissions with their publish
+ * status and looks a submission up by its ID.
+ */
 @Component({
   selector: "app-taxii-submissions",
   standalone: false,
@@ -44,14 +48,14 @@ export class TaxiiSubmissionsComponent implements OnInit {
   protected currentSelection = "";
   protected selectionOptions: string[] = [];
 
-  protected statusTable: any[] = [];
+  protected statusTable: SubmissionRow[] = [];
   protected currentStatusPage = 1;
   protected totalStatusPages = 0;
 
   protected statusId = "";
 
   protected sortKey: string = "";
-  private unsortedQueryResults: any[] = [];
+  private unsortedQueryResults: SubmissionRow[] = [];
 
   protected faArrowLeft = faArrowLeft;
   protected faCheck = faCheck;
@@ -73,6 +77,9 @@ export class TaxiiSubmissionsComponent implements OnInit {
     this.selectStatus = new EventEmitter();
   }
 
+  /**
+   * Build the list of users and groups to show submissions for, then load the first page
+   */
   public async ngOnInit(): Promise<void> {
     this.statusTable = [];
     this.currentStatusPage = 1;
@@ -83,11 +90,19 @@ export class TaxiiSubmissionsComponent implements OnInit {
     // this.taxiiServer = `${this.envService.env.taxiiServer.url}taxii/${this.envService.env.taxiiServer.apiVersion}/`;
   }
 
+  /**
+   * Return to the info view, clearing the selected API root and collection
+   */
   protected back() {
     this.taxiiService.resetSelections();
     this.selectStatus.emit(false);
   }
 
+  /**
+   * Load the current page of submissions into the table. Each row is labelled with its API root
+   * and collection, a submission that is still pending is refreshed from the server first, and
+   * only submissions made to the selected TAXII server are listed.
+   */
   protected async setStatusTable() {
     this.statusTable = [];
     this.isLoading = true;
@@ -106,8 +121,6 @@ export class TaxiiSubmissionsComponent implements OnInit {
       let isCollectionFound = false;
       for (let rootKey in this.taxiiService.roots) {
         const root = this.taxiiService.roots[rootKey];
-        console.log(root);
-        console.log(obj._source.root);
         if (obj._source.root === root.title) {
           for (let col of root.collections) {
             if (obj?._source?.collection && col.id === obj._source.collection.id) {
@@ -132,15 +145,18 @@ export class TaxiiSubmissionsComponent implements OnInit {
         ) {
           if (obj._source.res.id !== "N/A" && obj._source.res.status === "pending") {
             try {
-              const data: any = await this.submissions.getSubmissionByID(obj._source.res.id);
+              const data: TaxiiStatusDetails = await this.submissions.getSubmissionByID(
+                obj._source.res.id,
+              );
 
               obj._source.res = data;
               this.statusTable.push(obj._source);
 
               // this.submissions.updateSubmission(obj);
-            } catch (err: any) {
-              console.error(err);
+            } catch (caught) {
+              console.error(caught);
 
+              const err = toApiError(caught);
               console.debug(`**Error code: ${err.status}, URL: ${err.url}**`);
               this.statusTable.push(obj._source);
             }
@@ -157,6 +173,10 @@ export class TaxiiSubmissionsComponent implements OnInit {
     this.isLoading = false;
   }
 
+  /**
+   * Move to the next or previous page of submissions and reload the table
+   * @param direction "right" for the next page, "left" for the previous page
+   */
   protected async nextPage(direction: "left" | "right") {
     switch (direction) {
       case "right":
@@ -170,12 +190,20 @@ export class TaxiiSubmissionsComponent implements OnInit {
     await this.setStatusTable();
   }
 
+  /**
+   * Open the details dialog for a submission
+   * @param submission a row of the table, or a status found by ID
+   * @param search true when opened from a Submission ID search, so the dialog shows no file name
+   */
   protected openSubmission(submission: TaxiiSubmission | TaxiiStatusDetails, search = false) {
     let modalRef = this.modalService.open(SubmissionInfoComponent, { size: "xl" });
     modalRef.componentInstance.submission = submission;
     modalRef.componentInstance.search = search;
   }
 
+  /**
+   * Look up the submission whose ID is in the Submission ID box and open its details dialog
+   */
   protected async getStatus(): Promise<void> {
     await this.envService.checkAuth("/query-stix");
 
@@ -205,6 +233,10 @@ export class TaxiiSubmissionsComponent implements OnInit {
     }
   }
 
+  /**
+   * Build the options for whose submissions to show: the current user, the members of their
+   * groups, the groups themselves, and the user's roles other than the built-in ones
+   */
   private async getUsers() {
     this.currentSelection = this.envService.getUsername();
     this.selectionOptions = [this.currentSelection];
@@ -243,11 +275,20 @@ export class TaxiiSubmissionsComponent implements OnInit {
     });
   }
 
+  /**
+   * Clear the Submission ID box and the saved unsorted order
+   */
   protected clear(): void {
     this.unsortedQueryResults = [];
     this.statusId = "";
   }
 
+  /**
+   * Sort the submissions table by a column. See `sort` in ../utils for how repeated clicks on a
+   * column cycle its sort state.
+   * @param col column key to sort by
+   * @param table table being sorted; only "status" is used on this page
+   */
   protected sort(col: string, table: "objects" | "status") {
     if (this.statusTable.length === 0 && table === "status") return;
 

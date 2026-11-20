@@ -41,8 +41,8 @@ import { MatDialog } from "@angular/material/dialog";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { PreviewComponent } from "../preview/preview.component";
 import { sort as sortUtils } from "../utils";
-import { toApiError } from "../../types/api";
-import { QueryObject } from "../types";
+import { TaxiiCollection, toApiError } from "../../types/api";
+import { ManifestEntry, QueryObject } from "../types";
 import { StixObject } from "../../types/stix";
 import { AuthService } from "@app/auth/auth.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
@@ -61,6 +61,11 @@ interface QueryParams {
   date_added_last: string;
 }
 
+/**
+ * Query view of the search page. Searches one collection of the selected API root or, with
+ * `globalSearch`, the whole TAXII server, and lists the matching STIX objects with actions to
+ * preview, export, delete, version, revoke or add them to a bundle.
+ */
 @Component({
   selector: "app-taxii-query",
   standalone: false,
@@ -71,7 +76,7 @@ interface QueryParams {
 export class TaxiiQueryComponent implements OnInit, OnDestroy {
   @Input() public globalSearch = false;
 
-  @Output() public selectGlobalSearch: EventEmitter<any>;
+  @Output() public selectGlobalSearch: EventEmitter<boolean>;
 
   @ViewChild("viewContainerRef", { read: ViewContainerRef }) protected VCR!: ViewContainerRef;
 
@@ -108,8 +113,8 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     more: false,
     date_added_last: "",
   };
-  protected objectsQueryResults: any[] = [];
-  protected exportObjects: any[] = [];
+  protected objectsQueryResults: QueryObject[] = [];
+  protected exportObjects: QueryObject[] = [];
   protected loadingExport: boolean = false;
   protected disableExport: boolean = true;
   protected isLoadingStix = false;
@@ -117,20 +122,20 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   protected sortKey = "";
   protected isAllCheckboxSelected = false;
   protected componentsReferences = Array<ComponentRef<AdditionalFiltersComponent>>();
-  protected manifestsQueryResults: any[] = [];
+  protected manifestsQueryResults: ManifestEntry[] = [];
   protected isLoadingStixNext = false;
   protected manifestsQueryError = "";
   protected addFilters: boolean = false;
   protected localTimezone: string = "";
   protected selectedObjects: string[] = [];
-  protected selectedCollection: any;
+  protected selectedCollection: string[] | undefined;
 
   private selectedOptions = new Set<string>();
-  private activeMenuItem: any = "objects";
+  private activeMenuItem: "objects" | "manifests" = "objects";
   private openNewWindow: boolean = true;
   private nextAddedAfter: string = "";
   private objectsCount: number = 0;
-  private unsortedQueryResults: any[] = [];
+  private unsortedQueryResults: QueryObject[] = [];
   private objectsQueryError = "";
   private objectReturnedCount: number = 0;
   private globalSearchTerm = "";
@@ -149,7 +154,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     protected readonly taxiiService: TaxiiService,
     protected readonly queryService: TaxiiQueryService,
     private readonly announcementService: AnnouncementService,
-    private readonly dateTimeAdapter: DateTimeAdapter<any>,
+    private readonly dateTimeAdapter: DateTimeAdapter<Date>,
     private readonly envService: EnvService,
     private readonly relationshipDialog: MatDialog,
     private readonly modalService: NgbModal,
@@ -161,6 +166,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     dateTimeAdapter.setLocale("en-US");
   }
 
+  /**
+   * Start with no object types selected, read the local time zone and the default identity, sort
+   * the object type options alphabetically, and clear the result limit on the AIS server
+   */
   public ngOnInit(): void {
     this.selectNone();
     this.getTimeZone();
@@ -182,6 +191,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Cancel any search still in progress and clear the selected API root and collection
+   */
   public ngOnDestroy(): void {
     this.destroyed.abort();
     this.taxiiService.resetSelections();
@@ -189,6 +201,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
   //Protected functions
 
+  /**
+   * Add an object to the bundle and open the bundle editor (or the guided editor) in a new tab.
+   * The object's ID is recorded under `new_version_objects` in local storage.
+   * @param stixObject object from the results table
+   */
   protected addObject(stixObject: QueryObject): void {
     let tempI = stixObject.ogI;
     delete stixObject.ogI;
@@ -222,16 +239,27 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     stixObject.ogI = tempI;
   }
 
+  /**
+   * Return to the info view, clearing the selected API root and collection
+   */
   protected back() {
     this.taxiiService.resetSelections();
     this.selectGlobalSearch.emit(false);
   }
 
-  protected checkAllCheckBox(ev: any) {
-    this.objectsQueryResults.forEach((x) => (x.checked = ev.target.checked));
-    this.unsortedQueryResults.forEach((x) => (x.checked = ev.target.checked));
+  /**
+   * Check or uncheck every result row to match the header checkbox
+   * @param ev change event of the header checkbox
+   */
+  protected checkAllCheckBox(ev: Event) {
+    const target = ev.target as HTMLInputElement;
+    this.objectsQueryResults.forEach((x) => (x.checked = target.checked));
+    this.unsortedQueryResults.forEach((x) => (x.checked = target.checked));
   }
 
+  /**
+   * Remove every advanced filter row
+   */
   protected clearFilterComponent() {
     this.componentsReferences.forEach((childComponentRef) => {
       childComponentRef.destroy();
@@ -241,7 +269,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Create advanced filter component
+   * Add an advanced filter row and give it the means to remove itself
    */
   protected createFilterComponent() {
     let childComponentRef = this.VCR.createComponent(AdditionalFiltersComponent);
@@ -257,6 +285,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     this.componentsReferences.push(childComponentRef);
   }
 
+  /**
+   * Open the relationship dialog with the selected objects as options; the first two selected are
+   * the initial source and target. On confirm, navigate to the relationship form with the chosen
+   * pair.
+   */
   protected createRelationship(): void {
     let options = [];
 
@@ -282,16 +315,20 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Delete every checked object from the TAXII server and remove it from the results. A deleted
+   * identity is also removed from the identities saved in local storage.
+   */
   protected deleteSelectedObjects(): void {
     this.objectsQueryResults.forEach((stixObject) => {
       if (stixObject.checked) {
         if (stixObject.type === "identity") {
-          let idStorage: any = localStorage.getItem("identities");
-          if (idStorage) {
+          const savedIdentities = localStorage.getItem("identities");
+          if (savedIdentities) {
             try {
-              idStorage = JSON.parse(idStorage);
+              const idStorage: { arr: Pick<StixObject, "id">[] } = JSON.parse(savedIdentities);
               const idStorageIndex = idStorage.arr.findIndex(
-                (idStorage: Pick<StixObject, "id">) => idStorage.id === stixObject.id,
+                (identity) => identity.id === stixObject.id,
               );
               if (idStorageIndex !== -1) {
                 idStorage.arr.splice(idStorageIndex, 1);
@@ -312,6 +349,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Open an object's form in a new tab to create a new version of it. The object's `modified` time
+   * is set to now, and custom objects open the custom object form.
+   * @param stixObject object from the results table
+   */
   protected async editObject(stixObject: QueryObject): Promise<void> {
     let tempI = stixObject.ogI;
     delete stixObject.ogI;
@@ -346,9 +388,18 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     stixObject.ogI = tempI;
   }
 
+  /**
+   * Download results as `export.csv` or `export.json`. Results from earlier pages of the same
+   * search are included.
+   *
+   * The CSV holds name, type, user provided published, published, created and modified. The JSON
+   * holds the STIX objects, without the manifest published time this page attaches to them.
+   * @param value the rows currently in the results table
+   * @param format file format to download
+   */
   protected export(value: QueryObject[], format: "CSV" | "JSON") {
     let filename = "export.";
-    let data: any = "";
+    let data = "";
 
     switch (format) {
       case "CSV":
@@ -415,7 +466,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                 if (obj["type"] === "report" && obj["manifest_published"]) {
                   currentLine.push(this.reformatCsvDate(obj["manifest_published"]));
                 } else {
-                  currentLine.push(this.reformatCsvDate(this.getPublished(obj)));
+                  currentLine.push(this.reformatCsvDate(this.getPublished(obj)?.date_added));
                 }
                 break;
               case "name":
@@ -475,20 +526,29 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     a.remove();
   }
 
+  /**
+   * Get the short label for a manifest entry's media type
+   * @param obj manifest entry of an object
+   * @returns label such as `v2.1`, or `NA` when the media type is unknown
+   */
   protected getMediaType(obj: { media_type?: string }) {
     if (obj?.media_type) return `v${obj.media_type.split("version=")[1]}`;
     else return `NA`;
   }
 
+  /**
+   * Load the next page of results. The current page is set aside first so an export still includes
+   * it. On the AIS server the next page starts after the date added of the last object returned.
+   */
   protected getNextObjects(): void {
     this.sortKey = "";
     this.isLoadingStixNext = true;
 
     for (let object of this.objectsQueryResults) {
       if (!object["published"]) {
-        object["published"] = this.getPublished(object);
+        object["published"] = this.getPublished(object)?.date_added;
       } else {
-        object["manifest_published"] = this.getPublished(object);
+        object["manifest_published"] = this.getPublished(object)?.date_added;
       }
       this.exportObjects.push(object);
     }
@@ -501,6 +561,14 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   //TODO: Break down getObjects function into smaller functions
+  /**
+   * Run the search and fill the results table.
+   *
+   * Build the TAXII query string (or, for a global search, the search body) from the form and the
+   * advanced filters, fetch the matching objects, then fetch the manifest entries that supply each
+   * object's published time. Requests stop if the component is destroyed while the search runs.
+   * @param nextObjects true to fetch the next page of the current search, false to start a new one
+   */
   protected async getObjects(nextObjects: boolean = false) {
     await this.envService.checkAuth("/query-stix");
     if (this.destroyed.signal.aborted) return;
@@ -749,7 +817,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                 this.queryString = this.queryString + "?";
               }
               const sign = cr.instance.sign === ">=" ? "gte" : "lte";
-              let value: any = null;
+              let value: string | Date | null | undefined = null;
               if (
                 cr.instance.type === "calculations" &&
                 (cr.instance.attribute === "modified" ||
@@ -757,7 +825,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                   cr.instance.attribute === "valid_from")
               ) {
                 value = cr.instance.value;
-                if (value) {
+                if (value instanceof Date) {
                   value.setSeconds(0, 0);
                   value = value.toISOString();
                 }
@@ -795,7 +863,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     try {
       if (!this.globalSearch) {
         try {
-          const resp: any = await this.queryService.queryStix(
+          const resp = await this.queryService.queryStix(
             {
               query: this.queryString,
               globalSearchEnabled: false,
@@ -805,9 +873,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
           );
 
           try {
-            this.nextAddedAfter = resp.headers.get("X-TAXII-Date-Added-Last")
-              ? resp.headers.get("X-TAXII-Date-Added-Last")
-              : "";
+            this.nextAddedAfter = resp.headers.get("X-TAXII-Date-Added-Last") || "";
           } catch {
             this.nextAddedAfter = "";
           }
@@ -846,8 +912,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                 this.queryParams.more = resp["more"];
                 if (resp["next"]) {
                   this.queryParams.next = resp["next"];
-                } else if (resp.headers.get("X-TAXII-Date-Added-Last")) {
-                  this.queryParams.date_added_last = resp.headers.get("X-TAXII-Date-Added-Last");
+                } else {
+                  const dateAddedLast = resp.headers.get("X-TAXII-Date-Added-Last");
+                  if (dateAddedLast) this.queryParams.date_added_last = dateAddedLast;
                 }
               } else {
                 this.queryParams.more = false;
@@ -897,7 +964,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
         }
 
         try {
-          const resp: any = await this.queryService.queryStix(
+          const resp = await this.queryService.queryStix(
             {
               query: this.queryString,
               globalSearchEnabled: true,
@@ -928,7 +995,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                         for (const apiRoot in resp.founds[i].fcPairs) {
                           for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                             try {
-                              const manifestResp: any = await this.queryService.queryStixManifests(
+                              const manifestResp = await this.queryService.queryStixManifests(
                                 "?match[id]=" + resp.founds[i].object.id,
                                 apiRoot,
                                 collection,
@@ -981,7 +1048,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                       for (const apiRoot in resp.founds[i].fcPairs) {
                         for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                           try {
-                            const manifestResp: any = await this.queryService.queryStixManifests(
+                            const manifestResp = await this.queryService.queryStixManifests(
                               "?match[id]=" + resp.founds[i].object.id,
                               apiRoot,
                               collection,
@@ -1037,7 +1104,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                     for (const apiRoot in resp.founds[i].fcPairs) {
                       for (const collection of resp.founds[i].fcPairs[apiRoot]) {
                         try {
-                          const manifestResp: any = await this.queryService.queryStixManifests(
+                          const manifestResp = await this.queryService.queryStixManifests(
                             "?match[id]=" + resp.founds[i].object.id,
                             apiRoot,
                             collection,
@@ -1143,21 +1210,37 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected getPublished(obj: Pick<StixObject, "id">) {
+  /**
+   * Get the manifest entry of an object in the results, which holds its published time
+   * @param obj object from the results table
+   * @returns the manifest entry, or undefined if none was loaded for the object
+   */
+  protected getPublished(obj: Pick<StixObject, "id">): ManifestEntry | undefined {
     let ogI = this.publishedDict[obj.id];
     return this.manifestsQueryResults[ogI];
   }
 
+  /**
+   * Import the selected report or grouping, with the objects it references, into a bundle
+   */
   protected importBundle() {
     const foundObject = this.objectsQueryResults.find((obj) => obj.id == this.selectedObjects[0]);
 
     if (foundObject) this.createBundle(foundObject);
   }
 
+  /**
+   * Check whether the Search button should be disabled
+   * @returns true while a search is running
+   */
   protected isQueryDisabled(): boolean {
     return this.isLoadingStix;
   }
 
+  /**
+   * Check whether the first selected object can be imported as a bundle
+   * @returns true if it is a report or grouping, false otherwise or if nothing is selected
+   */
   protected isReportOrGrouping() {
     const foundObject = this.objectsQueryResults.find((obj) => obj.id == this.selectedObjects[0]);
 
@@ -1167,21 +1250,25 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Check if object type is selected or deselected
-   * @param type
-   * @returns
+   * Check if an object type is selected
+   * @param type name of the object type (e.g. 'attack-pattern')
+   * @returns true if the type is selected
    */
   protected objectTypeIsSelected(type: string) {
     return this.selectedOptions.has(type);
   }
 
-  protected onCollectionChange(value: any) {
+  /**
+   * Switch the search to another collection of the selected API root
+   * @param value collection picked in the dropdown
+   */
+  protected onCollectionChange(value: TaxiiCollection) {
     this.taxiiService.selectCollection(value);
   }
 
   /**
-   * Check whether omit checkbox is checked or unchecked
-   * @param value HTML Event of the checkbox
+   * Record whether revoked objects should be left out of the results
+   * @param value change event of the omit revoked checkbox
    */
   protected onOmitRevokedChanged(value: Event) {
     const target = value.target as HTMLInputElement;
@@ -1189,7 +1276,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Check whether the value input field has been changed
+   * Show the specific version field only when the version filter is set to "\<value>"
    * @param value "last", "first", "all", "\<value>"
    */
   protected onVersionChanged(value: "last" | "first" | "all" | "<value>") {
@@ -1200,6 +1287,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Open a read-only JSON preview of an object
+   * @param obj object from the results table
+   * @param event click event of the row
+   */
   protected openJson(obj: StixObject, event: Event) {
     event.stopPropagation();
     let modalRef;
@@ -1209,6 +1301,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.component = obj;
   }
 
+  /**
+   * Open an object's form in a new tab to revoke it. The object's `modified` time is set to now,
+   * and custom objects open the custom object form.
+   * @param stixObject object from the results table
+   */
   protected async revokeObject(stixObject: QueryObject): Promise<void> {
     let tempI = stixObject.ogI;
     delete stixObject.ogI;
@@ -1258,7 +1355,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Select a singular object type
+   * Select an object type, or deselect it if it is already selected
    * @param type name of the object type (e.g. 'attack-pattern')
    */
   protected selectObjectType(type: string) {
@@ -1267,13 +1364,20 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Show advanced filter options
+   * Show or hide the advanced filters. When they are shown and there are no filter rows yet,
+   * one empty row is added.
    */
   protected async showFilters() {
     this.addFilters = !this.addFilters;
     if (this.addFilters && this.componentsReferences.length == 0) this.createFilterComponent();
   }
 
+  /**
+   * Sort the results table by a column. See `sort` in ../utils for how repeated clicks on a column
+   * cycle its sort state.
+   * @param col column key to sort by
+   * @param table table being sorted; only "objects" is used on this page
+   */
   protected sort(col: string, table: "objects" | "status") {
     if (this.objectsQueryResults.length === 0 && table === "objects") return;
 
@@ -1301,11 +1405,25 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     this.sortKey = results.sortKey;
   }
 
+  /**
+   * Scroll to the top of the page
+   */
   protected scrollUp() {
     this.scroller.scrollToPosition([0, 0]);
   }
 
-  protected updateSelectedObjects(id: string, modified: string, checked: boolean) {
+  /**
+   * Add or remove an object from the selection when its checkbox changes, then update the header
+   * checkbox
+   * @param id ID of the object
+   * @param modified modified time of the object (not used)
+   * @param checked new state of the object's checkbox
+   */
+  protected updateSelectedObjects(
+    id: string,
+    modified: string | undefined,
+    checked: boolean | undefined,
+  ) {
     if (checked === true) {
       this.selectedObjects.push(id);
     } else {
@@ -1319,7 +1437,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   // Private functions
 
   /**
-   * Determine local timezone of the machine
+   * Read the short name of the machine's local time zone (e.g. EDT) into `localTimezone`
    */
   private getTimeZone() {
     let date = new Date();
@@ -1330,6 +1448,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     this.localTimezone = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
   }
 
+  /**
+   * Convert a three-letter month abbreviation to its number
+   * @param month abbreviation such as "Jan"
+   * @returns 1 to 12, or 0 if the abbreviation is not recognised
+   */
   private getMonth(month: string) {
     switch (month) {
       case "Jan":
@@ -1361,6 +1484,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Format a timestamp for the CSV export, in local time
+   * @param date timestamp string
+   * @returns string in the format M/DD/YYYY HH:MM, or an empty string if no date is given
+   */
   private reformatCsvDate(date: string | undefined) {
     if (date === undefined) return "";
 
@@ -1378,6 +1506,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     return tempString;
   }
 
+  /**
+   * Format a timestamp in local time
+   * @param date timestamp string
+   * @returns string such as "Thu Oct 01 2026 16:26:09", or an empty string if no date is given
+   */
   private reformatDate(date: string | undefined) {
     if (date === undefined) return "";
 
@@ -1388,14 +1521,14 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Convert date to human readable string
-   * @param d date string
-   * @returns human readable string in format of YYYY-MM-DDTHH:MM:SS.000Z
+   * Format a date as a TAXII-style timestamp, using the local clock's date and time fields
+   * @param d date, or a string or number that `Date` can parse
+   * @returns string in the format YYYY-MM-DDTHH:MM:SS.mmm000Z
    */
-  private toISOLocal(d: any): string {
+  private toISOLocal(d: string | number | Date): string {
     d = new Date(d);
-    const z = (n: any) => ("0" + n).slice(-2);
-    const zz = (n: any) => ("00" + n).slice(-3);
+    const z = (n: number) => ("0" + n).slice(-2);
+    const zz = (n: number) => ("00" + n).slice(-3);
 
     return (
       d.getFullYear() +
@@ -1415,9 +1548,15 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * Fetch the manifest entries for the current collection query into `manifestsQueryResults`,
+   * which `getPublished` reads the published time from. Failures are recorded in
+   * `manifestsQueryError`.
+   * @returns `"error"` if the entries could not be loaded; callers do not use the value otherwise
+   */
   private async getPublishedDate() {
     try {
-      const manifestResp: any = await this.queryService.queryStixManifests(
+      const manifestResp = await this.queryService.queryStixManifests(
         this.queryString,
         null,
         null,
@@ -1456,6 +1595,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Remove an advanced filter row. Called by the row itself through its `parentRef`.
+   * @param key `unique_key` of the row to remove
+   */
   private remove(key: number) {
     console.info("value of key received is: ", key);
     if (this.VCR.length < 1) return;
@@ -1469,6 +1612,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * Set the header checkbox to checked only when every result row is checked
+   */
   private isAllCheckBoxChecked() {
     if (this.objectsQueryResults.length) {
       this.isAllCheckboxSelected = this.objectsQueryResults.every((p) => p.checked);
@@ -1477,7 +1623,13 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
-  private createBundle(obj: StixObject) {
+  /**
+   * Import a report or grouping and the objects it references into a bundle. Mark the objects as
+   * new versions in local storage, show a progress toast until loading finishes, fetch each
+   * object by ID, then hand the objects found to the editor.
+   * @param obj the report or grouping to import
+   */
+  private async createBundle(obj: StixObject): Promise<void> {
     // Marks all objects as new_version_objects
     let new_version_objects = JSON.parse(localStorage.getItem("new_version_objects") ?? "null");
     if (!new_version_objects) new_version_objects = [];
@@ -1540,112 +1692,70 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
       false,
     );
 
-    let objs = [...(obj.object_refs ?? [])];
-    objs.push(obj.id);
-    this.getObjectsFromID(objs, true);
+    // The report or grouping is fetched first, then its references from last to first.
+    const ids = [obj.id, ...[...(obj.object_refs ?? [])].reverse()];
+    this.loadObjectsInEditor(await this.getObjectsFromID(ids));
   }
 
-  private getObjectsFromID(ids: string[], sendToBundle?: boolean): any {
-    if (sendToBundle) this.getObjectFromIDHelper([...ids], sendToBundle);
-    else return this.getObjectFromIDHelper([...ids], false);
+  /**
+   * Fetch objects from the selected collection by ID, one request at a time. An ID with no match
+   * is skipped, and a failed request is logged and skipped.
+   * @param ids IDs of the objects to fetch, in the order to fetch them
+   * @returns the objects found, in the order they were fetched
+   */
+  private async getObjectsFromID(ids: string[]): Promise<QueryObject[]> {
+    const objects: QueryObject[] = [];
 
-    return undefined;
-  }
-
-  private getObjectFromIDHelper(ids: string[], sendToBundle: boolean): any {
-    if (ids.length == 0) {
-      return [];
-    }
-    let id = ids.pop();
-
-    try {
-      return this.queryService
-        .queryStix({
+    for (const id of ids) {
+      try {
+        const resp = await this.queryService.queryStix({
           query: `?match[id]=${id}`,
           globalSearchEnabled: false,
           global: null,
-        })
-        .then((resp) => {
-          let obj = undefined;
-          if (resp["objects"]) {
-            obj = resp["objects"][0];
-          }
-          if (sendToBundle) {
-            if (obj) this.stixService.objectsToLoad.push(obj);
-            if (ids.length == 0) {
-              if (this.stixService.objectsToLoad.length > 0) {
-                this.stixService.hasObjectsToLoad = true;
-                if (this.stixService.getGuided()) {
-                  this.router.navigate(["/guided"], { queryParams: { build_review: true } });
-                } else {
-                  this.stixService.hasObjectsToLoad = true;
-                  localStorage.setItem(
-                    "objects-to-load",
-                    JSON.stringify(this.stixService.objectsToLoad),
-                  );
-                  window.open(
-                    this.router.serializeUrl(this.router.createUrlTree(["/bundle"])),
-                    "_blank",
-                  );
-
-                  this.stixService.hasObjectsToLoad = false;
-                  this.stixService.objectsToLoad = [];
-                }
-              } else console.error("ERROR: No objects were able to be loaded");
-              return [];
-            }
-            this.getObjectFromIDHelper(ids, true);
-          } else {
-            if (obj) return this.getObjectFromIDHelper(ids, true)?.concat([obj]);
-            else return this.getObjectFromIDHelper(ids, true);
-          }
-
-          return undefined;
-        })
-        .catch((err) => {
-          console.error(
-            "Unable to get query results. Error code: %s, URL: %s ",
-            err.status,
-            err.url,
-          );
-          if (sendToBundle) {
-            if (ids.length == 0) {
-              if (this.stixService.objectsToLoad.length > 0) {
-                this.stixService.hasObjectsToLoad = true;
-                localStorage.setItem(
-                  "objects-to-load",
-                  JSON.stringify(this.stixService.objectsToLoad),
-                );
-                window.open(
-                  this.router.serializeUrl(this.router.createUrlTree(["/bundle"])),
-                  "_blank",
-                );
-              } else console.error("ERROR: No objects were able to be loaded");
-              return [];
-            }
-            this.getObjectFromIDHelper(ids, true);
-          } else {
-            return this.getObjectFromIDHelper(ids, true);
-          }
-
-          return undefined;
         });
-    } catch (e) {
-      console.error("Error getting object by ID: " + e);
-      if (sendToBundle) {
-        if (ids.length == 0) {
-          if (this.stixService.objectsToLoad.length > 0) {
-            this.stixService.hasObjectsToLoad = true;
-            window.open(this.router.serializeUrl(this.router.createUrlTree(["/bundle"])), "_blank");
-          } else console.error("ERROR: No objects were able to be loaded");
-          return [];
-        }
-        this.getObjectFromIDHelper(ids, true);
-      } else {
-        return this.getObjectFromIDHelper(ids, true);
+
+        const object = resp.objects?.[0];
+        if (object) objects.push(object);
+      } catch (caught) {
+        const err = toApiError(caught);
+        console.error(
+          "Unable to get object %s: %s. Error code: %s, URL: %s",
+          id,
+          err.message,
+          err.status,
+          err.url,
+        );
       }
     }
 
-    return undefined;
+    return objects;
+  }
+
+  /**
+   * Hand objects to the editor to be loaded into a bundle: the guided editor in this tab when
+   * guided mode is on, otherwise the bundle editor in a new tab. Does nothing but log an error
+   * when there are no objects to load.
+   * @param objects objects to load
+   */
+  private loadObjectsInEditor(objects: QueryObject[]): void {
+    this.stixService.objectsToLoad.push(...objects);
+
+    if (this.stixService.objectsToLoad.length === 0) {
+      console.error("ERROR: No objects were able to be loaded");
+      return;
+    }
+
+    this.stixService.hasObjectsToLoad = true;
+
+    if (this.stixService.getGuided()) {
+      this.router.navigate(["/guided"], { queryParams: { build_review: true } });
+      return;
+    }
+
+    localStorage.setItem("objects-to-load", JSON.stringify(this.stixService.objectsToLoad));
+    window.open(this.router.serializeUrl(this.router.createUrlTree(["/bundle"])), "_blank");
+
+    this.stixService.hasObjectsToLoad = false;
+    this.stixService.objectsToLoad = [];
   }
 }

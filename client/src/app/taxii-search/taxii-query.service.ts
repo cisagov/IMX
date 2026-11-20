@@ -1,17 +1,20 @@
 import { Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { fromEvent, NEVER, Observable, of, takeUntil } from "rxjs";
 
 import { EnvService } from "../env-service/env.service";
 
 import { TaxiiService } from "@app/taxii-service/taxii.service";
+import { ManifestResponse, QueryStixResponse } from "./types";
 
 /**
- * Emits once `signal` aborts, or straight away if it already has.
+ * Build the notifier that cancels a request when an abort signal fires.
  *
- * Piped into a request with `takeUntil`, this cancels the request. The promise wrapping that
+ * Piped into a request with `takeUntil`, it cancels the request. The promise wrapping that
  * request then never settles, so whatever the caller was going to do with the response
  * (including sending further requests) is abandoned without running its error handling.
+ * @param signal abort signal to follow; when omitted the request is never cancelled
+ * @returns an observable that emits once the signal aborts, or straight away if it already has
  */
 function untilAborted(signal?: AbortSignal): Observable<unknown> {
   if (!signal) return NEVER;
@@ -31,6 +34,7 @@ interface GlobalSearchBody {
   size: string;
 }
 
+/** Sends the search page's TAXII object queries and deletions to the IMX server */
 @Injectable({ providedIn: "root" })
 export class TaxiiQueryService {
   taxiiServer: string = `${this.envService.getConfigObj("taxiiServer", "url")}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion")}/`;
@@ -44,18 +48,35 @@ export class TaxiiQueryService {
     private taxiiService: TaxiiService,
   ) {}
 
+  /**
+   * Get the message from the most recent failed request
+   * @returns the message, or an empty string if no request has failed
+   */
   public get error() {
     return this.stixError;
   }
+  /**
+   * Get the service's loading flag
+   * @returns false; no request sets the flag at present
+   */
   public get loading() {
     return this.isLoading;
   }
 
   //STIX Object CRUD
 
-  /** DELETE: delete the STIX Object from the TAXII server */
-
-  public deleteStix(id: string, modified?: string): Promise<any> {
+  /**
+   * Delete a STIX object from the selected collection of the selected API root. The request goes
+   * to the IMX server, which forwards it to the TAXII server.
+   *
+   * When `modified` is given only that version of the object is deleted; otherwise every version
+   * is deleted. A failed request is recorded in `error` before the promise rejects.
+   * @param id ID of the STIX object to delete
+   * @param modified `modified` timestamp of the version to delete; omit to delete every version
+   * @returns a promise that resolves with the TAXII server's response, or rejects with the HTTP
+   * error
+   */
+  public deleteStix(id: string, modified?: string): Promise<unknown> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     return new Promise((resolve, reject) => {
       const url = `${this.envService.imxServerUrl}/taxii/delete/stix`;
@@ -79,11 +100,16 @@ export class TaxiiQueryService {
   }
 
   /**
-   * Query TAXII for objects based on search filters
-   *
-   * @param signal - cancels the request when aborted; the returned promise then never settles
+   * Query TAXII for objects based on search filters. A failed request is recorded in `error`
+   * before the promise rejects.
+   * @param args the search to run: `query` is the TAXII query string (e.g.
+   * `?match[type]=indicator&limit=100`), `globalSearchEnabled` is true to search the whole server
+   * and false to search the selected collection, and `global` is the body of a global search
+   * @param signal cancels the request when aborted; the returned promise then never settles
+   * @returns a promise that resolves with the response, with the HTTP response headers attached
+   * as `headers`
    */
-  public queryStix(args: QueryStixArg, signal?: AbortSignal): Promise<any> {
+  public queryStix(args: QueryStixArg, signal?: AbortSignal): Promise<QueryStixResponse> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     const url = args.globalSearchEnabled
       ? `${this.envService.imxServerUrl}/taxii/query/global`
@@ -106,7 +132,7 @@ export class TaxiiQueryService {
       // Read the full response so callers can page with the X-TAXII-Date-Added-Last header (AIS).
       // The envelope is returned with the response headers attached as `headers`.
       this.http
-        .post<any>(url, payload, { ...options, observe: "response" })
+        .post<Omit<QueryStixResponse, "headers">>(url, payload, { ...options, observe: "response" })
         .pipe(takeUntil(untilAborted(signal)))
         .subscribe({
           next: (res) => {
@@ -121,16 +147,20 @@ export class TaxiiQueryService {
   }
 
   /**
-   * Query TAXII for the manifest entries matching `query`
-   *
-   * @param signal - cancels the request when aborted; the returned promise then never settles
+   * Query TAXII for the manifest entries matching a query. A failed request is recorded in
+   * `error` before the promise rejects.
+   * @param query TAXII query string, e.g. `?match[id]=indicator--...`
+   * @param apiRoot key of the API root to search; defaults to the selected API root
+   * @param collection ID of the collection to search; defaults to the selected collection
+   * @param signal cancels the request when aborted; the returned promise then never settles
+   * @returns a promise that resolves with the manifest entries found
    */
   public queryStixManifests(
     query: string,
     apiRoot: string | null = null,
     collection: string | null = null,
     signal?: AbortSignal,
-  ): Promise<any> {
+  ): Promise<ManifestResponse> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     const url = `${this.envService.imxServerUrl}/taxii/query/manifests`;
 
@@ -147,7 +177,7 @@ export class TaxiiQueryService {
 
     return new Promise((resolve, reject) => {
       this.http
-        .post(url, payload, options)
+        .post<ManifestResponse>(url, payload, options)
         .pipe(takeUntil(untilAborted(signal)))
         .subscribe({
           next: (res) => {
@@ -161,7 +191,11 @@ export class TaxiiQueryService {
     });
   }
 
-  private processError(err: any): void {
+  /**
+   * Record a failed request's message so it can be read from `error`
+   * @param err error response of the failed request
+   */
+  private processError(err: HttpErrorResponse): void {
     this.stixError = err.error.message || "Something went wrong";
     this.isLoading = false;
   }

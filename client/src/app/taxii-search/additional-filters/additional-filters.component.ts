@@ -3,6 +3,10 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "@app/stix-service.service";
 
+/**
+ * One row of the advanced filters on the query view. TaxiiQueryComponent creates the rows
+ * dynamically and reads `type`, `attribute`, `sign` and `value` from each one to build the query.
+ */
 @Component({
   selector: "app-additional-filters",
   templateUrl: "./additional-filters.component.html",
@@ -11,11 +15,13 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class AdditionalFiltersComponent implements OnInit {
+  /** Identifies this row to the parent, which sets it when it creates the row */
   public unique_key = 0;
+  /** Set by the parent: `remove` deletes a row, `queryParams.type` is the selected object types */
   public parentRef: { remove(key: number): void; queryParams: { type: string[] } } | undefined;
   public type = "";
   public attribute = "";
-  public value: any;
+  public value: string | Date | null | undefined;
   public sign = "";
 
   protected readonly faTrash = faTrash;
@@ -164,6 +170,10 @@ export class AdditionalFiltersComponent implements OnInit {
     private readonly envService: EnvService,
   ) {}
 
+  /**
+   * Load the identities offered by the "created by" filter from local storage. On the AIS and
+   * default servers the configured additional identities are appended.
+   */
   public ngOnInit(): void {
     const idStorage = localStorage.getItem("identities");
     if (idStorage) {
@@ -185,6 +195,16 @@ export class AdditionalFiltersComponent implements OnInit {
     }
   }
 
+  /**
+   * Refresh the attribute and sign choices after the match type or attribute changes, and clear
+   * the value.
+   *
+   * - relationships: the reference properties of the object types selected in the parent query, or
+   *   of every type when none is selected
+   * - calculations: `>=` or `<=`, fixed to `>=` for `valid_until` and to `<=` for `valid_from`
+   * - every other match type: `=`
+   * @param selection the match type just picked; the current `type` is checked as well
+   */
   protected updateOptions(selection: string) {
     if (selection === "created by" || this.type === "created by") {
       this.sign = "=";
@@ -246,6 +266,9 @@ export class AdditionalFiltersComponent implements OnInit {
     this.value = null;
   }
 
+  /**
+   * Ask the parent query component to remove this row
+   */
   protected remove_me() {
     console.info("unique_key is: ", this.unique_key);
     this.parentRef?.remove(this.unique_key);

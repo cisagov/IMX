@@ -8,10 +8,15 @@ import {
 } from "@angular/core";
 import { faSearch, faCaretDown, faUndo, faCircle, faBook } from "@fortawesome/free-solid-svg-icons";
 import { EnvService } from "@app/env-service/env.service";
-import { TaxiiRootDetails } from "../types";
+import { TaxiiCollection } from "../../types/api";
+import { ConnectedRoot, TaxiiRootDetails } from "../types";
 import { StixService } from "@app/stix-service.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
+/**
+ * Info view of the search page. Shows the connected TAXII server, its API roots, and the
+ * collections of the selected API root.
+ */
 @Component({
   selector: "app-taxii-info",
   standalone: false,
@@ -26,9 +31,9 @@ import { TaxiiService } from "@app/taxii-service/taxii.service";
 export class TaxiiInfoComponent implements OnInit {
   @Input() public globalSearch = false;
 
-  @Output() public selectCollection: EventEmitter<any>;
-  @Output() public selectGlobalSearch: EventEmitter<any>;
-  @Output() public selectStatus: EventEmitter<any>;
+  @Output() public selectCollection: EventEmitter<TaxiiCollection | null>;
+  @Output() public selectGlobalSearch: EventEmitter<boolean>;
+  @Output() public selectStatus: EventEmitter<boolean>;
 
   protected readonly faBook = faBook;
   protected readonly faCaretDown = faCaretDown;
@@ -48,23 +53,44 @@ export class TaxiiInfoComponent implements OnInit {
     this.selectStatus = new EventEmitter();
   }
 
+  /**
+   * Show the currently connected TAXII server in the server dropdown
+   */
   public ngOnInit() {
     this.taxiiServerSelection = this.taxiiService.selectedTaxiiServer;
   }
 
+  /**
+   * Connect to the server picked in the dropdown. Connecting clears the selected API root and
+   * collection.
+   */
   protected async changeServer(): Promise<void> {
     await this.envService.checkAuth("/home");
     await this.taxiiService.connect(this.taxiiServerSelection);
   }
 
-  protected selectApiRoot(root: any) {
+  /**
+   * Select an API root, which highlights it and lists its collections
+   * @param root API root from the list
+   */
+  protected selectApiRoot(root: ConnectedRoot) {
     this.taxiiService.selectRoot(root);
   }
 
+  /**
+   * Reload the server's API roots and collections. Does nothing if they were loaded within the
+   * last 10 minutes.
+   */
   protected refresh() {
     this.taxiiService.reconnect();
   }
 
+  /**
+   * List the TAXII versions an API root supports as short labels
+   * @param root API root details from the server
+   * @returns labels such as `v2.1`, taken from media types like
+   * `application/taxii+json;version=2.1`; an empty list if the root reports no versions
+   */
   protected getApiVersions(root: TaxiiRootDetails) {
     if (!root["versions"]) return [];
 
