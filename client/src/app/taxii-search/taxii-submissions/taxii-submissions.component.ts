@@ -27,6 +27,9 @@ import { toApiError } from "../../types/api";
 import { SubmissionRow, TaxiiSubmission, TaxiiStatusDetails } from "../types";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
+/** Submissions per page, as served by the IMX server's `/submissions/taxii` endpoint */
+const PAGE_SIZE = 10;
+
 /**
  * Submission status view of the search page. Lists past TAXII submissions with their publish
  * status and looks a submission up by its ID.
@@ -114,7 +117,7 @@ export class TaxiiSubmissionsComponent implements OnInit {
       return;
     }
 
-    this.totalStatusPages = Math.ceil(page.total.value / 2);
+    this.totalStatusPages = Math.ceil(page.total.value / PAGE_SIZE);
 
     for (let obj of page.hits) {
       obj._source.root_collection = `${obj._source.root}/`;
