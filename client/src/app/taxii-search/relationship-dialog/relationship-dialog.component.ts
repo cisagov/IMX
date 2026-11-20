@@ -1,7 +1,7 @@
-import type { StixObject } from "../../../types/stix";
+import type { StixObject } from "../../types/stix";
 import { Component, OnInit, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
-import { StixService } from "../../../stix-service.service";
+import { StixService } from "../../stix-service.service";
 import { faCheck, faBan } from "@fortawesome/free-solid-svg-icons";
 
 export interface RelationshipData {

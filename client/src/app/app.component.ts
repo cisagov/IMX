@@ -161,9 +161,6 @@ export class AppComponent implements OnInit {
             }
             this.currentPage = "Bundle Editor";
             break;
-          case "query-stix":
-            this.currentPage = "Search";
-            break;
           case "reporting":
             this.currentPage = "Analytics";
             break;

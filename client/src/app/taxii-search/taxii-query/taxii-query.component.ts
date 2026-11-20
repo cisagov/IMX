@@ -11,7 +11,7 @@ import {
   OnDestroy,
 } from "@angular/core";
 import { EnvService } from "@app/env-service/env.service";
-import { STIXObjectTypes } from "@app/query-stix/query-stix-constants";
+import { STIXObjectTypes } from "../constants";
 import {
   faArrowLeft,
   faSearch,
@@ -28,15 +28,14 @@ import {
   faAngleUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "@app/stix-service.service";
-import { AdditionalFiltersComponent } from "@app/query-stix/additional-filters/additional-filters.component";
+import { AdditionalFiltersComponent } from "../additional-filters/additional-filters.component";
 import { DateTimeAdapter } from "@danielmoncada/angular-datetime-picker";
 import { SCO_LIST } from "@app/models/sco_list";
 import { db } from "@app/db.service";
 import { Router } from "@angular/router";
 import { ViewportScroller } from "@angular/common";
-import { Observable, of, throwError } from "rxjs";
-import { MessageService } from "@app/query-stix/message.service";
-import { RelationshipDialogComponent } from "@app/query-stix/relationship-dialog/relationship-dialog/relationship-dialog.component";
+import { throwError } from "rxjs";
+import { RelationshipDialogComponent } from "../relationship-dialog/relationship-dialog.component";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { MatDialog } from "@angular/material/dialog";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
@@ -47,7 +46,7 @@ import { QueryObject } from "../types";
 import { StixObject } from "../../types/stix";
 import { AuthService } from "@app/auth/auth.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
-import { TAXIIClientService } from "@app/query-stix/query-stix.service";
+import { TaxiiQueryService } from "../taxii-query.service";
 
 interface QueryParams {
   addedAfter: string;
@@ -145,12 +144,11 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     protected readonly authService: AuthService,
     protected readonly stixService: StixService,
     protected readonly taxiiService: TaxiiService,
-    protected readonly queryService: TAXIIClientService,
+    protected readonly queryService: TaxiiQueryService,
     private readonly announcementService: AnnouncementService,
     private readonly dateTimeAdapter: DateTimeAdapter<any>,
     private readonly envService: EnvService,
     private readonly relationshipDialog: MatDialog,
-    private readonly messageService: MessageService,
     private readonly modalService: NgbModal,
     private readonly router: Router,
     private readonly scroller: ViewportScroller,
@@ -1349,11 +1347,6 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Log a message with the MessageService */
-  private log(message: string) {
-    this.messageService.add(`${message}`);
-  }
-
   private reformatCsvDate(date: string | undefined) {
     if (date === undefined) return "";
 
@@ -1406,19 +1399,6 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
       zz(d.getMilliseconds()) +
       "000Z"
     );
-  }
-
-  private handleError$<T>(operation = "operation", result?: T) {
-    return (error: any): Observable<T> => {
-      // TODO: send the error to remote logging infrastructure
-      console.error(error); // log to console instead
-
-      // TODO: better job of transforming error for user consumption
-      this.log(`${operation} failed: ${error.message}`);
-
-      // Let the app keep running by returning an empty result.
-      return of(result as T);
-    };
   }
 
   private async getPublishedDate() {
