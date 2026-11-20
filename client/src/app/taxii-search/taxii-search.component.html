@@ -12,19 +12,19 @@
     </div>
   } @else {
     <div class="ms-4 me-4">
-      @if (!taxiiService.selectedCollectionTitle && !globalSearch && !statusPage) {
+      @if (view === "info") {
         <app-taxii-info
           [globalSearch]="globalSearch"
           (selectCollection)="selectCollection($event)"
           (selectGlobalSearch)="selectGlobalSearch($event)"
           (selectStatus)="selectStatus($event)"
         ></app-taxii-info>
-      } @else if (statusPage) {
+      } @else if (view === "status") {
         <app-taxii-submissions
           [statusPage]="statusPage"
           (selectStatus)="selectStatus($event)"
         ></app-taxii-submissions>
-      } @else if (taxiiService.selectedCollectionTitle || globalSearch) {
+      } @else {
         <app-taxii-query
           [globalSearch]="globalSearch"
           (selectGlobalSearch)="selectGlobalSearch($event)"

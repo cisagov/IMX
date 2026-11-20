@@ -178,7 +178,7 @@
                 @for (obj of statusTable; track obj; let i = $index) {
                   <tr class="cursor-pointer stix-object">
                     <td class="table-hover" (click)="openSubmission(obj)">
-                      <span class="imx-type-badge text-nowrap">
+                      <span class="imx-type-badge status-badge">
                         @if (obj.res.status == "complete") {
                           <fa-icon [icon]="faCheck" class="color-green"></fa-icon>
                         }
@@ -191,7 +191,7 @@
                         {{ obj.res.status }}
                       </span>
                     </td>
-                    <td class="table-hover" (click)="openSubmission(obj)">
+                    <td class="table-hover wrap-anywhere" (click)="openSubmission(obj)">
                       {{ obj.docName ? obj.docName : obj.res.id }}
                     </td>
                     <td class="table-hover" (click)="openSubmission(obj)">

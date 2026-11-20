@@ -57,6 +57,7 @@
   font-size: 0.775rem;
   line-height: 1rem !important;
   font-weight: 300;
+  white-space: nowrap;
 }
 
 .active-pill {
@@ -136,6 +137,22 @@
 .table td {
   font-size: 1rem;
   color: var(--imx-text);
+}
+
+/*
+ * Long unbroken values (URLs, hashes, file names) wrap inside their cell. Without this they make
+ * the table wider than its card, which squeezes every other column and pushes the last one out.
+ */
+.table td.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* Keeps a status icon and its label on one line, vertically centred. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
 }
 
 .subhead {
