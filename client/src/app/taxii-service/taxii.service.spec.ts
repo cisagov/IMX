@@ -91,3 +91,77 @@ describe("TaxiiService collection permissions", () => {
     expect(service.writableCollections).toEqual([collections.write]);
   });
 });
+
+describe("TaxiiService selection reset", () => {
+  const collection = { id: "read", title: "Read", can_read: true, can_write: false };
+  const root = { title: "Root", collections: { collection } };
+
+  let service: TaxiiService;
+  let http: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        TaxiiService,
+        {
+          provide: EnvService,
+          useValue: { imxServerUrl: "/api", getImxServerHttpOptions: () => ({}) },
+        },
+        { provide: AnnouncementService, useValue: { show: vi.fn() } },
+      ],
+    });
+    service = TestBed.inject(TaxiiService);
+    http = TestBed.inject(HttpTestingController);
+
+    const connected = service.connect("default");
+    http.expectOne("/api/taxii/connect").flush({ roots: { root } });
+    await connected;
+
+    service.selectRoot(root);
+    service.selectCollection(collection);
+  });
+
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem("selectedTaxiiServer");
+  });
+
+  it("clears the selected API root and collection when going back", () => {
+    expect(service.selectedApiRoot).toBe("Root");
+    expect(service.selectedCollectionTitle).toBe("Read");
+
+    service.resetSelections();
+
+    expect(service.selectedApiRoot).toBe("");
+    expect(service.selectedCollectionTitle).toBeUndefined();
+  });
+
+  it("clears the selected API root as soon as another TAXII server is chosen", async () => {
+    const connected = service.connect("ais");
+
+    // Cleared before the new server answers, so the old root is never shown as selected.
+    expect(service.selectedTaxiiServer).toBe("ais");
+    expect(service.selectedApiRoot).toBe("");
+    expect(service.selectedCollectionTitle).toBeUndefined();
+    expect(service.readableRoots).toEqual([]);
+
+    http.expectOne("/api/taxii/connect").flush({ roots: { root } });
+    await connected;
+
+    expect(service.selectedApiRoot).toBe("");
+    expect(service.readableRoots).toEqual([root]);
+  });
+
+  it("clears the selected API root when connecting to the new server fails", async () => {
+    const connected = service.connect("ais");
+    http
+      .expectOne("/api/taxii/connect")
+      .flush({ message: "down" }, { status: 502, statusText: "Bad Gateway" });
+
+    await expect(connected).rejects.toBeTruthy();
+    expect(service.selectedApiRoot).toBe("");
+    expect(service.readableRoots).toEqual([]);
+  });
+});
