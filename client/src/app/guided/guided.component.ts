@@ -94,7 +94,6 @@ import { StixService } from "../stix-service.service";
 import { StringArrayComponent } from "../string-array/string-array.component";
 import { TaxiiService } from "../taxii-service/taxii.service";
 import type { PublishRoot, TaxiiCollection, TaxiiPermission } from "../types/api";
-import { toApiError } from "../types/api";
 import type { StixObjectOption } from "../types/guided";
 import {
   changedChecked,
@@ -363,8 +362,10 @@ export class GuidedComponent implements OnInit {
 
   how_observables_includes_sco = false;
 
-  publishToCisa: boolean = false;
-  publishToCisaAis: boolean = false;
+  publishType: string = "";
+  customServerUsername: string = "";
+  customServerPassword: string = "";
+  customServerURL: string = "";
 
   updatedMenu = false;
 
@@ -436,8 +437,6 @@ export class GuidedComponent implements OnInit {
       this.tlpVersion = enabledTlpVersions[0].value;
       this.objectMarking.getTlpOptions(this.tlpVersion);
     }
-
-    this.guidedBundle.refreshApiRootsCollections();
 
     this.stixService.getData().subscribe((data) => {
       if (data.menuSelection) {
@@ -574,8 +573,6 @@ export class GuidedComponent implements OnInit {
 
     this.getUnassignedObjects();
 
-    this.stixService.getSandbox();
-
     this.elem = document.documentElement;
 
     this.guidedService.cartDisabled$.subscribe((disabled) => {
@@ -644,7 +641,6 @@ export class GuidedComponent implements OnInit {
         }, 300);
         break;
       case "publish-type-1":
-        this.getPermissions();
         break;
       case "build-review":
         setTimeout(() => {
@@ -937,7 +933,6 @@ export class GuidedComponent implements OnInit {
         break;
       }
       case "publish-type-2": {
-        this.getPermissions();
         this.menuSelection = "publish-type-1";
         this.activePublishTab = "Automatic";
         this.a1 = "";
@@ -950,7 +945,6 @@ export class GuidedComponent implements OnInit {
             break;
           }
           case "Automatic": {
-            this.getPermissions();
             this.menuSelection = "publish-type-1";
             break;
           }
@@ -1325,13 +1319,11 @@ export class GuidedComponent implements OnInit {
           this.menuSelection = "tlp-type";
           this.autoSetTLP();
         } else {
-          this.getPermissions();
           this.menuSelection = "publish-type-1";
         }
         break;
       }
       case "tlp-type": {
-        this.getPermissions();
         this.menuSelection = "publish-type-1";
         this.activePublishTab = "Automatic";
 
@@ -1342,14 +1334,18 @@ export class GuidedComponent implements OnInit {
       case "publish-type-1": {
         this.saveConfig();
         this.guidedBundle.selectedCollection = null;
-        switch (this.taxiiService.selectedTaxiiServer) {
+        switch (this.publishType) {
           case "default": {
-            this.stixService.refreshRootCollections(false, "can_write");
-            this.menuSelection = "publish-type-2";
+            this.taxiiService.connect("default").then(() => {
+              this.menuSelection = "publish-type-2";
+            });
             break;
           }
           case "ais":
           case "custom": {
+            // this.taxiiService.connect("custom").then(() => {
+            //   this.menuSelection = "publish-type-2";
+            // });
             this.menuSelection = "publish-type-2";
             break;
           }
@@ -1364,6 +1360,13 @@ export class GuidedComponent implements OnInit {
             break;
           }
           case "sandbox":
+            this.taxiiService.connect("default").then(() => {
+              if (this.selectConfiguredSandboxDestination()) {
+                this.menuSelection = "publish-review";
+                return;
+              }
+            });
+            break;
           case "cisa":
           case "cisaAis":
             this.menuSelection = "publish-review";
@@ -1563,6 +1566,25 @@ export class GuidedComponent implements OnInit {
     }
   }
 
+  private selectConfiguredSandboxDestination(): boolean {
+    const sandboxConfig = this.envService.getConfigObj("guidedUiConfig", "sandbox");
+    if (!sandboxConfig?.apiRoot || !sandboxConfig?.collectionId) return false;
+
+    const apiRoot = this.taxiiService.writableRoots.find(
+      (root: any) => root.title === sandboxConfig.apiRoot,
+    );
+    if (!apiRoot) return false;
+
+    this.taxiiService.selectRoot(apiRoot);
+    const collection = this.taxiiService.writableCollections.find(
+      (item: any) => item.id === sandboxConfig.collectionId,
+    );
+    if (!collection) return false;
+
+    this.taxiiService.selectCollection(collection);
+    return true;
+  }
+
   onRelationshipAdded() {
     if (!this.waitForRelationship) {
       return;
@@ -1649,8 +1671,7 @@ export class GuidedComponent implements OnInit {
   }
 
   checkSelectedTLP(type: string) {
-    const tlpObj = this.objectMarking.tlp_options.find((x) => x.key === type);
-    return this.stixService.objectMarkingReferences.find((x) => x === tlpObj?.value);
+    return this.selectedTlpOption?.key === type;
   }
 
   selectTLP(tlp: string) {
@@ -1738,8 +1759,7 @@ export class GuidedComponent implements OnInit {
   }
 
   selectPublishType(type: string) {
-    this.publishToCisa = type === "cisa";
-    this.publishToCisaAis = type === "cisaAis";
+    this.publishType = type;
   }
 
   displayObjectTitle() {
@@ -1943,7 +1963,7 @@ export class GuidedComponent implements OnInit {
   }
 
   selectApiRoot(apiRoot: PublishRoot) {
-    this.guidedBundle.selectedAPIRoot = apiRoot;
+    this.taxiiService.selectRoot(apiRoot);
     this.guidedBundle.selectedCollection = null;
   }
 
@@ -2546,19 +2566,8 @@ export class GuidedComponent implements OnInit {
     return collection;
   }
 
-  apiRootsPublishTo() {
-    this.stixService.apiRoots2 = [...new Set(this.stixService.apiRoots2)];
-
-    let roots = this.stixService.apiRoots2.filter((r) => r.collections.some((c) => c.can_write));
-
-    if (roots.length == 1) {
-      this.selectApiRoot(roots[0]);
-    }
-    return roots;
-  }
-
   getAPIRoots() {
-    this.coll = null;
+    return this.taxiiService.writableRoots;
   }
 
   getPublishStatus(_url: string): void {
@@ -2904,41 +2913,6 @@ export class GuidedComponent implements OnInit {
       }
     }
     return "content-wrapper";
-  }
-
-  getPermissions() {
-    let getDiscoveryURL = "";
-    this.a1Writable = false;
-    this.initialIngestWritable = false;
-
-    getDiscoveryURL = ``;
-
-    try {
-      this.stixService.getCert(this.httpHeaders, (header: HttpHeaders) => {
-        this.httpClient.get(getDiscoveryURL, { headers: header }).subscribe((data: any) => {
-          this.permissions = data;
-
-          this.permissions.forEach((p) => {
-            p.collections.forEach((c) => {
-              if (c.id === this.taxiiService.selectedTaxiiServer) {
-                if (c.can_write) {
-                  this.a1Writable = true;
-                }
-              }
-
-              if (c.id === this.taxiiService.selectedTaxiiServer) {
-                if (c.can_write) {
-                  this.initialIngestWritable = true;
-                }
-              }
-            });
-          });
-        });
-      });
-    } catch (e) {
-      console.error(toApiError(e));
-      return;
-    }
   }
 
   selectGroupByTLP(event: ValueChangeEvent) {
