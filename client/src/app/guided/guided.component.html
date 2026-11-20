@@ -280,7 +280,7 @@
               </div>
               <div class="mt-5">Guided CTI Creation<br />&nbsp;</div>
             </div>
-            @if (this.envService.getConfigObj("customConfiguration", "analyst1").enabled) {
+            @if (this.envService.getConfigObj("guidedUiConfig", "analyst1")?.enabled) {
               <div
                 class="d-flex flex-column justify-content-center align-items-center object-type-wrapper ms-5 card"
                 [ngClass]="{ 'item-selected': indicatorSelection === 'add-evidence' }"
@@ -1563,33 +1563,33 @@
                 <div
                   class="d-flex justify-content-center align-items-center card card-blue"
                   [ngClass]="{
-                    'item-selected': this.taxiiService.selectedTaxiiServer === 'default',
+                    'item-selected': this.publishType === 'default',
                   }"
                   (click)="selectPublishType('default')"
                 >
                   <div>Default<br />Server</div>
                 </div>
-                <div
+                <!-- <div
                   class="d-flex justify-content-center align-items-center card card-blue"
                   [ngClass]="{
-                    'item-selected': this.taxiiService.selectedTaxiiServer === 'custom',
+                    'item-selected': this.publishType === 'custom',
                   }"
                   (click)="selectPublishType('custom')"
                 >
                   <div>Custom<br />Server</div>
-                </div>
+                </div> -->
               </div>
             }
             @if (activePublishTab === "Automatic") {
               <div class="d-flex flex-column justify-content-center align-items-center mt-3">
-                @if (publishToCisa) {
+                @if (this.publishType === "cisa") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     <h6 class="mt-5 d-flex justify-content-center">
                       This will publish your information directly to CISA via Analyst1.
                     </h6>
                   </div>
                 }
-                @if (publishToCisaAis) {
+                @if (this.publishType === "cisaAis") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     <h6 class="mt-5 d-flex justify-content-center">
                       This will publish your information directly to AIS (Automated Information
@@ -1597,7 +1597,7 @@
                     </h6>
                   </div>
                 }
-                @if (!publishToCisa && !publishToCisaAis) {
+                @if (this.publishType !== "cisa" && this.publishType !== "cisaAis") {
                   <div class="d-flex justify-content-center" style="height: 10%; width: 80%">
                     @switch (this.taxiiService.selectedTaxiiServer) {
                       @case ("raw") {
@@ -1628,11 +1628,11 @@
                   </div>
                 }
                 <div class="d-flex justify-content-center" style="margin-top: -20px">
-                  @if (this.envService.getConfigObj("customConfiguration", "cisa").enabled) {
+                  @if (this.envService.getConfigObj("guidedUiConfig", "cisa")?.enabled) {
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.selectedTaxiiServer === 'cisa',
+                        'item-selected': this.publishType === 'cisa',
                       }"
                       (click)="selectPublishType('cisa')"
                     >
@@ -1644,11 +1644,11 @@
                       />
                     </div>
                   }
-                  @if (this.envService.getConfigObj("customConfiguration", "cisaAis")?.enabled) {
+                  @if (this.envService.getConfigObj("guidedUiConfig", "cisaAis")?.enabled) {
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.selectedTaxiiServer === 'cisaAis',
+                        'item-selected': this.publishType === 'cisaAis',
                       }"
                       (click)="selectPublishType('cisaAis')"
                     >
@@ -1656,11 +1656,11 @@
                       <fa-icon [icon]="faServer" class="imx-server-icon"></fa-icon>
                     </div>
                   }
-                  @if (this.envService.getConfigObj("customConfiguration", "sandbox")?.enabled) {
+                  @if (this.envService.getConfigObj("guidedUiConfig", "sandbox")?.enabled) {
                     <div
                       class="d-flex justify-content-center align-items-center card card-blue"
                       [ngClass]="{
-                        'item-selected': this.taxiiService.selectedTaxiiServer === 'sandbox',
+                        'item-selected': this.publishType === 'sandbox',
                       }"
                       (click)="selectPublishType('sandbox')"
                     >
@@ -1682,7 +1682,7 @@
         <div class="d-flex flex-column justify-content-center align-items-center">
           <div class="tlp-build">Please provide more detail</div>
           <div class="tlp-select">Add an API Root & Collection</div>
-          @if (this.taxiiService.selectedTaxiiServer === "default") {
+          @if (this.publishType === "default") {
             <div class="d-flex object-info-wrapper mt-5">
               <div class="d-flex flex-column">
                 <div class="d-flex justify-content-center align-items-center card card-blue">
@@ -1704,26 +1704,26 @@
                         id="sortMenu"
                         ngbDropdownToggle
                         [disabled]="
-                          stixService.isLoading || guidedBundle.stixService.apiRoots.length === 0
+                          stixService.isLoading || taxiiService.writableRoots.length === 0
                         "
                       >
                         @if (taxiiService.loading) {
                           <span> Loading API Roots... </span>
                         }
-                        @if (!taxiiService.loading && !this.taxiiService.selectedTaxiiServer) {
+                        @if (!taxiiService.loading && !this.taxiiService.selectedApiRoot) {
                           <span>
                             <fa-icon [icon]="faSelect" class="pe-1"></fa-icon>
                             Select
                           </span>
                         }
-                        @if (!taxiiService.loading && this.taxiiService.selectedTaxiiServer) {
+                        @if (!taxiiService.loading && this.taxiiService.selectedApiRoot) {
                           <span>
-                            {{ this.taxiiService.selectedTaxiiServer }}
+                            {{ this.taxiiService.selectedApiRoot }}
                           </span>
                         }
                       </button>
                       <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                        @for (apiRoot of this.guidedBundle.apiRootsPublishTo(); track apiRoot) {
+                        @for (apiRoot of taxiiService.writableRoots; track apiRoot) {
                           <button
                             class="dropdown-item"
                             (click)="selectApiRoot(apiRoot); checkRootAndCollectionSelected()"
@@ -1751,20 +1751,20 @@
                         ngbDropdownToggle
                         [disabled]="!this.taxiiService.selectedTaxiiServer"
                       >
-                        @if (!guidedBundle.selectedCollection) {
+                        @if (!taxiiService.loading && !this.taxiiService.selectedCollectionTitle) {
                           <span>
                             <fa-icon [icon]="faSelect" class="pe-1"></fa-icon>
                             Select
                           </span>
                         }
-                        @if (guidedBundle.selectedCollection) {
+                        @if (this.taxiiService.selectedCollection) {
                           <span>
-                            {{ guidedBundle.selectedCollection.title }}
+                            {{ taxiiService.selectedCollectionTitle }}
                           </span>
                         }
                       </button>
                       <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                        @for (collection of guidedBundle.collections; track collection) {
+                        @for (collection of taxiiService.writableCollections; track collection) {
                           <button
                             class="dropdown-item"
                             (click)="
@@ -1783,7 +1783,7 @@
               </div>
             </div>
           }
-          @if (this.taxiiService.selectedTaxiiServer === "custom") {
+          @if (this.publishType === "custom") {
             <div class="d-flex object-info-wrapper mt-5">
               <div class="d-flex flex-column">
                 <div class="d-flex justify-content-center align-items-center card card-blue">
@@ -1791,18 +1791,19 @@
                 </div>
               </div>
               <div class="d-flex flex-column relationship-properties-wrapper mt-5">
+                <!-- TAXII Server URL -->
                 <div class="d-flex align-items-center">
                   <div class="d-flex justify-content-end relationship-property-name-wrapper">
                     <div class="">
                       <div class="relationship-property-name">TAXII Server URL</div>
                     </div>
                   </div>
-                  <!-- [(ngModel)]="this.taxiiService.selectedTaxiiServer" -->
                   <div class="relationship-property-input-wrapper">
                     <input
                       type="url"
                       name="taxii-server-url"
                       minlength="8"
+                      [(ngModel)]="this.customServerURL"
                       placeholder=""
                       required
                       class="form-control t1t-left server-detail-dropdown"
@@ -1812,6 +1813,74 @@
                   </div>
                 </div>
 
+                <!-- TAXII Server Username -->
+                <div class="d-flex align-items-center">
+                  <div class="d-flex justify-content-end relationship-property-name-wrapper">
+                    <div class="">
+                      <div class="relationship-property-name">TAXII Server Username</div>
+                    </div>
+                  </div>
+                  <div class="relationship-property-input-wrapper">
+                    <input
+                      type="text"
+                      name="taxii-server-username"
+                      minlength="8"
+                      [(ngModel)]="this.customServerUsername"
+                      placeholder=""
+                      required
+                      class="form-control t1t-left server-detail-dropdown"
+                      aria-label="TAXII Server Username"
+                      aria-describedby="taxii-server-username"
+                    />
+                  </div>
+                </div>
+
+                <!-- TAXII Server Password -->
+                <div class="d-flex align-items-center">
+                  <div class="d-flex justify-content-end relationship-property-name-wrapper">
+                    <div class="">
+                      <div class="relationship-property-name">TAXII Server Password</div>
+                    </div>
+                  </div>
+                  <div class="relationship-property-input-wrapper">
+                    <input
+                      type="password"
+                      name="taxii-server-password"
+                      minlength="8"
+                      [(ngModel)]="this.customServerPassword"
+                      placeholder=""
+                      required
+                      class="form-control t1t-left server-detail-dropdown"
+                      aria-label="TAXII Server Password"
+                      aria-describedby="taxii-server-password"
+                    />
+                  </div>
+                </div>
+
+                <!-- Connect Button -->
+                <div class="d-flex align-items-center mt-3">
+                  <div class="d-flex justify-content-end relationship-property-name-wrapper">
+                    <div class=""></div>
+                  </div>
+                  <div class="relationship-property-input-wrapper">
+                    <div ngbDropdown>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        style="margin-bottom: 10px"
+                        (click)="this.taxiiService.connect(this.customServerURL)"
+                        [disabled]="
+                          !customServerURL || !customServerUsername || !customServerPassword
+                        "
+                      >
+                        <fa-icon [icon]="faConnect" class="pe-1"></fa-icon>
+                        Connect
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- TAXII API Root -->
                 <div class="d-flex align-items-center mt-3">
                   <div class="d-flex justify-content-end relationship-property-name-wrapper">
                     <div class="">
@@ -1843,19 +1912,21 @@
                         }
                       </button>
                       <div ngbDropdownMenu class="dropdown-menu" aria-labelledby="sortMenu">
-                        @for (apiRoot of this.apiRootsPublishTo(); track apiRoot) {
+                        @for (apiRoot of taxiiService.writableRoots; track apiRoot) {
                           <button
                             class="dropdown-item"
                             (click)="selectApiRoot(apiRoot)"
                             title="{{ apiRoot?.description }}"
                           >
-                            {{ apiRoot?.apiPath }}
+                            {{ apiRoot?.title }}
                           </button>
                         }
                       </div>
                     </div>
                   </div>
                 </div>
+
+                <!-- TAXII API Collection -->
                 <div class="d-flex align-items-center mt-3">
                   <div class="d-flex justify-content-end relationship-property-name-wrapper">
                     <div class="">
@@ -1871,15 +1942,15 @@
                         ngbDropdownToggle
                         [disabled]="!guidedBundle"
                       >
-                        @if (coll == null) {
+                        @if (taxiiService.selectedCollection.title === null) {
                           <span>
                             <fa-icon [icon]="faSelect" class="pe-1"></fa-icon>
                             Select
                           </span>
                         }
-                        @if (coll != null) {
+                        @if (taxiiService.selectedCollection !== null) {
                           <span>
-                            {{ coll.title }}
+                            {{ taxiiService.selectedCollection.title }}
                           </span>
                         }
                       </button>
@@ -1888,10 +1959,7 @@
                           @if (collection.can_write) {
                             <button
                               class="dropdown-item"
-                              (click)="
-                                guidedBundle.selectedCollection = collection;
-                                sanityCheck(collection)
-                              "
+                              (click)="taxiiService.selectCollection(collection)"
                               title="{{ collection?.description }}"
                             >
                               {{ collection.title }}
@@ -1942,14 +2010,14 @@
               </div>
               <div class="review-row">
                 <div class="review-label">API Root</div>
-                <div class="review-value">{{ guidedBundle }}</div>
+                <div class="review-value">{{ this.taxiiService.selectedApiRoot }}</div>
               </div>
               <div class="review-row">
                 <div class="review-label">Collection</div>
                 <div class="review-value">
                   @switch (this.taxiiService.selectedTaxiiServer) {
                     @default {
-                      {{ guidedBundle.selectedCollection?.title }}
+                      {{ this.taxiiService.selectedCollectionTitle }}
                     }
                   }
                 </div>
@@ -2381,7 +2449,6 @@
                 <button
                   class="btn component-button button-guided btn-primary me-3"
                   (click)="goForward()"
-                  [disabled]="disableContinue() || guidedService.cartEditMode"
                 >
                   Continue
                   <fa-icon [icon]="faArrowRight" class="ps-1"></fa-icon>
@@ -2426,7 +2493,6 @@
                 <button
                   class="btn component-button button-guided btn-success me-3"
                   (click)="goForward()"
-                  [disabled]="disableContinue() || isPublishing"
                 >
                   @if (isPublishing) {
                     <span

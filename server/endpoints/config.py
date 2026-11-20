@@ -20,6 +20,7 @@ class FrontendConfigResponse(BaseModel):
     taxii_servers: list = Field(description="Dict of configured TAXII Servers")
     user: dict = Field(description="Current user. removes dup call on startup")
     user_list: list = Field(description="Init list of users. All users if admin, users on same team if not")
+    guidedUiConfig: dict = Field(description="Guided workflow configuration")
 
 
 @router.get(
