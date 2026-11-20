@@ -1,5 +1,11 @@
 import "@angular/compiler";
+import { provideHttpClient } from "@angular/common/http";
+import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AnnouncementService } from "../../announcement-service/announcement-service.service";
+import { EnvService } from "../../env-service/env.service";
+import { TaxiiService } from "../../taxii-service/taxii.service";
 import { TaxiiQueryComponent } from "./taxii-query.component";
 
 describe("TaxiiQueryComponent bundle import", () => {
@@ -124,5 +130,130 @@ describe("TaxiiQueryComponent bundle import", () => {
       expect(router.navigate).not.toHaveBeenCalled();
       expect(stixService.hasObjectsToLoad).toBe(false);
     });
+  });
+});
+
+describe("TaxiiQueryComponent search target", () => {
+  const alphaRead = { id: "alpha-read", title: "Alpha read", can_read: true, can_write: false };
+  const betaWrite = { id: "beta-write", title: "Beta write", can_read: false, can_write: true };
+  const betaRead = { id: "beta-read", title: "Beta read", can_read: true, can_write: false };
+  const alpha = { title: "Alpha", collections: { alphaRead } };
+  const beta = { title: "Beta", collections: { betaWrite, betaRead } };
+
+  let taxiiService: TaxiiService;
+  let checkAuth: ReturnType<typeof vi.fn>;
+  let queryStix: ReturnType<typeof vi.fn>;
+  let component: TaxiiQueryComponent;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        TaxiiService,
+        {
+          provide: EnvService,
+          useValue: { imxServerUrl: "/api", getImxServerHttpOptions: () => ({}) },
+        },
+        { provide: AnnouncementService, useValue: { show: vi.fn() } },
+      ],
+    });
+    taxiiService = TestBed.inject(TaxiiService);
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+
+    const connected = taxiiService.connect("default");
+    TestBed.inject(HttpTestingController)
+      .expectOne("/api/taxii/connect")
+      .flush({ roots: { alpha, beta } });
+    await connected;
+
+    // The user arrives on the query view with a root and one of its collections selected.
+    taxiiService.selectRoot(alpha);
+    taxiiService.selectCollection(alphaRead);
+
+    checkAuth = vi.fn();
+    queryStix = vi.fn();
+
+    // Built without the constructor, so the fields these functions use are set by hand.
+    component = Object.create(TaxiiQueryComponent.prototype) as TaxiiQueryComponent;
+    Object.assign(component, {
+      taxiiService,
+      envService: { checkAuth },
+      queryService: { queryStix },
+      globalSearch: false,
+      isLoadingStix: false,
+      isLoadingStixNext: false,
+      objectsQueryResults: [{ type: "indicator", id: "indicator--1", checked: true }],
+      exportObjects: [{ type: "indicator", id: "indicator--0" }],
+      selectedObjects: ["indicator--1"],
+      queryParams: { more: true, next: "page-2", date_added_last: "2026-01-01T00:00:00Z" },
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.removeItem("selectedTaxiiServer");
+  });
+
+  it("allows a search when an API root and a collection are selected", () => {
+    expect(component["isQueryDisabled"]()).toBe(false);
+  });
+
+  it("switches root without selecting a collection, and blocks searching until one is", () => {
+    component["onApiRootChange"]("Beta");
+
+    expect(taxiiService.selectedApiRoot).toBe("Beta");
+    expect(taxiiService.readableCollections).toEqual([betaRead]);
+    expect(taxiiService.selectedCollectionTitle).toBeUndefined();
+    expect(component["isQueryDisabled"]()).toBe(true);
+
+    component["onCollectionChange"](betaRead);
+
+    expect(component["isQueryDisabled"]()).toBe(false);
+  });
+
+  it("clears the previous root's results, paging and selection on a root change", () => {
+    component["onApiRootChange"]("Beta");
+
+    expect(component["objectsQueryResults"]).toEqual([]);
+    expect(component["exportObjects"]).toEqual([]);
+    expect(component["selectedObjects"]).toEqual([]);
+    expect(component["queryParams"].more).toBe(false);
+    expect(component["queryParams"].next).toBe("");
+  });
+
+  it("changes nothing for a root that is not in the list", () => {
+    component["onApiRootChange"]("Gamma");
+
+    expect(taxiiService.selectedApiRoot).toBe("Alpha");
+    expect(taxiiService.selectedCollection).toBe(alphaRead);
+    expect(component["objectsQueryResults"]).toHaveLength(1);
+  });
+
+  it("does not send a search or load a next page while no collection is selected", async () => {
+    component["onApiRootChange"]("Beta");
+
+    await component["getObjects"]();
+    component["getNextObjects"]();
+
+    expect(checkAuth).not.toHaveBeenCalled();
+    expect(queryStix).not.toHaveBeenCalled();
+    expect(component["isLoadingStix"]).toBe(false);
+    expect(component["isLoadingStixNext"]).toBe(false);
+  });
+
+  it("allows a global search with no API root or collection selected", () => {
+    taxiiService.resetSelections();
+    expect(component["isQueryDisabled"]()).toBe(true);
+
+    Object.assign(component, { globalSearch: true });
+
+    expect(component["isQueryDisabled"]()).toBe(false);
+  });
+
+  it("blocks searching while a search is already running", () => {
+    Object.assign(component, { isLoadingStix: true });
+
+    expect(component["isQueryDisabled"]()).toBe(true);
   });
 });

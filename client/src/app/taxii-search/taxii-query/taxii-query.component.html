@@ -24,24 +24,27 @@
                   <span class="imx-item-secondary">API Root: </span>
                   <select
                     [ngModel]="taxiiService.selectedApiRoot"
-                    disabled
+                    (ngModelChange)="onApiRootChange($event)"
+                    [disabled]="isLoadingStix || isLoadingStixNext"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option [value]="taxiiService.selectedApiRoot">
-                      {{ taxiiService.selectedApiRoot }}
-                    </option>
+                    @for (root of taxiiService.readableRoots; track root.title) {
+                      <option [value]="root.title">{{ root.title }}</option>
+                    }
                   </select>
                 </div>
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">Collection: </span>
                   <select
-                    [ngModel]="taxiiService.selectedCollection"
+                    [ngModel]="
+                      taxiiService.selectedCollectionTitle ? taxiiService.selectedCollection : null
+                    "
                     (ngModelChange)="onCollectionChange($event)"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option disabled>Select Collection</option>
+                    <option [ngValue]="null" disabled>Select Collection</option>
                     @for (collection of taxiiService.readableCollections; track collection.id) {
                       <option [ngValue]="collection">{{ collection.title }}</option>
                     }

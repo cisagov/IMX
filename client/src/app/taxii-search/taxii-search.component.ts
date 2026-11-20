@@ -32,6 +32,9 @@ export class TaxiiSearchComponent implements OnDestroy {
   public globalSearch = false;
   public statusPage = false;
 
+  /** The view currently shown. It only changes when a view asks to open or close. */
+  protected view: "info" | "query" | "status" = "info";
+
   constructor(
     protected taxiiService: TaxiiService,
     public stixService: StixService,
@@ -83,19 +86,25 @@ export class TaxiiSearchComponent implements OnDestroy {
   }
 
   /**
-   * Handle the info view's `selectCollection` event by recording the collection
-   * @param collection the chosen collection, or null to clear it
+   * Record the collection chosen in the info view and open the query view for it
+   * @param collection the chosen collection, or null to clear it without changing view
    */
   public selectCollection(collection: TaxiiCollection | null) {
     this.selectedCollection = collection;
+    if (!collection) return;
+
+    this.globalSearch = false;
+    this.view = "query";
   }
 
   /**
-   * Open or close the global search view
+   * Open the query view for a global search, or leave the query view. The query view emits
+   * false when Back is clicked, for a collection search as well as a global one.
    * @param bool true to open global search, false to return to the info view
    */
   public selectGlobalSearch(bool: boolean) {
     this.globalSearch = bool;
+    this.view = bool ? "query" : "info";
   }
 
   /**
@@ -104,5 +113,6 @@ export class TaxiiSearchComponent implements OnDestroy {
    */
   public selectStatus(bool: boolean) {
     this.statusPage = bool;
+    this.view = bool ? "status" : "info";
   }
 }

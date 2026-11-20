@@ -78,6 +78,15 @@ export class TaxiiInfoComponent implements OnInit {
   }
 
   /**
+   * Select a collection of the selected API root and open the query view for it
+   * @param collection collection from the list
+   */
+  protected openCollection(collection: TaxiiCollection) {
+    this.taxiiService.selectCollection(collection);
+    this.selectCollection.emit(collection);
+  }
+
+  /**
    * Reload the server's API roots and collections. Does nothing if they were loaded within the
    * last 10 minutes.
    */

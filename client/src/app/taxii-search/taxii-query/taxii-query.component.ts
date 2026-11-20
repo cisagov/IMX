@@ -42,7 +42,7 @@ import { AnnouncementService } from "@app/announcement-service/announcement-serv
 import { PreviewComponent } from "../preview/preview.component";
 import { sort as sortUtils } from "../utils";
 import { TaxiiCollection, toApiError } from "../../types/api";
-import { ManifestEntry, QueryObject } from "../types";
+import { ConnectedRoot, ManifestEntry, QueryObject } from "../types";
 import { StixObject } from "../../types/stix";
 import { AuthService } from "@app/auth/auth.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
@@ -541,6 +541,8 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
    * it. On the AIS server the next page starts after the date added of the last object returned.
    */
   protected getNextObjects(): void {
+    if (!this.hasSearchTarget()) return;
+
     this.sortKey = "";
     this.isLoadingStixNext = true;
 
@@ -570,6 +572,8 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
    * @param nextObjects true to fetch the next page of the current search, false to start a new one
    */
   protected async getObjects(nextObjects: boolean = false) {
+    if (!this.hasSearchTarget()) return;
+
     await this.envService.checkAuth("/query-stix");
     if (this.destroyed.signal.aborted) return;
 
@@ -1231,10 +1235,10 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
   /**
    * Check whether the Search button should be disabled
-   * @returns true while a search is running
+   * @returns true while a search is running, or when there is nothing selected to search
    */
   protected isQueryDisabled(): boolean {
-    return this.isLoadingStix;
+    return this.isLoadingStix || !this.hasSearchTarget();
   }
 
   /**
@@ -1256,6 +1260,21 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
    */
   protected objectTypeIsSelected(type: string) {
     return this.selectedOptions.has(type);
+  }
+
+  /**
+   * Switch the search to another API root. No collection is selected afterwards, so the user
+   * has to pick one before searching, and the results of the previous root are cleared.
+   * @param title title of the API root picked in the dropdown
+   */
+  protected onApiRootChange(title: string) {
+    const root = this.taxiiService.readableRoots.find(
+      (candidate: ConnectedRoot) => candidate.title === title,
+    );
+    if (!root) return;
+
+    this.taxiiService.selectRoot(root);
+    this.clearResults();
   }
 
   /**
@@ -1610,6 +1629,40 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     this.componentsReferences = this.componentsReferences.filter(
       (x) => x.instance.unique_key !== key,
     );
+  }
+
+  /**
+   * Check whether there is something selected to search
+   * @returns true for a global search, or when both an API root and a collection are selected
+   */
+  private hasSearchTarget(): boolean {
+    if (this.globalSearch) return true;
+
+    return !!this.taxiiService.selectedApiRoot && !!this.taxiiService.selectedCollectionTitle;
+  }
+
+  /**
+   * Empty the results table and forget everything kept from the last search: its paging, the
+   * rows set aside for export, and the row selection
+   */
+  private clearResults(): void {
+    this.objectsQueryResults = [];
+    this.unsortedQueryResults = [];
+    this.manifestsQueryResults = [];
+    this.exportObjects = [];
+    this.selectedObjects = [];
+    this.publishedDict = {};
+    this.objectsCount = 0;
+    this.sortKey = "";
+    this.isAllCheckboxSelected = false;
+
+    this.queryParams.more = false;
+    this.queryParams.next = "";
+    this.queryParams.date_added_last = "";
+    this.nextAddedAfter = "";
+
+    this.loadingExport = false;
+    this.disableExport = true;
   }
 
   /**

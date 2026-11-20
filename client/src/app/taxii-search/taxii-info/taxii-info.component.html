@@ -177,10 +177,7 @@
             } @else {
               <div class="list-group list-group-flush imx-item-list">
                 @for (coll of taxiiService.readableCollections; track coll.id; let i = $index) {
-                  <div
-                    class="list-group-item cursor-pointer"
-                    (click)="taxiiService.selectCollection(coll)"
-                  >
+                  <div class="list-group-item cursor-pointer" (click)="openCollection(coll)">
                     <div class="imx-item" id="coll_list{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ coll.title }}</span>
