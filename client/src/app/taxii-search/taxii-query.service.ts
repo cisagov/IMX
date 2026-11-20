@@ -1,9 +1,23 @@
 import { Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
+import { fromEvent, NEVER, Observable, of, takeUntil } from "rxjs";
 
 import { EnvService } from "../env-service/env.service";
 
 import { TaxiiService } from "@app/taxii-service/taxii.service";
+
+/**
+ * Emits once `signal` aborts, or straight away if it already has.
+ *
+ * Piped into a request with `takeUntil`, this cancels the request. The promise wrapping that
+ * request then never settles, so whatever the caller was going to do with the response
+ * (including sending further requests) is abandoned without running its error handling.
+ */
+function untilAborted(signal?: AbortSignal): Observable<unknown> {
+  if (!signal) return NEVER;
+  if (signal.aborted) return of(undefined);
+  return fromEvent(signal, "abort");
+}
 
 interface QueryStixArg {
   query: string;
@@ -66,8 +80,10 @@ export class TaxiiQueryService {
 
   /**
    * Query TAXII for objects based on search filters
+   *
+   * @param signal - cancels the request when aborted; the returned promise then never settles
    */
-  public queryStix(args: QueryStixArg): Promise<any> {
+  public queryStix(args: QueryStixArg, signal?: AbortSignal): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     const url = args.globalSearchEnabled
       ? `${this.envService.imxServerUrl}/taxii/query/global`
@@ -89,22 +105,31 @@ export class TaxiiQueryService {
     return new Promise((resolve, reject) => {
       // Read the full response so callers can page with the X-TAXII-Date-Added-Last header (AIS).
       // The envelope is returned with the response headers attached as `headers`.
-      this.http.post<any>(url, payload, { ...options, observe: "response" }).subscribe({
-        next: (res) => {
-          return resolve({ ...(res.body ?? {}), headers: res.headers });
-        },
-        error: (err) => {
-          this.processError(err);
-          return reject(err);
-        },
-      });
+      this.http
+        .post<any>(url, payload, { ...options, observe: "response" })
+        .pipe(takeUntil(untilAborted(signal)))
+        .subscribe({
+          next: (res) => {
+            return resolve({ ...(res.body ?? {}), headers: res.headers });
+          },
+          error: (err) => {
+            this.processError(err);
+            return reject(err);
+          },
+        });
     });
   }
 
+  /**
+   * Query TAXII for the manifest entries matching `query`
+   *
+   * @param signal - cancels the request when aborted; the returned promise then never settles
+   */
   public queryStixManifests(
     query: string,
     apiRoot: string | null = null,
-    collection = null,
+    collection: string | null = null,
+    signal?: AbortSignal,
   ): Promise<any> {
     const options = this.envService.getImxServerHttpOptions(undefined);
     const url = `${this.envService.imxServerUrl}/taxii/query/manifests`;
@@ -121,15 +146,18 @@ export class TaxiiQueryService {
     };
 
     return new Promise((resolve, reject) => {
-      this.http.post(url, payload, options).subscribe({
-        next: (res) => {
-          return resolve(res);
-        },
-        error: (err) => {
-          this.processError(err);
-          return reject(err);
-        },
-      });
+      this.http
+        .post(url, payload, options)
+        .pipe(takeUntil(untilAborted(signal)))
+        .subscribe({
+          next: (res) => {
+            return resolve(res);
+          },
+          error: (err) => {
+            this.processError(err);
+            return reject(err);
+          },
+        });
     });
   }
 

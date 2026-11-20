@@ -140,6 +140,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   private child_unique_key: number = 0;
   private publishedDict: Record<string, number> = {};
 
+  /** Aborted on destroy so a search still in progress stops sending requests. */
+  private readonly destroyed = new AbortController();
+
   constructor(
     protected readonly authService: AuthService,
     protected readonly stixService: StixService,
@@ -180,6 +183,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   }
 
   public ngOnDestroy(): void {
+    this.destroyed.abort();
     this.taxiiService.resetSelections();
   }
 
@@ -499,6 +503,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
   //TODO: Break down getObjects function into smaller functions
   protected async getObjects(nextObjects: boolean = false) {
     await this.envService.checkAuth("/query-stix");
+    if (this.destroyed.signal.aborted) return;
 
     this.nextAddedAfter = "";
 
@@ -790,11 +795,14 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
     try {
       if (!this.globalSearch) {
         try {
-          const resp: any = await this.queryService.queryStix({
-            query: this.queryString,
-            globalSearchEnabled: false,
-            global: null,
-          });
+          const resp: any = await this.queryService.queryStix(
+            {
+              query: this.queryString,
+              globalSearchEnabled: false,
+              global: null,
+            },
+            this.destroyed.signal,
+          );
 
           try {
             this.nextAddedAfter = resp.headers.get("X-TAXII-Date-Added-Last")
@@ -889,15 +897,18 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
         }
 
         try {
-          const resp: any = await this.queryService.queryStix({
-            query: this.queryString,
-            globalSearchEnabled: true,
-            global: {
-              query: this.globalQueryBody,
-              from: (this.globalSearchPage - 1) * Number(this.queryParams.limit),
-              size: this.queryParams.limit,
+          const resp: any = await this.queryService.queryStix(
+            {
+              query: this.queryString,
+              globalSearchEnabled: true,
+              global: {
+                query: this.globalQueryBody,
+                from: (this.globalSearchPage - 1) * Number(this.queryParams.limit),
+                size: this.queryParams.limit,
+              },
             },
-          });
+            this.destroyed.signal,
+          );
 
           this.objectReturnedCount = 0;
           try {
@@ -921,6 +932,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                                 "?match[id]=" + resp.founds[i].object.id,
                                 apiRoot,
                                 collection,
+                                this.destroyed.signal,
                               );
 
                               try {
@@ -973,6 +985,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                               "?match[id]=" + resp.founds[i].object.id,
                               apiRoot,
                               collection,
+                              this.destroyed.signal,
                             );
 
                             try {
@@ -1028,6 +1041,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
                             "?match[id]=" + resp.founds[i].object.id,
                             apiRoot,
                             collection,
+                            this.destroyed.signal,
                           );
 
                           this.objectReturnedCount++;
@@ -1403,7 +1417,12 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
   private async getPublishedDate() {
     try {
-      const manifestResp: any = await this.queryService.queryStixManifests(this.queryString);
+      const manifestResp: any = await this.queryService.queryStixManifests(
+        this.queryString,
+        null,
+        null,
+        this.destroyed.signal,
+      );
 
       console.info("Manifest Resp:", manifestResp);
       try {
