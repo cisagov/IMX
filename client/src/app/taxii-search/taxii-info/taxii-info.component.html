@@ -116,7 +116,14 @@
             @if (taxiiService.readableRoots.length > 0) {
               <div class="list-group list-group-flush imx-item-list">
                 @for (root of taxiiService.readableRoots; track root; let i = $index) {
-                  <div class="list-group-item cursor-pointer" (click)="selectApiRoot(root)">
+                  <div
+                    class="list-group-item cursor-pointer"
+                    [class.selected]="taxiiService.selectedApiRoot === root.title"
+                    [attr.aria-current]="
+                      taxiiService.selectedApiRoot === root.title ? 'true' : null
+                    "
+                    (click)="selectApiRoot(root)"
+                  >
                     <div class="imx-item" id="root_list{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ root.title }}</span>
