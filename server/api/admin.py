@@ -5,14 +5,13 @@ configuration file, and signs in the way that entry says (see `api.taxii`). The 
 under it, which is why the `/taxii/v2.1-os` suffix is dropped from the configured address.
 """
 
-import time
 from typing import Any
 
 import httpx
 from fastapi import HTTPException, Request
 
-from api.taxii import _get_headers, _get_verify
-from logger import log_api
+from api.http import request
+from api.taxii import _get_auth, _get_headers, _get_verify
 
 
 async def _request(
@@ -23,40 +22,16 @@ async def _request(
     payload: dict[str, Any] | list | None = None,
     custom_headers: dict | None = None,
 ) -> Any:
-    """Send one request to a TAXII server's admin API and return its JSON body, or None when the body is empty.
+    """Send one request to a TAXII server's admin API and return its JSON body, or an empty dict when the body is empty.
 
     A TAXII error is raised as an HTTPException with the same status, and a request that got no answer as a 500. Every
     request is logged, whatever its outcome.
     """
-    headers: dict = {**_get_headers(conf, req), **(custom_headers or {})}
+    headers: dict[str, str] = {**(await _get_headers(conf, req)), **(custom_headers or {})}
+    auth: httpx.Auth | None = await _get_auth(conf, req)
     verify: bool = _get_verify(conf)
 
-    start_time: float = time.perf_counter()
-    status_code: int = 0
-    message: str = ""
-    async with httpx.AsyncClient(verify=verify) as client:
-        try:
-            response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
-            status_code: int = response.status_code
-            response.raise_for_status()
-
-            return response.json() if response.content else None
-        except httpx.RequestError as exc:
-            message: str = str(exc)
-            status_code: int = 500
-            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
-        except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
-            status_code: int = exc.response.status_code
-            if exc.response.status_code == 404:
-                raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail=f"An error occurred while requesting: {url}",
-            )
-        finally:
-            duration: float = (time.perf_counter() - start_time) * 1000
-            log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
+    return await request(method=method, url=url, auth=auth, verify=verify, headers=headers, json=payload)
 
 
 def _get_admin_version(conf: dict) -> str:

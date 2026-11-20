@@ -8,8 +8,9 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
+from api.http import BearerAuth
 from api.keycloak import get_keycloak_users
-from api.taxii import _get_auth_header
+from api.taxii import _get_auth
 from controllers.admin import get_sso_roles
 from controllers.config import get_taxii_conf
 from controllers.user import _get_group_list, format_user_profile
@@ -127,9 +128,16 @@ def test_unknown_taxii_target_is_a_not_found_error():
 
 def test_taxii_basic_auth_reads_config_dictionary():
     request = Request({"type": "http", "headers": []})
-    header = _get_auth_header({"auth": "basic", "username": "user", "password": "secret"}, request)
-    assert base64.b64decode(header.removeprefix("Basic ")) == b"user:secret"
-    assert _get_auth_header({"auth": "oidc", "client": "imx"}, request) == ""
+    basic = asyncio.run(_get_auth({"auth": "basic", "username": "user", "password": "secret"}, request))
+    assert isinstance(basic, httpx.BasicAuth)
+    req = httpx.Request("GET", "https://taxii.example")
+    next(basic.auth_flow(req))
+    assert base64.b64decode(req.headers["Authorization"].removeprefix("Basic ")) == b"user:secret"
+
+    oidc = asyncio.run(_get_auth({"auth": "oidc", "client": "imx"}, request))
+    assert isinstance(oidc, BearerAuth)
+    assert oidc.token == ""
+    assert asyncio.run(_get_auth({"auth": "none"}, request)) is None
 
 
 @pytest.mark.parametrize(

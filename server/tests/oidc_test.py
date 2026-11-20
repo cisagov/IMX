@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import jwt
 import pytest
@@ -20,7 +20,7 @@ def oidc_client(none_settings, monkeypatch):
     )
     jwks_client = Mock()
     jwks_client.get_signing_key_from_jwt.return_value = Mock(key=_SIGNING_KEY)
-    monkeypatch.setattr("auth.oidc.get_jwks_client", Mock(return_value=jwks_client))
+    monkeypatch.setattr("auth.oidc.get_jwks_client", AsyncMock(return_value=jwks_client))
     with TestClient(create_app(settings)) as client:
         yield client, jwks_client
 

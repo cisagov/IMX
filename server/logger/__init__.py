@@ -13,6 +13,11 @@ def _get_active_handler(app_settings: Settings = settings):
     return _LOGGER_HANDLERS.get(app_settings.logger, none)
 
 
+def log_healthcheck(app_settings: Settings, result: dict):
+    handler = _get_active_handler(app_settings)
+    handler.log_healthcheck(result)
+
+
 def log_endpoint(
     method: str,
     path: str,
@@ -121,6 +126,25 @@ def log_cron(
         status=status,
         duration_ms=duration_ms,
         details=details,
+    )
+
+
+def log_smtp(
+    url: str,
+    status_code: int,
+    duration_ms: float,
+    request_id: str | None = None,
+    message: str | None = None,
+    app_settings: Settings = settings,
+) -> None:
+    """Log an outbound SMTP call using the active logging handler."""
+    handler = _get_active_handler(app_settings)
+    handler.log_smtp(
+        url=url,
+        status_code=status_code,
+        duration_ms=duration_ms,
+        request_id=request_id,
+        message=message,
     )
 
 

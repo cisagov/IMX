@@ -1,42 +1,14 @@
 import asyncio
-import time
-from typing import Any
 
 import httpx
-from fastapi import HTTPException, Request
+from fastapi import Request
 
-from logger import log_api
+from api.http import BearerAuth, request
 from startup.env import Settings
 
 
-async def _request(method: str, url: str, headers: dict, verify: bool, payload: dict | None = None) -> Any:
-    start_time: float = time.perf_counter()
-    status_code: int = 0
-    message: str = ""
-
-    async with httpx.AsyncClient(verify=verify) as client:
-        try:
-            response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
-            status_code: int = response.status_code
-            response.raise_for_status()
-
-            return response.json() if response.content else None
-        except httpx.RequestError as exc:
-            message: str = str(exc) or "HTTP request error"
-            status_code: int = 500
-            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
-        except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
-            status_code: int = exc.response.status_code
-            if exc.response.status_code == 404:
-                raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail=f"An error occurred while requesting: {url}",
-            )
-        finally:
-            duration: float = (time.perf_counter() - start_time) * 1000
-            log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
+async def _request(method: str, url: str, auth: httpx.Auth, verify: bool, payload: dict | None = None) -> list:
+    return await request(method=method, url=url, auth=auth, headers={}, verify=verify, json=payload)
 
 
 def _admin_url(settings: Settings) -> str:
@@ -49,22 +21,25 @@ async def get_keycloak_users(req: Request, group_list: list, settings: Settings)
     if not group_list:
         return []
 
-    headers = {"Authorization": req.headers.get("Authorization")}
+    token = req.headers.get("Authorization", "")
+    auth = BearerAuth(token.removeprefix("Bearer "))
+
     ssl_verify: bool = settings.oidc_ssl
     admin_url: str = _admin_url(settings)
 
     if "all" in group_list:
-        return await _request("get", f"{admin_url}/users", headers, ssl_verify)
+        return await _request("get", f"{admin_url}/users", auth, ssl_verify)
 
     results = await asyncio.gather(
-        *[_request("get", f"{admin_url}/roles/{group}/users", headers, ssl_verify) for group in group_list]
+        *[_request("get", f"{admin_url}/roles/{group}/users", auth, ssl_verify) for group in group_list]
     )
     return [user for group_users in results for user in group_users]
 
 
 async def get_keycloak_roles(req: Request, settings: Settings) -> list[str]:
     """Names of every realm role, including the ones Keycloak creates for itself."""
-    headers = {"Authorization": req.headers.get("Authorization")}
-    roles: list = await _request("get", f"{_admin_url(settings)}/roles", headers, settings.oidc_ssl) or []
+    token = req.headers.get("Authorization", "")
+    auth = BearerAuth(token.removeprefix("Bearer "))
+    roles: list = await _request("get", f"{_admin_url(settings)}/roles", auth, settings.oidc_ssl) or []
 
     return [role["name"] for role in roles if isinstance(role, dict) and role.get("name")]

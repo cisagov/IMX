@@ -1,29 +1,22 @@
 import json
-import time
 from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 from fastapi import HTTPException
 
+from api.http import ApiKeyAuth, request
 from controllers.conversion.misp_stix import convert_misp
 from db import create_index, delete_doc, get_index, post_doc, search_docs, update_doc
-from logger import log_api
 from startup.env import Settings
 
 
-def _api_headers(api: str) -> dict:
-    """Build JSON request headers authorized with the given MISP API key."""
+def _get_headers() -> dict:
+    """Build request headers using the default MISP API key from settings."""
     return {
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "Authorization": api,
     }
-
-
-def _get_headers(settings) -> dict:
-    """Build request headers using the default MISP API key from settings."""
-    return _api_headers(settings.misp_key.get_secret_value())
 
 
 async def _ensure_index(index: str) -> None:
@@ -52,37 +45,13 @@ async def _request(
     if custom_headers:
         headers = custom_headers
     else:
-        headers: dict = _get_headers(settings)
+        headers: dict = _get_headers()
 
-    start_time: float = time.perf_counter()
-    status_code: int = 0
-    message: str = ""
-    async with httpx.AsyncClient(verify=settings.misp_ssl, timeout=10) as client:
-        try:
-            response: httpx.Response = await client.request(method=method, url=url, headers=headers, json=payload)
-            status_code: int = response.status_code
-            response.raise_for_status()
+    auth: httpx.Auth = ApiKeyAuth(api_key=settings.misp_key.get_secret_value(), header_name="Authorization")
 
-            if response.status_code == 204 or not response.content:
-                return {}
-            else:
-                return response.json()
-        except httpx.RequestError as exc:
-            message: str = str(exc) or "HTTP request error"
-            status_code: int = 500
-            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
-        except httpx.HTTPStatusError as exc:
-            message: str = str(exc)
-            status_code: int = exc.response.status_code
-            if exc.response.status_code == 404:
-                raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail=f"An error occurred while requesting: {url}",
-            )
-        finally:
-            duration: float = (time.perf_counter() - start_time) * 1000
-            log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)
+    return await request(
+        method=method, url=url, auth=auth, verify=settings.misp_ssl, headers=headers, json=payload, timeout=10.0
+    )
 
 
 async def get_misp_event(indicators: list, settings: Settings) -> list:
@@ -186,7 +155,7 @@ async def post_misp_event(misp_event: dict, misp_url: str, api: str, settings: S
     """
     try:
         data = await _request(
-            "POST", f"{misp_url}events/add", settings, payload=misp_event, custom_headers=_api_headers(api)
+            "POST", f"{misp_url}events/add", settings, payload=misp_event, custom_headers=_get_headers()
         )
         return "Success", data
     except HTTPException as exc:
@@ -200,7 +169,7 @@ async def post_misp_event(misp_event: dict, misp_url: str, api: str, settings: S
 async def get_misp_event_by_uuid(uuid: str, misp_url: str, api: str, settings: Settings) -> dict:
     """Search a MISP server for an Event by UUID. Returns {} if not found."""
     data = await _request(
-        "POST", f"{misp_url}events/restSearch", settings, payload={"uuid": uuid}, custom_headers=_api_headers(api)
+        "POST", f"{misp_url}events/restSearch", settings, payload={"uuid": uuid}, custom_headers=_get_headers()
     )
     response = data.get("response") or []
     return response[0] if response else {}
@@ -241,3 +210,12 @@ async def update_misp_submission(doc_id: str, status: str, resp: dict | None = N
 async def delete_misp_server(doc_id: str) -> dict:
     """Delete a MISP server document. Raises HTTPException(404) if the doc does not exist."""
     return await delete_doc("misp", doc_id)
+
+
+async def misp_healthcheck(app_settings: Settings) -> int:
+    url: str = f"{app_settings.misp_url}"
+    try:
+        await _request("get", url, app_settings)
+        return 200
+    except:  # noqa: E722
+        return 500
