@@ -34,7 +34,12 @@ export class DeciderServiceService {
     const popup = window.open(this.envService.getConfigObj("decider", "url"), "_blank");
     if (!popup) throw new Error("The Decider window was blocked. Allow popups and try again.");
     popup.focus();
-    const value: unknown = JSON.parse(await this.getImxDeciderCookie());
+    const cookieValue = await this.getImxDeciderCookie(popup);
+    if (cookieValue === null) {
+      document.cookie = `imx_attack_patterns=; expires=Thu, 01 Jan 9070 00:00:00 GMT; path=/; domain=${domain}; SameSite=None; Secure`;
+      return [];
+    }
+    const value: unknown = JSON.parse(cookieValue);
     if (
       typeof value !== "object" ||
       value === null ||
@@ -70,14 +75,14 @@ export class DeciderServiceService {
     return result;
   }
 
-  async getImxDeciderCookie(): Promise<string> {
+  /** Resolves with the cart JSON Decider writes to the cookie, or null if the popup is closed first. */
+  async getImxDeciderCookie(popup: Window): Promise<string | null> {
     return new Promise((resolve) => {
       let interval = setInterval(function () {
         let cookie = document.cookie;
 
         if (cookie && cookie.indexOf("imx_attack_patterns") !== -1) {
           let splitCookie = cookie.split("=");
-          console.debug(splitCookie);
 
           for (let i = 0; i < splitCookie.length; i++) {
             if (splitCookie[i].startsWith(";"))
@@ -89,11 +94,18 @@ export class DeciderServiceService {
               if (splitCookie[i + 1].includes("{") && splitCookie[i + 1].includes("}")) {
                 resolve(splitCookie[i + 1]);
                 clearInterval(interval);
+                return;
               }
 
               break;
             }
           }
+        }
+
+        // Checked after the cookie so a cart written just before Decider closes still counts.
+        if (popup.closed) {
+          clearInterval(interval);
+          resolve(null);
         }
       }, 200);
     });
