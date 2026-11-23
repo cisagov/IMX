@@ -1,3 +1,9 @@
+## 4.25.1 (2026-11-23)
+
+### Bug Fixes
+
+* update nginx version to patch vuln 6bd55eb
+
 ## 4.25.0 (2026-11-20)
 
 ### Features
