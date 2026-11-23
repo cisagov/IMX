@@ -3,6 +3,7 @@
     <fa-icon [icon]="faRight" class="sidebar-icon expand-right-arrow"></fa-icon>
   </div>
   <div
+    id="admin-sidebar"
     class="sidebar cursor-pointer"
     [ngClass]="{ 'expanded-side': expandSidebar }"
     (mouseenter)="enableSidebar()"
@@ -158,7 +159,7 @@
   </div>
 
   @if (activeTab === "collections" && !currentCollection) {
-    <div class="ms-5">
+    <div id="collections-section" class="ms-5">
       <div class="d-flex flex-column mt-3">
         <div class="row admin-card">
           <div class="col d-flex flex-column ps-4 pe-4">
@@ -183,6 +184,7 @@
                     }
                   </select>
                   <fa-icon
+                    id="collections-add-btn"
                     [icon]="faPlus"
                     (click)="selectedApiRoot && addCollection()"
                     [title]="
@@ -197,10 +199,14 @@
               </div>
             </div>
 
-            <table class="table justify-self-center table-striped table-hover">
+            <table
+              id="collections-table"
+              class="table justify-self-center table-striped table-hover"
+            >
               <thead>
                 <tr>
                   <th
+                    id="collections-sort-title"
                     scope="col"
                     (click)="sort('title', 'collections')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -214,6 +220,7 @@
                     }
                   </th>
                   <th
+                    id="collections-sort-id"
                     scope="col"
                     (click)="sort('id', 'collections')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -227,6 +234,7 @@
                     }
                   </th>
                   <th
+                    id="collections-sort-can-read"
                     scope="col"
                     (click)="sort('can_read', 'collections')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -240,6 +248,7 @@
                     }
                   </th>
                   <th
+                    id="collections-sort-can-write"
                     scope="col"
                     (click)="sort('can_write', 'collections')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -253,6 +262,7 @@
                     }
                   </th>
                   <th
+                    id="collections-sort-alias"
                     scope="col"
                     (click)="sort('alias', 'collections')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -271,8 +281,8 @@
                 </tr>
               </thead>
               <tbody>
-                @for (collection of collectionsShown; track collection) {
-                  <tr>
+                @for (collection of collectionsShown; track collection; let i = $index) {
+                  <tr id="collections-row-{{ i }}">
                     <td style="width: 14%">
                       {{ collection?.title }}
                     </td>
@@ -301,6 +311,7 @@
                     <td style="width: 22%; min-width: 120px">
                       <div class="d-flex justify-content-center align-items-center">
                         <button
+                          id="collections-edit-btn-{{ i }}"
                           type="button"
                           class="btn btn-fa btn-color-action me-1"
                           (click)="editCollection(collection)"
@@ -309,6 +320,7 @@
                           <fa-icon [icon]="faList"></fa-icon>
                         </button>
                         <button
+                          id="collections-remove-btn-{{ i }}"
                           (click)="removeObject('collection', collection)"
                           class="btn btn-fa btn-outline-danger me-1"
                           title="Click to remove."
@@ -322,7 +334,7 @@
                   <tr>
                     <td colspan="8">
                       <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-                        <span class="main-text">
+                        <span id="collections-empty-message" class="main-text">
                           {{ apiRootSelect.value ? "No Collections Found" : "Select an API Root" }}
                         </span>
                       </div>
@@ -350,7 +362,7 @@
   }
 
   @if (activeTab === "apiRoots" && !currentApiRoot) {
-    <div class="ms-5">
+    <div id="api-roots-section" class="ms-5">
       <div class="d-flex flex-column mt-3">
         <div class="row admin-card">
           <div class="col d-flex flex-column ps-4 pe-4">
@@ -359,6 +371,7 @@
                 <div>API Roots</div>
                 <div class="d-flex align-items-center gap-2">
                   <fa-icon
+                    id="api-roots-add-btn"
                     [icon]="faPlus"
                     (click)="addApiRoot()"
                     title="Click to create a new API Root."
@@ -368,10 +381,11 @@
               </div>
             </div>
 
-            <table class="table justify-self-center table-striped table-hover">
+            <table id="api-roots-table" class="table justify-self-center table-striped table-hover">
               <thead>
                 <tr>
                   <th
+                    id="api-roots-sort-fragment"
                     scope="col"
                     (click)="sort('fragment', 'api-roots')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -385,6 +399,7 @@
                     }
                   </th>
                   <th
+                    id="api-roots-sort-title"
                     scope="col"
                     (click)="sort('title', 'api-roots')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -398,6 +413,7 @@
                     }
                   </th>
                   <th
+                    id="api-roots-sort-max-content-length"
                     scope="col"
                     (click)="sort('max_content_length', 'api-roots')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -411,6 +427,7 @@
                     }
                   </th>
                   <th
+                    id="api-roots-sort-versions"
                     scope="col"
                     (click)="sort('versions', 'api-roots')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -428,8 +445,8 @@
                 </tr>
               </thead>
               <tbody>
-                @for (apiRoot of apiRoots; track apiRoot) {
-                  <tr>
+                @for (apiRoot of apiRoots; track apiRoot; let i = $index) {
+                  <tr id="api-roots-row-{{ i }}">
                     <td style="width: 12%">
                       {{ apiRoot.fragment }}
                     </td>
@@ -514,6 +531,7 @@
                     <td style="width: 22%; min-width: 120px">
                       <div class="d-flex justify-content-center align-items-center">
                         <button
+                          id="api-roots-edit-btn-{{ i }}"
                           type="button"
                           class="btn btn-fa btn-color-action me-1"
                           (click)="editApiRoot(apiRoot)"
@@ -522,6 +540,7 @@
                           <fa-icon [icon]="faList"></fa-icon>
                         </button>
                         <button
+                          id="api-roots-remove-btn-{{ i }}"
                           (click)="removeObject('api-root', apiRoot)"
                           class="btn btn-fa btn-outline-danger me-1"
                           title="Click to remove."
@@ -541,7 +560,7 @@
   }
 
   @if (activeTab === "roles") {
-    <div class="ms-5">
+    <div id="roles-section" class="ms-5">
       <div class="d-flex flex-column mt-3">
         <div class="row admin-card">
           <div class="col d-flex flex-column ps-4 pe-4">
@@ -566,6 +585,7 @@
                   </select>
                   @if (currentRole) {
                     <button
+                      id="roles-remove-role-btn"
                       class="btn btn-fa btn-outline-danger"
                       type="button"
                       title="Remove this role."
@@ -576,6 +596,7 @@
                   }
                   <div class="dropdown">
                     <fa-icon
+                      id="roles-add-btn"
                       [icon]="faPlus"
                       class="bundle-icon cursor-pointer"
                       data-bs-toggle="dropdown"
@@ -583,9 +604,16 @@
                       title="Click to create a new role or add collection."
                     ></fa-icon>
                     <div class="dropdown-menu dropdown-menu-end">
-                      <a class="dropdown-item" (click)="newRole()">New Role</a>
+                      <a id="roles-new-role-btn" class="dropdown-item" (click)="newRole()"
+                        >New Role</a
+                      >
                       @if (currentRole) {
-                        <a class="dropdown-item" (click)="addCollectionToRole()">New Collection</a>
+                        <a
+                          id="roles-new-collection-btn"
+                          class="dropdown-item"
+                          (click)="addCollectionToRole()"
+                          >New Collection</a
+                        >
                       }
                     </div>
                   </div>
@@ -593,10 +621,11 @@
               </div>
             </div>
 
-            <table class="table justify-self-center table-striped table-hover">
+            <table id="roles-table" class="table justify-self-center table-striped table-hover">
               <thead>
                 <tr>
                   <th
+                    id="roles-sort-api-root"
                     scope="col"
                     (click)="sort('api_root', 'roles')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -611,6 +640,7 @@
                     }
                   </th>
                   <th
+                    id="roles-sort-collection"
                     scope="col"
                     (click)="sort('collection_id', 'roles')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -625,6 +655,7 @@
                     }
                   </th>
                   <th
+                    id="roles-sort-can-read"
                     scope="col"
                     (click)="sort('can_read', 'roles')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -639,6 +670,7 @@
                     }
                   </th>
                   <th
+                    id="roles-sort-can-write"
                     scope="col"
                     (click)="sort('can_write', 'roles')"
                     class="pt-3 pb-3 cursor-pointer"
@@ -660,13 +692,13 @@
                   <tr>
                     <td colspan="5">
                       <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-                        <span class="main-text">Select a Role</span>
+                        <span id="roles-select-message" class="main-text">Select a Role</span>
                       </div>
                     </td>
                   </tr>
                 } @else {
-                  @for (roleDetail of roleDetails.privileges; track roleDetail) {
-                    <tr>
+                  @for (roleDetail of roleDetails.privileges; track roleDetail; let i = $index) {
+                    <tr id="roles-row-{{ i }}">
                       <td style="width: 14%">
                         {{ getApiRootDetail(roleDetail.api_root)?.apiRoot?.title }}
                       </td>
@@ -682,6 +714,7 @@
                       <td style="width: 6%; min-width: 120px">
                         <div class="d-flex justify-content-center align-items-center">
                           <button
+                            id="roles-edit-btn-{{ i }}"
                             type="button"
                             class="btn btn-fa btn-color-action me-1"
                             (click)="editRole(currentRole, roleDetail)"
@@ -690,6 +723,7 @@
                             <fa-icon [icon]="faList"></fa-icon>
                           </button>
                           <button
+                            id="roles-remove-btn-{{ i }}"
                             (click)="removeObject('role-collection', roleDetail)"
                             class="btn btn-fa btn-outline-danger me-1"
                             title="Click to remove."
@@ -703,7 +737,9 @@
                     <tr>
                       <td colspan="5">
                         <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-                          <span class="main-text">No Collection Permissions Found</span>
+                          <span id="roles-empty-message" class="main-text"
+                            >No Collection Permissions Found</span
+                          >
                         </div>
                       </td>
                     </tr>
@@ -774,7 +810,7 @@
   }
 
   @if (errorMessages.length > 0) {
-    <div class="row error-message">
+    <div id="admin-error-messages" class="row error-message">
       <div class="col">
         <div class="d-flex justify-content-center flex-column">
           @for (err of errorMessages; track err) {

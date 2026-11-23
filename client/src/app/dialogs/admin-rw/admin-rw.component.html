@@ -1,7 +1,13 @@
 <div class="dialog">
   <div class="modal-header justify-content-between align-items-center">
     <h5 class="modal-title mb-0" id="modal-title">Collection Permission</h5>
-    <button type="button" class="btn-close" aria-label="Close" (click)="close()">
+    <button
+      id="collection_permission_close"
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="close()"
+    >
       <span aria-hidden="true"></span>
     </button>
   </div>
@@ -45,6 +51,7 @@
             }}</label>
             @if (newRW && useExistingCollection) {
               <select
+                id="collection_permission_collection"
                 class="form-control"
                 [(ngModel)]="collectionTitle"
                 (change)="collectionTitleChange($event)"
@@ -58,6 +65,7 @@
               </select>
             } @else {
               <input
+                id="collection_permission_title"
                 class="form-control"
                 [disabled]="!newRW"
                 [(ngModel)]="collectionTitle"
@@ -68,7 +76,13 @@
           </div>
           <div class="col">
             <label class="form-label omr-field-label">Collection ID</label>
-            <input type="text" disabled class="form-control" [(ngModel)]="rw.cId" />
+            <input
+              id="collection_permission_id"
+              type="text"
+              disabled
+              class="form-control"
+              [(ngModel)]="rw.cId"
+            />
           </div>
         </div>
 
@@ -90,7 +104,7 @@
       <div class="omr-section-header">
         <span>Readable Groups</span>
         @if (selectedRoles("reader").length > 0) {
-          <span class="badge bg-secondary ms-2 omr-count-badge"
+          <span id="reader_count" class="badge bg-secondary ms-2 omr-count-badge"
             >{{ selectedRoles("reader").length }} selected</span
           >
         }
@@ -113,6 +127,7 @@
             <li class="px-3 pt-1">
               @if (allSelected("reader")) {
                 <button
+                  id="reader_deselect_all"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   (click)="toggleSelectAll('reader')"
@@ -121,6 +136,7 @@
                 </button>
               } @else {
                 <button
+                  id="reader_select_all"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   (click)="toggleSelectAll('reader')"
@@ -134,6 +150,7 @@
               <li>
                 <label class="dropdown-item group-option">
                   <input
+                    id="reader_option{{ $index }}"
                     class="form-check-input me-2"
                     type="checkbox"
                     [checked]="isSelected(role, 'reader')"
@@ -167,7 +184,7 @@
             }
           </div>
         } @else {
-          <div class="empty-refs-state">No readable groups selected yet.</div>
+          <div id="reader_empty" class="empty-refs-state">No readable groups selected yet.</div>
         }
       </div>
     </div>
@@ -177,7 +194,7 @@
       <div class="omr-section-header">
         <span>Writable Groups</span>
         @if (selectedRoles("writer").length > 0) {
-          <span class="badge bg-secondary ms-2 omr-count-badge"
+          <span id="writer_count" class="badge bg-secondary ms-2 omr-count-badge"
             >{{ selectedRoles("writer").length }} selected</span
           >
         }
@@ -200,6 +217,7 @@
             <li class="px-3 pt-1">
               @if (allSelected("writer")) {
                 <button
+                  id="writer_deselect_all"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   (click)="toggleSelectAll('writer')"
@@ -208,6 +226,7 @@
                 </button>
               } @else {
                 <button
+                  id="writer_select_all"
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   (click)="toggleSelectAll('writer')"
@@ -221,6 +240,7 @@
               <li>
                 <label class="dropdown-item group-option">
                   <input
+                    id="writer_option{{ $index }}"
                     class="form-check-input me-2"
                     type="checkbox"
                     [checked]="isSelected(role, 'writer')"
@@ -254,7 +274,7 @@
             }
           </div>
         } @else {
-          <div class="empty-refs-state">No writable groups selected yet.</div>
+          <div id="writer_empty" class="empty-refs-state">No writable groups selected yet.</div>
         }
       </div>
     </div>

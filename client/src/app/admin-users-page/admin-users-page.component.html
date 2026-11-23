@@ -1,4 +1,4 @@
-<div class="d-flex flex-column mt-3">
+<div id="{{ source }}-users-page" class="d-flex flex-column mt-3">
   <div class="row admin-card">
     <div class="col d-flex flex-column ps-4 pe-4">
       <div class="pt-3 pb-3 card-title title-border">
@@ -6,12 +6,14 @@
           <div>{{ source === "sso" ? "SSO Users" : "TAXII Users" }}</div>
           <div class="d-flex align-items-center gap-2">
             <fa-icon
+              id="{{ source }}-users-refresh-btn"
               [icon]="faRecycle"
               (click)="refreshUsers()"
               class="bundle-icon cursor-pointer me-2"
             ></fa-icon>
             @if (source === "taxii" || ssoAddUserUrl) {
               <fa-icon
+                id="{{ source }}-users-add-btn"
                 [icon]="faPlus"
                 (click)="addUser()"
                 [title]="source === 'taxii' ? 'Add user' : 'Add user in Keycloak'"
@@ -22,9 +24,17 @@
         </div>
       </div>
 
-      <table class="table justify-self-center table-striped table-hover">
+      <table
+        id="{{ source }}-users-table"
+        class="table justify-self-center table-striped table-hover"
+      >
         <thead>
-          <th scope="col" (click)="setSortKey('user')" class="pt-3 pb-3 cursor-pointer">
+          <th
+            id="{{ source }}-users-sort-user"
+            scope="col"
+            (click)="setSortKey('user')"
+            class="pt-3 pb-3 cursor-pointer"
+          >
             User Names
             @if (sortKey == "user-des") {
               <fa-icon [icon]="faAngleUp"></fa-icon>
@@ -34,7 +44,12 @@
           </th>
           <th scope="col" class="pt-3 pb-3">Roles</th>
           @if (source === "taxii") {
-            <th scope="col" (click)="setSortKey('authType')" class="pt-3 pb-3 cursor-pointer">
+            <th
+              id="{{ source }}-users-sort-auth-type"
+              scope="col"
+              (click)="setSortKey('authType')"
+              class="pt-3 pb-3 cursor-pointer"
+            >
               Authentication
               @if (sortKey == "authType-des") {
                 <fa-icon [icon]="faAngleUp"></fa-icon>
@@ -50,7 +65,9 @@
             <tr>
               <td [attr.colspan]="source === 'taxii' ? 4 : 3">
                 <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-                  <span class="main-text"> Loading... </span>
+                  <span id="{{ source }}-users-loading-message" class="main-text">
+                    Loading...
+                  </span>
                   <span
                     class="spinner-grow spinner-grow-sm"
                     role="status"
@@ -66,7 +83,9 @@
               <tr>
                 <td [attr.colspan]="source === 'taxii' ? 4 : 3">
                   <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-                    <span class="main-text"> No Users Found </span>
+                    <span id="{{ source }}-users-empty-message" class="main-text">
+                      No Users Found
+                    </span>
                   </div>
                 </td>
               </tr>
@@ -74,7 +93,7 @@
           } @else {
             <tbody>
               @for (user of users; track user; let ind = $index) {
-                <tr>
+                <tr id="{{ source }}-users-row-{{ ind }}">
                   <td class="docname">
                     {{ user.user }}
                   </td>
@@ -97,6 +116,7 @@
                     <div class="d-flex justify-content-center align-items-center">
                       @if (user.authType == "SSO") {
                         <button
+                          id="{{ source }}-users-open-btn-{{ ind }}"
                           type="button"
                           (click)="openKeycloak(user)"
                           class="btn btn-fa btn-color-action me-1"
@@ -106,6 +126,7 @@
                         </button>
                       } @else {
                         <button
+                          id="{{ source }}-users-edit-btn-{{ ind }}"
                           type="button"
                           (click)="adminService.editUser(user)"
                           class="btn btn-fa btn-color-action me-1"
@@ -114,6 +135,7 @@
                           <fa-icon [icon]="faList"></fa-icon>
                         </button>
                         <button
+                          id="{{ source }}-users-remove-btn-{{ ind }}"
                           class="btn btn-fa btn-outline-danger me-1"
                           (click)="confirmRemove(user)"
                           title="Click to remove."
