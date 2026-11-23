@@ -233,7 +233,14 @@ export const LANGUAGES = [
   { key: "zu-ZA", value: "Zulu (South Africa)" },
 ];
 
+const isEnglish = (key: string) => key === "en" || key.startsWith("en-");
+
 LANGUAGES.sort((a, b) => {
+  // English entries first, then alphabetical by display name
+  if (isEnglish(a.key) !== isEnglish(b.key)) {
+    return isEnglish(a.key) ? -1 : 1;
+  }
+
   let la = a.value.toLowerCase();
   let lb = b.value.toLowerCase();
 
