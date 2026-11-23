@@ -95,6 +95,10 @@ spec:
             {{- end }}
             - name: LOGGER
               value: {{ .Values.server.logger | quote }}
+            - name: MAX_TEXT_UPLOAD_SIZE
+              value: {{ .Values.server.maxTextUploadSize | int64 | quote }}
+            - name: MAX_UPLOAD_SIZE
+              value: {{ .Values.server.maxUploadSize | int64 | quote }}
           livenessProbe:
             exec:
               command:

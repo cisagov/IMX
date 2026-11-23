@@ -12,7 +12,7 @@ from api.http import BearerAuth
 from api.keycloak import get_keycloak_users
 from api.taxii import _get_auth
 from controllers.admin import get_sso_roles
-from controllers.config import get_taxii_conf
+from controllers.config import get_public_config, get_taxii_conf
 from controllers.user import _get_group_list, format_user_profile
 from startup.config import load_custom_config
 from startup.env import Settings
@@ -212,3 +212,15 @@ def test_sso_roles_lists_keycloak_realm_roles_without_built_ins(monkeypatch, set
 
     assert asyncio.run(get_sso_roles(request, settings)) == expected
     assert len(requests) == (1 if expected else 0)
+
+
+def test_public_config_exposes_upload_limits(monkeypatch):
+    async def last_access(_user):
+        return "N/A"
+
+    monkeypatch.setattr("controllers.config.get_and_update_last_access", last_access)
+    settings = Settings(config={}, max_text_upload_size=104_857_600, max_upload_size=20_971_520)
+    request = Request({"type": "http", "headers": [], "state": {}})
+    config = asyncio.run(get_public_config(request, settings))
+    assert config["max_text_upload_size"] == 104_857_600
+    assert config["max_upload_size"] == 20_971_520
