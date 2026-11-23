@@ -37,29 +37,19 @@ import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
 
-/** Pause before reloading roles after a change, carried over from the original refresh code. */
 const ROLE_REFRESH_DELAY_MS = 1000;
 
-/** What `removeObject` can remove, with the item to remove. */
 type RemovalRequest =
   | [type: "collection", object: AdminCollection]
   | [type: "user", object: AdminUser]
   | [type: "api-root", object: AdminRoot]
   | [type: "role-collection", object: RolePrivilege]
   | [type: "role", object: string];
-/** What an editor reports when it closes. */
 type AdminBackEvent =
   | { type: "save-user"; data: AdminUser }
   | { type: "save-api-root" | "save-collection" | "cancel" };
 
-/**
- * The admin page: a sidebar of sections and, beside it, the list or editor for the section that
- * is open.
- *
- * The page loads the TAXII server's API roots, collections and roles and hands them to the
- * editors. Marking groups, users and TAXII sync have components of their own, shown here by
- * section.
- */
+/** Admin page for managing API roots, collections, roles, users and marking groups. */
 @Component({
   selector: "app-admin-main",
   templateUrl: "./admin-main.component.html",
@@ -72,23 +62,13 @@ type AdminBackEvent =
   standalone: false,
 })
 export class AdminMainComponent implements OnInit {
-  /** Every collection on the TAXII server. */
   protected collections: AdminCollection[] = [];
-  /**
-   * The collections listed on the Collections tab: those of the picked API root, or the ones no
-   * API root uses.
-   */
   protected collectionsShown: AdminCollection[] = [];
   protected users: AdminUser[] = [];
-  /** Every API root on the TAXII server. */
   protected apiRoots: AdminRoot[] = [];
-  /** Each API root's collections, derived from `apiRoots` and `collections`. */
   protected apiRootsCollections: RootCollections[] = [];
-  /** The section that is open. */
   protected activeTab: string;
-  /** Role names from the TAXII server and the OIDC provider. */
   protected roles: string[] = [];
-  /** Collection permissions of the role picked on the Roles tab. */
   protected roleDetails: RoleDetails = { privileges: [] };
 
   private init = false;
@@ -111,33 +91,15 @@ export class AdminMainComponent implements OnInit {
   protected readonly faCaretDown = faCaretDown;
   protected readonly faCaretUp = faCaretUp;
 
-  /**
-   * The collection open in the editor: null when it is closed, an empty object for a new
-   * collection.
-   */
   protected currentCollection: Partial<AdminCollection> | null = null;
-  /**
-   * The API root open in the editor: null when it is closed, an empty object for a new API root.
-   */
   protected currentApiRoot: Partial<AdminRoot> | null = null;
-  /**
-   * Fragment of the API root picked on the Collections tab. Empty when none is picked, or when
-   * the unassigned collections are listed.
-   */
   protected selectedApiRoot = "";
-  /** The role picked on the Roles tab. */
   protected currentRole: string | null = null;
   protected errorMessages: string[] = [];
   private modalRef: any;
-  /** Label of the dropdown entry that lists the collections no API root uses. */
   protected unassignedCollection: string;
 
-  /**
-   * Column and direction the open table is sorted by, such as `title-des`. Empty when it is not
-   * sorted.
-   */
   protected sortKey = "";
-  /** Each table's row order from before it was sorted, put back when the sort is cleared. */
   protected unsortedTable = {
     collections: [] as AdminCollection[],
     apiRoots: [] as AdminRoot[],
@@ -146,12 +108,9 @@ export class AdminMainComponent implements OnInit {
   };
 
   protected autoConfirm = false;
-  /** Whether the sidebar shows its labels. It expands while the pointer is over it. */
   protected expandSidebar = false;
 
-  /** Whether the Roles group in the sidebar is open. */
   protected roleExpanded = false;
-  /** Whether the Users group in the sidebar is open. */
   protected userExpanded = false;
 
   constructor(
@@ -165,7 +124,7 @@ export class AdminMainComponent implements OnInit {
     this.unassignedCollection = "<UNASSIGNED COLLECTION>";
   }
 
-  /** Loads the users, the API roots with their collections, and the roles. */
+  /** Loads the users, API roots, collections and roles. */
   public ngOnInit() {
     this.getUsers();
 
@@ -175,11 +134,10 @@ export class AdminMainComponent implements OnInit {
   }
 
   /**
-   * Sorts one of the page's tables by a column. Clicking the same column again reverses the
-   * order, and a third click puts the rows back as they were.
-   *
+   * Sorts a table by a column. Sorting by the same column again reverses the order, and a third
+   * time restores the original order.
    * @param col Field of the row to sort by.
-   * @param table Which table: `collections`, `api-roots`, `users` or `roles`.
+   * @param table Table to sort: `collections`, `api-roots`, `users` or `roles`.
    */
   protected sort(col: string, table: string) {
     const rows = this.tableRows(table);
@@ -198,7 +156,11 @@ export class AdminMainComponent implements OnInit {
     sortRows(rows, (row) => this.cellValue(row, col, table), label === "asc");
   }
 
-  /** The rows behind one of the page's tables. */
+  /**
+   * Gets the rows of a table.
+   * @param table Name of the table.
+   * @returns The rows of the table, or an empty array for an unknown table.
+   */
   private tableRows(table: string): object[] {
     switch (table) {
       case "collections":
@@ -214,7 +176,13 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  /** API root rows keep every column except the fragment on their nested `apiRoot` object. */
+  /**
+   * Gets the value of a row that a column is sorted by.
+   * @param row Row of the table.
+   * @param col Field of the row to read.
+   * @param table Name of the table the row belongs to.
+   * @returns The value of the cell, or an empty string when the row has none.
+   */
   private cellValue(row: object, col: string, table: string): unknown {
     const source: unknown =
       table === "api-roots" && col !== "fragment" ? Reflect.get(row, "apiRoot") : row;
@@ -223,7 +191,10 @@ export class AdminMainComponent implements OnInit {
     return Array.isArray(value) ? value[0] : value;
   }
 
-  /** Remembers every table's current row order. */
+  /**
+   * Stores the current row order of every table and clears the sort key.
+   * @param _table Name of the table being sorted.
+   */
   private setUnsortedTable(_table: string) {
     this.sortKey = "";
     this.unsortedTable = {
@@ -234,7 +205,10 @@ export class AdminMainComponent implements OnInit {
     };
   }
 
-  /** Puts a table's rows back in the order they had before sorting. */
+  /**
+   * Restores the rows of a table to the order they had before sorting.
+   * @param table Name of the table to restore.
+   */
   private unsort(table: string) {
     if (table === "collections") this.collectionsShown = this.unsortedTable.collections;
     if (table === "api-roots") this.apiRoots = this.unsortedTable.apiRoots;
@@ -244,7 +218,10 @@ export class AdminMainComponent implements OnInit {
     this.sortKey = "";
   }
 
-  /** Ids of every collection that is assigned to an API root. */
+  /**
+   * Gets the ids of the collections that are assigned to an API root.
+   * @returns The collection ids.
+   */
   private getApiRootsCollectionsIds() {
     const ids: string[] = [];
     this.apiRootsCollections.forEach((ar) => {
@@ -256,14 +233,18 @@ export class AdminMainComponent implements OnInit {
     return ids;
   }
 
-  /** The API root with this fragment. */
+  /**
+   * Finds an API root by its fragment.
+   * @param fragment Fragment of the API root.
+   * @returns The matching API root, or undefined when there is none.
+   */
   protected getApiRootDetail(fragment: string) {
     return this.apiRoots.find((r) => r.fragment === fragment);
   }
 
   /**
-   * Lists the collections of the API root picked on the Collections tab, or the ones no API root
-   * uses when that entry is picked. Called without an event, it empties the list.
+   * Updates the listed collections to those of the selected API root.
+   * @param event Selection event of the API root dropdown. Without one, the list is cleared.
    */
   protected onAPIRootChanged(event: ValueChangeEvent | null = null) {
     this.selectedApiRoot = "";
@@ -290,8 +271,8 @@ export class AdminMainComponent implements OnInit {
   }
 
   /**
-   * Loads the collection permissions of the role picked on the Roles tab. A role that exists only
-   * in the OIDC provider has none. Called without an event, it empties the table.
+   * Loads the collection permissions of the selected role.
+   * @param event Selection event of the role dropdown. Without one, the permissions are cleared.
    */
   protected onRoleChange(event: ValueChangeEvent | null = null) {
     if (event && inputValue(event)) {
@@ -312,14 +293,14 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  /** Reloads the role names. */
+  /** Loads the role names. */
   protected getRoles() {
     this.adminService.getAllRoles().then((roles) => {
       this.roles = roles;
     });
   }
 
-  /** Reloads the collections and regroups them by API root. */
+  /** Loads the collections and groups them by API root. */
   protected getCollections() {
     this.sortKey = "";
 
@@ -329,7 +310,7 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Reloads the TAXII and SSO users. */
+  /** Loads the users. */
   protected getUsers() {
     this.sortKey = "";
 
@@ -349,7 +330,7 @@ export class AdminMainComponent implements OnInit {
       });
   }
 
-  /** Reloads the API roots and the collections. */
+  /** Loads the API roots and their collections. */
   protected getApiRoots() {
     this.sortKey = "";
 
@@ -361,7 +342,7 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Rebuilds the per-root collection lists; called whenever roots or collections reload. */
+  /** Groups the collections by API root. */
   private updateApiRootsCollections() {
     this.apiRootsCollections = this.apiRoots.map((root: AdminRoot) => ({
       fragment: root.fragment,
@@ -369,7 +350,13 @@ export class AdminMainComponent implements OnInit {
     }));
   }
 
-  /** An API root's collections, or the one with the given id among them. */
+  /**
+   * Gets the collections of an API root, or a single collection of it.
+   * @param apiRootName Fragment of the API root.
+   * @param cid Id of the collection to get.
+   * @returns The collections of the API root, or the collection with the given id when one is
+   *   given.
+   */
   protected getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;
   protected getCollectionInAPIRoot(
     apiRootName: string | undefined,
@@ -383,18 +370,23 @@ export class AdminMainComponent implements OnInit {
     return cid ? root?.collections.find((item) => item.id === cid) : (root ?? null);
   }
 
-  /** Opens the collection editor on a new collection. */
+  /** Opens the collection editor for a new collection. */
   protected addCollection() {
     this.currentCollection = {};
   }
-  /** Opens the collection editor on an existing collection. */
+  /**
+   * Opens the collection editor for an existing collection.
+   * @param collection Collection to edit.
+   */
   protected editCollection(collection: AdminCollection) {
     this.currentCollection = collection;
   }
 
   /**
-   * Whether a role can in fact read or write a collection: the role must have the permission, and
-   * the collection itself must allow it.
+   * Checks whether a role can read or write a collection.
+   * @param roleDetail Permission of the role on the collection.
+   * @param type Access to check: `read` or `write`.
+   * @returns True when both the role and the collection allow the access.
    */
   protected getCollectionPerRolePermission(roleDetail: RolePrivilege, type: string): boolean {
     const collection = this.collections.find((item) => item.id === roleDetail.collection_id);
@@ -404,8 +396,9 @@ export class AdminMainComponent implements OnInit {
   }
 
   /**
-   * Opens the role dialog to change one of a role's collection permissions, or to add one when
-   * none is given. The Roles tab is refreshed when the dialog saves.
+   * Opens the role dialog to add or edit a collection permission of a role.
+   * @param roleName Name of the role.
+   * @param roleDetail Permission to edit. Without one, a permission is added.
    */
   protected editRole(roleName: string | null = null, roleDetail: RolePrivilege | null = null) {
     this.modalRef = this.modalService.open(AdminRoleComponent);
@@ -432,7 +425,7 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Opens the role dialog to create a role, then selects the new role. */
+  /** Opens the role dialog to create a role. */
   protected newRole() {
     this.modalRef = this.modalService.open(AdminRoleComponent);
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
@@ -458,22 +451,28 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Opens the role dialog to give the picked role a permission on another collection. */
+  /** Opens the role dialog to add a collection permission to the selected role. */
   protected addCollectionToRole() {
     this.editRole(this.currentRole);
   }
 
-  /** Opens the API root editor on a new API root. */
+  /** Opens the API root editor for a new API root. */
   protected addApiRoot() {
     this.currentApiRoot = {};
   }
 
-  /** Opens the API root editor on an existing API root. */
+  /**
+   * Opens the API root editor for an existing API root.
+   * @param apiRoot API root to edit.
+   */
   protected editApiRoot(apiRoot: AdminRoot) {
     this.currentApiRoot = apiRoot;
   }
 
-  /** Handles an editor closing: reloads what it may have changed and shows the list again. */
+  /**
+   * Closes the open editor and reloads the data it changed.
+   * @param event Result reported by the editor.
+   */
   protected backToMain(event: AdminBackEvent) {
     switch (event.type) {
       case "save-collection": {
@@ -518,7 +517,7 @@ export class AdminMainComponent implements OnInit {
     this.currentApiRoot = null;
   }
 
-  /** Closes whichever editor is open. */
+  /** Closes any open editor. */
   protected resetCurrentSelections() {
     this.currentCollection = null;
     this.adminService.currentUser = null;
@@ -526,8 +525,8 @@ export class AdminMainComponent implements OnInit {
   }
 
   /**
-   * Opens a section of the page, reloading its data and closing any open editor. An unknown name
-   * opens Collections.
+   * Opens a section of the admin page.
+   * @param tab Name of the section. An unknown name opens the collections section.
    */
   protected setTab(tab: string) {
     this.sortKey = "";
@@ -577,8 +576,11 @@ export class AdminMainComponent implements OnInit {
   }
 
   /**
-   * Takes a role out of a collection's readers or writers in the API roots held by this page.
-   * Nothing is saved until the API root is posted.
+   * Removes a role from the readers or writers of a collection.
+   * @param rootOfCollection Fragment of the API root the collection is assigned to.
+   * @param cId Id of the collection.
+   * @param role Role to remove.
+   * @param roleType List to update: `readers` or `writers`.
    */
   protected removeRoleFromCollection(
     rootOfCollection: string,
@@ -609,18 +611,14 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  /** Asks to remove the role picked on the Roles tab. */
+  /** Removes the selected role after confirmation. */
   protected removeRole() {
     if (this.currentRole) this.removeObject("role", this.currentRole);
   }
 
   /**
-   * Asks for confirmation, then removes a collection, a user, an API root, a role, or one of a
-   * role's collection permissions.
-   *
-   * A role is removed from the TAXII server; A
-   * collection permission is removed by saving the API root without the role among that
-   * collection's readers and writers.
+   * Removes a collection, user, API root, role or role permission after confirmation.
+   * @param request Type of the item to remove, followed by the item.
    */
   protected removeObject(...request: RemovalRequest) {
     const [type, object] = request;
@@ -783,27 +781,33 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Takes the first matching row out of a table, leaving the table alone when nothing matches. */
+  /**
+   * Removes the first matching row from a table.
+   * @param rows Rows of the table.
+   * @param matches Predicate that identifies the row to remove.
+   */
   private removeRow<T>(rows: T[], matches: (row: T) => boolean) {
     const index = rows.findIndex(matches);
     if (index !== -1) rows.splice(index, 1);
   }
 
-  /** Whether the selected role has a permission on only one collection. */
+  /**
+   * Checks whether the selected role has a single collection permission.
+   * @returns True when the role has exactly one permission.
+   */
   private isLastRolePermission(): boolean {
     return this.roleDetails?.privileges?.length === 1;
   }
 
-  /** Deselects the role and empties its permissions table. */
+  /** Clears the selected role and its permissions. */
   private clearSelectedRole() {
     this.currentRole = null;
     this.roleDetails = { privileges: [] };
   }
 
   /**
-   * Refreshes the Roles tab after the selected role gained, changed or lost a collection
-   * permission. A role that loses its last permission no longer exists, so it is deselected;
-   * otherwise its permissions are reloaded.
+   * Reloads the roles and the permissions of the selected role after a permission change.
+   * @param roleRemoved True to clear the selected role instead of reloading it.
    */
   private refreshAfterRolePermissionChange(roleRemoved: boolean) {
     setTimeout(() => {
@@ -813,12 +817,16 @@ export class AdminMainComponent implements OnInit {
     }, ROLE_REFRESH_DELAY_MS);
   }
 
-  /** Refreshes the Roles tab after a role was deleted outright. */
+  /** Clears the selected role and reloads the roles after a role is deleted. */
   private refreshAfterRoleDeleted() {
     this.clearSelectedRole();
     setTimeout(() => this.getRoles(), ROLE_REFRESH_DELAY_MS);
   }
 
+  /**
+   * Removes a collection after confirmation.
+   * @param collection Collection to remove.
+   */
   protected removeCollection(collection: AdminCollection) {
     this.errorMessages = [];
 
@@ -844,7 +852,11 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  /** Announces the server's description of a failure, or the given message when it has none. */
+  /**
+   * Displays an error announcement.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
+   */
   protected handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
@@ -854,22 +866,29 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  /** The collection with this id. */
+  /**
+   * Finds a collection by its id.
+   * @param cId Id of the collection.
+   * @returns The matching collection, or undefined when there is none.
+   */
   protected getCollectionById(cId: string) {
     return this.collections.find((c) => c.id === cId);
   }
 
-  /** Expands the sidebar when the pointer enters it. */
+  /** Expands the sidebar. */
   protected enableSidebar() {
     this.expandSidebar = true;
   }
 
-  /** Collapses the sidebar when the pointer leaves it. */
+  /** Collapses the sidebar. */
   protected disableSidebar() {
     this.expandSidebar = false;
   }
 
-  /** Opens or closes the Roles group in the sidebar. A collapsed sidebar is expanded first. */
+  /**
+   * Toggles the roles group of the sidebar.
+   * @param event Click event.
+   */
   protected clickRoles(event: Event) {
     event.stopPropagation();
 
@@ -881,7 +900,10 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
-  /** Opens or closes the Users group in the sidebar. A collapsed sidebar is expanded first. */
+  /**
+   * Toggles the users group of the sidebar.
+   * @param event Click event.
+   */
   protected clickUsers(event: Event) {
     event.stopPropagation();
 

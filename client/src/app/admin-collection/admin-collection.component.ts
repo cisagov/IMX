@@ -24,12 +24,7 @@ import { v4 as uuid } from "uuid";
 import { AdminService } from "@app/admin-service/admin.service";
 import { StixService } from "@app/stix-service.service";
 
-/**
- * Editor for one collection: its title, description, alias and media types, whether it can be
- * read and written at all, and the validation checks it relaxes.
- *
- * The same editor creates a collection inside an API root and edits an existing one.
- */
+/** Editor for creating and editing a collection. */
 @Component({
   selector: "app-admin-collection",
   templateUrl: "./admin-collection.component.html",
@@ -38,18 +33,10 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class AdminCollectionComponent implements OnInit {
-  /** The collection to edit. An empty object starts a new one. */
   @Input() collectionInput: Partial<AdminCollection> = {};
-  /**
-   * Fragment of the API root the collection is being viewed in. A new collection is assigned to
-   * it.
-   */
   @Input() apiRootInput = "";
-  /** Every collection on the TAXII server. */
   @Input() collectionsForAllApiRoots: AdminCollection[] = [];
-  /** Every API root, so the ones that use this collection can be updated with it. */
   @Input() apiRoots: AdminRoot[] = [];
-  /** Emits when the editor closes: `save-collection` with the collection, or `cancel`. */
   @Output() back: EventEmitter<any>;
 
   protected readonly faInfoCircle = faInfoCircle;
@@ -62,25 +49,14 @@ export class AdminCollectionComponent implements OnInit {
   protected readonly faPlus = faPlus;
   protected readonly faBan = faBan;
 
-  /** True when the editor is creating a collection. */
   private newObject = true;
   private newMediaType = "";
 
   protected editingTitle = true;
   protected currentTitle = "";
-  /** The collection as it is being edited. */
   protected collection: AdminCollection = { id: "" };
   protected errorMessages: string[] = [];
 
-  /**
-   * The validation checks the TAXII server can run when objects are submitted, with this
-   * collection's setting for each: whether the check runs, and whether an object that fails it is
-   * rejected.
-   *
-   * Each entry names the TAXII "lenient" values that relax it. The order matters, because the
-   * code reads the list by position: entries 0 to 7 have a fail option that is on unless relaxed,
-   * entries 8 and 9 have one that is off unless switched on, and entry 10 is a single switch.
-   */
   protected serverValidation: ServerValidation[] = [
     {
       title: "Check Custom Object",
@@ -170,9 +146,7 @@ export class AdminCollectionComponent implements OnInit {
     },
   ];
 
-  /** The checks the API root relaxes, sorted. Shown when the collection relaxes none of its own. */
   protected serverValidationApiRoot: string[] | undefined;
-  /** The checks the collection itself relaxes, sorted, as last read from the TAXII server. */
   protected serverValidationCollection: string[] | undefined;
 
   constructor(
@@ -182,10 +156,7 @@ export class AdminCollectionComponent implements OnInit {
     this.back = new EventEmitter();
   }
 
-  /**
-   * Copies the input into editable state, gives a new collection an id, and loads the relaxed
-   * checks.
-   */
+  /** Initializes the editor from the given collection. */
   public ngOnInit(): void {
     this.newObject = Object.keys(this.collectionInput).length === 0;
 
@@ -210,6 +181,12 @@ export class AdminCollectionComponent implements OnInit {
     this.getServerValidation();
   }
 
+  /**
+   * Gets every other server validation setting within a range.
+   * @param startIndex Index of the first setting of the range.
+   * @param endIndex Index after the last setting of the range.
+   * @returns The server validation settings.
+   */
   private serverValidationList(startIndex: number | null = null, endIndex: number | null = null) {
     let start = 0;
     let end = this.serverValidation.length;
@@ -233,6 +210,10 @@ export class AdminCollectionComponent implements OnInit {
     return list;
   }
 
+  /**
+   * Saves the alias of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setAlias() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -241,6 +222,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the title of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setTitle() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -249,6 +234,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the media types of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setMediaTypes() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -257,6 +246,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves whether the collection can be read.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setCan_read() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -265,6 +258,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves whether the collection can be written.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setCan_write() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -273,6 +270,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the description of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setDescription() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -281,7 +282,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
-  /** Sorts lenient values A to Z in place, so two lists can be compared. */
+  /**
+   * Sorts lenient values alphabetically in place.
+   * @param lenients Lenient values to sort.
+   */
   private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
@@ -294,7 +298,10 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  /** Turns the lenient values the TAXII server reports into the form's check and fail settings. */
+  /**
+   * Applies lenient values to the server validation settings of the form.
+   * @param serverLenients Lenient values to apply.
+   */
   private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
@@ -323,10 +330,7 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  /**
-   * Loads the relaxed checks and shows them in the form: the collection's own, or the API root's
-   * when the collection has none.
-   */
+  /** Loads the server validation settings of the collection. */
   private getServerValidation() {
     // Existing Collection
     this.adminService
@@ -354,10 +358,7 @@ export class AdminCollectionComponent implements OnInit {
       });
   }
 
-  /**
-   * Saves the relaxed checks, unless the form still matches what the collection or its API root
-   * already has.
-   */
+  /** Saves the server validation settings when they have changed. */
   private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),
@@ -393,8 +394,9 @@ export class AdminCollectionComponent implements OnInit {
   }
 
   /**
-   * Switches a check on or off. A check that does not run cannot reject an object, so its fail
-   * option is switched off and locked.
+   * Toggles a server validation check.
+   * @param event Change event of the checkbox.
+   * @param obj Server validation setting to toggle.
    */
   protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
@@ -411,11 +413,8 @@ export class AdminCollectionComponent implements OnInit {
   }
 
   /**
-   * Closes the editor.
-   *
-   * Saving a new collection creates it and assigns it to the API root, with no readers or writers
-   * yet. Saving an existing one updates it, and if reading or writing was switched off, clears
-   * its readers or writers in every API root that uses it.
+   * Closes the editor, saving the collection when requested.
+   * @param event `save` to save before closing. Any other value cancels.
    */
   protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
@@ -498,7 +497,10 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
-  /** The API roots this collection is assigned to. */
+  /**
+   * Gets the API roots the collection is assigned to.
+   * @returns The API roots that include the collection.
+   */
   private getFullList() {
     return this.apiRoots.filter((root) => {
       if (root.rws) {
@@ -508,7 +510,10 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
-  /** Starts or stops editing the title, beginning from the current one. */
+  /**
+   * Enables or disables editing of the title.
+   * @param enableEdit True to enable editing, false to disable it.
+   */
   protected editTitle(enableEdit = true) {
     if (enableEdit) {
       this.editingTitle = true;
@@ -523,19 +528,19 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
-  /** Keeps the typed title. */
+  /** Applies the edited title. */
   protected saveTitle() {
     this.collection.title = this.currentTitle;
     this.editingTitle = false;
   }
 
-  /** Drops the typed title. */
+  /** Discards the edited title. */
   protected cancelTitle() {
     this.editingTitle = false;
     this.currentTitle = "";
   }
 
-  /** Adds the typed media type to the collection. */
+  /** Adds the entered media type to the collection. */
   protected addMediaType() {
     if (this.collection.media_types) {
       this.collection.media_types.push(this.newMediaType);
@@ -546,14 +551,18 @@ export class AdminCollectionComponent implements OnInit {
     this.newMediaType = "";
   }
 
-  /** Removes one of the collection's media types. */
+  /**
+   * Removes a media type from the collection.
+   * @param index Position of the media type to remove.
+   */
   protected removeMediaType(index: number) {
     this.collection.media_types?.splice(index, 1);
   }
 
   /**
-   * Shows the server's description of a failure, or the given message when it has none, for eight
-   * seconds.
+   * Displays an error message in the editor.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
    */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
