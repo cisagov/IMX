@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy, OnDestroy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import {
   faBan,
@@ -8,6 +8,8 @@ import {
   faFileImport,
   faFileUpload,
   faAngleUp,
+  faCheckCircle,
+  faExclamationTriangle,
 } from "@fortawesome/free-solid-svg-icons";
 import { IdentifyStixService } from "./identify-stix/identify-stix.service";
 import { MispStixService } from "@app/misp-stix-service/misp-stix.service";
@@ -17,7 +19,7 @@ import { HttpHeaders } from "@angular/common/http";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { EnvService } from "@app/env-service/env.service";
 import { toApiError } from "@app/types/api";
-import { isStixObject } from "@app/types/stix";
+import { isStixObject, type StixObject } from "@app/types/stix";
 
 @Component({
   selector: "app-copy-paste-dialog",
@@ -26,40 +28,44 @@ import { isStixObject } from "@app/types/stix";
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class CopyPasteDialogComponent {
-  faBan = faBan;
-  faCheck = faCheck;
-  faPlay = faPlay;
-  faArrowLeft = faArrowLeft;
-  faFileImport = faFileImport;
-  faFileUpload = faFileUpload;
-  faAngleUp = faAngleUp;
+export class CopyPasteDialogComponent implements OnDestroy {
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faPlay = faPlay;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faFileImport = faFileImport;
+  protected readonly faFileUpload = faFileUpload;
+  protected readonly faAngleUp = faAngleUp;
+  protected readonly faCheckCircle = faCheckCircle;
+  protected readonly faExclamationTriangle = faExclamationTriangle;
 
-  textBody: string = "";
-  mispBody: string = "";
+  protected textBody: string = "";
+  protected mispBody: string = "";
 
-  isParsed: boolean = false;
-  isConfirm: boolean = false;
-  selectAll: boolean = false;
-  parsedObjects: any = {};
-  allObjects: any[] = [];
-  selectedObjects: any = {};
-  showId: string = "";
-  activeTab = "jsonViewer";
-  isLoading: boolean = false;
+  protected isParsed: boolean = false;
+  protected isConfirm: boolean = false;
+  protected selectAll: boolean = false;
+  protected parsedObjects: Record<string, StixObject[]> = {};
+  private allObjects: StixObject[] = [];
+  private selectedObjects = new Set<string>();
+  protected showId: string = "";
+  protected activeTab = "jsonViewer";
+  protected isLoading: boolean = false;
 
-  imxServerConnectionError: string = "";
+  private imxServerConnectionError: string = "";
 
-  tab: string = "copy-paste";
-  targetFile?: File;
-  formData = new FormData();
-  filePassword = "";
+  protected tab: string = "copy-paste";
+  protected targetFile?: File;
+  private formData = new FormData();
+  protected filePassword = "";
+  protected passwordRequired = false;
 
-  selectedFile = undefined;
-  selectedFiles: File[] = [];
-  acceptFileTypes = [
+  protected selectedFile: File | undefined = undefined;
+  private selectedFiles: File[] = [];
+  private readonly acceptFileTypes = [
     ".json",
     ".txt",
+    ".log",
     ".xml",
     ".html",
     ".csv",
@@ -70,14 +76,25 @@ export class CopyPasteDialogComponent {
     ".xlsx",
     ".rtf",
   ];
-  acceptFileString = this.acceptFileTypes.join(",");
+  protected readonly acceptFileString = this.acceptFileTypes.join(",");
+  protected uploadMessage = "";
+  protected uploadError = "";
+  protected largeResult: {
+    fileName: string;
+    total: number;
+    counts: [string, number][];
+    blob: Blob;
+  } | null = null;
+  protected readonly maxObjects = IdentifyStixService.MAX_OBJECTS;
+  protected parseProgress: number | null = null;
+  private parseAbort: AbortController | null = null;
 
-  tempBundle = new Bundle([]);
-  disableParse = true;
+  private tempBundle = new Bundle([]);
+  protected disableParse = true;
 
-  collapsedCategories: Set<string> = new Set();
+  private readonly collapsedCategories: Set<string> = new Set();
 
-  objects2DArray = [
+  protected readonly objects2DArray = [
     ["artifact", "Artifact"],
     ["autonomous-system", "Autonomous System"],
     ["directory", "Directory"],
@@ -98,23 +115,35 @@ export class CopyPasteDialogComponent {
   ];
 
   constructor(
-    public activeModal: NgbActiveModal,
-    private identifyStix: IdentifyStixService,
-    private stixService: StixService,
-    private announcementService: AnnouncementService,
-    private envService: EnvService,
-    private mispStix: MispStixService,
+    private readonly activeModal: NgbActiveModal,
+    private readonly identifyStix: IdentifyStixService,
+    private readonly stixService: StixService,
+    private readonly announcementService: AnnouncementService,
+    private readonly envService: EnvService,
+    private readonly mispStix: MispStixService,
   ) {}
 
-  onNoClick(): void {
+  protected get maxTextMb(): number {
+    return Math.floor(this.identifyStix.maxTextBytes / (1024 * 1024));
+  }
+
+  protected get maxBinaryMb(): number {
+    return Math.floor(this.identifyStix.maxBinaryBytes / (1024 * 1024));
+  }
+
+  public ngOnDestroy(): void {
+    this.parseAbort?.abort();
+  }
+
+  private onNoClick(): void {
     this.activeModal.dismiss();
   }
 
-  onX(): void {
+  protected onX(): void {
     this.activeModal.dismiss();
   }
 
-  setTab(tab: string) {
+  protected setTab(tab: string): void {
     this.tab = tab;
     if (tab !== "upload-file") this.filePassword = "";
 
@@ -148,12 +177,12 @@ export class CopyPasteDialogComponent {
     }
   }
 
-  onBack(): void {
+  protected onBack(): void {
     if (this.isParsed && this.isConfirm) this.isConfirm = false;
     else if (this.isParsed) this.isParsed = false;
   }
 
-  textBodyChange() {
+  protected textBodyChange(): void {
     switch (this.tab) {
       case "copy-paste":
         if (this.textBody === "") {
@@ -179,9 +208,27 @@ export class CopyPasteDialogComponent {
     }
   }
 
-  onFileChanged(event: Event) {
+  protected onFileChanged(event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
     this.filePassword = "";
+    this.passwordRequired = false;
+    this.uploadMessage = "";
+    this.uploadError = "";
+    this.largeResult = null;
+
+    const file = event.target.files?.[0];
+    const sizeError = file ? this.identifyStix.validateUploadSize(file) : null;
+    if (sizeError) {
+      this.uploadError = sizeError;
+      event.target.value = "";
+      this.selectedFile = undefined;
+      this.selectedFiles = [];
+      this.targetFile = undefined;
+      this.formData = new FormData();
+      this.disableParse = true;
+      return;
+    }
+
     this.selectedFiles = Array.from(event.target.files ?? []);
     this.targetFile = this.selectedFiles[0];
 
@@ -195,40 +242,48 @@ export class CopyPasteDialogComponent {
     }
   }
 
-  async readFileAsText(currentFile: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const fileReader = new FileReader();
-      fileReader.onload = () => resolve(String(fileReader.result ?? ""));
-      fileReader.onerror = () => reject(fileReader.error ?? new Error("Unable to read the file."));
-      fileReader.onabort = () => reject(new Error("File reading was cancelled."));
-      fileReader.readAsText(currentFile, "UTF-8");
-    });
-  }
-
-  async onParse(): Promise<void> {
+  protected async onParse(): Promise<void> {
     this.selectAll = false;
     this.parsedObjects = {};
     this.allObjects = [];
-    this.selectedObjects = [];
+    this.selectedObjects = new Set<string>();
+    this.largeResult = null;
     this.isParsed = false;
     this.isLoading = true;
     this.imxServerConnectionError = "";
 
     try {
-      let result: unknown;
+      let result: any;
       switch (this.tab) {
         case "upload-file": {
           const current = this.selectedFiles[0];
           if (!current) throw new Error("Select a file to import.");
           const postfix = current.name.split(".").at(-1)?.toLowerCase();
+
+          this.uploadMessage = "";
+          this.uploadError = this.identifyStix.validateUploadSize(current) || "";
+          if (this.uploadError) return;
+
           switch (postfix) {
             case "json":
             case "txt":
+            case "log":
             case "csv":
             case "html":
             case "xml": {
-              const text = await this.readFileAsText(current);
-              result = await this.identifyStix.postIdentifyStix(text);
+              this.parseProgress = 0;
+              this.parseAbort = new AbortController();
+              result = await this.identifyStix.postIdentifyStixChunked(
+                current,
+                (p) => (this.parseProgress = p),
+                this.parseAbort.signal,
+                true,
+              );
+              if (result?.aborted) return;
+              if (result?.overLimit) {
+                this.showLargeResult(result.iocsByType, current.name);
+                return;
+              }
               break;
             }
             case "pdf":
@@ -242,6 +297,13 @@ export class CopyPasteDialogComponent {
                 current.name,
                 this.filePassword || undefined,
               );
+              if (result?.objects?.length > IdentifyStixService.MAX_OBJECTS) {
+                this.showLargeResult(
+                  this.identifyStix.groupIocsByType(result.objects),
+                  current.name,
+                );
+                return;
+              }
               break;
             default:
               throw new Error("Select a supported file type to import.");
@@ -268,13 +330,14 @@ export class CopyPasteDialogComponent {
           throw new Error("Select an import source.");
       }
 
-      const objects: unknown =
+      const parsed: unknown =
         typeof result === "object" && result !== null && "objects" in result
           ? result.objects
           : undefined;
-      if (!Array.isArray(objects) || !objects.every(isStixObject)) {
+      if (!Array.isArray(parsed) || !parsed.every(isStixObject)) {
         throw result ?? new Error("The import service returned no data.");
       }
+      const objects = this.tab !== "misp-stix" ? this.identifyStix.dedupeObjects(parsed) : parsed;
       for (const object of objects) {
         this.allObjects.push(object);
         (this.parsedObjects[object.type] ??= []).push(object);
@@ -286,10 +349,18 @@ export class CopyPasteDialogComponent {
           this.objects2DArray.push([object.type, label]);
         }
       }
+      if (this.tab === "upload-file") {
+        const count = objects.length;
+        this.uploadMessage = `Parsed ${count} indicator${count !== 1 ? "s" : ""} from ${this.targetFile?.name}`;
+      }
+
       this.isParsed = true;
       this.updateSelectAll();
     } catch (error) {
       const details = toApiError(error);
+      if (this.tab === "upload-file" && IdentifyStixService.isPasswordError(details.message)) {
+        this.passwordRequired = true;
+      }
       this.imxServerConnectionError = `Error code [${details.status}]: ${details.message}`;
       this.announcementService.show(
         "Error Importing STIX",
@@ -299,41 +370,61 @@ export class CopyPasteDialogComponent {
       );
     } finally {
       this.filePassword = "";
+      this.parseProgress = null;
       this.isLoading = false;
     }
   }
 
-  onConfirm() {
-    let temp = [];
+  private showLargeResult(iocsByType: Map<string, Map<string, any>>, sourceName: string): void {
+    const counts: [string, number][] = [...iocsByType].map(([type, entries]) => [
+      type,
+      entries.size,
+    ]);
+    this.largeResult = {
+      fileName: `${sourceName.replace(/\.[^.]+$/, "")}-iocs.json`,
+      total: counts.reduce((sum, [, count]) => sum + count, 0),
+      counts,
+      blob: this.identifyStix.buildIocJson(iocsByType, sourceName),
+    };
+    this.downloadLargeResult();
+  }
 
-    for (let id of this.selectedObjects) {
-      for (let obj of this.allObjects) {
-        if (id === obj.id) {
-          temp.push(obj);
-          break;
-        }
-      }
-    }
+  protected downloadLargeResult(): void {
+    if (!this.largeResult) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(this.largeResult.blob);
+    a.download = this.largeResult.fileName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  protected getTypeLabel(type: string): string {
+    const match = this.objects2DArray.find((map) => map[0] === type);
+    return match ? match[1] : type;
+  }
+
+  protected onConfirm(): void {
+    let temp = this.allObjects.filter((obj) => this.selectedObjects.has(obj.id));
 
     this.tempBundle = new Bundle(temp);
 
     this.isConfirm = true;
   }
 
-  getStixPreview() {
+  protected getStixPreview(): Bundle {
     return this.tempBundle;
   }
 
-  onAddToBundle(): void {
+  protected onAddToBundle(): void {
     this.activeModal.close({ selectedObjects: this.tempBundle });
   }
 
-  updateSelectAll() {
-    this.selectedObjects = [];
+  protected updateSelectAll(): void {
+    this.selectedObjects = new Set<string>();
 
     if (this.selectAll === false) {
       for (let obj of this.allObjects) {
-        this.selectedObjects.push(obj.id);
+        this.selectedObjects.add(obj.id);
       }
     }
 
@@ -341,29 +432,36 @@ export class CopyPasteDialogComponent {
     else this.selectAll = true;
   }
 
-  updateSelectedObjects(id: string) {
-    let found = false;
+  protected updateSelectedObjects(id: string): void {
+    if (this.selectedObjects.has(id)) this.selectedObjects.delete(id);
+    else this.selectedObjects.add(id);
 
-    for (let i in this.selectedObjects) {
-      if (this.selectedObjects[i] === id) {
-        found = true;
-        this.selectedObjects.splice(i, 1);
-      }
-    }
-
-    if (!found) this.selectedObjects.push(id);
-    if (this.allObjects.length === this.selectedObjects.length) {
+    if (this.allObjects.length === this.selectedObjects.size) {
       this.selectAll = true;
     } else {
       this.selectAll = false;
     }
   }
 
-  getSelected(id: string) {
-    return this.selectedObjects?.includes?.(id) ?? false;
+  protected getSelected(id: string): boolean {
+    return this.selectedObjects.has(id);
   }
 
-  toggleCategory(key: string) {
+  protected isCategorySelected(type: string): boolean {
+    return this.parsedObjects[type].every((obj) => this.selectedObjects.has(obj.id));
+  }
+
+  protected toggleCategorySelection(type: string): void {
+    const select = !this.isCategorySelected(type);
+    for (let obj of this.parsedObjects[type]) {
+      if (select) this.selectedObjects.add(obj.id);
+      else this.selectedObjects.delete(obj.id);
+    }
+
+    this.selectAll = this.allObjects.length === this.selectedObjects.size;
+  }
+
+  protected toggleCategory(key: string): void {
     if (this.collapsedCategories.has(key)) {
       this.collapsedCategories.delete(key);
     } else {
@@ -371,11 +469,11 @@ export class CopyPasteDialogComponent {
     }
   }
 
-  isCategoryCollapsed(key: string): boolean {
+  protected isCategoryCollapsed(key: string): boolean {
     return this.collapsedCategories.has(key);
   }
 
-  changeShow(id: string) {
+  protected changeShow(id: string): void {
     if (this.showId === id) {
       this.showId = "";
       return;
@@ -384,7 +482,7 @@ export class CopyPasteDialogComponent {
     this.showId = id;
   }
 
-  getComponentDisplay(component: any): string {
+  protected getComponentDisplay(component: any): string {
     if (component.type) {
       let componentDisplay = "";
       switch (component.type) {
@@ -490,7 +588,7 @@ export class CopyPasteDialogComponent {
     } else return component.name ? component.name : "<NO NAME>";
   }
 
-  headers = new HttpHeaders({
+  private readonly headers = new HttpHeaders({
     "Content-Type": "application/json",
   });
 }

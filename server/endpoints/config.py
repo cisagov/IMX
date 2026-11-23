@@ -14,6 +14,8 @@ class FrontendConfigResponse(BaseModel):
     decider: dict = Field(description="Configuration for CISAgov Decider")
     default_identity: dict = Field(description="Default identity for IMX")
     last_access: str = Field(description="Last time user accessed IMX")
+    max_text_upload_size: int = Field(description="Maximum text file upload size in bytes")
+    max_upload_size: int = Field(description="Maximum PDF/Office/RTF document upload size in bytes")
     oidc_provider: str = Field(description="oidc provider")
     oidc_issuer: str = Field(description="URL of oidc issuer")
     tlp_config: dict = Field(description="Default TLP Configuration for IMX Client")

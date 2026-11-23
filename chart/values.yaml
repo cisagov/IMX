@@ -147,6 +147,8 @@ server:
   image: server
   imagePullPolicy: IfNotPresent
   logger: none
+  maxTextUploadSize: 262144000
+  maxUploadSize: 52428800
   name: server
   oidcIssuer: ""
   oidcProvider: none
