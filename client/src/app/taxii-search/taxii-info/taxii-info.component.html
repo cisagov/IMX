@@ -1,5 +1,5 @@
 @if (taxiiService.loading) {
-  <div class="container-fluid h-100 p-3">
+  <div id="taxii-info-loading" class="container-fluid h-100 p-3">
     <div class="d-flex flex-column align-items-center justify-content-center h-100">
       <div
         class="spinner-border text-primary mb-3"
@@ -10,15 +10,16 @@
     </div>
   </div>
 } @else {
-  <div class="container-fluid">
+  <div id="taxii-info" class="container-fluid">
     <div class="row">
       <div class="col-10 imx-card top-card">
         <div class="imx-card-header" style="border-bottom: none !important">
           <div class="d-flex flex-column mb-2">
             @if (taxiiService.title) {
               <div class="d-flex align-items-center mb-2">
-                <h4 class="text-center mb-0">{{ taxiiService.title }}</h4>
+                <h4 id="taxii-info-title" class="text-center mb-0">{{ taxiiService.title }}</h4>
                 <fa-icon
+                  id="taxii-info-server-status"
                   class="ms-2 color-green"
                   style="font-size: 12px"
                   [icon]="faCircle"
@@ -26,21 +27,31 @@
               </div>
             } @else {
               <div class="d-flex align-items-center mb-2">
-                <h4 class="text-center mb-0">
+                <h4 id="taxii-info-title" class="text-center mb-0">
                   Failed to load server information for {{ taxiiServerSelection.toUpperCase() }}
                 </h4>
-                <fa-icon class="ms-2 color-red" style="font-size: 12px" [icon]="faCircle"></fa-icon>
+                <fa-icon
+                  id="taxii-info-server-status"
+                  class="ms-2 color-red"
+                  style="font-size: 12px"
+                  [icon]="faCircle"
+                ></fa-icon>
               </div>
             }
 
             @if (taxiiService.description) {
-              <span class="imx-item-secondary">{{ taxiiService.description }}</span>
+              <span id="taxii-info-description" class="imx-item-secondary">{{
+                taxiiService.description
+              }}</span>
             }
             @if (taxiiService.contact) {
-              <span class="imx-item-secondary">{{ taxiiService.contact }}</span>
+              <span id="taxii-info-contact" class="imx-item-secondary">{{
+                taxiiService.contact
+              }}</span>
             }
             <div class="mt-2">
               <select
+                id="taxii-info-server-select"
                 [(ngModel)]="taxiiServerSelection"
                 [disabled]="taxiiService.loading"
                 (ngModelChange)="changeServer()"
@@ -53,13 +64,14 @@
           </div>
           <div class="d-flex">
             <div
+              id="taxii-info-refresh-btn"
               class="d-flex align-items-center ps-3 pe-3 me-2 cursor-pointer undo"
               (click)="refresh()"
             >
               <fa-icon [icon]="faUndo"></fa-icon>
             </div>
             <div>
-              <h4 class="text-center">
+              <h4 id="taxii-info-api-root-count" class="text-center">
                 {{ taxiiService.readableRoots.length }}
               </h4>
               <span class="imx-item-secondary">API Roots</span>
@@ -68,6 +80,7 @@
         </div>
       </div>
       <div
+        id="taxii-info-status-btn"
         class="col-1"
         style="margin-top: 1.5rem; margin-bottom: 1.5rem"
         (click)="selectStatus.emit(true)"
@@ -87,6 +100,7 @@
         </div>
       </div>
       <div
+        id="taxii-info-global-search-btn"
         class="col-1"
         style="margin-top: 1.5rem; margin-bottom: 1.5rem"
         (click)="selectGlobalSearch.emit(true)"
@@ -114,9 +128,10 @@
           </div>
           <div class="imx-card-body card-height">
             @if (taxiiService.readableRoots.length > 0) {
-              <div class="list-group list-group-flush imx-item-list">
+              <div id="taxii-info-api-roots" class="list-group list-group-flush imx-item-list">
                 @for (root of taxiiService.readableRoots; track root; let i = $index) {
                   <div
+                    id="taxii-info-api-root-{{ i }}"
                     class="list-group-item cursor-pointer"
                     [class.selected]="taxiiService.selectedApiRoot === root.title"
                     [attr.aria-current]="
@@ -150,7 +165,7 @@
                 }
               </div>
             } @else {
-              <div class="imx-empty">
+              <div id="taxii-info-api-roots-empty" class="imx-empty">
                 <span>No API Roots found</span>
               </div>
             }
@@ -165,19 +180,23 @@
 
           <div class="imx-card-body card-height">
             @if (!taxiiService.selectedApiRoot) {
-              <div class="imx-empty">
+              <div id="taxii-info-collections-empty" class="imx-empty">
                 <span>Select API Root</span>
               </div>
             } @else if (
               !taxiiService.readableCollections || taxiiService.readableCollections.length == 0
             ) {
-              <div class="imx-empty">
+              <div id="taxii-info-collections-empty" class="imx-empty">
                 <span>No Collection Available</span>
               </div>
             } @else {
-              <div class="list-group list-group-flush imx-item-list">
+              <div id="taxii-info-collections" class="list-group list-group-flush imx-item-list">
                 @for (coll of taxiiService.readableCollections; track coll.id; let i = $index) {
-                  <div class="list-group-item cursor-pointer" (click)="openCollection(coll)">
+                  <div
+                    id="taxii-info-collection-{{ i }}"
+                    class="list-group-item cursor-pointer"
+                    (click)="openCollection(coll)"
+                  >
                     <div class="imx-item" id="coll_list{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ coll.title }}</span>
