@@ -116,13 +116,14 @@ class PublicChartTests(unittest.TestCase):
         self.assertIn("mountPath: /app/config.json", server)
         self.assertIn("readOnly: true", server)
         self.assertIn("name: AUTH_MODE", server)
-        self.assertIn("path: /health/live", server)
-        self.assertIn("path: /health/ready", server)
+        self.assertIn("/health/live", server)
+        self.assertIn("/health/ready", server)
         self.assertNotIn("config.json", client)
         self.assertNotIn("env.json", client)
         self.assertIn("name: OIDC_SESSION_SECRET", client)
-        self.assertRegex(client, r"livenessProbe:\s+tcpSocket:\s+port: 8080")
-        self.assertRegex(client, r"readinessProbe:\s+tcpSocket:\s+port: 8080")
+        self.assertIn("mountPath: /etc/nginx/conf.d", client)
+        self.assertRegex(client, r"livenessProbe:\s+exec:\s+command:[\s\S]*?/healthz")
+        self.assertRegex(client, r"readinessProbe:\s+exec:\s+command:[\s\S]*?/healthz")
 
     def test_application_services_and_images_use_consolidated_names(self) -> None:
         rendered = self._render()
@@ -138,8 +139,8 @@ class PublicChartTests(unittest.TestCase):
             self.assertEqual(
                 names, {"client", "server", "opensearch", "opensearch-dashboard"}
             )
-        self.assertIn('image: "client:v4.8.1"', rendered)
-        self.assertIn('image: "server:v4.8.1"', rendered)
+        self.assertIn('image: "client:v4.24.0"', rendered)
+        self.assertIn('image: "server:v4.24.0"', rendered)
 
     def test_both_database_variants_harden_every_workload_without_pinning_uids(
         self,

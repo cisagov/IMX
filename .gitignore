@@ -134,3 +134,6 @@ __pycache__/
 
 # Upstream browser test report artifacts.
 **/*results.xml
+
+# Rendered helm chart
+rendered.yaml

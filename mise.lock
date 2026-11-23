@@ -236,12 +236,15 @@ backend = "aqua:SonarSource/sonar-scanner-cli"
 specifiers = ["8"]
 
 [tools.sonar-scanner-cli."platforms.linux-arm64"]
+checksum = "sha256:5e1c9328f4e261838de778c9e586ee608cca45ff7f0538108642219214628ba5"
 url = "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-8.1.0.6389-linux-aarch64.zip"
 
 [tools.sonar-scanner-cli."platforms.linux-x64"]
+checksum = "sha256:bb8f709f9cb73352f8d1260a3b3c506c0f41146754bc630762c126d795499d0b"
 url = "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-8.1.0.6389-linux-x64.zip"
 
 [tools.sonar-scanner-cli."platforms.macos-arm64"]
+checksum = "sha256:20d12be4081896b337cd873d98ebd3d554be666086a45e31dd84a12ef51c3688"
 url = "https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-8.1.0.6389-macosx-aarch64.zip"
 
 [[tools.trivy]]
