@@ -92,6 +92,37 @@ description = "Build and recreate Compose containers in the background; accepts 
 alias = "compose:rebuild"
 run = "docker compose up --build --force-recreate --renew-anon-volumes -d"
 
+[tasks."helm:lint"]
+description = "Lint Helm chart"
+run = "helm lint chart/"
+
+[tasks."helm:template"]
+description = "Render Helm chart templates"
+run = """
+helm template test chart/ > rendered.yaml
+"""
+
+[tasks."helm:install"]
+description = "Install Helm chart"
+run = "helm install test chart/"
+
+[tasks."helm:uninstall"]
+description = "Uninstall Helm chart"
+run = "helm uninstall test chart/"
+
+[tasks.play]
+description = "Run Podman Play for local helm chart testing"
+depends = ["helm:template"]
+run = """
+podman play kube --publish-all rendered.yaml
+"""
+
+[tasks."play:down"]
+description = "Stop Podman Play"
+run = """
+podman play kube rendered.yaml --down
+"""
+
 
 [tasks.fix]
 description = "Apply source fixes with hk"

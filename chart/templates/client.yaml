@@ -26,6 +26,9 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
+        - name: nginx-conf
+          emptyDir:
+            sizeLimit: 1Mi
       containers:
         - name: {{ .Values.client.name }}
           securityContext:
@@ -37,6 +40,8 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
           env:
             - name: OIDC_ENABLE
               value: {{ .Values.client.oidc.enabled | quote }}
@@ -57,11 +62,28 @@ spec:
                   name: imx-secrets
                   key: OIDC_SESSION_SECRET
           livenessProbe:
-            tcpSocket:
-              port: {{ .Values.client.port }}
+            exec:
+              command:
+                - wget
+                - -q
+                - -O
+                - /dev/null
+                - http://127.0.0.1:8000/healthz
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           readinessProbe:
-            tcpSocket:
-              port: {{ .Values.client.port }}
+            exec:
+              command:
+                - wget
+                - -q
+                - -O
+                - /dev/null
+                - http://127.0.0.1:8000/healthz
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 5
           ports:
             - containerPort: {{ .Values.client.port }}
 ---
@@ -77,6 +99,8 @@ spec:
   ports:
    - port: {{ .Values.client.port }}
      targetPort: {{ .Values.client.port }}
+   - port: 8000
+     targetPort: 8000
   selector:
    app: {{ .Values.client.app }}
 ---

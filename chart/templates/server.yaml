@@ -96,13 +96,25 @@ spec:
             - name: LOGGER
               value: {{ .Values.server.logger | quote }}
           livenessProbe:
-            httpGet:
-              path: /health/live
-              port: {{ .Values.server.targetPort | default 8000 }}
+            exec:
+              command:
+                - python3
+                - -c
+                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:{{ .Values.server.targetPort | default 8000 }}/health/live')"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           readinessProbe:
-            httpGet:
-              path: /health/ready
-              port: {{ .Values.server.targetPort | default 8000 }}
+            exec:
+              command:
+                - python3
+                - -c
+                - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:{{ .Values.server.targetPort | default 8000 }}/health/ready')"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           ports:
             - containerPort: {{ .Values.server.targetPort | default 8000 }}
 ---
