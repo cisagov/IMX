@@ -1,5 +1,6 @@
 import { toApiError } from "../types/api";
-import { AdminUser, inputValue } from "../types/admin";
+import { AdminUser, Pkcs12UserPayload } from "../types/admin";
+import { inputValue } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,
@@ -9,7 +10,6 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
 } from "@angular/core";
-import { StixService } from "@app/stix-service.service";
 import {
   faChevronLeft,
   faEdit,
@@ -25,12 +25,13 @@ import { EnvService } from "../env-service/env.service";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
 import { AdminService } from "../admin-service/admin.service";
 
+/** Editor for creating and editing a TAXII user. */
 @Component({
   selector: "app-admin-user",
   templateUrl: "./admin-user.component.html",
   styleUrls: [
     "./admin-user.component.css",
-    "../dashboard/dashboard.component.css",
+    "../shared/styles/admin.css",
     "../admin-marking-group/admin-marking-group.component.css",
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -61,7 +62,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   protected existingRoles: string[] = [];
 
   protected isChecked = false;
-  private hasCert = false;
 
   protected pem: string = "";
   protected certType: "" | "pk12" | "crt" = "";
@@ -69,7 +69,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
   protected loading = false;
 
   constructor(
-    public stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly envService: EnvService,
     private readonly adminService: AdminService,
@@ -79,6 +78,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.back = new EventEmitter();
   }
 
+  /** Initializes the editor from the given user and loads the available roles. */
   public ngOnInit(): void {
     this.newObject = Object.keys(this.userInput).length === 0;
 
@@ -94,27 +94,35 @@ export class AdminUserComponent implements OnInit, OnDestroy {
       this.editingUsername = true;
     }
 
-    this.adminService.getAdminRoles().then((resp: any) => {
-      this.existingRoles = resp.body;
+    this.adminService.getAllRoles().then((roles) => {
+      this.existingRoles = roles;
 
       this.existingRoles = this.filterExistingRoles();
     });
-
-    this.hasCertificate();
   }
 
+  /** Closes the user editor. */
   public ngOnDestroy(): void {
     this.adminService.currentUser = null;
   }
 
+  /**
+   * Gets the roles the user does not have.
+   * @returns The roles that can be added to the user.
+   */
   private filterExistingRoles() {
     return this.existingRoles.filter((r) => !this.user.roles.some((ur) => ur === r));
   }
 
+  /**
+   * Checks whether the password is shown.
+   * @returns Always false.
+   */
   private showPassword() {
     return false;
   }
 
+  /** Enables editing of the username. */
   protected editUsername() {
     this.editingUsername = true;
 
@@ -125,16 +133,19 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Applies the edited username. */
   protected saveUsername() {
     this.user.user = this.currentUsername;
     this.editingUsername = false;
   }
 
+  /** Discards the edited username. */
   protected cancelUsername() {
     this.editingUsername = false;
     this.currentUsername = "";
   }
 
+  /** Adds the selected role to the user. */
   protected addRole() {
     if (!this.newRole) return;
     if (this.user.roles) {
@@ -152,6 +163,10 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.newRole = "";
   }
 
+  /**
+   * Removes a role from the user.
+   * @param roleIndex Position of the role to remove.
+   */
   protected removeRole(roleIndex: number) {
     const role = this.user.roles.splice(roleIndex, 1);
 
@@ -163,6 +178,10 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     this.newRole = "";
   }
 
+  /**
+   * Closes the editor, saving the user when requested.
+   * @param event `save` to save before closing. Any other value cancels.
+   */
   protected async backToMain(event: string | null = null) {
     try {
       this.errorMessages = [];
@@ -170,10 +189,6 @@ export class AdminUserComponent implements OnInit, OnDestroy {
       this.loading = true;
 
       if (event === "save") {
-        if (this.hasCert) {
-          await this.removeCertificate();
-          await this.assignCertificate();
-        }
         let create = false;
         const emitObj = { type: "save-user", data: this.user };
 
@@ -200,7 +215,7 @@ export class AdminUserComponent implements OnInit, OnDestroy {
         }
 
         if (this.pem && this.certType) {
-          const payload: any = {
+          const payload: Pkcs12UserPayload = {
             roles: this.user.roles,
           };
 
@@ -216,10 +231,10 @@ export class AdminUserComponent implements OnInit, OnDestroy {
 
           this.adminService
             .postPkcs12(payload)
-            .then((data: any) => {
+            .then((data) => {
               if (data.password) {
                 emitObj.data.password = data.password;
-                emitObj.data.user = data.user;
+                emitObj.data.user = data.user ?? emitObj.data.user;
                 this.announcementService.show(
                   "Successfully Uploaded User Certificate",
                   "User certificate was successfully uploaded.",
@@ -230,11 +245,11 @@ export class AdminUserComponent implements OnInit, OnDestroy {
                 this.closeComponent();
               }
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               console.error(err);
               this.announcementService.show(
                 "Failed To Upload Cert",
-                "TAXII Server has failed to upload user certificate: " + err.message,
+                "TAXII Server has failed to upload user certificate: " + toApiError(err).message,
                 "error",
                 false,
               );
@@ -243,13 +258,13 @@ export class AdminUserComponent implements OnInit, OnDestroy {
         } else {
           this.adminService
             .postUser(this.user, create)
-            .then((resp: any) => {
+            .then((resp) => {
               if (this.errorMessages.length === 0 && resp.password) {
                 emitObj.data.password = resp.password;
                 this.closeComponent();
               }
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check user parameters.");
             });
         }
@@ -263,6 +278,11 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Displays an error message in the editor.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
+   */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     this.loading = false;
@@ -279,150 +299,20 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Selects the role chosen in the dropdown.
+   * @param event Selection event of the role dropdown.
+   */
   protected selectRole(event: any) {
     if (inputValue(event)) {
       this.newRole = event.target.value;
     }
   }
 
-  private hasCertificate() {
-    this.adminService
-      .getCertUser(this.user.user)
-      .then((resp: any) => {
-        if (resp?.username) this.hasCert = true;
-        else this.hasCert = false;
-      })
-      .catch((err) => {
-        console.info(err);
-        this.hasCert = false;
-      });
-  }
-
-  //TODO
-  private postRoles() {
-    return new Promise((resolve) => {
-      resolve(true);
-    });
-  }
-
-  private getCert() {
-    return new Promise((resolve) => {
-      resolve(true);
-    });
-  }
-
-  private async assignCertificate() {
-    try {
-      const response: any = await this.postRoles();
-      if (response.body) {
-        try {
-          await this.adminService.postCertUser(this.user.user);
-          this.hasCert = true;
-
-          this.announcementService.show(
-            "Certificate generated",
-            "Certificate has been generated and assigned to the user",
-            "success",
-            false,
-          );
-          try {
-            const certRes: any = await this.getCert();
-            if (certRes.data) {
-              this.stixService.certFound = true;
-              this.stixService.cert = certRes.data.pkcs10;
-            }
-          } catch (error) {
-            const err = toApiError(error);
-            console.error("Cert is not for user");
-            console.error(err);
-          }
-        } catch (imxErr) {
-          this.adminService
-            .deleteUser(response.body.user.user)
-            .then(() => {
-              this.handleError(imxErr, "Failed to post Cert to IMX Server");
-            })
-            .catch((err) => {
-              this.handleError(
-                err,
-                "Error while creating user certificate: certificate persists on TAXII Server",
-              );
-            });
-        }
-      } else this.handleError({}, "TAXII Server did not properly return certification");
-    } catch (error) {
-      const err = toApiError(error);
-      this.handleError(err, "Failed to request TAXII Client for self-signed cert");
-    }
-  }
-
-  private getUserCert() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private deleteUserCert() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private deleteUserTaxiiCert(username: string) {
-    return this.adminService.deleteUser(username);
-  }
-
-  private isCertRemoved() {
-    return new Promise((resolve) => {
-      //TODO
-      resolve(true);
-    });
-  }
-
-  private async deleteCertFromIMX(isErr: boolean) {
-    try {
-      const imxResp: any = await this.deleteUserCert();
-      if (imxResp.body?.data) {
-        this.hasCert = false;
-        this.stixService.certFound = isErr ? false : this.stixService.certFound;
-        this.stixService.cert = isErr ? "" : this.stixService.cert;
-
-        this.announcementService.show(
-          "Successfully removed certificate",
-          "The certificate associated with the user has been removed",
-          "success",
-          false,
-        );
-
-        await this.isCertRemoved();
-      } else this.handleError({}, "Failed to remove certificate");
-    } catch (imxErr) {
-      this.handleError(imxErr, "IMX Server failed to removed the certificate for user");
-    }
-  }
-
-  private async removeCertificate() {
-    try {
-      const resp: any = await this.getUserCert();
-      if (resp.body?.username) {
-        const username = resp.body.username;
-        try {
-          await this.deleteUserTaxiiCert(username);
-          await this.deleteCertFromIMX(false);
-        } catch (taxiiErr) {
-          console.error(taxiiErr);
-          await this.deleteCertFromIMX(true);
-        }
-      } else
-        this.handleError({}, "IMX Server failed to find the certificate associated with the user");
-    } catch (error) {
-      const err = toApiError(error);
-      this.handleError(err, "IMX Server failed to find the certificate associated with the user");
-    }
-  }
-
+  /**
+   * Reads the uploaded certificate file.
+   * @param event Change event of the file input.
+   */
   protected onFileChanged(event: Event) {
     const files = event.target instanceof HTMLInputElement ? event.target.files : null;
     if (!files?.length) {
@@ -464,22 +354,38 @@ export class AdminUserComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Removes the uploaded certificate.
+   * @param event Click event.
+   */
   protected removeFile(event: Event) {
     event.stopPropagation();
     this.pem = "";
     this.certType = "";
   }
 
+  /**
+   * Checks whether the user can be saved.
+   * @returns True when the user has a name or a certificate.
+   */
   protected isValid() {
     if (!this.user.user && !this.pem) return false;
 
     return true;
   }
 
+  /**
+   * Checks whether the user authenticates with a certificate.
+   * @returns True when the username is a certificate subject.
+   */
   protected isCert() {
     return this.user.user?.includes("CN=");
   }
 
+  /**
+   * Closes the editor and returns to the list of users.
+   * @param skip True to close immediately, false to close after a short delay.
+   */
   protected closeComponent(skip = false) {
     if (skip) {
       this.adminService.currentUser = null;

@@ -3,6 +3,7 @@
     <fa-icon [icon]="faRight" class="sidebar-icon expand-right-arrow"></fa-icon>
   </div>
   <div
+    id="admin-sidebar"
     class="sidebar cursor-pointer"
     [ngClass]="{ 'expanded-side': expandSidebar }"
     (mouseenter)="enableSidebar()"
@@ -101,12 +102,10 @@
       }
       <div
         title="Users"
-        id="users-btn"
-        tabindex="0"
-        (click)="setTab('users')"
+        id="expand-users-btn"
+        (click)="clickUsers($event)"
         [ngClass]="{
           'justify-content-center': !expandSidebar,
-          'active-tab': activeTab === 'users',
           '': expandSidebar,
           'expand-icon': expandSidebar,
         }"
@@ -114,51 +113,104 @@
       >
         <fa-icon [icon]="faUser" class="sidebar-icon"></fa-icon>
         <span class="sidebar-label"> Users </span>
+        @if (expandSidebar && !userExpanded) {
+          <fa-icon [icon]="faCaretDown" class="sidebar-icon ms-auto"></fa-icon>
+        }
+        @if (expandSidebar && userExpanded) {
+          <fa-icon [icon]="faCaretUp" class="sidebar-icon ms-auto"></fa-icon>
+        }
       </div>
+
+      @if (expandSidebar && userExpanded) {
+        <div
+          title="TAXII Users"
+          tabindex="0"
+          id="users-btn"
+          (click)="setTab('users')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            'active-tab': activeTab === 'users',
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5"> TAXII </span>
+        </div>
+      }
+      @if (expandSidebar && userExpanded) {
+        <div
+          title="SSO Users"
+          tabindex="0"
+          id="sso-users-btn"
+          (click)="setTab('sso-users')"
+          [ngClass]="{
+            'justify-content-center': !expandSidebar,
+            'active-tab': activeTab === 'sso-users',
+            '': expandSidebar,
+            'expand-icon': expandSidebar,
+          }"
+          class="d-flex sidebar-item align-items-center"
+        >
+          <span class="sidebar-label ms-5"> SSO </span>
+        </div>
+      }
     </div>
   </div>
 
   @if (activeTab === "collections" && !currentCollection) {
-    <div>
-      <div class="action-bar mt-3">
-        <div class="api-root-menu d-flex align-items-center ms-5">
-          <label for="APIRoots" style="width: 150px; font-weight: normal; margin-top: 10px"
-            >API Roots</label
-          >
-          <select
-            class="form-control form-select"
-            id="APIRoots"
-            name="APIRoots"
-            (change)="onAPIRootChanged($event)"
-          >
-            <option value="">Select an API Root</option>
-            <option value="--unassigned--">{{ unassignedCollection }}</option>
-            @for (apiRoot of apiRoots; track apiRoot; let i = $index) {
-              <option [value]="apiRoot.fragment" title="{{ apiRoot.apiRoot.description }}">
-                {{ apiRoot.apiRoot.title }}
-              </option>
-            }
-          </select>
-        </div>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary"
-          style="margin-top: 5.5px"
-          (click)="addCollection()"
-          title="Click to create a new collection."
-          [disabled]="!selectedApiRoot"
-        >
-          <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-          Add Collection
-        </button>
-      </div>
-      @if (collectionsShown.length > 0) {
-        <div class="table-wrapper ms-5" style="padding-right: 70px">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span style="cursor: pointer" (click)="sort('title', 'collections')">
+    <div id="collections-section" class="ms-5">
+      <div class="d-flex flex-column mt-3">
+        <div class="row admin-card">
+          <div class="col d-flex flex-column ps-4 pe-4">
+            <div class="pt-3 pb-3 card-title title-border">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>Collections</div>
+                <div class="d-flex align-items-center gap-3">
+                  <select
+                    #apiRootSelect
+                    class="form-select form-select-sm admin-card-select"
+                    id="APIRoots"
+                    name="APIRoots"
+                    aria-label="API Root"
+                    (change)="onAPIRootChanged($event)"
+                  >
+                    <option value="">Select an API Root</option>
+                    <option value="--unassigned--">{{ unassignedCollection }}</option>
+                    @for (apiRoot of apiRoots; track apiRoot; let i = $index) {
+                      <option [value]="apiRoot.fragment" title="{{ apiRoot.apiRoot.description }}">
+                        {{ apiRoot.apiRoot.title }}
+                      </option>
+                    }
+                  </select>
+                  <fa-icon
+                    id="collections-add-btn"
+                    [icon]="faPlus"
+                    (click)="selectedApiRoot && addCollection()"
+                    [title]="
+                      selectedApiRoot
+                        ? 'Click to create a new collection.'
+                        : 'Select an API Root to create a collection in it.'
+                    "
+                    class="bundle-icon"
+                    [ngClass]="selectedApiRoot ? 'cursor-pointer' : 'icon-disabled'"
+                  ></fa-icon>
+                </div>
+              </div>
+            </div>
+
+            <table
+              id="collections-table"
+              class="table justify-self-center table-striped table-hover"
+            >
+              <thead>
+                <tr>
+                  <th
+                    id="collections-sort-title"
+                    scope="col"
+                    (click)="sort('title', 'collections')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
                     Title
                     @if (sortKey === "title-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -166,10 +218,13 @@
                     @if (sortKey === "title-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col">
-                  <span style="cursor: pointer" (click)="sort('id', 'collections')">
+                  </th>
+                  <th
+                    id="collections-sort-id"
+                    scope="col"
+                    (click)="sort('id', 'collections')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
                     ID
                     @if (sortKey === "id-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -177,10 +232,13 @@
                     @if (sortKey === "id-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col">
-                  <span style="cursor: pointer" (click)="sort('can_read', 'collections')">
+                  </th>
+                  <th
+                    id="collections-sort-can-read"
+                    scope="col"
+                    (click)="sort('can_read', 'collections')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
                     Can Read
                     @if (sortKey === "can_read-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -188,10 +246,13 @@
                     @if (sortKey === "can_read-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col">
-                  <span style="cursor: pointer" (click)="sort('can_write', 'collections')">
+                  </th>
+                  <th
+                    id="collections-sort-can-write"
+                    scope="col"
+                    (click)="sort('can_write', 'collections')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
                     Can Write
                     @if (sortKey === "can_write-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -199,10 +260,13 @@
                     @if (sortKey === "can_write-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col">
-                  <span style="cursor: pointer" (click)="sort('alias', 'collections')">
+                  </th>
+                  <th
+                    id="collections-sort-alias"
+                    scope="col"
+                    (click)="sort('alias', 'collections')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
                     Alias
                     @if (sortKey === "alias-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -210,307 +274,363 @@
                     @if (sortKey === "alias-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col">Description</th>
-                <th scope="col">Media Types</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (collection of collectionsShown; track collection) {
-                <tr>
-                  <td style="font-weight: normal; width: 14%">
-                    {{ collection?.title }}
-                  </td>
-                  <td style="font-weight: normal; width: 14%">
-                    {{ collection?.id }}
-                  </td>
-                  <td style="font-weight: normal; width: 10%">
-                    {{ collection?.can_read }}
-                  </td>
-                  <td style="font-weight: normal; width: 10%">
-                    {{ collection?.can_write }}
-                  </td>
-                  <td style="font-weight: normal; width: 14%">
-                    {{ collection?.alias }}
-                  </td>
-                  <td style="font-weight: normal; width: 14%">
-                    {{ collection?.description }}
-                  </td>
-                  <td style="font-weight: normal; width: 14%">
-                    @for (media of collection?.media_types; track media) {
-                      <div>
-                        {{ media }}
-                      </div>
-                    }
-                  </td>
-                  <td style="font-weight: normal; width: 22%">
-                    <div class="item-action-icons">
-                      <button
-                        type="button"
-                        class="btn btn-fa btn-warning me-1"
-                        (click)="editCollection(collection)"
-                        title="Click to edit."
-                      >
-                        <fa-icon [icon]="faList"></fa-icon>
-                      </button>
-                      <button
-                        (click)="removeObject('collection', collection)"
-                        class="btn btn-fa btn-danger me-1"
-                        title="Click to remove."
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </div>
-                  </td>
+                  </th>
+                  <th scope="col" class="pt-3 pb-3">Description</th>
+                  <th scope="col" class="pt-3 pb-3">Media Types</th>
+                  <th scope="col" class="pt-3 pb-3">Actions</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (collection of collectionsShown; track collection; let i = $index) {
+                  <tr id="collections-row-{{ i }}">
+                    <td style="width: 14%">
+                      {{ collection?.title }}
+                    </td>
+                    <td style="width: 14%">
+                      {{ collection?.id }}
+                    </td>
+                    <td style="width: 10%">
+                      {{ collection?.can_read }}
+                    </td>
+                    <td style="width: 10%">
+                      {{ collection?.can_write }}
+                    </td>
+                    <td style="width: 14%">
+                      {{ collection?.alias }}
+                    </td>
+                    <td style="width: 14%">
+                      {{ collection?.description }}
+                    </td>
+                    <td style="width: 14%">
+                      @for (media of collection?.media_types; track media) {
+                        <div>
+                          {{ media }}
+                        </div>
+                      }
+                    </td>
+                    <td style="width: 22%; min-width: 120px">
+                      <div class="d-flex justify-content-center align-items-center">
+                        <button
+                          id="collections-edit-btn-{{ i }}"
+                          type="button"
+                          class="btn btn-fa btn-color-action me-1"
+                          (click)="editCollection(collection)"
+                          title="Click to edit."
+                        >
+                          <fa-icon [icon]="faList"></fa-icon>
+                        </button>
+                        <button
+                          id="collections-remove-btn-{{ i }}"
+                          (click)="removeObject('collection', collection)"
+                          class="btn btn-fa btn-outline-danger me-1"
+                          title="Click to remove."
+                        >
+                          <fa-icon [icon]="faTrash"></fa-icon>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8">
+                      <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
+                        <span id="collections-empty-message" class="main-text">
+                          {{ apiRootSelect.value ? "No Collections Found" : "Select an API Root" }}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-      }
+      </div>
     </div>
   }
 
   @if (activeTab === "users" && !adminService.currentUser) {
     <div class="ms-5">
-      <app-admin-users-page></app-admin-users-page>
+      <app-admin-users-page source="taxii"></app-admin-users-page>
+    </div>
+  }
+
+  @if (activeTab === "sso-users") {
+    <div class="ms-5">
+      <app-admin-users-page source="sso"></app-admin-users-page>
     </div>
   }
 
   @if (activeTab === "apiRoots" && !currentApiRoot) {
-    <div>
-      <div class="action-bar">
-        <div></div>
-        <button
-          type="button"
-          class="btn btn-sm btn-primary me-1 add-button"
-          (click)="addApiRoot()"
-          title="Click to create a new API Root."
-        >
-          <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
-          Add API Root
-        </button>
-      </div>
-      <div class="table-wrapper ms-5">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('fragment', 'api-roots')">
-                  URL
-                  @if (sortKey === "fragment-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "fragment-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('title', 'api-roots')">
-                  Title
-                  @if (sortKey === "title-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "title-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('max_content_length', 'api-roots')">
-                  Max Content Length
-                  @if (sortKey === "max_content_length-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "max_content_length-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col">
-                <span style="cursor: pointer" (click)="sort('versions', 'api-roots')">
-                  Versions
-                  @if (sortKey === "versions-des") {
-                    <fa-icon [icon]="faAngleDown"></fa-icon>
-                  }
-                  @if (sortKey === "versions-asc") {
-                    <fa-icon [icon]="faAngleUp"></fa-icon>
-                  }
-                </span>
-              </th>
-              <th scope="col" style="width: 50%">Collections</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (apiRoot of apiRoots; track apiRoot) {
-              <tr>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.fragment }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.apiRoot.title }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  {{ apiRoot.apiRoot.max_content_length }}
-                </td>
-                <td style="font-weight: normal; width: 12%">
-                  @for (ver of apiRoot.apiRoot.versions; track ver) {
-                    <div>
-                      {{ ver }}
-                    </div>
-                  }
-                </td>
-                <td style="font-weight: normal; width: 28%">
-                  @if (apiRoot.rws?.length === 1) {
-                    <div class="p-2">
-                      @if (apiRoot.rws[0].cId) {
+    <div id="api-roots-section" class="ms-5">
+      <div class="d-flex flex-column mt-3">
+        <div class="row admin-card">
+          <div class="col d-flex flex-column ps-4 pe-4">
+            <div class="pt-3 pb-3 card-title title-border">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>API Roots</div>
+                <div class="d-flex align-items-center gap-2">
+                  <fa-icon
+                    id="api-roots-add-btn"
+                    [icon]="faPlus"
+                    (click)="addApiRoot()"
+                    title="Click to create a new API Root."
+                    class="bundle-icon cursor-pointer"
+                  ></fa-icon>
+                </div>
+              </div>
+            </div>
+
+            <table id="api-roots-table" class="table justify-self-center table-striped table-hover">
+              <thead>
+                <tr>
+                  <th
+                    id="api-roots-sort-fragment"
+                    scope="col"
+                    (click)="sort('fragment', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    URL
+                    @if (sortKey === "fragment-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "fragment-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    id="api-roots-sort-title"
+                    scope="col"
+                    (click)="sort('title', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Title
+                    @if (sortKey === "title-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "title-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    id="api-roots-sort-max-content-length"
+                    scope="col"
+                    (click)="sort('max_content_length', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Max Content Length
+                    @if (sortKey === "max_content_length-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "max_content_length-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th
+                    id="api-roots-sort-versions"
+                    scope="col"
+                    (click)="sort('versions', 'api-roots')"
+                    class="pt-3 pb-3 cursor-pointer"
+                  >
+                    Versions
+                    @if (sortKey === "versions-des") {
+                      <fa-icon [icon]="faAngleDown"></fa-icon>
+                    }
+                    @if (sortKey === "versions-asc") {
+                      <fa-icon [icon]="faAngleUp"></fa-icon>
+                    }
+                  </th>
+                  <th scope="col" class="pt-3 pb-3" style="width: 50%">Collections</th>
+                  <th scope="col" class="pt-3 pb-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (apiRoot of apiRoots; track apiRoot; let i = $index) {
+                  <tr id="api-roots-row-{{ i }}">
+                    <td style="width: 12%">
+                      {{ apiRoot.fragment }}
+                    </td>
+                    <td style="width: 12%">
+                      {{ apiRoot.apiRoot.title }}
+                    </td>
+                    <td style="width: 12%">
+                      {{ apiRoot.apiRoot.max_content_length }}
+                    </td>
+                    <td style="width: 12%">
+                      @for (ver of apiRoot.apiRoot.versions; track ver) {
                         <div>
-                          {{ getCollectionInAPIRoot(apiRoot.fragment, apiRoot.rws[0].cId)?.title }}
+                          {{ ver }}
                         </div>
                       }
-                      <div class="d-flex">
-                        <div>Readers:</div>
-                        @for (r of apiRoot.rws[0].readers; track r) {
-                          <div class="d-flex flex-column ps-2">
-                            {{ r }}
-                          </div>
-                        }
-                      </div>
-                      <div class="d-flex">
-                        <div>Writers:</div>
-                        @for (w of apiRoot.rws[0].writers; track w) {
-                          <div class="d-flex flex-column ps-2">
-                            {{ w }}
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  }
-                  @if (apiRoot.rws?.length > 1) {
-                    <ngb-carousel [interval]="9999999" [animation]="false">
-                      @for (rw of apiRoot.rws; track rw) {
-                        <ng-template ngbSlide>
-                          <div class="d-flex justify-content-center align-items-center">
-                            <div>
-                              @if (rw.cId) {
-                                <div>
-                                  {{ getCollectionInAPIRoot(apiRoot.fragment, rw.cId)?.title }}
+                    </td>
+                    <td style="width: 28%">
+                      @if (apiRoot.rws?.length === 1) {
+                        <div class="d-flex justify-content-center align-items-center p-2">
+                          <div>
+                            @if (apiRoot.rws[0].cId) {
+                              <div>
+                                {{
+                                  getCollectionInAPIRoot(apiRoot.fragment, apiRoot.rws[0].cId)
+                                    ?.title
+                                }}
+                              </div>
+                            }
+                            <div class="d-flex">
+                              <div>Readers:</div>
+                              @for (r of apiRoot.rws[0].readers; track r) {
+                                <div class="d-flex flex-column ps-2">
+                                  {{ r }}
                                 </div>
                               }
-                              <div class="d-flex">
-                                <div>Readers:</div>
-                                @for (r of rw.readers; track r) {
-                                  <div class="d-flex flex-column ps-2">
-                                    {{ r }}
-                                  </div>
-                                }
-                              </div>
-                              <div class="d-flex">
-                                <div>Writers:</div>
-                                @for (w of rw.writers; track w) {
-                                  <div class="d-flex flex-column ps-2">
-                                    {{ w }}
-                                  </div>
-                                }
-                              </div>
+                            </div>
+                            <div class="d-flex">
+                              <div>Writers:</div>
+                              @for (w of apiRoot.rws[0].writers; track w) {
+                                <div class="d-flex flex-column ps-2">
+                                  {{ w }}
+                                </div>
+                              }
                             </div>
                           </div>
-                        </ng-template>
+                        </div>
                       }
-                    </ngb-carousel>
-                  }
-                </td>
-                <td style="font-weight: normal; width: 22%; min-width: 120px">
-                  <div class="item-action-icons">
-                    <button
-                      type="button"
-                      class="btn btn-fa btn-warning me-1"
-                      (click)="editApiRoot(apiRoot)"
-                      title="Click to edit."
-                    >
-                      <fa-icon [icon]="faList"></fa-icon>
-                    </button>
-                    <button
-                      (click)="removeObject('api-root', apiRoot)"
-                      class="btn btn-fa btn-danger me-1"
-                      title="Click to remove."
-                    >
-                      <fa-icon [icon]="faTrash"></fa-icon>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                      @if ((apiRoot.rws?.length ?? 0) > 1) {
+                        <ngb-carousel [interval]="9999999" [animation]="false">
+                          @for (rw of apiRoot.rws; track rw) {
+                            <ng-template ngbSlide>
+                              <div class="d-flex justify-content-center align-items-center">
+                                <div>
+                                  @if (rw.cId) {
+                                    <div>
+                                      {{ getCollectionInAPIRoot(apiRoot.fragment, rw.cId)?.title }}
+                                    </div>
+                                  }
+                                  <div class="d-flex">
+                                    <div>Readers:</div>
+                                    @for (r of rw.readers; track r) {
+                                      <div class="d-flex flex-column ps-2">
+                                        {{ r }}
+                                      </div>
+                                    }
+                                  </div>
+                                  <div class="d-flex">
+                                    <div>Writers:</div>
+                                    @for (w of rw.writers; track w) {
+                                      <div class="d-flex flex-column ps-2">
+                                        {{ w }}
+                                      </div>
+                                    }
+                                  </div>
+                                </div>
+                              </div>
+                            </ng-template>
+                          }
+                        </ngb-carousel>
+                      }
+                    </td>
+                    <td style="width: 22%; min-width: 120px">
+                      <div class="d-flex justify-content-center align-items-center">
+                        <button
+                          id="api-roots-edit-btn-{{ i }}"
+                          type="button"
+                          class="btn btn-fa btn-color-action me-1"
+                          (click)="editApiRoot(apiRoot)"
+                          title="Click to edit."
+                        >
+                          <fa-icon [icon]="faList"></fa-icon>
+                        </button>
+                        <button
+                          id="api-roots-remove-btn-{{ i }}"
+                          (click)="removeObject('api-root', apiRoot)"
+                          class="btn btn-fa btn-outline-danger me-1"
+                          title="Click to remove."
+                        >
+                          <fa-icon [icon]="faTrash"></fa-icon>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   }
 
   @if (activeTab === "roles") {
-    <div>
-      <div class="action-bar mt-3">
-        <div class="d-flex">
-          <div class="api-root-menu d-flex align-items-center ms-5">
-            <label for="Role" style="width: 150px; font-weight: normal; margin-top: 10px"
-              >Roles</label
-            >
-            <select
-              class="form-control form-select"
-              id="Role"
-              name="Role"
-              [(ngModel)]="currentRole"
-              (change)="onRoleChange($event)"
-            >
-              <option value="null" disabled selected>Select a Role</option>
-              @for (role of roles; track role; let i = $index) {
-                <option [value]="role" [selected]="currentRole === role" title="{{ role }}">
-                  {{ role }}
-                </option>
-              }
-            </select>
-          </div>
-          @if (currentRole) {
-            <button
-              class="btn btn-fa btn-danger ms-3"
-              type="button"
-              title="Remove this role."
-              (click)="removeRole()"
-            >
-              <fa-icon [icon]="faTrash"></fa-icon>
-            </button>
-          }
-        </div>
-        <div class="dropdown">
-          <button
-            class="btn btn-sm btn-primary"
-            type="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-            title="Click to create a new role or add collection."
-          >
-            <fa-icon [icon]="faPlusCircle" class="pe-1"></fa-icon>
-            New
-          </button>
-          <div class="dropdown-menu">
-            <a class="dropdown-item" (click)="newRole()">New Role</a>
-            @if (currentRole) {
-              <a class="dropdown-item" (click)="addCollectionToRole()">New Collection</a>
-            }
-          </div>
-        </div>
-      </div>
-      @if (currentRole) {
-        <div class="table-wrapper ms-5">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col" style="width: 14%">
-                  <span style="cursor: pointer" (click)="sort('api_root', 'roles')">
+    <div id="roles-section" class="ms-5">
+      <div class="d-flex flex-column mt-3">
+        <div class="row admin-card">
+          <div class="col d-flex flex-column ps-4 pe-4">
+            <div class="pt-3 pb-3 card-title title-border">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>Root/Collection Roles</div>
+                <div class="d-flex align-items-center gap-3">
+                  <select
+                    class="form-select form-select-sm admin-card-select"
+                    id="Role"
+                    name="Role"
+                    aria-label="Role"
+                    [(ngModel)]="currentRole"
+                    (change)="onRoleChange($event)"
+                  >
+                    <option value="null" disabled selected>Select a Role</option>
+                    @for (role of roles; track role; let i = $index) {
+                      <option [value]="role" [selected]="currentRole === role" title="{{ role }}">
+                        {{ role }}
+                      </option>
+                    }
+                  </select>
+                  @if (currentRole) {
+                    <button
+                      id="roles-remove-role-btn"
+                      class="btn btn-fa btn-outline-danger"
+                      type="button"
+                      title="Remove this role."
+                      (click)="removeRole()"
+                    >
+                      <fa-icon [icon]="faTrash"></fa-icon>
+                    </button>
+                  }
+                  <div class="dropdown">
+                    <fa-icon
+                      id="roles-add-btn"
+                      [icon]="faPlus"
+                      class="bundle-icon cursor-pointer"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false"
+                      title="Click to create a new role or add collection."
+                    ></fa-icon>
+                    <div class="dropdown-menu dropdown-menu-end">
+                      <a id="roles-new-role-btn" class="dropdown-item" (click)="newRole()"
+                        >New Role</a
+                      >
+                      @if (currentRole) {
+                        <a
+                          id="roles-new-collection-btn"
+                          class="dropdown-item"
+                          (click)="addCollectionToRole()"
+                          >New Collection</a
+                        >
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <table id="roles-table" class="table justify-self-center table-striped table-hover">
+              <thead>
+                <tr>
+                  <th
+                    id="roles-sort-api-root"
+                    scope="col"
+                    (click)="sort('api_root', 'roles')"
+                    class="pt-3 pb-3 cursor-pointer"
+                    style="width: 14%"
+                  >
                     API Root
                     @if (sortKey === "api_root-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -518,10 +638,14 @@
                     @if (sortKey === "api_root-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col" style="width: 18%">
-                  <span style="cursor: pointer" (click)="sort('collection_id', 'roles')">
+                  </th>
+                  <th
+                    id="roles-sort-collection"
+                    scope="col"
+                    (click)="sort('collection_id', 'roles')"
+                    class="pt-3 pb-3 cursor-pointer"
+                    style="width: 18%"
+                  >
                     Collection
                     @if (sortKey === "collection_id-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -529,10 +653,14 @@
                     @if (sortKey === "collection_id-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col" style="width: 12%">
-                  <span style="cursor: pointer" (click)="sort('can_read', 'roles')">
+                  </th>
+                  <th
+                    id="roles-sort-can-read"
+                    scope="col"
+                    (click)="sort('can_read', 'roles')"
+                    class="pt-3 pb-3 cursor-pointer"
+                    style="width: 12%"
+                  >
                     Can Read
                     @if (sortKey === "can_read-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -540,10 +668,14 @@
                     @if (sortKey === "can_read-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col" style="width: 12%">
-                  <span style="cursor: pointer" (click)="sort('can_write', 'roles')">
+                  </th>
+                  <th
+                    id="roles-sort-can-write"
+                    scope="col"
+                    (click)="sort('can_write', 'roles')"
+                    class="pt-3 pb-3 cursor-pointer"
+                    style="width: 12%"
+                  >
                     Can Write
                     @if (sortKey === "can_write-des") {
                       <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -551,51 +683,73 @@
                     @if (sortKey === "can_write-asc") {
                       <fa-icon [icon]="faAngleUp"></fa-icon>
                     }
-                  </span>
-                </th>
-                <th scope="col" style="width: 6%">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (roleDetail of roleDetails.privileges; track roleDetail) {
-                <tr>
-                  <td style="font-weight: normal; width: 14%">
-                    {{ getApiRootDetail(roleDetail.api_root)?.apiRoot?.title }}
-                  </td>
-                  <td style="font-weight: normal; width: 18%">
-                    {{ getCollectionById(roleDetail.collection_id)?.title }}
-                  </td>
-                  <td style="font-weight: normal; width: 12%">
-                    {{ getCollectionPerRolePermission(roleDetail, "read") }}
-                  </td>
-                  <td style="font-weight: normal; width: 12%">
-                    {{ getCollectionPerRolePermission(roleDetail, "write") }}
-                  </td>
-                  <td style="font-weight: normal; width: 6%">
-                    <div class="item-action-icons">
-                      <button
-                        type="button"
-                        class="btn btn-fa btn-warning me-1"
-                        (click)="editRole(currentRole, roleDetail)"
-                        title="Click to edit."
-                      >
-                        <fa-icon [icon]="faList"></fa-icon>
-                      </button>
-                      <button
-                        (click)="removeObject('role-collection', roleDetail)"
-                        class="btn btn-fa btn-danger me-1"
-                        title="Click to remove."
-                      >
-                        <fa-icon [icon]="faTrash"></fa-icon>
-                      </button>
-                    </div>
-                  </td>
+                  </th>
+                  <th scope="col" class="pt-3 pb-3" style="width: 6%">Actions</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @if (!currentRole) {
+                  <tr>
+                    <td colspan="5">
+                      <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
+                        <span id="roles-select-message" class="main-text">Select a Role</span>
+                      </div>
+                    </td>
+                  </tr>
+                } @else {
+                  @for (roleDetail of roleDetails.privileges; track roleDetail; let i = $index) {
+                    <tr id="roles-row-{{ i }}">
+                      <td style="width: 14%">
+                        {{ getApiRootDetail(roleDetail.api_root)?.apiRoot?.title }}
+                      </td>
+                      <td style="width: 18%">
+                        {{ getCollectionById(roleDetail.collection_id)?.title }}
+                      </td>
+                      <td style="width: 12%">
+                        {{ getCollectionPerRolePermission(roleDetail, "read") }}
+                      </td>
+                      <td style="width: 12%">
+                        {{ getCollectionPerRolePermission(roleDetail, "write") }}
+                      </td>
+                      <td style="width: 6%; min-width: 120px">
+                        <div class="d-flex justify-content-center align-items-center">
+                          <button
+                            id="roles-edit-btn-{{ i }}"
+                            type="button"
+                            class="btn btn-fa btn-color-action me-1"
+                            (click)="editRole(currentRole, roleDetail)"
+                            title="Click to edit."
+                          >
+                            <fa-icon [icon]="faList"></fa-icon>
+                          </button>
+                          <button
+                            id="roles-remove-btn-{{ i }}"
+                            (click)="removeObject('role-collection', roleDetail)"
+                            class="btn btn-fa btn-outline-danger me-1"
+                            title="Click to remove."
+                          >
+                            <fa-icon [icon]="faTrash"></fa-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">
+                        <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
+                          <span id="roles-empty-message" class="main-text"
+                            >No Collection Permissions Found</span
+                          >
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
-      }
+      </div>
     </div>
   }
 
@@ -656,7 +810,7 @@
   }
 
   @if (errorMessages.length > 0) {
-    <div class="row error-message">
+    <div id="admin-error-messages" class="row error-message">
       <div class="col">
         <div class="d-flex justify-content-center flex-column">
           @for (err of errorMessages; track err) {

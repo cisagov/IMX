@@ -1,7 +1,7 @@
-import type { StixObject } from "../../../types/stix";
+import type { StixObject } from "../../types/stix";
 import { Component, OnInit, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
-import { StixService } from "../../../stix-service.service";
+import { StixService } from "../../stix-service.service";
 import { faCheck, faBan } from "@fortawesome/free-solid-svg-icons";
 
 export interface RelationshipData {
@@ -11,6 +11,10 @@ export interface RelationshipData {
   from?: string;
 }
 
+/**
+ * Dialog for choosing the source and target of a new relationship. Closes with
+ * `{ source, target }` on confirm and with nothing on cancel.
+ */
 @Component({
   selector: "app-relationship-dialog",
   templateUrl: "./relationship-dialog.component.html",
@@ -19,20 +23,21 @@ export interface RelationshipData {
   standalone: false,
 })
 export class RelationshipDialogComponent implements OnInit {
-  faCheck = faCheck;
-  faBan = faBan;
+  protected readonly faCheck = faCheck;
+  protected readonly faBan = faBan;
 
-  relationshipOptions: StixObject[] = [];
-  relationshipSourceID = "";
-  relationshipTargetID = "";
-  sourceWarning = "";
-  targetWarning = "";
-  from = "";
+  protected readonly relationshipOptions: StixObject[] = [];
+  protected relationshipSourceID = "";
+  protected relationshipTargetID = "";
+  protected sourceWarning = "";
+  protected targetWarning = "";
+
+  private readonly from: string;
 
   constructor(
-    public stixService: StixService,
-    public dialogRef: MatDialogRef<RelationshipDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: RelationshipData,
+    protected readonly stixService: StixService,
+    private readonly dialogRef: MatDialogRef<RelationshipDialogComponent>,
+    @Inject(MAT_DIALOG_DATA) data: RelationshipData,
   ) {
     this.relationshipSourceID = data.source.id;
     this.relationshipTargetID = data.target.id;
@@ -40,15 +45,25 @@ export class RelationshipDialogComponent implements OnInit {
     this.from = data.from || "";
   }
 
-  onNoClick(): void {
+  /**
+   * Close the dialog without choosing a relationship
+   */
+  protected onNoClick(): void {
     this.dialogRef.close();
   }
 
-  onX(): void {
+  /**
+   * Close the dialog without choosing a relationship
+   */
+  protected onX(): void {
     this.dialogRef.close();
   }
 
-  onConfirm(): void {
+  /**
+   * Close the dialog with the chosen source and target objects. Does nothing if either is not one
+   * of the options.
+   */
+  protected onConfirm(): void {
     const source = this.relationshipOptions.find(
       (option) => option.id === this.relationshipSourceID,
     );
@@ -58,7 +73,10 @@ export class RelationshipDialogComponent implements OnInit {
     if (source && target) this.dialogRef.close({ source, target });
   }
 
-  sourceChange(): void {
+  /**
+   * After the source changes, move the target to an option other than the new source
+   */
+  protected sourceChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipSourceID) this.relationshipTargetID = option.id;
     }
@@ -66,7 +84,10 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
-  targetChange(): void {
+  /**
+   * After the target changes, move the source to an option other than the new target
+   */
+  protected targetChange(): void {
     for (let option of this.relationshipOptions) {
       if (option.id !== this.relationshipTargetID) this.relationshipSourceID = option.id;
     }
@@ -74,7 +95,11 @@ export class RelationshipDialogComponent implements OnInit {
     this.checkWarning();
   }
 
-  checkWarning(): void {
+  /**
+   * Warn when the chosen source or target is already in the current bundle, noting when the bundle
+   * holds a different version. Skipped when the dialog was opened from the bundle page.
+   */
+  private checkWarning(): void {
     if (this.from === "bundle") return;
 
     this.targetWarning = "";
@@ -101,7 +126,10 @@ export class RelationshipDialogComponent implements OnInit {
     }
   }
 
-  ngOnInit(): void {
+  /**
+   * Check the initial source and target against the current bundle
+   */
+  public ngOnInit(): void {
     this.checkWarning();
   }
 }

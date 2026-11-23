@@ -1,0 +1,5 @@
+/* Selected API root: same tint as .active-pill on the search page. */
+.imx-item-list .list-group-item.selected,
+.imx-item-list .list-group-item.selected:hover {
+  background-color: hsl(214deg 91% 22% / 10%);
+}

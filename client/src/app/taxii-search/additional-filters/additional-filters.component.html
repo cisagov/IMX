@@ -1,4 +1,4 @@
-<div class="row mb-2">
+<div id="taxii-filter-{{ unique_key }}" class="row mb-2">
   <div class="col imx-card mb-0 card-body-light2">
     <div class="imx-card-body d-flex justify-content-center">
       <div class="col-3 me-2">
@@ -6,7 +6,7 @@
           [(ngModel)]="type"
           (ngModelChange)="updateOptions($event)"
           class="form-control input-sm py-0"
-          id="version"
+          id="taxii-filter-type-{{ unique_key }}"
           name="type"
           title="Match Type"
         >
@@ -21,7 +21,7 @@
         <div class="col-3 me-2">
           <select
             class="form-control form-select input-sm py-0 form-select"
-            id="version"
+            id="taxii-filter-attribute-{{ unique_key }}"
             name="attribute"
             [disabled]="!type"
             title="Match Attribute"
@@ -42,7 +42,7 @@
           @if (attribute !== "valid_until" && attribute !== "valid_from") {
             <select
               class="form-control form-select input-sm py-0"
-              id="version"
+              id="taxii-filter-sign-{{ unique_key }}"
               name="sign"
               [disabled]="!type"
               title="Match Sign"
@@ -56,7 +56,7 @@
           @if (attribute === "valid_until" || attribute === "valid_from") {
             <select
               class="form-control form-select input-sm py-0"
-              id="version"
+              id="taxii-filter-sign-{{ unique_key }}"
               name="sign"
               [disabled]="!type"
               title="Match Sign"
@@ -78,7 +78,7 @@
         <div class="col-1 me-2">
           <select
             class="form-control form-select input-sm py-0"
-            id="version"
+            id="taxii-filter-sign-{{ unique_key }}"
             name="sign"
             [disabled]="!type"
             title="Match Sign"
@@ -103,6 +103,7 @@
               attribute === "")
           ) {
             <input
+              id="taxii-filter-value-{{ unique_key }}"
               class="form-control input-sm py-0"
               [(ngModel)]="value"
               [owlDateTimeTrigger]="dtPicker2"
@@ -114,7 +115,11 @@
         } @else {
           @if (type === "created by") {
             <div class="input-group">
-              <select class="form-control form-select input-sm py-0 col-5" [(ngModel)]="value">
+              <select
+                id="taxii-filter-value-{{ unique_key }}"
+                class="form-control form-select input-sm py-0 col-5"
+                [(ngModel)]="value"
+              >
                 <option value="" selected></option>
                 @for (id of identityList; track id) {
                   <option [value]="id.id">
@@ -126,6 +131,7 @@
             </div>
           } @else {
             <input
+              id="taxii-filter-value-{{ unique_key }}"
               type="text"
               class="form-control input-sm py-0"
               [(ngModel)]="value"
@@ -136,6 +142,7 @@
         }
 
         <button
+          id="taxii-filter-remove-btn-{{ unique_key }}"
           (click)="remove_me()"
           class="btn btn-fa-sm btn-outline-danger no-border ms-2"
           title="Click to remove this filter."

@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import json
+from typing import Literal
 
 import httpx
 import pytest
@@ -10,6 +11,7 @@ from starlette.requests import Request
 from api.http import BearerAuth
 from api.keycloak import get_keycloak_users
 from api.taxii import _get_auth
+from controllers.admin import get_sso_roles
 from controllers.config import get_public_config, get_taxii_conf
 from controllers.user import _get_group_list, format_user_profile
 from startup.config import load_custom_config
@@ -169,6 +171,47 @@ def test_keycloak_user_lookup_respects_group_selection(monkeypatch, groups, expe
 
     assert [user["username"] for user in users] == expected_users
     assert len(requests) == len(expected_users)
+
+
+def _keycloak_settings(
+    auth_mode: Literal["none", "basic", "oidc"] = "oidc",
+    oidc_provider: Literal["none", "keycloak", "cognito"] = "keycloak",
+) -> Settings:
+    return Settings(
+        auth_mode=auth_mode,
+        oidc_provider=oidc_provider,
+        oidc_issuer="https://identity.example/realms/imx",
+        config={"taxii_servers": {}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        (_keycloak_settings(), ["imx-admin", "imx-user", "analysts"]),
+        (_keycloak_settings(oidc_provider="cognito"), []),
+        (_keycloak_settings(auth_mode="basic"), []),
+    ],
+)
+def test_sso_roles_lists_keycloak_realm_roles_without_built_ins(monkeypatch, settings, expected):
+    requests = []
+    realm_roles = ["offline_access", "imx-admin", "uma_authorization", "imx-user", "default-roles-imx", "analysts"]
+
+    def respond(request):
+        requests.append(request)
+        assert request.method == "GET"
+        assert request.url.path == "/admin/realms/imx/roles"
+        assert request.headers["Authorization"] == "Bearer admin-token"
+        return httpx.Response(200, json=[{"id": name, "name": name, "composite": False} for name in realm_roles])
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+
+    assert asyncio.run(get_sso_roles(request, settings)) == expected
+    assert len(requests) == (1 if expected else 0)
 
 
 def test_public_config_exposes_upload_limits(monkeypatch):

@@ -7,8 +7,9 @@ import {
   RoleDetails,
   RolePrivilege,
   ValueChangeEvent,
-  inputValue,
 } from "../types/admin";
+import { inputValue, collectionsInRoot } from "../shared/utils/admin.utils";
+import { nextSortKey, sortKeyLabel, sortRows } from "../shared/utils/table-sort.utils";
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import {
@@ -34,8 +35,9 @@ import { EnvService } from "../env-service/env.service";
 import { MessageDialogComponent } from "../dialogs/message-dialog/message-dialog.component";
 import { AdminRoleComponent } from "../admin-role/admin-role.component";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
-import { UserCertComponent } from "../user-cert/user-cert.component";
 import { AdminService } from "../admin-service/admin.service";
+
+const ROLE_REFRESH_DELAY_MS = 1000;
 
 type RemovalRequest =
   | [type: "collection", object: AdminCollection]
@@ -47,10 +49,15 @@ type AdminBackEvent =
   | { type: "save-user"; data: AdminUser }
   | { type: "save-api-root" | "save-collection" | "cancel" };
 
+/** Admin page for managing API roots, collections, roles, users and marking groups. */
 @Component({
   selector: "app-admin-main",
   templateUrl: "./admin-main.component.html",
-  styleUrls: ["./admin-main.component.css", "../bundle/bundle.component.css"],
+  styleUrls: [
+    "./admin-main.component.css",
+    "../bundle/bundle.component.css",
+    "../shared/styles/admin.css",
+  ],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -58,7 +65,7 @@ export class AdminMainComponent implements OnInit {
   protected collections: AdminCollection[] = [];
   protected collectionsShown: AdminCollection[] = [];
   protected users: AdminUser[] = [];
-  protected apiRoots: any = [];
+  protected apiRoots: AdminRoot[] = [];
   protected apiRootsCollections: RootCollections[] = [];
   protected activeTab: string;
   protected roles: string[] = [];
@@ -104,6 +111,7 @@ export class AdminMainComponent implements OnInit {
   protected expandSidebar = false;
 
   protected roleExpanded = false;
+  protected userExpanded = false;
 
   constructor(
     private modalService: NgbModal,
@@ -116,9 +124,8 @@ export class AdminMainComponent implements OnInit {
     this.unassignedCollection = "<UNASSIGNED COLLECTION>";
   }
 
+  /** Loads the users, API roots, collections and roles. */
   public ngOnInit() {
-    this.getCollections();
-
     this.getUsers();
 
     this.getApiRoots();
@@ -126,34 +133,68 @@ export class AdminMainComponent implements OnInit {
     this.getRoles();
   }
 
+  /**
+   * Sorts a table by a column. Sorting by the same column again reverses the order, and a third
+   * time restores the original order.
+   * @param col Field of the row to sort by.
+   * @param table Table to sort: `collections`, `api-roots`, `users` or `roles`.
+   */
   protected sort(col: string, table: string) {
-    if (this.exitSort(table)) return;
+    const rows = this.tableRows(table);
+    if (rows.length === 0) return;
 
     if (!this.sortKey) this.setUnsortedTable(table);
 
-    if (this.sortKey === "") {
-      this.sortDes(col, table);
-    } else {
-      let keyArr = this.sortKey.split("-");
-      if (col === keyArr[0] && keyArr[1] === "des") {
-        this.sortAsc(col, table);
-      } else if (col === keyArr[0] && keyArr[1] === "asc") {
-        this.unsort(table);
-      } else {
-        this.sortDes(col, table);
-      }
+    this.sortKey = nextSortKey(this.sortKey, col);
+    const label = sortKeyLabel(this.sortKey);
+    if (!label) {
+      this.unsort(table);
+      return;
+    }
+
+    // In this page's sort keys "des" is A to Z and "asc" is Z to A.
+    sortRows(rows, (row) => this.cellValue(row, col, table), label === "asc");
+  }
+
+  /**
+   * Gets the rows of a table.
+   * @param table Name of the table.
+   * @returns The rows of the table, or an empty array for an unknown table.
+   */
+  private tableRows(table: string): object[] {
+    switch (table) {
+      case "collections":
+        return this.collectionsShown;
+      case "api-roots":
+        return this.apiRoots;
+      case "users":
+        return this.users;
+      case "roles":
+        return this.roleDetails.privileges ?? [];
+      default:
+        return [];
     }
   }
 
-  private exitSort(table: string) {
-    if (table === "collections" && this.collectionsShown.length === 0) return true;
-    if (table === "api-roots" && this.apiRoots.length === 0) return true;
-    if (table === "users" && this.users.length === 0) return true;
-    if (table === "roles" && this.roleDetails.privileges?.length === 0) return true;
-
-    return false;
+  /**
+   * Gets the value of a row that a column is sorted by.
+   * @param row Row of the table.
+   * @param col Field of the row to read.
+   * @param table Name of the table the row belongs to.
+   * @returns The value of the cell, or an empty string when the row has none.
+   */
+  private cellValue(row: object, col: string, table: string): unknown {
+    const source: unknown =
+      table === "api-roots" && col !== "fragment" ? Reflect.get(row, "apiRoot") : row;
+    if (!source || typeof source !== "object") return "";
+    const value: unknown = Reflect.get(source, col);
+    return Array.isArray(value) ? value[0] : value;
   }
 
+  /**
+   * Stores the current row order of every table and clears the sort key.
+   * @param _table Name of the table being sorted.
+   */
   private setUnsortedTable(_table: string) {
     this.sortKey = "";
     this.unsortedTable = {
@@ -164,28 +205,10 @@ export class AdminMainComponent implements OnInit {
     };
   }
 
-  private sortDes(col: string, table: string) {
-    if (table === "collections")
-      this.collectionsShown = this.sortResultsDes(col, this.collectionsShown, table);
-    if (table === "api-roots") this.apiRoots = this.sortResultsDes(col, this.apiRoots, table);
-    if (table === "users") this.users = this.sortResultsDes(col, this.users, table);
-    if (table === "roles")
-      this.roleDetails.privileges = this.sortResultsDes(col, this.roleDetails.privileges, table);
-
-    this.sortKey = `${col}-des`;
-  }
-
-  private sortAsc(col: string, table: string) {
-    if (table === "collections")
-      this.collectionsShown = this.sortResultsAsc(col, this.collectionsShown, table);
-    if (table === "api-roots") this.apiRoots = this.sortResultsAsc(col, this.apiRoots, table);
-    if (table === "users") this.users = this.sortResultsAsc(col, this.users, table);
-    if (table === "roles")
-      this.roleDetails.privileges = this.sortResultsAsc(col, this.roleDetails.privileges, table);
-
-    this.sortKey = `${col}-asc`;
-  }
-
+  /**
+   * Restores the rows of a table to the order they had before sorting.
+   * @param table Name of the table to restore.
+   */
   private unsort(table: string) {
     if (table === "collections") this.collectionsShown = this.unsortedTable.collections;
     if (table === "api-roots") this.apiRoots = this.unsortedTable.apiRoots;
@@ -195,38 +218,10 @@ export class AdminMainComponent implements OnInit {
     this.sortKey = "";
   }
 
-  private compareValues(a: unknown, b: unknown, mode: "asc" | "des") {
-    const left = typeof a === "number" ? a : String(a ?? "").toLowerCase();
-    const right = typeof b === "number" ? b : String(b ?? "").toLowerCase();
-    if (left < right) return mode === "asc" ? 1 : -1;
-    if (left > right) return mode === "asc" ? -1 : 1;
-    return 0;
-  }
-
-  private sortRows<T extends object>(
-    col: string,
-    rows: T[],
-    table: string,
-    mode: "asc" | "des",
-  ): T[] {
-    const value = (row: T): unknown => {
-      const nested: unknown =
-        table === "api-roots" && col !== "fragment" ? Reflect.get(row, "apiRoot") : row;
-      if (!nested || typeof nested !== "object") return "";
-      const result: unknown = Reflect.get(nested, col);
-      return Array.isArray(result) ? result[0] : result;
-    };
-    return rows.sort((a, b) => this.compareValues(value(a), value(b), mode));
-  }
-
-  private sortResultsDes<T extends object>(col: string, tableArray: T[], table: string): T[] {
-    return this.sortRows(col, tableArray, table, "des");
-  }
-
-  private sortResultsAsc<T extends object>(col: string, tableArray: T[], table: string): T[] {
-    return this.sortRows(col, tableArray, table, "asc");
-  }
-
+  /**
+   * Gets the ids of the collections that are assigned to an API root.
+   * @returns The collection ids.
+   */
   private getApiRootsCollectionsIds() {
     const ids: string[] = [];
     this.apiRootsCollections.forEach((ar) => {
@@ -238,10 +233,19 @@ export class AdminMainComponent implements OnInit {
     return ids;
   }
 
+  /**
+   * Finds an API root by its fragment.
+   * @param fragment Fragment of the API root.
+   * @returns The matching API root, or undefined when there is none.
+   */
   protected getApiRootDetail(fragment: string) {
-    return this.apiRoots.find((r: any) => r.fragment === fragment);
+    return this.apiRoots.find((r) => r.fragment === fragment);
   }
 
+  /**
+   * Updates the listed collections to those of the selected API root.
+   * @param event Selection event of the API root dropdown. Without one, the list is cleared.
+   */
   protected onAPIRootChanged(event: ValueChangeEvent | null = null) {
     this.selectedApiRoot = "";
     if (event && inputValue(event)) {
@@ -266,38 +270,53 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
+  /**
+   * Loads the collection permissions of the selected role.
+   * @param event Selection event of the role dropdown. Without one, the permissions are cleared.
+   */
   protected onRoleChange(event: ValueChangeEvent | null = null) {
     if (event && inputValue(event)) {
       this.currentRole = inputValue(event);
-      this.adminService.getAdminRole(this.currentRole).then((resp: any) => {
-        this.roleDetails = resp;
-      });
+      this.adminService
+        .getAdminRole(this.currentRole)
+        .then((resp) => {
+          this.roleDetails = resp;
+        })
+        .catch((err: unknown) => {
+          this.roleDetails = { privileges: [] };
+          // A role that exists only in the OIDC provider has no permissions on the TAXII server.
+          if (toApiError(err).status === 404) return;
+          this.handleError(err, `Could not load role ${this.currentRole}.`);
+        });
     } else {
       this.roleDetails = { privileges: [] };
     }
   }
 
+  /** Loads the role names. */
   protected getRoles() {
-    this.adminService.getAdminRoles().then((resp: any) => {
-      this.roles = resp;
+    this.adminService.getAllRoles().then((roles) => {
+      this.roles = roles;
     });
   }
 
+  /** Loads the collections and groups them by API root. */
   protected getCollections() {
     this.sortKey = "";
 
-    this.adminService.getAdminCollections().then((resp: any) => {
+    this.adminService.getAdminCollections().then((resp) => {
       this.collections = resp;
+      this.updateApiRootsCollections();
     });
   }
 
+  /** Loads the users. */
   protected getUsers() {
     this.sortKey = "";
 
     this.adminService
       .getAllUsers()
       .then((res) => {
-        console.info(res);
         this.users = res;
       })
       .catch((err) => {
@@ -311,40 +330,33 @@ export class AdminMainComponent implements OnInit {
       });
   }
 
+  /** Loads the API roots and their collections. */
   protected getApiRoots() {
     this.sortKey = "";
 
-    this.adminService.getAdminApiRoots().then((resp: any) => {
+    this.getCollections();
+
+    this.adminService.getAdminApiRoots().then((resp: AdminRoot[]) => {
       this.apiRoots = resp;
-
-      this.apiRootsCollections = [];
-      this.getCollectionsList();
+      this.updateApiRootsCollections();
     });
   }
 
-  protected getCollectionsList() {
-    this.apiRoots.forEach((apiRoot: any) => {
-      this.adminService.getAdminApiRootDetails(apiRoot.fragment).then((resp: any) => {
-        if (resp.collections) {
-          const apiRootObj: RootCollections = {
-            fragment: apiRoot.fragment,
-            collections: resp.collections,
-          };
-          apiRootObj.collections.sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
-          this.apiRootsCollections.push(apiRootObj);
-        } else {
-          const apiRootObj: RootCollections = {
-            fragment: apiRoot.fragment,
-            collections: [],
-          };
-          this.apiRootsCollections.push(apiRootObj);
-        }
-
-        this.getCollections();
-      });
-    });
+  /** Groups the collections by API root. */
+  private updateApiRootsCollections() {
+    this.apiRootsCollections = this.apiRoots.map((root: AdminRoot) => ({
+      fragment: root.fragment,
+      collections: collectionsInRoot(root, this.collections),
+    }));
   }
 
+  /**
+   * Gets the collections of an API root, or a single collection of it.
+   * @param apiRootName Fragment of the API root.
+   * @param cid Id of the collection to get.
+   * @returns The collections of the API root, or the collection with the given id when one is
+   *   given.
+   */
   protected getCollectionInAPIRoot(apiRootName: string | undefined): RootCollections | null;
   protected getCollectionInAPIRoot(
     apiRootName: string | undefined,
@@ -358,13 +370,24 @@ export class AdminMainComponent implements OnInit {
     return cid ? root?.collections.find((item) => item.id === cid) : (root ?? null);
   }
 
+  /** Opens the collection editor for a new collection. */
   protected addCollection() {
     this.currentCollection = {};
   }
+  /**
+   * Opens the collection editor for an existing collection.
+   * @param collection Collection to edit.
+   */
   protected editCollection(collection: AdminCollection) {
     this.currentCollection = collection;
   }
 
+  /**
+   * Checks whether a role can read or write a collection.
+   * @param roleDetail Permission of the role on the collection.
+   * @param type Access to check: `read` or `write`.
+   * @returns True when both the role and the collection allow the access.
+   */
   protected getCollectionPerRolePermission(roleDetail: RolePrivilege, type: string): boolean {
     const collection = this.collections.find((item) => item.id === roleDetail.collection_id);
     return type === "read"
@@ -372,32 +395,25 @@ export class AdminMainComponent implements OnInit {
       : !!(collection?.can_write && roleDetail.can_write);
   }
 
+  /**
+   * Opens the role dialog to add or edit a collection permission of a role.
+   * @param roleName Name of the role.
+   * @param roleDetail Permission to edit. Without one, a permission is added.
+   */
   protected editRole(roleName: string | null = null, roleDetail: RolePrivilege | null = null) {
     this.modalRef = this.modalService.open(AdminRoleComponent);
-    this.modalRef.componentInstance.roleDetail = JSON.parse(JSON.stringify(roleDetail));
+    this.modalRef.componentInstance.roleDetailInput = roleDetail;
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
     this.modalRef.componentInstance.role = roleName;
     this.modalRef.componentInstance.collections = this.collections;
-    this.modalRef.componentInstance.apiRoots = this.apiRoots;
+    this.modalRef.componentInstance.apiRootsInput = this.apiRoots;
     this.modalRef.componentInstance.apiRootsCollections = this.apiRootsCollections;
 
     this.modalRef.result.then((resp: { type: string; role: string; roleDetail: RolePrivilege }) => {
       switch (resp.type) {
         case "save": {
-          setTimeout(() => {
-            if (
-              this.roleDetails?.privileges?.length === 1 &&
-              !resp.roleDetail.can_read &&
-              !resp.roleDetail.can_write
-            ) {
-              this.getRoles();
-              this.onRoleChange({ target: { value: "" } });
-              this.currentRole = null;
-              this.roleDetails = { privileges: [] };
-            } else {
-              this.onRoleChange({ target: { value: roleName ?? "" } });
-            }
-          }, 1000);
+          const revoked = !resp.roleDetail.can_read && !resp.roleDetail.can_write;
+          this.refreshAfterRolePermissionChange(revoked && this.isLastRolePermission());
           break;
         }
         case "cancel": {
@@ -409,11 +425,12 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
+  /** Opens the role dialog to create a role. */
   protected newRole() {
     this.modalRef = this.modalService.open(AdminRoleComponent);
     this.modalRef.componentInstance.roleDetails = this.roleDetails;
     this.modalRef.componentInstance.collections = this.collections;
-    this.modalRef.componentInstance.apiRoots = this.apiRoots;
+    this.modalRef.componentInstance.apiRootsInput = this.apiRoots;
     this.modalRef.componentInstance.apiRootsCollections = this.apiRootsCollections;
 
     this.modalRef.result.then((resp: { type: string; role: string; roleDetail: RolePrivilege }) => {
@@ -422,7 +439,7 @@ export class AdminMainComponent implements OnInit {
           setTimeout(() => {
             this.getRoles();
             this.onRoleChange({ target: { value: resp.role } });
-          }, 1000);
+          }, ROLE_REFRESH_DELAY_MS);
           break;
         }
         case "cancel": {
@@ -434,18 +451,28 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
+  /** Opens the role dialog to add a collection permission to the selected role. */
   protected addCollectionToRole() {
     this.editRole(this.currentRole);
   }
 
+  /** Opens the API root editor for a new API root. */
   protected addApiRoot() {
     this.currentApiRoot = {};
   }
 
+  /**
+   * Opens the API root editor for an existing API root.
+   * @param apiRoot API root to edit.
+   */
   protected editApiRoot(apiRoot: AdminRoot) {
     this.currentApiRoot = apiRoot;
   }
 
+  /**
+   * Closes the open editor and reloads the data it changed.
+   * @param event Result reported by the editor.
+   */
   protected backToMain(event: AdminBackEvent) {
     switch (event.type) {
       case "save-collection": {
@@ -490,12 +517,17 @@ export class AdminMainComponent implements OnInit {
     this.currentApiRoot = null;
   }
 
+  /** Closes any open editor. */
   protected resetCurrentSelections() {
     this.currentCollection = null;
     this.adminService.currentUser = null;
     this.currentApiRoot = null;
   }
 
+  /**
+   * Opens a section of the admin page.
+   * @param tab Name of the section. An unknown name opens the collections section.
+   */
   protected setTab(tab: string) {
     this.sortKey = "";
 
@@ -505,6 +537,10 @@ export class AdminMainComponent implements OnInit {
       case "users": {
         this.activeTab = "users";
         this.getUsers();
+        break;
+      }
+      case "sso-users": {
+        this.activeTab = "sso-users";
         break;
       }
       case "apiRoots": {
@@ -539,19 +575,26 @@ export class AdminMainComponent implements OnInit {
     this.resetCurrentSelections();
   }
 
+  /**
+   * Removes a role from the readers or writers of a collection.
+   * @param rootOfCollection Fragment of the API root the collection is assigned to.
+   * @param cId Id of the collection.
+   * @param role Role to remove.
+   * @param roleType List to update: `readers` or `writers`.
+   */
   protected removeRoleFromCollection(
     rootOfCollection: string,
     cId: string,
     role: string | null,
     roleType: "readers" | "writers",
   ) {
-    const root = this.apiRoots.find((r: any) => r.fragment === rootOfCollection);
-    const rw = root?.rws.find((item: any) => item.cId === cId);
+    const root = this.apiRoots.find((r) => r.fragment === rootOfCollection);
+    const rw = root?.rws?.find((item) => item.cId === cId);
     if (!rw || !role) return;
 
     if (roleType === "readers") {
       if (rw.readers && rw.readers.length > 0) {
-        const index = rw.readers.findIndex((r: any) => r === role);
+        const index = rw.readers.findIndex((r) => r === role);
         if (index !== -1) {
           rw.readers.splice(index, 1);
         }
@@ -560,7 +603,7 @@ export class AdminMainComponent implements OnInit {
 
     if (roleType === "writers") {
       if (rw.writers && rw.writers.length > 0) {
-        const index = rw.writers.findIndex((r: any) => r === role);
+        const index = rw.writers.findIndex((r) => r === role);
         if (index !== -1) {
           rw.writers.splice(index, 1);
         }
@@ -568,10 +611,15 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
+  /** Removes the selected role after confirmation. */
   protected removeRole() {
     if (this.currentRole) this.removeObject("role", this.currentRole);
   }
 
+  /**
+   * Removes a collection, user, API root, role or role permission after confirmation.
+   * @param request Type of the item to remove, followed by the item.
+   */
   protected removeObject(...request: RemovalRequest) {
     const [type, object] = request;
     this.errorMessages = [];
@@ -641,14 +689,11 @@ export class AdminMainComponent implements OnInit {
         case "collection": {
           this.adminService
             .deleteCollection(object.id)
-            .then((resp: any) => {
-              let index = this.findIndex(this.collections, "id", resp);
-              this.collections.splice(index, 1);
-
-              index = this.findIndex(this.collectionsShown, "id", resp);
-              this.collectionsShown.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.collections, (c) => c.id === object.id);
+              this.removeRow(this.collectionsShown, (c) => c.id === object.id);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -656,11 +701,10 @@ export class AdminMainComponent implements OnInit {
         case "user": {
           this.adminService
             .deleteUser(object.user)
-            .then((resp: any) => {
-              let index = this.findIndex(this.users, "user", resp);
-              this.users.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.users, (u) => u.user === object.user);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -668,24 +712,30 @@ export class AdminMainComponent implements OnInit {
         case "api-root": {
           this.adminService
             .deleteApiRoot(object.fragment)
-            .then((resp: any) => {
-              let index = this.findIndex(this.apiRoots, "fragment", resp);
-              this.apiRoots.splice(index, 1);
+            .then(() => {
+              this.removeRow(this.apiRoots, (r) => r.fragment === object.fragment);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
         }
         case "role": {
-          this.currentRole = null;
           this.adminService
             .deleteRole(object)
-            .then((resp: any) => {
-              this.updateRoles2();
-              return resp;
+            .then(() => {
+              this.refreshAfterRoleDeleted();
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
+              if (toApiError(err).status === 404) {
+                this.announcementService.show(
+                  "Role not removed",
+                  `Role ${object} is not on the TAXII server.`,
+                  "error",
+                  false,
+                );
+                return;
+              }
               this.handleError(err, "Please check Collection assignment to API Root.");
             });
           break;
@@ -704,8 +754,10 @@ export class AdminMainComponent implements OnInit {
             "writers",
           );
 
-          const fullRoot = this.apiRoots.find((r: any) => r.fragment === object.api_root);
+          const fullRoot = this.apiRoots.find((r) => r.fragment === object.api_root);
           if (!fullRoot) return;
+
+          const lastPermission = this.isLastRolePermission();
 
           let payload = {
             fragment: fullRoot.fragment,
@@ -715,11 +767,11 @@ export class AdminMainComponent implements OnInit {
 
           this.adminService
             .postApiRoot(payload, false)
-            .then((results: any) => {
+            .then((results) => {
               console.info(results);
-              this.updateRoles();
+              this.refreshAfterRolePermissionChange(lastPermission);
             })
-            .catch((err: any) => {
+            .catch((err: unknown) => {
               this.handleError(err, "Delete failed. Please check role parameters.");
             });
 
@@ -729,36 +781,52 @@ export class AdminMainComponent implements OnInit {
     });
   }
 
-  private findIndex<T extends object>(target: T[], field: string, resp: { body: object | null }) {
-    return target.findIndex(
-      (x) => resp !== null && Reflect.get(x, field) === Reflect.get(resp, field),
-    );
+  /**
+   * Removes the first matching row from a table.
+   * @param rows Rows of the table.
+   * @param matches Predicate that identifies the row to remove.
+   */
+  private removeRow<T>(rows: T[], matches: (row: T) => boolean) {
+    const index = rows.findIndex(matches);
+    if (index !== -1) rows.splice(index, 1);
   }
 
-  private updateRoles() {
-    this.getRoles();
-    setTimeout(() => {
-      if (this.roleDetails?.privileges?.length === 1) {
-        this.getRoles();
-        this.onRoleChange({ target: { value: "" } });
-        this.currentRole = null;
-        this.roleDetails = { privileges: [] };
-      } else {
-        this.onRoleChange({ target: { value: this.currentRole ?? "" } });
-      }
-    }, 1000);
+  /**
+   * Checks whether the selected role has a single collection permission.
+   * @returns True when the role has exactly one permission.
+   */
+  private isLastRolePermission(): boolean {
+    return this.roleDetails?.privileges?.length === 1;
   }
 
-  private updateRoles2() {
+  /** Clears the selected role and its permissions. */
+  private clearSelectedRole() {
+    this.currentRole = null;
+    this.roleDetails = { privileges: [] };
+  }
+
+  /**
+   * Reloads the roles and the permissions of the selected role after a permission change.
+   * @param roleRemoved True to clear the selected role instead of reloading it.
+   */
+  private refreshAfterRolePermissionChange(roleRemoved: boolean) {
     setTimeout(() => {
       this.getRoles();
-      if (this.roles && this.roles.length > 0) {
-        this.onRoleChange({ target: { value: "" } });
-        this.roleDetails = { privileges: [] };
-      }
-    }, 1000);
+      if (roleRemoved) this.clearSelectedRole();
+      else this.onRoleChange({ target: { value: this.currentRole ?? "" } });
+    }, ROLE_REFRESH_DELAY_MS);
   }
 
+  /** Clears the selected role and reloads the roles after a role is deleted. */
+  private refreshAfterRoleDeleted() {
+    this.clearSelectedRole();
+    setTimeout(() => this.getRoles(), ROLE_REFRESH_DELAY_MS);
+  }
+
+  /**
+   * Removes a collection after confirmation.
+   * @param collection Collection to remove.
+   */
   protected removeCollection(collection: AdminCollection) {
     this.errorMessages = [];
 
@@ -774,20 +842,21 @@ export class AdminMainComponent implements OnInit {
       if (resp === "confirm") {
         this.adminService
           .deleteCollection(collection.id)
-          .then((resp: any) => {
-            if (resp.status >= 400) {
-              this.errorMessages.push(resp.statusText);
-            } else {
-              this.getCollections();
-            }
+          .then(() => {
+            this.getCollections();
           })
-          .catch((err: any) => {
+          .catch((err: unknown) => {
             this.handleError(err, "Please check Collection assignment to API Root.");
           });
       }
     });
   }
 
+  /**
+   * Displays an error announcement.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
+   */
   protected handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
@@ -797,22 +866,29 @@ export class AdminMainComponent implements OnInit {
     }
   }
 
+  /**
+   * Finds a collection by its id.
+   * @param cId Id of the collection.
+   * @returns The matching collection, or undefined when there is none.
+   */
   protected getCollectionById(cId: string) {
     return this.collections.find((c) => c.id === cId);
   }
 
+  /** Expands the sidebar. */
   protected enableSidebar() {
     this.expandSidebar = true;
   }
 
+  /** Collapses the sidebar. */
   protected disableSidebar() {
     this.expandSidebar = false;
   }
 
-  protected uploadCert() {
-    this.modalService.open(UserCertComponent);
-  }
-
+  /**
+   * Toggles the roles group of the sidebar.
+   * @param event Click event.
+   */
   protected clickRoles(event: Event) {
     event.stopPropagation();
 
@@ -821,6 +897,21 @@ export class AdminMainComponent implements OnInit {
       this.roleExpanded = true;
     } else {
       this.roleExpanded = !this.roleExpanded;
+    }
+  }
+
+  /**
+   * Toggles the users group of the sidebar.
+   * @param event Click event.
+   */
+  protected clickUsers(event: Event) {
+    event.stopPropagation();
+
+    if (!this.expandSidebar) {
+      this.expandSidebar = true;
+      this.userExpanded = true;
+    } else {
+      this.userExpanded = !this.userExpanded;
     }
   }
 }

@@ -66,14 +66,6 @@ button {
   font-size: 14px;
 }
 
-.no-title-border {
-  border-bottom: none !important;
-}
-
-.title-border {
-  border-bottom: 1px solid #ebecec !important;
-}
-
 .listbox-container {
   display: block;
   width: 250px;

@@ -1,5 +1,6 @@
 import { toApiError } from "../types/api";
-import { AdminCollection, AdminRoot, ServerValidation, inputValue } from "../types/admin";
+import { AdminCollection, AdminRoot, ServerValidation } from "../types/admin";
+import { inputValue } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,
@@ -23,6 +24,7 @@ import { v4 as uuid } from "uuid";
 import { AdminService } from "@app/admin-service/admin.service";
 import { StixService } from "@app/stix-service.service";
 
+/** Editor for creating and editing a collection. */
 @Component({
   selector: "app-admin-collection",
   templateUrl: "./admin-collection.component.html",
@@ -144,8 +146,8 @@ export class AdminCollectionComponent implements OnInit {
     },
   ];
 
-  protected serverValidationApiRoot: any;
-  protected serverValidationCollection: any;
+  protected serverValidationApiRoot: string[] | undefined;
+  protected serverValidationCollection: string[] | undefined;
 
   constructor(
     protected readonly stixService: StixService,
@@ -154,6 +156,7 @@ export class AdminCollectionComponent implements OnInit {
     this.back = new EventEmitter();
   }
 
+  /** Initializes the editor from the given collection. */
   public ngOnInit(): void {
     this.newObject = Object.keys(this.collectionInput).length === 0;
 
@@ -178,6 +181,12 @@ export class AdminCollectionComponent implements OnInit {
     this.getServerValidation();
   }
 
+  /**
+   * Gets every other server validation setting within a range.
+   * @param startIndex Index of the first setting of the range.
+   * @param endIndex Index after the last setting of the range.
+   * @returns The server validation settings.
+   */
   private serverValidationList(startIndex: number | null = null, endIndex: number | null = null) {
     let start = 0;
     let end = this.serverValidation.length;
@@ -201,6 +210,10 @@ export class AdminCollectionComponent implements OnInit {
     return list;
   }
 
+  /**
+   * Saves the alias of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setAlias() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -209,6 +222,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the title of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setTitle() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -217,6 +234,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the media types of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setMediaTypes() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -225,6 +246,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves whether the collection can be read.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setCan_read() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -233,6 +258,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves whether the collection can be written.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setCan_write() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -241,6 +270,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Saves the description of the collection.
+   * @returns Promise that resolves with the response of the server.
+   */
   private setDescription() {
     return this.adminService.updateCollection(
       this.collection.id,
@@ -249,6 +282,10 @@ export class AdminCollectionComponent implements OnInit {
     );
   }
 
+  /**
+   * Sorts lenient values alphabetically in place.
+   * @param lenients Lenient values to sort.
+   */
   private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
@@ -261,6 +298,10 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
+  /**
+   * Applies lenient values to the server validation settings of the form.
+   * @param serverLenients Lenient values to apply.
+   */
   private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
@@ -289,17 +330,18 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
+  /** Loads the server validation settings of the collection. */
   private getServerValidation() {
     // Existing Collection
     this.adminService
       .getLenients(this.apiRootInput, !this.newObject ? this.collection.id : "")
-      .then((resp: any) => {
+      .then((resp) => {
         this.serverValidationCollection = resp;
         this.sortLenients(this.serverValidationCollection);
 
         if (!this.newObject) {
           if (resp?.length === 0) {
-            this.adminService.getLenients(this.apiRootInput, "").then((resp: any) => {
+            this.adminService.getLenients(this.apiRootInput, "").then((resp) => {
               this.serverValidationApiRoot = resp;
               this.sortLenients(this.serverValidationApiRoot);
 
@@ -308,7 +350,7 @@ export class AdminCollectionComponent implements OnInit {
               }
             });
           } else {
-            this.setLenientValuesFromServer(resp.body);
+            this.setLenientValuesFromServer(resp);
           }
         } else if (resp?.length > 0) {
           this.setLenientValuesFromServer(resp);
@@ -316,6 +358,7 @@ export class AdminCollectionComponent implements OnInit {
       });
   }
 
+  /** Saves the server validation settings when they have changed. */
   private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),
@@ -350,6 +393,11 @@ export class AdminCollectionComponent implements OnInit {
       });
   }
 
+  /**
+   * Toggles a server validation check.
+   * @param event Change event of the checkbox.
+   * @param obj Server validation setting to toggle.
+   */
   protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
@@ -364,6 +412,10 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
+  /**
+   * Closes the editor, saving the collection when requested.
+   * @param event `save` to save before closing. Any other value cancels.
+   */
   protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
 
@@ -373,7 +425,7 @@ export class AdminCollectionComponent implements OnInit {
       if (this.newObject) {
         this.adminService
           .postCollection(this.collection, true)
-          .then((_resp: any) => {
+          .then(() => {
             setTimeout(() => {
               this.updateServerValidation();
             }, 1000);
@@ -386,12 +438,12 @@ export class AdminCollectionComponent implements OnInit {
 
             this.adminService
               .updateApiRootRW(this.apiRootInput, data)
-              .then((_resp: any) => {
+              .then(() => {
                 if (this.errorMessages.length === 0) {
                   this.back.emit(emitObj);
                 }
               })
-              .catch((err: any) => {
+              .catch((err: unknown) => {
                 this.handleError(err, "Please check Collection assignment to API Root.");
               });
           })
@@ -407,11 +459,11 @@ export class AdminCollectionComponent implements OnInit {
           setTimeout(() => {
             this.updateServerValidation();
           }, 1000);
-          let fullRootList: any = this.getFullList();
+          let fullRootList = this.getFullList();
 
           let allRootTasks$ = [];
           for (let r of fullRootList) {
-            let foundCollectionRWs = r.rws.find((rw: any) => rw.cId === this.collection.id);
+            let foundCollectionRWs = r.rws?.find((rw) => rw.cId === this.collection.id);
             if (foundCollectionRWs) {
               if (!this.collection.can_read) {
                 foundCollectionRWs.readers = [];
@@ -445,6 +497,10 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
+  /**
+   * Gets the API roots the collection is assigned to.
+   * @returns The API roots that include the collection.
+   */
   private getFullList() {
     return this.apiRoots.filter((root) => {
       if (root.rws) {
@@ -454,6 +510,10 @@ export class AdminCollectionComponent implements OnInit {
     });
   }
 
+  /**
+   * Enables or disables editing of the title.
+   * @param enableEdit True to enable editing, false to disable it.
+   */
   protected editTitle(enableEdit = true) {
     if (enableEdit) {
       this.editingTitle = true;
@@ -468,16 +528,19 @@ export class AdminCollectionComponent implements OnInit {
     }
   }
 
+  /** Applies the edited title. */
   protected saveTitle() {
     this.collection.title = this.currentTitle;
     this.editingTitle = false;
   }
 
+  /** Discards the edited title. */
   protected cancelTitle() {
     this.editingTitle = false;
     this.currentTitle = "";
   }
 
+  /** Adds the entered media type to the collection. */
   protected addMediaType() {
     if (this.collection.media_types) {
       this.collection.media_types.push(this.newMediaType);
@@ -488,10 +551,19 @@ export class AdminCollectionComponent implements OnInit {
     this.newMediaType = "";
   }
 
+  /**
+   * Removes a media type from the collection.
+   * @param index Position of the media type to remove.
+   */
   protected removeMediaType(index: number) {
     this.collection.media_types?.splice(index, 1);
   }
 
+  /**
+   * Displays an error message in the editor.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
+   */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
