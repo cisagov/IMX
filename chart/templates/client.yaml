@@ -54,6 +54,7 @@ spec:
   selector:
    app: {{ .Values.client.app }}
 ---
+{{- if eq .Values.expose.type "route" }}
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
@@ -70,4 +71,54 @@ spec:
     termination: edge
   port:
     targetPort: {{ .Values.client.port }}
+{{- end }}
+{{- if eq .Values.expose.type "ingress" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: imx-client-ingress
+  {{- with .Values.expose.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.expose.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.expose.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.client.host }}
+      secretName: {{ .Values.client.tlsSecretName }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.client.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.client.name }}
+                port:
+                  number: {{ .Values.client.port }}
+{{- end }}
+{{- if eq .Values.expose.type "gateway" }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: imx-client-httproute
+spec:
+  parentRefs:
+    - name: {{ .Values.expose.gateway.name }}
+      {{- with .Values.expose.gateway.namespace }}
+      namespace: {{ . }}
+      {{- end }}
+  hostnames:
+    - {{ .Values.client.host }}
+  rules:
+    - backendRefs:
+        - name: {{ .Values.client.name }}
+          port: {{ .Values.client.port }}
+{{- end }}
 ---
