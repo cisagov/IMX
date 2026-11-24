@@ -55,21 +55,29 @@ spec:
               value: /app/config.json
             - name: APP_ENV
               value: {{ .Values.server.env | quote }}
+            - name: DEBUG
+              value: {{ .Values.server.debug | quote }}
+            - name: ALLOWED_ORIGINS
+              value: {{ .Values.server.allowedOrigins | quote }}
             - name: AUTH_MODE
-              value: {{ .Values.server.auth | quote }}
+              value: {{ .Values.server.auth.mode | quote }}
             - name: BASIC_AUTH_USERNAME
-              value: {{ .Values.server.basicAuthUsername | quote }}
+              value: {{ .Values.server.auth.user | quote }}
             - name: BASIC_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: imx-secrets
                   key: BASIC_AUTH_PASSWORD
+
             - name: OIDC_ISSUER
-              value: {{ .Values.server.oidcIssuer | quote }}
+              value: {{ .Values.server.oidc.issuer | quote }}
             - name: OIDC_PROVIDER
-              value: {{ .Values.server.oidcProvider | quote }}
+              value: {{ .Values.server.oidc.provider | quote }}
             - name: OIDC_CLIENT_ID
-              value: {{ .Values.server.oidcClientId | quote }}
+              value: {{ .Values.server.oidc.clientId | quote }}
+            - name: OIDC_SSL
+              value: {{ .Values.server.oidc.ssl | quote }}
+
             - name: DB
               value: {{ .Values.server.database | quote }}
             {{- if eq .Values.server.database "elasticsearch" }}
@@ -93,8 +101,108 @@ spec:
             - name: DB_USER
               value: {{ .Values.opensearch.user | quote }}
             {{- end }}
+
             - name: LOGGER
-              value: {{ .Values.server.logger | quote }}
+              value: {{ .Values.server.log.logger | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.server.log.level | quote }}
+            - name: LOGGER_RETENTION
+              value: {{ .Values.server.log.retention | quote }}
+            - name: LOGGER_USER
+              value: {{ .Values.server.log.user | quote }}
+            {{- if .Values.server.log.user}}
+            - name: LOGGER_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: LOGGER_PASSWORD
+            {{- end}}
+
+            - name: CRON_ENABLED
+              value: {{ .Values.server.cron.enabled | quote }}
+            - name: CRON_HEARTBEAT_INTERVAL
+              value: {{ .Values.server.cron.heartbeatInterval | quote }}
+            - name: CRON_HEALTHCHECK_INTERVAL
+              value: {{ .Values.server.cron.healthcheckInterval | quote }}
+
+            - name: A1_ENABLED
+              value: {{ .Values.server.a1.enabled | quote }}
+            - name: A1_URL
+              value: {{ .Values.server.a1.url | quote }}
+            - name: A1_USER
+              value: {{ .Values.server.a1.user | quote }}
+            {{- if .Values.server.a1User}}
+            - name: A1_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: A1_PASSWORD
+            {{- end}}
+            - name: A1_SEARCH_BY_ID
+              value: {{ .Values.server.a1.searchById | quote }}
+            - name: A1_SSL
+              value: {{ .Values.server.a1.ssl | quote }}
+
+            - name: MISP_ENABLED
+              value: {{ .Values.server.misp.enabled | quote }}
+            - name: MISP_URL
+              value: {{ .Values.server.misp.url | quote }}
+            {{- if .Values.server.mispUrl}}
+            - name: MISP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: MISP_KEY
+            {{- end}}
+            - name: MISP_SSL
+              value: {{ .Values.server.misp.ssl | quote }}
+
+            - name: VT_ENABLED
+              value: {{ .Values.server.vt.enabled | quote }}
+            - name: VT_URL
+              value: {{ .Values.server.vt.url | quote }}
+            {{- if .Values.server.vtUrl}}
+            - name: VT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: VT_KEY
+            {{- end}}
+            - name: MISP_SSL
+              value: {{ .Values.server.vt.ssl | quote }}
+
+            - name: SMTP_HOST
+              value: {{ .Values.server.smtp.host | quote }}
+            - name: SMTP_PORT
+              value: {{ .Values.server.smtp.port | quote }}
+            - name: SMTP_SSL
+              value: {{ .Values.server.smtp.ssl | quote }}
+            - name: SMTP_FROM
+              value: {{ .Values.server.smtp.from | quote }}
+            - name: SMTP_USER
+              value: {{ .Values.server.smtp.user | quote }}
+            {{- if .Values.server.smtp.user}}
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: SMTP_PASS
+            {{- end}}
+
+            - name: MAX_REQUEST_SIZE
+              value: {{ .Values.server.max.requestSize | quote }}
+            - name: MAX_JSON_SIZE
+              value: {{ .Values.server.max.jsonSize | quote }}
+            - name: MAX_UPLOAD_SIZE
+              value: {{ .Values.server.max.uploadSize | quote }}
+
+            - name: HEALTHCHECK_ENABLED
+              value: {{ .Values.server.healthcheck.enabled | quote }}
+            - name: HEALTHCHECK_EMAIL
+              value: {{ .Values.server.healthcheck.email | quote }}
+            - name: HEALTHCHECK_TO
+              value: {{ .Values.server.healthcheck.to | quote }}
+
           livenessProbe:
             exec:
               command:

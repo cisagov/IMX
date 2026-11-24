@@ -46,11 +46,15 @@ spec:
             - name: OIDC_ENABLE
               value: {{ .Values.client.oidc.enabled | quote }}
             - name: OIDC_ISSUER
-              value: {{ .Values.server.oidcIssuer | quote }}
+              value: {{ .Values.server.oidc.issuer | quote }}
             - name: OIDC_CLIENT_ID
-              value: {{ .Values.server.oidcClientId | quote }}
+              value: {{ .Values.server.oidc.clientId | quote }}
             - name: OIDC_REDIRECT_URI
               value: {{ .Values.client.oidc.redirectUri | quote }}
+            - name: OIDC_SSL_VERIFY
+              value: {{ .Values.client.oidc.ssl | quote }}
+            - name: DASHBOARD_REVERSE_PROXY
+              value: {{ .Values.client.dashboard.reverseProxy | quote }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:

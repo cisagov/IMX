@@ -77,12 +77,5 @@ services:
       opensearch:
         condition: service_healthy
 
-  mailpit:
-    container_name: mailpit
-    image: axllent/mailpit:v1.34
-    ports:
-      - 1025:1025
-      - 8025:8025
-
 volumes:
   imx-os-data:
