@@ -168,7 +168,7 @@ spec:
                   name: imx-secrets
                   key: VT_KEY
             {{- end}}
-            - name: MISP_SSL
+            - name: VT_SSL
               value: {{ .Values.server.vt.ssl | quote }}
 
             - name: SMTP_HOST
