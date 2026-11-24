@@ -38,9 +38,9 @@ spec:
             - name: DISABLE_SECURITY_DASHBOARDS_PLUGIN
               value: {{ .Values.dashboard.disableSecurity | quote }}
             - name: SERVER_BASEPATH
-              value: {{ .Values.dashboards.basepath | quote }}
+              value: {{ .Values.dashboard.basepath | quote }}
             - name: SERVER_REWRITEBASEPATH
-              value: {{ .Values.dashboards.rewriteBasePath | quote }}
+              value: {{ .Values.dashboard.rewriteBasePath | quote }}
 
           ports:
             - containerPort: {{ .Values.dashboard.port }}

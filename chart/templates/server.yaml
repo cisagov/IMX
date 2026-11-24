@@ -131,7 +131,7 @@ spec:
               value: {{ .Values.server.a1.url | quote }}
             - name: A1_USER
               value: {{ .Values.server.a1.user | quote }}
-            {{- if .Values.server.a1User}}
+            {{- if .Values.server.a1.user}}
             - name: A1_PASS
               valueFrom:
                 secretKeyRef:
@@ -147,7 +147,7 @@ spec:
               value: {{ .Values.server.misp.enabled | quote }}
             - name: MISP_URL
               value: {{ .Values.server.misp.url | quote }}
-            {{- if .Values.server.mispUrl}}
+            {{- if .Values.server.misp.url}}
             - name: MISP_KEY
               valueFrom:
                 secretKeyRef:
@@ -161,7 +161,7 @@ spec:
               value: {{ .Values.server.vt.enabled | quote }}
             - name: VT_URL
               value: {{ .Values.server.vt.url | quote }}
-            {{- if .Values.server.vtUrl}}
+            {{- if .Values.server.vt.url}}
             - name: VT_KEY
               valueFrom:
                 secretKeyRef:
