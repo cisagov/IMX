@@ -2842,6 +2842,12 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     this.checkDuplicates.emit();
   }
 
+  // Firefox/Safari let letters into number inputs (Chrome doesn't); block them for consistency
+  protected blockNonNumeric(event: InputEvent): void {
+    if (this.question.type === "number" && event.data && /[^0-9.eE+-]/.test(event.data))
+      event.preventDefault();
+  }
+
   protected onYearSelected(normalizedYear: Date, questionKey: string): void {
     const ctrl = this.form.get(questionKey);
     const updated = this.guidedService.applyNewYear(normalizedYear, ctrl?.value || new Date());

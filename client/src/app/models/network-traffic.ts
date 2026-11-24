@@ -304,11 +304,13 @@ export class NetworkTraffic extends FormModel {
       new TextboxQuestion({
         key: "src_byte_count",
         label: "Source Byte Count",
+        type: "number",
         validatorFn: (componentData: any) => {
-          const src_byte_count = Number(componentData.src_byte_count);
-          if (src_byte_count <= 0 || isNaN(src_byte_count))
+          const src_byte_count = String(componentData.src_byte_count ?? "");
+          const regex = new RegExp("^0*[1-9][0-9]*$");
+          if (src_byte_count && !regex.test(src_byte_count))
             return {
-              valid: true,
+              valid: false,
               errorMessage: "Must be a positive integer",
             };
           return {
@@ -322,11 +324,13 @@ export class NetworkTraffic extends FormModel {
       new TextboxQuestion({
         key: "dst_byte_count",
         label: "Destination Byte Count",
+        type: "number",
         validatorFn: (componentData: any) => {
-          const dst_byte_count = Number(componentData.dst_byte_count);
-          if (dst_byte_count <= 0 || isNaN(dst_byte_count))
+          const dst_byte_count = String(componentData.dst_byte_count ?? "");
+          const regex = new RegExp("^0*[1-9][0-9]*$");
+          if (dst_byte_count && !regex.test(dst_byte_count))
             return {
-              valid: true,
+              valid: false,
               errorMessage: "Must be a positive integer",
             };
           return {
@@ -340,11 +344,13 @@ export class NetworkTraffic extends FormModel {
       new TextboxQuestion({
         key: "src_packets",
         label: "Source Packets",
+        type: "number",
         validatorFn: (componentData: any) => {
-          const src_packets = Number(componentData.src_packets);
-          if (src_packets <= 0 || isNaN(src_packets))
+          const src_packets = String(componentData.src_packets ?? "");
+          const regex = new RegExp("^0*[1-9][0-9]*$");
+          if (src_packets && !regex.test(src_packets))
             return {
-              valid: true,
+              valid: false,
               errorMessage: "Must be a positive integer",
             };
           return {
@@ -358,12 +364,14 @@ export class NetworkTraffic extends FormModel {
       new TextboxQuestion({
         key: "dst_packets",
         label: "Destination Packets",
+        type: "number",
         validatorFn: (componentData: any) => {
-          const dst_packets = Number(componentData.dst_packets);
-          if (dst_packets <= 0 || isNaN(dst_packets))
+          const dst_packets = String(componentData.dst_packets ?? "");
+          const regex = new RegExp("^0*[1-9][0-9]*$");
+          if (dst_packets && !regex.test(dst_packets))
             return {
-              valid: true,
-              errorMessage: "Must be a positive number",
+              valid: false,
+              errorMessage: "Must be a positive integer",
             };
           return {
             valid: true,
