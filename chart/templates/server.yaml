@@ -67,7 +67,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: imx-secrets
-                  key: BASIC_AUTH_PASSWORD
+                  key: BASIC_PASS
 
             - name: OIDC_ISSUER
               value: {{ .Values.server.oidc.issuer | quote }}
