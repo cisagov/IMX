@@ -101,9 +101,11 @@ metadata:
 spec:
   type: NodePort
   ports:
-   - port: {{ .Values.client.port }}
+   - name: http
+     port: {{ .Values.client.port }}
      targetPort: {{ .Values.client.port }}
-   - port: 8000
+   - name: healthz
+     port: 8000
      targetPort: 8000
   selector:
    app: {{ .Values.client.app }}
