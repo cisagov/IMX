@@ -154,8 +154,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       sections.find((item) => item.id === section)!.questions.push(question);
     }
 
-    // Source/target refs are picked before the relationship type, so show them first.
-    if (this.question_type === "relationship") {
+    // Source/target refs are picked before the relationship type, and the object a language
+    // content translates is picked before its contents, so show linked objects first.
+    if (["relationship", "language-content"].includes(this.question_type)) {
       const linked = sections.splice(
         sections.findIndex((item) => item.id === "linked"),
         1,
