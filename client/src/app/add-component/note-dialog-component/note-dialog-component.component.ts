@@ -130,7 +130,7 @@ export class NoteDialogComponent {
     this.note.spec_version = "2.1";
     this.note.created = date;
     this.note.modified = date;
-    this.note.object_refs = [this.objectId];
+    this.note.object_refs = this.objectId ? [this.objectId] : [];
     this.errors.content = "Content must be filled";
     this.pageNum = 2;
   }
