@@ -149,7 +149,7 @@ server:
   app: server
   env: dev
   debug: true
-  allowedOrigins: ["*"]
+  allowedOrigins: '["*"]'
   auth:
     mode: none
     user: imx-admin
