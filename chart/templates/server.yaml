@@ -190,11 +190,11 @@ spec:
             {{- end}}
 
             - name: MAX_REQUEST_SIZE
-              value: {{ .Values.server.max.requestSize | quote }}
+              value: {{ printf "%.0f" .Values.max.requestSize | quote }}
             - name: MAX_JSON_SIZE
-              value: {{ .Values.server.max.jsonSize | quote }}
+              value: {{ printf "%.0f" .Values.max.jsonSize | quote }}
             - name: MAX_UPLOAD_SIZE
-              value: {{ .Values.server.max.uploadSize | quote }}
+              value: {{ printf "%.0f" .Values.max.uploadSize | quote }}
 
             - name: HEALTHCHECK_ENABLED
               value: {{ .Values.server.healthcheck.enabled | quote }}
