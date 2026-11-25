@@ -166,7 +166,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: imx-secrets
-                  key: VT_KEY
+                  key: VIRUS_TOTAL_KEY
             {{- end}}
             - name: VT_SSL
               value: {{ .Values.server.vt.ssl | quote }}
