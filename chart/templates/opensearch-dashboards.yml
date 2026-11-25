@@ -41,6 +41,8 @@ spec:
               value: {{ .Values.dashboard.basepath | quote }}
             - name: SERVER_REWRITEBASEPATH
               value: {{ .Values.dashboard.rewriteBasePath | quote }}
+            - name: SERVER_PORT
+              value: {{ .Values.dashboard.port | quote }}
 
           ports:
             - containerPort: {{ .Values.dashboard.port }}
