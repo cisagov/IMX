@@ -1,3 +1,4 @@
+{{- if eq (toString .Values.secrets.create) "true" }}
 apiVersion: v1
 kind: Secret
 metadata:
@@ -7,3 +8,4 @@ type: Opaque
 stringData:
   config.json: |
 {{ .Files.Get "config/config.json" | nindent 4 }}
+{{- end}}
