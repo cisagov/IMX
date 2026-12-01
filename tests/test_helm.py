@@ -132,9 +132,7 @@ class PublicChartTests(unittest.TestCase):
             names = {
                 re.search(r"(?m)^  name: (.+)$", item).group(1) for item in resources
             }
-            self.assertEqual(
-                names, {"client", "server", "opensearch", "opensearch-dashboard"}
-            )
+            self.assertEqual(names, {"client", "server", "opensearch", "dashboards"})
         self.assertIn('image: "client:v4.24.0"', rendered)
         self.assertIn('image: "server:v4.24.0"', rendered)
 
