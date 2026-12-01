@@ -194,6 +194,8 @@ spec:
             - name: MAX_JSON_SIZE
               value: {{ printf "%.0f" .Values.server.max.jsonSize | quote }}
             - name: MAX_UPLOAD_SIZE
+              value: {{ printf "%.0f" .Values.server.max.textSize | quote }}
+            - name: MAX_TEXT_UPLOAD_SIZE
               value: {{ printf "%.0f" .Values.server.max.uploadSize | quote }}
 
             - name: HEALTHCHECK_ENABLED

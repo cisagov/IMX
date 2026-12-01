@@ -1,10 +1,10 @@
-<div class="container-fluid h-100">
+<div id="taxii-query" class="container-fluid h-100">
   <div class="row pb-4 filter-border">
     <div class="col">
       <div class="row mt-3">
         <div class="col">
           <div class="d-flex justify-content-between">
-            <div class="d-flex align-items-center" (click)="back()">
+            <div id="taxii-query-back-btn" class="d-flex align-items-center" (click)="back()">
               <span class="imx-item-secondary cursor-pointer tertiary hover-text">
                 <fa-icon class="me-1" style="font-size: 0.7rem" [icon]="faArrowLeft"></fa-icon
                 >Back</span
@@ -23,25 +23,30 @@
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">API Root: </span>
                   <select
+                    id="taxii-query-api-root-select"
                     [ngModel]="taxiiService.selectedApiRoot"
-                    disabled
+                    (ngModelChange)="onApiRootChange($event)"
+                    [disabled]="isLoadingStix || isLoadingStixNext"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option [value]="taxiiService.selectedApiRoot">
-                      {{ taxiiService.selectedApiRoot }}
-                    </option>
+                    @for (root of taxiiService.readableRoots; track root.title) {
+                      <option [value]="root.title">{{ root.title }}</option>
+                    }
                   </select>
                 </div>
                 <div class="d-flex align-items-center ms-3">
                   <span class="imx-item-secondary">Collection: </span>
                   <select
-                    [ngModel]="taxiiService.selectedCollection"
+                    id="taxii-query-collection-select"
+                    [ngModel]="
+                      taxiiService.selectedCollectionTitle ? taxiiService.selectedCollection : null
+                    "
                     (ngModelChange)="onCollectionChange($event)"
                     class="form-select form-select-sm taxii-select w-auto tertiary ms-2"
                     style="height: 27px"
                   >
-                    <option disabled>Select Collection</option>
+                    <option [ngValue]="null" disabled>Select Collection</option>
                     @for (collection of taxiiService.readableCollections; track collection.id) {
                       <option [ngValue]="collection">{{ collection.title }}</option>
                     }
@@ -52,8 +57,20 @@
               }
             </div>
             <div class="d-flex imx-item-secondary">
-              <div class="p-2 cursor-pointer hover-text" (click)="selectAll()">All</div>
-              <div class="p-2 cursor-pointer hover-text" (click)="selectNone()">None</div>
+              <div
+                id="taxii-query-types-all-btn"
+                class="p-2 cursor-pointer hover-text"
+                (click)="selectAll()"
+              >
+                All
+              </div>
+              <div
+                id="taxii-query-types-none-btn"
+                class="p-2 cursor-pointer hover-text"
+                (click)="selectNone()"
+              >
+                None
+              </div>
             </div>
           </div>
         </div>
@@ -62,6 +79,7 @@
         <div class="col">
           @for (typeOption of typeOptions; track typeOption) {
             <button
+              id="taxii-query-type-{{ typeOption }}"
               type="button"
               class="btn object-pill m-1"
               (click)="selectObjectType(typeOption)"
@@ -156,6 +174,7 @@
         <div class="col d-flex justify-content-end">
           <div class="me-2">
             <button
+              id="taxii-query-filters-btn"
               class="btn btn-custom-width btn-outline-secondary tertiary"
               (click)="showFilters()"
               [disabled]="isLoadingStix"
@@ -167,6 +186,7 @@
           <div>
             <div class="d-flex align-items-center mb-1">
               <button
+                id="taxii-query-search-btn"
                 class="btn btn-custom-width btn-outline-primary tertiary"
                 (click)="getObjects(); !(isLoadingStix = isLoadingStix); exportObjects = []"
                 [disabled]="isQueryDisabled()"
@@ -190,6 +210,7 @@
             <div class="d-flex align-items-center">
               <div class="imx-item-secondary tertiary no-overflow">Omit Revoked Objects</div>
               <input
+                id="taxii-query-omit-revoked"
                 type="checkbox"
                 class="omitrevoked tertiary ms-2"
                 style="border: 1px solid #dee2e6 !important"
@@ -204,7 +225,10 @@
       </div>
       @if (addFilters) {
         <div class="row mt-3">
-          <div class="col imx-card card-body-dark pt-2 pb-2 ps-1 pe-1 mt-3">
+          <div
+            id="taxii-query-filters"
+            class="col imx-card card-body-dark pt-2 pb-2 ps-1 pe-1 mt-3"
+          >
             <div class="imx-card-body">
               <div class="container-fluid">
                 <div class="row">
@@ -212,6 +236,7 @@
                     <span class="imx-item-secondary tertiary">Advanced Filters</span>
                     <div class="d-flex">
                       <button
+                        id="taxii-query-filter-add-btn"
                         class="btn btn-outline-secondary tertiary me-2"
                         (click)="createFilterComponent()"
                       >
@@ -219,6 +244,7 @@
                       </button>
 
                       <button
+                        id="taxii-query-filter-clear-btn"
                         class="btn btn-outline-secondary tertiary"
                         (click)="clearFilterComponent()"
                       >
@@ -235,7 +261,7 @@
                           <div class="col">
                             <div class="d-flex flex-column">
                               @if (componentsReferences.length == 0) {
-                                <div class="imx-empty">
+                                <div id="taxii-query-filters-empty" class="imx-empty">
                                   <span>Click "Add" to add addvanced filter options</span>
                                 </div>
                               }
@@ -262,6 +288,7 @@
           @if (queryParams.more) {
             @if (!isLoadingStixNext) {
               <button
+                id="taxii-query-next-page-top-btn"
                 type="button"
                 class="btn btn-outline-secondary tertiary"
                 (click)="getNextObjects()"
@@ -285,15 +312,16 @@
         [ngClass]="{ 'pt-0': objectsQueryResults && objectsQueryResults.length > 0 }"
       >
         @if (!objectsQueryResults || objectsQueryResults.length == 0) {
-          <div class="imx-empty">
+          <div id="taxii-query-results-empty" class="imx-empty">
             No objects were returned by the TAXII server. Check your parameters and try again
           </div>
         } @else {
-          <table class="table">
+          <table id="taxii-query-results-table" class="table">
             <thead>
               <tr>
                 <th class="cursor-pointer" scope="col">
                   <input
+                    id="taxii-query-select-all"
                     type="checkbox"
                     class="select-all checkbox"
                     name="select-all"
@@ -302,7 +330,12 @@
                     (change)="checkAllCheckBox($event)"
                   />
                 </th>
-                <th class="cursor-pointer" scope="col" (click)="sort('id', 'objects')">
+                <th
+                  id="taxii-query-sort-type"
+                  class="cursor-pointer"
+                  scope="col"
+                  (click)="sort('id', 'objects')"
+                >
                   <span>
                     Type
 
@@ -315,6 +348,7 @@
                   </span>
                 </th>
                 <th
+                  id="taxii-query-sort-name"
                   class="cursor-pointer"
                   style="width: 30%"
                   scope="col"
@@ -331,7 +365,12 @@
                     }
                   </span>
                 </th>
-                <th class="cursor-pointer" scope="col" (click)="sort('published', 'objects')">
+                <th
+                  id="taxii-query-sort-published"
+                  class="cursor-pointer"
+                  scope="col"
+                  (click)="sort('published', 'objects')"
+                >
                   Published ({{ localTimezone }})
                   @if (sortKey === "published-des") {
                     <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -340,7 +379,12 @@
                     <fa-icon [icon]="faAngleUp"></fa-icon>
                   }
                 </th>
-                <th class="cursor-pointer" scope="col" (click)="sort('created', 'objects')">
+                <th
+                  id="taxii-query-sort-created"
+                  class="cursor-pointer"
+                  scope="col"
+                  (click)="sort('created', 'objects')"
+                >
                   Created ({{ localTimezone }})
                   @if (sortKey === "created-des") {
                     <fa-icon [icon]="faAngleDown"> </fa-icon>
@@ -349,7 +393,12 @@
                     <fa-icon [icon]="faAngleUp"> </fa-icon>
                   }
                 </th>
-                <th class="cursor-pointer" scope="col" (click)="sort('modified', 'objects')">
+                <th
+                  id="taxii-query-sort-modified"
+                  class="cursor-pointer"
+                  scope="col"
+                  (click)="sort('modified', 'objects')"
+                >
                   Modified ({{ localTimezone }})
                   @if (sortKey === "modified-des") {
                     <fa-icon [icon]="faAngleDown"></fa-icon>
@@ -365,9 +414,14 @@
             </thead>
             <tbody>
               @for (obj of objectsQueryResults; track obj; let i = $index) {
-                <tr class="cursor-pointer stix-object" (click)="openJson(obj, $event)">
+                <tr
+                  id="taxii-query-row-{{ i }}"
+                  class="cursor-pointer stix-object"
+                  (click)="openJson(obj, $event)"
+                >
                   <td class="table-hover" (click)="$event.stopPropagation()">
                     <input
+                      id="taxii-query-row-select-{{ i }}"
                       type="checkbox"
                       class="select-item checkbox"
                       [(ngModel)]="objectsQueryResults[i].checked"
@@ -380,7 +434,7 @@
                       {{ obj.type }}
                     </button>
                   </td>
-                  <td class="table-hover" style="width: 30%">
+                  <td class="table-hover wrap-anywhere" style="width: 30%">
                     {{ stixService.getComponentDisplay(obj) }}
                   </td>
                   <td class="table-hover">
@@ -408,12 +462,13 @@
                   <td class="table-hover">
                     <div class="d-flex">
                       @if (
-                        (!obj.revoked || obj.revoked == false) &&
+                        !obj.revoked &&
                         scoList.indexOf(obj.type) == -1 &&
                         existingCISAIdentity == obj.created_by_ref &&
                         obj.type !== "marking-definition"
                       ) {
                         <button
+                          id="taxii-query-edit-btn-{{ i }}"
                           type="button"
                           class="btn btn-fa btn-outline-secondary me-2"
                           (click)="editObject(obj)"
@@ -422,6 +477,7 @@
                           <fa-icon [icon]="faEdit"></fa-icon>
                         </button>
                         <button
+                          id="taxii-query-revoke-btn-{{ i }}"
                           type="button"
                           class="btn btn-fa btn-outline-warning me-2"
                           (click)="revokeObject(obj)"
@@ -431,6 +487,7 @@
                         </button>
                       }
                       <button
+                        id="taxii-query-add-btn-{{ i }}"
                         type="button"
                         class="btn btn-outline-success"
                         (click)="addObject(obj)"
@@ -452,6 +509,7 @@
     <div class="col query-action-bar d-flex justify-content-end">
       @if (objectsQueryResults && objectsQueryResults.length > 0) {
         <button
+          id="taxii-query-export-btn"
           class="btn btn-outline-secondary tertiary"
           type="button"
           data-bs-toggle="dropdown"
@@ -462,12 +520,25 @@
           Export
         </button>
         <div class="dropdown-menu dropdown-menu-end">
-          <a class="dropdown-item d-flex" (click)="export(objectsQueryResults, 'JSON')"> JSON </a>
-          <a class="dropdown-item" (click)="export(objectsQueryResults, 'CSV')"> CSV </a>
+          <a
+            id="taxii-query-export-json-btn"
+            class="dropdown-item d-flex"
+            (click)="export(objectsQueryResults, 'JSON')"
+          >
+            JSON
+          </a>
+          <a
+            id="taxii-query-export-csv-btn"
+            class="dropdown-item"
+            (click)="export(objectsQueryResults, 'CSV')"
+          >
+            CSV
+          </a>
         </div>
 
         @if (authService.isAdmin()) {
           <button
+            id="taxii-query-delete-btn"
             class="btn btn-outline-secondary tertiary"
             (click)="deleteSelectedObjects()"
             [disabled]="isLoadingStix"
@@ -478,6 +549,7 @@
         }
         @if (selectedObjects.length == 1 && isReportOrGrouping()) {
           <button
+            id="taxii-query-import-btn"
             type="button"
             class="btn btn-outline-success tertiary"
             (click)="importBundle()"
@@ -488,6 +560,7 @@
         }
         @if (selectedObjects.length == 2) {
           <button
+            id="taxii-query-create-relationship-btn"
             class="btn btn-outline-primary tertiary"
             (click)="createRelationship()"
             style="width: fit-content"
@@ -499,6 +572,7 @@
         @if (queryParams.more) {
           @if (!isLoadingStixNext) {
             <button
+              id="taxii-query-next-page-btn"
               type="button"
               class="btn btn-outline-secondary tertiary"
               (click)="getNextObjects()"
@@ -518,6 +592,7 @@
       }
 
       <button
+        id="taxii-query-scroll-up-btn"
         type="button"
         class="btn btn-outline-secondary no-border tertiary"
         (click)="scrollUp()"

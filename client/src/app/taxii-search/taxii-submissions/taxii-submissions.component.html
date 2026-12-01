@@ -1,5 +1,5 @@
 @if (isLoading) {
-  <div class="container-fluid h-100 p-3">
+  <div id="taxii-submissions-loading" class="container-fluid h-100 p-3">
     <div class="d-flex flex-column align-items-center justify-content-center h-100">
       <div
         class="spinner-border text-primary mb-3"
@@ -10,13 +10,17 @@
     </div>
   </div>
 } @else {
-  <div class="container-fluid h-100">
+  <div id="taxii-submissions" class="container-fluid h-100">
     <div class="row pb-4 filter-border">
       <div class="col">
         <div class="row mt-3">
           <div class="col">
             <div class="d-flex justify-content-between">
-              <div class="d-flex align-items-center" (click)="back()">
+              <div
+                id="taxii-submissions-back-btn"
+                class="d-flex align-items-center"
+                (click)="back()"
+              >
                 <span class="imx-item-secondary cursor-pointer tertiary hover-text">
                   <fa-icon class="me-1" style="font-size: 0.7rem" [icon]="faArrowLeft"></fa-icon>
                   Back
@@ -50,6 +54,7 @@
             <div class="d-flex align-items-center">
               <div class="imx-item-secondary tertiary no-overflow">Submission ID</div>
               <input
+                id="taxii-submissions-id-input"
                 type="text"
                 class="form-control input-sm tertiary ms-2"
                 [(ngModel)]="statusId"
@@ -59,6 +64,7 @@
           <div class="col d-flex justify-content-end">
             <div class="d-flex align-items-center">
               <button
+                id="taxii-submissions-search-btn"
                 class="btn btn-custom-width btn-outline-primary tertiary"
                 [disabled]="isSearching || !statusId"
                 (click)="getStatus()"
@@ -83,6 +89,7 @@
             <div class="d-flex">
               @if (currentStatusPage > 1) {
                 <button
+                  id="taxii-submissions-prev-btn"
                   type="button"
                   class="btn btn-outline-secondary tertiary me-2"
                   (click)="nextPage('left')"
@@ -93,6 +100,7 @@
               }
               @if (currentStatusPage < totalStatusPages) {
                 <button
+                  id="taxii-submissions-next-btn"
                   type="button"
                   class="btn btn-outline-secondary tertiary"
                   (click)="nextPage('right')"
@@ -109,12 +117,17 @@
           [ngClass]="{ 'pt-0': statusTable && statusTable.length > 0 }"
         >
           @if (!statusTable || statusTable.length == 0) {
-            <div class="imx-empty">No submissions</div>
+            <div id="taxii-submissions-empty" class="imx-empty">No submissions</div>
           } @else {
-            <table class="table">
+            <table id="taxii-submissions-table" class="table">
               <thead>
                 <tr>
-                  <th class="cursor-pointer" scope="col" (click)="sort('status', 'status')">
+                  <th
+                    id="taxii-submissions-sort-status"
+                    class="cursor-pointer"
+                    scope="col"
+                    (click)="sort('status', 'status')"
+                  >
                     Status
                     @if (sortKey === "status-des") {
                       <fa-icon [icon]="faAngleDown"> </fa-icon>
@@ -124,6 +137,7 @@
                     }
                   </th>
                   <th
+                    id="taxii-submissions-sort-name"
                     class="cursor-pointer"
                     scope="col"
                     style="width: 45%"
@@ -138,6 +152,7 @@
                     }
                   </th>
                   <th
+                    id="taxii-submissions-sort-root-collection"
                     class="cursor-pointer"
                     scope="col"
                     (click)="sort('root_collection', 'status')"
@@ -150,7 +165,12 @@
                       <fa-icon [icon]="faAngleUp"> </fa-icon>
                     }
                   </th>
-                  <th class="cursor-pointer" scope="col" (click)="sort('user', 'status')">
+                  <th
+                    id="taxii-submissions-sort-user"
+                    class="cursor-pointer"
+                    scope="col"
+                    (click)="sort('user', 'status')"
+                  >
                     User
                     @if (sortKey === "user-des") {
                       <fa-icon [icon]="faAngleDown"> </fa-icon>
@@ -160,6 +180,7 @@
                     }
                   </th>
                   <th
+                    id="taxii-submissions-sort-timestamp"
                     class="cursor-pointer"
                     scope="col"
                     (click)="sort('request_timestamp', 'status')"
@@ -176,9 +197,9 @@
               </thead>
               <tbody>
                 @for (obj of statusTable; track obj; let i = $index) {
-                  <tr class="cursor-pointer stix-object">
+                  <tr id="taxii-submissions-row-{{ i }}" class="cursor-pointer stix-object">
                     <td class="table-hover" (click)="openSubmission(obj)">
-                      <span class="imx-type-badge text-nowrap">
+                      <span class="imx-type-badge status-badge">
                         @if (obj.res.status == "complete") {
                           <fa-icon [icon]="faCheck" class="color-green"></fa-icon>
                         }
@@ -191,7 +212,7 @@
                         {{ obj.res.status }}
                       </span>
                     </td>
-                    <td class="table-hover" (click)="openSubmission(obj)">
+                    <td class="table-hover wrap-anywhere" (click)="openSubmission(obj)">
                       {{ obj.docName ? obj.docName : obj.res.id }}
                     </td>
                     <td class="table-hover" (click)="openSubmission(obj)">

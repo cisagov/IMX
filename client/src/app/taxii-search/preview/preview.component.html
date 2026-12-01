@@ -6,14 +6,14 @@
     <span id="object-type" class="card-title">
       {{ getObjectType() }}
     </span>
-    <button type="button" class="btn-close" (click)="close()">
+    <button id="taxii-preview-close-btn" type="button" class="btn-close" (click)="close()">
       <span aria-hidden="true"></span>
     </button>
   </div>
 
   <div id="json-view" class="modal-body d-flex justify-content-center">
     @if (isLoading) {
-      <div class="loading">
+      <div id="taxii-preview-loading" class="loading">
         <div
           class="d-flex flex-column align-items-center justify-content-center"
           style="min-height: 500px"

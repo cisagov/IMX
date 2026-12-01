@@ -6,11 +6,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from controllers.documents import MAX_EXTRACTED_CHARS, DocumentExtractionError, extract_document_text
+from controllers.documents import DocumentExtractionError, extract_document_text
 from controllers.extraction import identify_stix
 from startup.env import Settings, get_settings
 
 router = APIRouter()
+
+# Matches the client's 10 MB upload chunk size
+MAX_TEXT_CHARS = 10_485_760
 
 
 @router.post("/identify-stix")
@@ -25,7 +28,7 @@ async def identify_text(request: Request) -> dict:
         raise HTTPException(400, "Request body invalid") from exc
     if not isinstance(source, dict) or not isinstance(source.get("text"), str):
         raise HTTPException(400, "Body must be a JSON object containing a string 'text'")
-    if len(source["text"]) > MAX_EXTRACTED_CHARS:
+    if len(source["text"]) > MAX_TEXT_CHARS:
         raise HTTPException(413, "Text exceeds the extraction character limit")
     return {"objects": await run_in_threadpool(identify_stix, source["text"])}
 

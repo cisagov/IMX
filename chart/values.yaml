@@ -199,7 +199,8 @@ server:
   max:
     requestSize: 10485760
     jsonSize: 1048576
-    uploadSize: 20971520
+    uploadSize: 52428800
+    textSize: 262144000
   healthcheck:
     enabled: true
     email: false

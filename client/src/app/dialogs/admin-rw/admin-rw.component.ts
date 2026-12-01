@@ -1,17 +1,11 @@
-import { AdminCollection, CollectionRoles, inputValue } from "../../types/admin";
+import { AdminCollection, CollectionRoles } from "../../types/admin";
+import { inputValue } from "../../shared/utils/admin.utils";
 import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
-import {
-  faTrash,
-  faTrashAlt,
-  faPlus,
-  faBan,
-  faInfoCircle,
-} from "@fortawesome/free-solid-svg-icons";
-import { StixService } from "@app/stix-service.service";
-import { EnvService } from "@app/env-service/env.service";
+import { faTrash, faPlus, faBan, faInfoCircle } from "@fortawesome/free-solid-svg-icons";
+import { AdminService } from "../../admin-service/admin.service";
 
+/** Dialog for assigning a collection to an API root and editing its readers and writers. */
 @Component({
   selector: "app-admin-rw",
   templateUrl: "./admin-rw.component.html",
@@ -26,55 +20,44 @@ export class AdminRwComponent implements OnInit {
   @Input() public collectionsForAllApiRoots: AdminCollection[] = [];
   @Input() public collectionsExisting: AdminCollection[] = [];
 
-  cId: string = "";
-  readers: string[] = [];
-  writers: string[] = [];
+  protected readonly faPlus = faPlus;
+  protected readonly faTrash = faTrash;
+  protected readonly faBan = faBan;
+  protected readonly faInfoCircle = faInfoCircle;
 
-  faPlus = faPlus;
-  faTrash = faTrash;
-  faTrashAlt = faTrashAlt;
-  faBan = faBan;
-  faInfoCircle = faInfoCircle;
+  protected useExistingCollection: boolean = false;
+  protected existingRoles: string[] = [];
 
-  rwCidTemp: string = "";
-  useExistingCollection: boolean = false;
-
-  existingRoles: string[] = [];
-
-  httpHeaders = new HttpHeaders();
+  private rwCidTemp: string = "";
 
   constructor(
-    private readonly httpClient: HttpClient,
-    public activeModal: NgbActiveModal,
-    public stixService: StixService,
-    private readonly envService: EnvService,
-  ) {
-    this.readers = [];
-    this.writers = [];
-  }
+    private readonly activeModal: NgbActiveModal,
+    private readonly adminService: AdminService,
+  ) {}
 
-  ngOnInit(): void {
+  /** Initializes the dialog and loads the available roles. */
+  public ngOnInit(): void {
     this.rwCidTemp = this.rw.cId;
     this.useExistingCollection = false;
 
     this.rw.readers ??= [];
     this.rw.writers ??= [];
 
-    this.httpHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", `application/taxii+json;version=2.1`);
-
-    this.httpClient
-      .get<any>(this.stixService.getBaseURLs().baseAdminURL + "roles", {
-        headers: this.httpHeaders,
-        observe: "response",
+    this.adminService
+      .getAllRoles()
+      .then((roles) => {
+        this.existingRoles = roles ?? [];
       })
-      .subscribe((resp) => {
-        this.existingRoles = resp.body;
+      .catch((err: unknown) => {
+        console.error("Failed to retrieve roles", err);
       });
   }
 
-  collectionsList() {
+  /**
+   * Gets the existing collections that can be assigned to the API root.
+   * @returns The collections that are not assigned to the API root.
+   */
+  protected collectionsList() {
     const collections: AdminCollection[] = [];
 
     this.collectionsForAllApiRoots.forEach((c) => {
@@ -86,34 +69,59 @@ export class AdminRwComponent implements OnInit {
     return collections;
   }
 
-  setCollectionMode(useExisting: boolean) {
+  /**
+   * Switches between creating a collection and selecting an existing one.
+   * @param useExisting True to select an existing collection, false to create one.
+   */
+  protected setCollectionMode(useExisting: boolean) {
     this.useExistingCollection = useExisting;
     this.collectionTitle = "";
     this.rw.cId = this.rwCidTemp;
   }
 
-  collectionTitleChange(event: Event) {
+  /**
+   * Updates the collection id to match the entered collection title.
+   * @param event Input event of the title field.
+   */
+  protected collectionTitleChange(event: Event) {
     const collection = this.collectionsForAllApiRoots.find((c) => c.title === inputValue(event));
 
     this.rw.cId = collection ? collection.id : this.rwCidTemp;
   }
 
-  close() {
+  /** Closes the dialog without saving. */
+  protected close() {
     const data = {
       type: "cancel",
     };
     this.activeModal.close(data);
   }
 
-  selectedRoles(type: string): string[] {
+  /**
+   * Gets the roles selected as readers or writers.
+   * @param type Role list to use: `reader` or `writer`.
+   * @returns The selected roles.
+   */
+  protected selectedRoles(type: string): string[] {
     return (type === "reader" ? this.rw?.readers : this.rw?.writers) ?? [];
   }
 
-  isSelected(role: string, type: string) {
+  /**
+   * Checks whether a role is selected as a reader or writer.
+   * @param role Role to check.
+   * @param type Role list to use: `reader` or `writer`.
+   * @returns True when the role is selected.
+   */
+  protected isSelected(role: string, type: string) {
     return this.selectedRoles(type).includes(role);
   }
 
-  toggleRole(role: string, type: string) {
+  /**
+   * Toggles the selection of a role as a reader or writer.
+   * @param role Role to select or deselect.
+   * @param type Role list to use: `reader` or `writer`.
+   */
+  protected toggleRole(role: string, type: string) {
     const roles = this.selectedRoles(type);
     const index = roles.indexOf(role);
 
@@ -124,17 +132,31 @@ export class AdminRwComponent implements OnInit {
     }
   }
 
-  removeRole(i: number, type: string) {
+  /**
+   * Removes a role from the readers or writers.
+   * @param i Position of the role to remove.
+   * @param type Role list to use: `reader` or `writer`.
+   */
+  protected removeRole(i: number, type: string) {
     this.selectedRoles(type).splice(i, 1);
   }
 
-  allSelected(type: string) {
+  /**
+   * Checks whether all roles are selected as readers or writers.
+   * @param type Role list to use: `reader` or `writer`.
+   * @returns True when every role is selected.
+   */
+  protected allSelected(type: string) {
     return (
       this.existingRoles.length > 0 && this.existingRoles.every((r) => this.isSelected(r, type))
     );
   }
 
-  toggleSelectAll(type: string) {
+  /**
+   * Selects all roles as readers or writers, or deselects them when all are selected.
+   * @param type Role list to use: `reader` or `writer`.
+   */
+  protected toggleSelectAll(type: string) {
     const roles = this.selectedRoles(type);
 
     if (this.allSelected(type)) {
@@ -144,12 +166,18 @@ export class AdminRwComponent implements OnInit {
     }
   }
 
-  toggleLabel(type: string) {
+  /**
+   * Gets the label of the role dropdown.
+   * @param type Role list to use: `reader` or `writer`.
+   * @returns The number of selected roles, or a prompt when none is selected.
+   */
+  protected toggleLabel(type: string) {
     const count = this.selectedRoles(type).length;
     return count ? `${count} selected` : "Select groups...";
   }
 
-  add() {
+  /** Closes the dialog with the readers and writers of the collection. */
+  protected add() {
     let data = {};
 
     if (this.newRW) {
@@ -168,11 +196,20 @@ export class AdminRwComponent implements OnInit {
     this.activeModal.close(data);
   }
 
-  addButtonText() {
+  /**
+   * Gets the label of the confirm button.
+   * @returns `Add` when a collection is being assigned, `Update` otherwise.
+   */
+  protected addButtonText() {
     return this.newRW ? "Add" : "Update";
   }
 
-  disableRW(type: string) {
+  /**
+   * Checks whether selecting readers or writers is disabled.
+   * @param type Role list to use: `reader` or `writer`.
+   * @returns True when the collection does not allow the access.
+   */
+  protected disableRW(type: string) {
     const thisCollection = this.collectionsExisting.find((c) => c.id === this.rw.cId);
 
     if (thisCollection && !thisCollection.can_read && type === "reader") {

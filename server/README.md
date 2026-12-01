@@ -41,9 +41,13 @@ JSON content type and return 415 for other types. Errors retain the API envelope
 with `error`, `status_code`, `message`, and `request_id`.
 
 `MAX_JSON_SIZE` applies to JSON and structured JSON media types, such as
-`application/stix+json`. `MAX_UPLOAD_SIZE` applies to multipart bodies, including
+`application/stix+json`, except on `POST /identify-stix` and `POST /identify-stix-vt`,
+which use `MAX_IDENTIFY_JSON_SIZE` because the client uploads large text files to
+them in chunks. `MAX_UPLOAD_SIZE` applies to multipart bodies, including
 their form overhead; URL-encoded forms use `MAX_REQUEST_SIZE`. Oversized requests
 return 413, including streamed bodies without a Content-Length header.
+`MAX_TEXT_UPLOAD_SIZE` caps the total size of a text file the client will upload
+in chunks; the client reads it and `MAX_UPLOAD_SIZE` from `GET /config`.
 
 `POST /bundles` stores bundles, and TAXII publication saves submissions and
 updates their status. `PUT /bundles` and `DELETE /bundles` acknowledge requests

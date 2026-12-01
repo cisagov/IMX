@@ -1,6 +1,6 @@
-<div class="body">
+<div id="taxii-search" class="body">
   @if (taxiiService.loading) {
-    <div class="container-fluid h-100 p-3">
+    <div id="taxii-search-loading" class="container-fluid h-100 p-3">
       <div class="d-flex flex-column align-items-center justify-content-center h-100">
         <div
           class="spinner-border text-primary mb-3"
@@ -12,19 +12,19 @@
     </div>
   } @else {
     <div class="ms-4 me-4">
-      @if (!taxiiService.selectedCollectionTitle && !globalSearch && !statusPage) {
+      @if (view === "info") {
         <app-taxii-info
           [globalSearch]="globalSearch"
           (selectCollection)="selectCollection($event)"
           (selectGlobalSearch)="selectGlobalSearch($event)"
           (selectStatus)="selectStatus($event)"
         ></app-taxii-info>
-      } @else if (statusPage) {
+      } @else if (view === "status") {
         <app-taxii-submissions
           [statusPage]="statusPage"
           (selectStatus)="selectStatus($event)"
         ></app-taxii-submissions>
-      } @else if (taxiiService.selectedCollectionTitle || globalSearch) {
+      } @else {
         <app-taxii-query
           [globalSearch]="globalSearch"
           (selectGlobalSearch)="selectGlobalSearch($event)"
