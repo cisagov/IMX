@@ -1,6 +1,6 @@
 secrets:
   # Operations supplies imx-secrets and imx-config separately by default.
-  create: "false"
+  create: false
   a1Password: ""
   basicPassword: ""
   elasticPassword: ""
