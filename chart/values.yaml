@@ -128,7 +128,7 @@ server:
   auth: ""
   cmaUser: ""
   cmaRequired: []
-  database: elasticsearch
+  database: opensearch
   env: "local"
   image: ""
   imagePullPolicy: Always
@@ -136,7 +136,7 @@ server:
   keycloakRealm: ""
   keycloakUrl: ""
   kibanaEnabled: "false"
-  logger: elasticsearch
+  logger: opensearch
   name: imx-server
   nodeEnv: "local"
   oidcUrl: ""

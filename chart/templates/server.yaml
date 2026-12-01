@@ -25,6 +25,41 @@ spec:
         - name: uploads
           emptyDir:
             sizeLimit: 512Mi
+      initContainers:
+        - name: wait-for-database
+          securityContext:
+            {{- toYaml .Values.server.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.server.resources | nindent 12 }}
+          image: "{{ .Values.server.image }}:{{ .Values.server.tag }}"
+          imagePullPolicy: "{{ .Values.server.imagePullPolicy }}"
+          command:
+            - node
+            - -e
+            - |
+              const url = process.env.DB_URL;
+              if (!url) process.exit(0);
+              const lib = require(url.startsWith("https") ? "node:https" : "node:http");
+              const check = () => {
+                const retry = () => setTimeout(check, 3000);
+                const req = lib.get(url, { rejectUnauthorized: false, timeout: 5000 }, (res) => {
+                  res.resume();
+                  if (res.statusCode < 500) process.exit(0);
+                  retry();
+                });
+                req.on("timeout", () => req.destroy());
+                req.on("error", retry);
+              };
+              check();
+          env:
+            {{- if eq .Values.server.database "elasticsearch" }}
+            - name: DB_URL
+              value: {{ .Values.elastic.url | quote }}
+            {{- end }}
+            {{- if ne .Values.server.database "elasticsearch" }}
+            - name: DB_URL
+              value: {{ .Values.opensearch.url | quote }}
+            {{- end }}
       containers:
         - name: {{ .Values.server.name }}
           securityContext:
