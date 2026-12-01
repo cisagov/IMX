@@ -527,9 +527,16 @@ export class StixService implements OnInit {
 
       //Fetch marking objects from TAXII
       this.envService
-        .wait("taxiiServer")
+        .wait("taxii_servers")
         .then((_resolve) => {
-          this.getMarkingDefinition().subscribe(
+          const markingDefinitionRequest = this.getMarkingDefinition();
+          if (!markingDefinitionRequest) {
+            localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
+            localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
+            return res(this.markingDefinition);
+          }
+
+          markingDefinitionRequest.subscribe(
             (data: any) => {
               if (data?.body?.founds?.length > 0) {
                 data.body.founds.forEach((marking: { object: StixObject }) => {
@@ -711,8 +718,17 @@ export class StixService implements OnInit {
    * Request TAXII Server globally for all Marking Definition objects
    * @returns Observable HTTP Request
    */
-  getMarkingDefinition() {
-    let httpHeaders = new HttpHeaders()
+  getMarkingDefinition(): Observable<any> | null {
+    const configuredUrl = this.envService.getConfigObj("taxiiServer", "url");
+    const serverUrl = typeof configuredUrl === "string" ? configuredUrl.trim() : "";
+
+    // Skip the request when the TAXII server URL is not configured
+    if (!serverUrl || serverUrl === "undefined" || serverUrl === "null") {
+      return null;
+    }
+
+    const baseUrl = serverUrl.endsWith("/") ? serverUrl : `${serverUrl}/`;
+    const httpHeaders = new HttpHeaders()
       .set("Accept", "application/json")
       .set("Content-Type", "application/json")
       .set(
@@ -720,15 +736,11 @@ export class StixService implements OnInit {
         `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
       );
 
-    let url = `${this.envService.getConfigObj("taxiiServer", "url")}ext/v1.0/search/`;
-
     return this.taxiiHttpReq(
       "post",
-      url,
+      `${baseUrl}ext/v1.0/search/`,
       { headers: httpHeaders, observe: "response" },
-      {
-        query: "type.keyword:marking-definition",
-      },
+      { query: "type.keyword:marking-definition" },
     );
   }
 

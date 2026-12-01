@@ -102,7 +102,7 @@ export class ReportAssessmentComponent implements OnInit, OnDestroy {
         tempReport["external_references"] = this.stixService.externalReferences;
       }
       tempReport["id"] =
-        this.reportId !== "" ? this.reportId : this.getStixId(tempReport, "report");
+      this.reportId !== "" ? this.reportId : this.getStixId(tempReport, "report");
       if (this.guidedService.currentCartIndex === null) {
         for (let field in tempReport) {
           this.guidedService.currentReport[field] = tempReport[field];
@@ -112,7 +112,7 @@ export class ReportAssessmentComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (this.guidedService.currentCartIndex === null) this.guidedService.addCartToBundle();
+    if (this.guidedService.currentCartIndex === null) await this.guidedService.addCartToBundle();
   }
 
   getStixId(object: GuidedObjectDraft, typeName: string) {

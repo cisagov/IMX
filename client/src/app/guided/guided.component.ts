@@ -1069,7 +1069,7 @@ export class GuidedComponent implements OnInit {
     this.goForward();
   }
 
-  goForward() {
+  async goForward() {
     if (
       this.showCartButtons() &&
       this.formIsReadyToAdd &&
@@ -1152,7 +1152,7 @@ export class GuidedComponent implements OnInit {
         break;
       }
       case "report-assessment": {
-        this.reportAssessment.addComponents();
+        await this.reportAssessment.addComponents();
         this.menuSelection = "build-review";
         break;
       }
@@ -1314,9 +1314,12 @@ export class GuidedComponent implements OnInit {
       }
       case "build-review": {
         this.getUnassignedObjects();
-
+        this.publishType = "";
+        this.activePublishTab = "Automatic";
         if (this.unassignedObjMarkingRefObjs.length > 0) {
           this.menuSelection = "tlp-type";
+          this.selectedTlpOption = null;
+          this.mostStrictTlpOption = null;
           this.autoSetTLP();
         } else {
           this.menuSelection = "publish-type-1";
@@ -1507,7 +1510,8 @@ export class GuidedComponent implements OnInit {
         return false;
       }
       case "tlp-type": {
-        return false;
+        // return false;
+        return !this.selectedTlpOption;
       }
       case "indicator-type-1": {
         return !this.indicatorSelection;
@@ -1550,7 +1554,8 @@ export class GuidedComponent implements OnInit {
         return false;
       }
       case "publish-type-1": {
-        return true;
+        // return true;
+        return !this.publishType;
       }
       case "publish-type-2": {
         return !this.selectedRootAndCollection();
@@ -1678,7 +1683,10 @@ export class GuidedComponent implements OnInit {
     const tlpSelected = this.checkSelectedTLP(tlp);
     if (tlpSelected) {
       this.onPageMsgs = [];
-      this.objectMarking.deleteOmr(tlpSelected, this.menuSelection === "tlp-type");
+      if(this.selectedTlpOption) {
+        this.objectMarking.deleteOmr(this.selectedTlpOption.value, this.menuSelection === "tlp-type");
+      }
+      this.selectedTlpOption = null;
     } else {
       const strictIndex =
         this.mostStrictTlpOption === null
@@ -2054,7 +2062,7 @@ export class GuidedComponent implements OnInit {
   }
 
   selectedRootAndCollection() {
-    return "";
+    return Boolean(this.taxiiService.selectedApiRoot && this.taxiiService.selectedCollection?.id);
   }
 
   checkRootAndCollectionSelected() {
@@ -2746,7 +2754,10 @@ export class GuidedComponent implements OnInit {
     setTimeout(() => {
       this.countTLP();
       this.mostStrictTlpOption = this.objectMarking.tlp_options[mostStrictIndex];
-      this.selectTLP(this.objectMarking.tlp_options[mostStrictIndex].key);
+      const defaultTlp = this.objectMarking.tlp_options[mostStrictIndex];
+      if (this.selectedTlpOption?.value !== defaultTlp.value) {
+        this.selectTLP(defaultTlp.key);
+      }
     }, 800);
   }
 
@@ -3013,5 +3024,15 @@ export class GuidedComponent implements OnInit {
 
   onMenuExpandedChange(expanded: boolean) {
     this.isMenuExpanded = expanded;
+  }
+
+  selectPublishTab(tab: "Automatic" | "Manual"): void {
+    if (this.activePublishTab === tab) return;
+
+    this.activePublishTab = tab;
+    this.publishType = "";
+    this.guidedBundle.selectedCollection = null;
+    this.coll = null;
+    this.taxiiService.resetSelections();
   }
 }
