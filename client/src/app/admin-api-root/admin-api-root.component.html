@@ -1,6 +1,6 @@
-<div class="body">
+<div id="api-root-editor" class="body">
   @if (!editingFragment) {
-    <div class="item-title">
+    <div id="api-root-fragment" class="item-title">
       {{ fragment }}
     </div>
   }
@@ -35,6 +35,7 @@
     <label class="item-label">
       <div class="item-label-title">Title</div>
       <input
+        id="api-root-title-input"
         type="text"
         class="form-control item-label-input input-sm"
         [(ngModel)]="apiRoot.title"
@@ -55,11 +56,13 @@
       <div class="item-label-title">Versions</div>
       <div class="d-flex">
         <input
+          id="api-root-version-input"
           type="text"
           class="form-control item-label-input input-sm"
           [(ngModel)]="newVersion"
         />
         <button
+          id="api-root-version-add-btn"
           type="button"
           class="btn btn-fa-sm btn-primary ms-2"
           title="Click to add"
@@ -74,9 +77,10 @@
     <div class="item-label-title"></div>
     <div class="item-list-wrapper">
       @for (version of apiRoot.versions; track version; let i = $index) {
-        <div class="media-list-item-wrapper">
+        <div id="api-root-version-{{ i }}" class="media-list-item-wrapper">
           <div class="media-list-item-type">{{ version }}</div>
           <fa-icon
+            id="api-root-version-remove-btn-{{ i }}"
             class="btn btn-fa-sm btn-danger action-button fa-trash"
             [icon]="faTrash"
             (click)="removeVersion(i)"
@@ -89,7 +93,12 @@
     <div class="left-col">
       <div class="item-label-title me-3">Collections</div>
       <div class="d-flex">
-        <button type="button" class="btn btn-sm btn-primary" (click)="upsertRW()">
+        <button
+          id="api-root-collection-add-btn"
+          type="button"
+          class="btn btn-sm btn-primary"
+          (click)="upsertRW()"
+        >
           <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
           Add Collection
         </button>
@@ -98,7 +107,10 @@
 
     <div class="item-list-wrapper">
       @for (rw of rws; track rw; let i = $index) {
-        <div class="d-flex justify-content-between rw-wrapper mt-2">
+        <div
+          id="api-root-collection-{{ i }}"
+          class="d-flex justify-content-between rw-wrapper mt-2"
+        >
           <div class="d-flex flex-column">
             @if (rw?.cId) {
               <div>
@@ -124,12 +136,14 @@
           </div>
           <div class="d-flex align-items-center">
             <fa-icon
+              id="api-root-collection-edit-btn-{{ i }}"
               class="btn btn-fa-sm btn-warning me-1"
               (click)="upsertRW(rw)"
               [icon]="faList"
               title="Click to edit."
             ></fa-icon>
             <fa-icon
+              id="api-root-collection-remove-btn-{{ i }}"
               class="btn btn-fa-sm btn-danger ms-2 me-1 fa-trash"
               (click)="removeRW(i)"
               [icon]="faTrash"
@@ -143,6 +157,7 @@
     <label class="item-label">
       <div class="item-label-title">Description</div>
       <textarea
+        id="api-root-description-input"
         rows="5"
         class="form-control"
         title="The base URL of the API Root"
@@ -160,6 +175,7 @@
             <div class="d-flex flex-column">
               <label class="d-flex align-items-center mt-3">
                 <input
+                  id="check-{{ i }}"
                   type="checkbox"
                   name="lenient-{{ i }}"
                   class="input-cb"
@@ -203,6 +219,7 @@
           }
           <label class="d-flex align-items-center mt-3">
             <input
+              id="check-sco"
               type="checkbox"
               name="lenient-sco"
               class="input-cb"
@@ -235,6 +252,7 @@
             <div class="d-flex flex-column">
               <label class="d-flex align-items-center mt-3">
                 <input
+                  id="check-{{ j + 5 }}"
                   type="checkbox"
                   name="lenient-{{ j }}"
                   class="input-cb"
@@ -292,11 +310,17 @@
   </div>
 
   <div class="item-action">
-    <button type="button" class="btn btn-sm btn-secondary me-3" (click)="backToMain()">
+    <button
+      id="api-root-cancel-btn"
+      type="button"
+      class="btn btn-sm btn-secondary me-3"
+      (click)="backToMain()"
+    >
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
     <button
+      id="api-root-save-btn"
       type="button"
       class="btn btn-sm btn-success"
       (click)="backToMain('save')"
@@ -314,7 +338,7 @@
   </div>
 
   @if (errorMessages.length > 0) {
-    <div class="row error-message">
+    <div id="api-root-error-messages" class="row error-message">
       <div class="col">
         <div class="d-flex justify-content-center flex-column">
           @for (err of errorMessages; track err) {

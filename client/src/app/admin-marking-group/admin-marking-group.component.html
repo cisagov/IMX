@@ -1,6 +1,6 @@
-<div class="d-flex flex-column mt-3">
+<div id="marking-groups-page" class="d-flex flex-column mt-3">
   @if (page == 1) {
-    <div class="row dashboard-card">
+    <div class="row admin-card">
       <div class="col d-flex flex-column ps-4 pe-4">
         <div class="pt-3 pb-3 card-title no-title-border">
           <div class="row">
@@ -13,14 +13,14 @@
             </div>
             @if (!enabled) {
               <div class="col-12 d-flex justify-content-center mt-3 text-center">
-                <span class="main-text">
+                <span id="marking-group-destination-message" class="main-text">
                   API Root and Collection has not been set yet. Please assign API Root and
                   Collection to publish all future CUI objects to.
                 </span>
               </div>
             } @else {
               <div class="col-12 d-flex justify-content-center mt-3 text-center">
-                <span class="main-text">
+                <span id="marking-group-destination-message" class="main-text">
                   All published CUI Marking Definition objects will also be published to the
                   following API Root and Collection.
                 </span>
@@ -87,6 +87,7 @@
               <div class="row mt-5">
                 <div class="col d-flex justify-content-center">
                   <button
+                    id="marking-group-destination-save-btn"
                     (click)="setApiCollectionDestination()"
                     [disabled]="!api || !collection || loading"
                     class="btn btn-lg btn-outline-secondary component-button text"
@@ -106,13 +107,14 @@
     </div>
 
     @if (enabled) {
-      <div class="row dashboard-card">
+      <div class="row admin-card">
         <div class="col d-flex flex-column ps-4 pe-4">
           <div class="pt-3 pb-3 card-title title-border">
             <div class="d-flex justify-content-between align-items-center">
               <div>Roles</div>
               <div class="d-flex align-items-center gap-2">
                 <fa-icon
+                  id="marking-group-add-btn"
                   [icon]="faPlus"
                   (click)="nextPage()"
                   class="bundle-icon cursor-pointer"
@@ -123,13 +125,16 @@
 
           @if (groups.length == 0) {
             <div class="d-flex align-items-center mt-3 mb-3 justify-content-center">
-              <span class="main-text"> No Roless Found </span>
+              <span id="marking-group-empty-message" class="main-text"> No Roless Found </span>
             </div>
           } @else {
-            <table class="table justify-self-center table-striped table-hover">
+            <table
+              id="marking-group-table"
+              class="table justify-self-center table-striped table-hover"
+            >
               <tbody>
                 @for (group of groups; track group; let ind = $index) {
-                  <tr>
+                  <tr id="marking-group-row-{{ ind }}">
                     <td class="docname cursor-pointer" (click)="nextPage(true, ind)">
                       {{ group.name }}
                     </td>
@@ -143,14 +148,14 @@
     }
   }
   @if (page == 2) {
-    <div class="row dashboard-card">
+    <div class="row admin-card">
       <div class="col d-flex flex-column ps-4 pe-4">
         <div class="pt-3 pb-3 card-title title-border">
           <div class="d-flex justify-content-between align-items-center">
             @if (editing) {
-              <div>Edit Role {{ editingGroup.name }}</div>
+              <div id="marking-group-editor-title">Edit Role {{ editingGroup.name }}</div>
             } @else {
-              <div>Create New Role</div>
+              <div id="marking-group-editor-title">Create New Role</div>
             }
           </div>
         </div>
@@ -163,7 +168,12 @@
             </div>
             <div class="row">
               <div class="col-6">
-                <input [disabled]="editing" class="form-control" [(ngModel)]="editingGroup.name" />
+                <input
+                  id="marking-group-name-input"
+                  [disabled]="editing"
+                  class="form-control"
+                  [(ngModel)]="editingGroup.name"
+                />
               </div>
             </div>
           </div>
@@ -180,9 +190,10 @@
                 <div class="row mb-2">
                   <div class="col">
                     <div class="outer-box">
-                      <div class="list-group select-box">
+                      <div id="marking-group-available-users" class="list-group select-box">
                         @for (user of unaddedUsers; track user; let ind = $index) {
                           <button
+                            id="marking-group-available-user-{{ ind }}"
                             type="button"
                             [value]="user"
                             (click)="selectUnaddedUser(user)"
@@ -201,6 +212,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-users-add-all-btn"
                       type="button"
                       (click)="addAllUsers()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -212,6 +224,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-users-add-btn"
                       type="button"
                       (click)="addUsers()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -223,6 +236,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-users-remove-all-btn"
                       type="button"
                       (click)="removeAllUsers()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -234,6 +248,7 @@
                 <div class="row">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-users-remove-btn"
                       type="button"
                       (click)="removeUsers()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -247,9 +262,10 @@
                 <div class="row">
                   <div class="col">
                     <div class="outer-box">
-                      <div class="list-group select-box">
+                      <div id="marking-group-added-users" class="list-group select-box">
                         @for (user of editingGroup.users; track user; let ind = $index) {
                           <button
+                            id="marking-group-added-user-{{ ind }}"
                             type="button"
                             [value]="user"
                             (click)="selectAddedUser(user)"
@@ -279,13 +295,14 @@
                 <div class="row">
                   <div class="col">
                     <div class="outer-box">
-                      <div class="list-group select-box">
+                      <div id="marking-group-available-markings" class="list-group select-box">
                         @for (
                           markingDef of unaddedMarkingDefs;
                           track markingDef;
                           let ind = $index
                         ) {
                           <button
+                            id="marking-group-available-marking-{{ ind }}"
                             type="button"
                             [value]="markingDef"
                             (click)="selectUnaddedMarkingDef(markingDef)"
@@ -303,6 +320,7 @@
                   <div class="row mt-2">
                     <div class="col d-flex justify-content-center">
                       <button
+                        id="marking-group-markings-load-more-btn"
                         (click)="getNextMarkingDef()"
                         class="btn btn-lg btn-outline-secondary component-button text"
                       >
@@ -316,6 +334,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-markings-add-all-btn"
                       type="button"
                       (click)="addAllMarkingDefs()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -327,6 +346,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-markings-add-btn"
                       type="button"
                       (click)="addMarkingDefs()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -338,6 +358,7 @@
                 <div class="row mb-3">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-markings-remove-all-btn"
                       type="button"
                       (click)="removeAllMarkingDefs()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -349,6 +370,7 @@
                 <div class="row">
                   <div class="col d-flex justify-content-center">
                     <button
+                      id="marking-group-markings-remove-btn"
                       type="button"
                       (click)="removeMarkingDefs()"
                       class="btn btn-md btn-outline-secondary component-button text list-action-btn"
@@ -362,13 +384,14 @@
                 <div class="row">
                   <div class="col">
                     <div class="outer-box">
-                      <div class="list-group select-box">
+                      <div id="marking-group-added-markings" class="list-group select-box">
                         @for (
                           markingDef of editingGroup.markings;
                           track markingDef;
                           let ind = $index
                         ) {
                           <button
+                            id="marking-group-added-marking-{{ ind }}"
                             type="button"
                             [value]="markingDef"
                             (click)="selectAddedMarkingDef(markingDef)"
@@ -389,6 +412,7 @@
         <div class="row mt-4">
           <div class="col d-flex justify-content-between align-items-center">
             <button
+              id="marking-group-previous-btn"
               (click)="prevPage()"
               class="btn btn-lg btn-outline-secondary component-button text"
             >
@@ -397,6 +421,7 @@
             <div>
               @if (editing) {
                 <button
+                  id="marking-group-delete-btn"
                   class="btn btn-lg btn-outline-danger component-button text me-3"
                   (click)="deleteGroup()"
                 >
@@ -404,6 +429,7 @@
                 </button>
               }
               <button
+                id="marking-group-save-btn"
                 [disabled]="!enableSave()"
                 (click)="saveGroup()"
                 class="btn btn-lg btn-outline-secondary component-button text"

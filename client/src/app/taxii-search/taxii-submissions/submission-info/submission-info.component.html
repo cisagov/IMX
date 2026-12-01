@@ -4,11 +4,13 @@
     style="align-items: start"
   >
     <div>
-      <span id="object-type" class="card-title">
+      <span id="submission-info-title" class="card-title">
         {{ search ? "Submission Status" : `Submission Status: ${documentName}` }}
       </span>
-      <span class="imx-item-secondary tertiary">{{ status.id }}</span>
-      <span class="imx-item-secondary tertiary">{{ status.request_timestamp }}</span>
+      <span id="submission-info-id" class="imx-item-secondary tertiary">{{ status.id }}</span>
+      <span id="submission-info-timestamp" class="imx-item-secondary tertiary">{{
+        status.request_timestamp
+      }}</span>
     </div>
   </div>
 
@@ -23,7 +25,7 @@
             <div class="col-8">
               <div class="d-flex flex-column justify-content-center align-items-center">
                 <div class="card-label mb-1">Pending Objects</div>
-                <div class="card-title">
+                <div id="submission-info-pending-count" class="card-title">
                   {{ status.pending_count }}
                 </div>
               </div>
@@ -38,7 +40,7 @@
             <div class="col-8">
               <div class="d-flex flex-column justify-content-center align-items-center">
                 <div class="card-label mb-1">Published Objects</div>
-                <div class="card-title">
+                <div id="submission-info-published-count" class="card-title">
                   {{ status.success_count }}
                 </div>
               </div>
@@ -53,7 +55,7 @@
             <div class="col-8">
               <div class="d-flex flex-column justify-content-center align-items-center">
                 <div class="card-label mb-1">Failed Objects</div>
-                <div class="card-title">
+                <div id="submission-info-failed-count" class="card-title">
                   {{ status.failure_count }}
                 </div>
               </div>
@@ -64,7 +66,11 @@
 
       @if (success.length > 0) {
         <div class="row imx-card mt-3">
-          <div class="imx-card-header cursor-pointer" (click)="toggleShow('success')">
+          <div
+            id="submission-info-published-toggle"
+            class="imx-card-header cursor-pointer"
+            (click)="toggleShow('success')"
+          >
             <div class="d-flex justify-content-between w-100">
               <span class="imx-card-title">Published Objects</span>
               <span class="imx-item-secondary">{{ success.length }}</span>
@@ -73,10 +79,13 @@
 
           @if (show.success) {
             <div class="imx-card-body card-height">
-              <div class="list-group list-group-flush imx-item-list">
+              <div
+                id="submission-info-published-list"
+                class="list-group list-group-flush imx-item-list"
+              >
                 @for (obj of success; track obj.id; let i = $index) {
                   <div class="list-group-item cursor-pointer">
-                    <div class="imx-item" id="obj_list{{ i }}">
+                    <div class="imx-item" id="submission-info-published-item-{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ obj.id }}</span>
                         @if (obj.message) {
@@ -95,7 +104,11 @@
       }
       @if (failure.length > 0) {
         <div class="row imx-card mt-3">
-          <div class="imx-card-header cursor-pointer" (click)="toggleShow('failure')">
+          <div
+            id="submission-info-failed-toggle"
+            class="imx-card-header cursor-pointer"
+            (click)="toggleShow('failure')"
+          >
             <div class="d-flex justify-content-between w-100">
               <span class="imx-card-title">Failed Objects</span>
               <span class="imx-item-secondary">{{ failure.length }}</span>
@@ -103,10 +116,13 @@
           </div>
           @if (show.failure) {
             <div class="imx-card-body card-height">
-              <div class="list-group list-group-flush imx-item-list">
+              <div
+                id="submission-info-failed-list"
+                class="list-group list-group-flush imx-item-list"
+              >
                 @for (obj of failure; track obj.id; let i = $index) {
                   <div class="list-group-item cursor-pointer">
-                    <div class="imx-item" id="obj_list{{ i }}">
+                    <div class="imx-item" id="submission-info-failed-item-{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ obj.id }}</span>
                         @if (obj.message) {
@@ -125,7 +141,11 @@
       }
       @if (pending.length > 0) {
         <div class="row imx-card mt-3">
-          <div class="imx-card-header cursor-pointer" (click)="toggleShow('pending')">
+          <div
+            id="submission-info-pending-toggle"
+            class="imx-card-header cursor-pointer"
+            (click)="toggleShow('pending')"
+          >
             <div class="d-flex justify-content-between w-100">
               <span class="imx-card-title">Pending Objects</span>
               <span class="imx-item-secondary">{{ pending.length }}</span>
@@ -133,10 +153,13 @@
           </div>
           @if (show.pending) {
             <div class="imx-card-body card-height">
-              <div class="list-group list-group-flush imx-item-list">
+              <div
+                id="submission-info-pending-list"
+                class="list-group list-group-flush imx-item-list"
+              >
                 @for (obj of pending; track obj.id; let i = $index) {
                   <div class="list-group-item cursor-pointer">
-                    <div class="imx-item" id="obj_list{{ i }}">
+                    <div class="imx-item" id="submission-info-pending-item-{{ i }}">
                       <span class="imx-item-text">
                         <span class="imx-item-primary">{{ obj.id }}</span>
                         @if (obj.message) {
@@ -154,6 +177,12 @@
     </div>
   </div>
   <div class="modal-footer">
-    <button class="btn btn-outline-secondary" (click)="downloadFile()">Download</button>
+    <button
+      id="submission-info-download-btn"
+      class="btn btn-outline-secondary"
+      (click)="downloadFile()"
+    >
+      Download
+    </button>
   </div>
 </div>

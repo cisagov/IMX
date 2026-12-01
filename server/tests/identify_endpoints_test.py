@@ -134,7 +134,7 @@ def test_invalid_uploads(client: TestClient):
 
 @pytest.mark.parametrize("streamed", [False, True])
 def test_json_size_limit(none_settings: Settings, streamed: bool):
-    settings = none_settings.model_copy(update={"max_json_size": 20})
+    settings = none_settings.model_copy(update={"max_identify_json_size": 20})
     body = b'{"text": "192.0.2.1 192.0.2.2"}'
     with TestClient(create_app(settings)) as client:
         response = client.post(
@@ -153,8 +153,21 @@ def test_multipart_size_limit(none_settings: Settings):
 
 
 def test_text_extraction_limit_applies_when_json_limit_is_increased(none_settings: Settings):
-    settings = none_settings.model_copy(update={"max_json_size": 3_000_000})
+    settings = none_settings.model_copy(update={"max_identify_json_size": 12_000_000})
     with TestClient(create_app(settings)) as client:
-        response = client.post("/identify-stix", json={"text": "x" * 2_000_001})
+        response = client.post("/identify-stix", json={"text": "x" * 10_485_761})
     assert response.status_code == 413
     assert "character limit" in response.json()["message"]
+
+
+@pytest.mark.parametrize("path", ["/identify-stix", "/identify-stix-vt"])
+def test_identify_routes_accept_a_full_upload_chunk(none_settings: Settings, path: str):
+    with TestClient(create_app(none_settings)) as client:
+        response = client.post(path, json={"text": "x" * 10_485_760})
+    assert response.status_code == 200
+
+
+def test_larger_identify_limit_does_not_apply_to_other_json_routes(none_settings: Settings):
+    with TestClient(create_app(none_settings)) as client:
+        response = client.post("/misp-to-stix", json={"Event": {"info": "x" * 2_000_000}})
+    assert response.status_code == 413

@@ -3,6 +3,10 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "@app/stix-service.service";
 
+/**
+ * One row of the advanced filters on the query view. TaxiiQueryComponent creates the rows
+ * dynamically and reads `type`, `attribute`, `sign` and `value` from each one to build the query.
+ */
 @Component({
   selector: "app-additional-filters",
   templateUrl: "./additional-filters.component.html",
@@ -11,18 +15,21 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class AdditionalFiltersComponent implements OnInit {
+  /** Identifies this row to the parent, which sets it when it creates the row */
   public unique_key = 0;
+  /** Set by the parent: `remove` deletes a row, `queryParams.type` is the selected object types */
   public parentRef: { remove(key: number): void; queryParams: { type: string[] } } | undefined;
-  faTrash = faTrash;
-  type = "";
-  attributes: string[] = [];
-  attribute = "";
-  value: any;
-  sign = "";
+  public type = "";
+  public attribute = "";
+  public value: string | Date | null | undefined;
+  public sign = "";
 
-  signs: string[] = [">=", "<=", "="];
+  protected readonly faTrash = faTrash;
 
-  types: string[] = [
+  protected attributes: string[] = [];
+  protected signs: string[] = [">=", "<=", "="];
+
+  protected readonly types: string[] = [
     "created by",
     "top-level property",
     "top-level property of type list",
@@ -31,9 +38,9 @@ export class AdditionalFiltersComponent implements OnInit {
     "calculations",
   ];
 
-  identityList: { id: string; name?: string }[] = [];
+  protected identityList: { id: string; name?: string }[] = [];
 
-  relationshipPropertyList: { key: string; value: string[] }[] = [
+  private readonly relationshipPropertyList: { key: string; value: string[] }[] = [
     {
       key: "network-traffic",
       value: ["dst_ref", "encapsulated_by_ref", "encapsulates_refs", "src_ref"],
@@ -82,7 +89,7 @@ export class AdditionalFiltersComponent implements OnInit {
     { key: "network-traffic", value: ["src_ref"] },
   ];
 
-  calculationPropertyList: string[] = [
+  private readonly calculationPropertyList: string[] = [
     "confidence",
     "modified",
     "number",
@@ -92,7 +99,7 @@ export class AdditionalFiltersComponent implements OnInit {
     "valid_from",
   ];
 
-  tier1PropertyList: string[] = [
+  private readonly tier1PropertyList: string[] = [
     "account_type",
     "confidence",
     "context",
@@ -117,7 +124,7 @@ export class AdditionalFiltersComponent implements OnInit {
     "value",
   ];
 
-  tier2PropertyList: string[] = [
+  private readonly tier2PropertyList: string[] = [
     "aliases",
     "architecture_executions_envs",
     "capabilities",
@@ -136,7 +143,7 @@ export class AdditionalFiltersComponent implements OnInit {
     "tool_types",
   ];
 
-  tier3PropertyList: string[] = [
+  private readonly tier3PropertyList: string[] = [
     "address_family",
     "external_id",
     "MD5",
@@ -159,11 +166,15 @@ export class AdditionalFiltersComponent implements OnInit {
   ];
 
   constructor(
-    private stixService: StixService,
-    public readonly envService: EnvService,
+    private readonly stixService: StixService,
+    private readonly envService: EnvService,
   ) {}
 
-  ngOnInit(): void {
+  /**
+   * Load the identities offered by the "created by" filter from local storage. On the AIS and
+   * default servers the configured additional identities are appended.
+   */
+  public ngOnInit(): void {
     const idStorage = localStorage.getItem("identities");
     if (idStorage) {
       try {
@@ -184,7 +195,17 @@ export class AdditionalFiltersComponent implements OnInit {
     }
   }
 
-  updateOptions(selection: string) {
+  /**
+   * Refresh the attribute and sign choices after the match type or attribute changes, and clear
+   * the value.
+   *
+   * - relationships: the reference properties of the object types selected in the parent query, or
+   *   of every type when none is selected
+   * - calculations: `>=` or `<=`, fixed to `>=` for `valid_until` and to `<=` for `valid_from`
+   * - every other match type: `=`
+   * @param selection the match type just picked; the current `type` is checked as well
+   */
+  protected updateOptions(selection: string) {
     if (selection === "created by" || this.type === "created by") {
       this.sign = "=";
     }
@@ -245,7 +266,10 @@ export class AdditionalFiltersComponent implements OnInit {
     this.value = null;
   }
 
-  remove_me() {
+  /**
+   * Ask the parent query component to remove this row
+   */
+  protected remove_me() {
     console.info("unique_key is: ", this.unique_key);
     this.parentRef?.remove(this.unique_key);
   }

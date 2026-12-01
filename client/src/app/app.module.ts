@@ -46,15 +46,14 @@ import { BundleTypeFilter } from "./bundle-type-filter.pipe";
 import { ExternalReferencesComponent } from "./external-references/external-references.component";
 import { StringArrayComponent } from "./string-array/string-array.component";
 import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
-import { QueryStixComponent } from "./query-stix/query-stix.component";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { ContentsComponent } from "./contents/contents.component";
 import { MessagesComponent } from "./query-stix/messages/messages.component";
-import { AdditionalFiltersComponent } from "./query-stix/additional-filters/additional-filters.component";
+import { AdditionalFiltersComponent } from "./taxii-search/additional-filters/additional-filters.component";
 import { StixViewerComponent } from "./stix-viewer/stix-viewer.component";
 import { ContentsDialogComponent } from "./dialogs/contents-dialog/contents-dialog.component";
 import { CustomizeColumnsComponent } from "./dialogs/customize-columns/customize-columns.component";
-import { RelationshipDialogComponent } from "./query-stix/relationship-dialog/relationship-dialog/relationship-dialog.component";
+import { RelationshipDialogComponent } from "./taxii-search/relationship-dialog/relationship-dialog.component";
 
 // Admin
 import { AdminMainComponent } from "./admin-main/admin-main.component";
@@ -137,7 +136,6 @@ import { MonacoEditorModule, provideMonacoEditor } from "ngx-monaco-editor-v2";
 import { ReportModalComponent } from "./bundle/report-modal/report-modal.component";
 import { VisualizerModalComponent } from "./bundle/visualizer-modal/visualizer-modal.component";
 import { IdentityComponent } from "./identity/identity.component";
-import { UserCertComponent } from "./user-cert/user-cert.component";
 import { TaxiiSyncComponent } from "./taxii-sync/taxii-sync.component";
 
 //MISP
@@ -184,7 +182,6 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     BundleTypeFilter,
     ExternalReferencesComponent,
     StringArrayComponent,
-    QueryStixComponent,
     ContentsComponent,
     MessagesComponent,
     AdditionalFiltersComponent,
@@ -254,7 +251,6 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     EnabledTaxiiComponent,
     DisabledTaxiiComponent,
     TaxiiSettingsDialogComponent,
-    UserCertComponent,
     MispSubmissionComponent,
     JsonViewComponent,
     TaxiiSyncComponent,

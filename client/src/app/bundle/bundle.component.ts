@@ -67,7 +67,7 @@ import { EnvService } from "../env-service/env.service";
 import { GuidedService } from "../guided.service";
 import { Bundle } from "../models/bundle";
 import { IOB_OBJECTS_LIST, STIX_OBJECTS, STIX_OBJECTS_LIST } from "../models/stix-objects";
-import { RelationshipDialogComponent } from "../query-stix/relationship-dialog/relationship-dialog/relationship-dialog.component";
+import { RelationshipDialogComponent } from "../taxii-search/relationship-dialog/relationship-dialog.component";
 import { StixService } from "../stix-service.service";
 import { TaxiiService } from "../taxii-service/taxii.service";
 import { aisPublishRoots } from "../types/ais";

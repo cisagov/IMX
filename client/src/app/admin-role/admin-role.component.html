@@ -10,6 +10,7 @@
       <h4 class="modal-title" id="modal-title">Edit Group Permission</h4>
     }
     <button
+      id="role-dialog-close-btn"
       type="button"
       class="btn-close"
       aria-label="Close"
@@ -24,6 +25,7 @@
     <label class="item-label">
       <div class="item-label-title">Role</div>
       <input
+        id="role-dialog-name-input"
         type="text"
         class="form-control item-label-input input-lg mb-1"
         [disabled]="role.length > 0 && roleType !== 0"
@@ -35,6 +37,7 @@
     <label class="item-label">
       <div class="item-label-title">API Root</div>
       <select
+        id="role-dialog-api-root-select"
         class="form-control form-select dropdown input-lg item-list-wrapper mb-1"
         (change)="selectApiRoot($event)"
         [(ngModel)]="currentRootTitle"
@@ -52,15 +55,17 @@
     <label class="item-label">
       <div class="item-label-title">Collection</div>
       <select
+        id="role-dialog-collection-select"
         class="form-control form-select dropdown input-lg item-list-wrapper mb-1"
         (change)="selectCollection($event)"
-        [(ngModel)]="currentCollectionTitle"
+        [(ngModel)]="currentCollectionId"
         [disabled]="roleType === 2"
       >
-        <option value="null" disabled selected></option>
-        @for (c of getCollectionsListFromRoot(); track c) {
-          <option [value]="c['title']">
-            {{ c["title"] }}
+        <option value="" disabled selected></option>
+        @let listedCollections = getCollectionsListFromRoot();
+        @for (c of listedCollections; track c.id) {
+          <option [value]="c.id">
+            {{ collectionLabel(c, listedCollections) }}
           </option>
         }
       </select>
@@ -70,6 +75,7 @@
       <div class="item-label-title">Can Read</div>
       @if (collectionPerRolePermission.can_read) {
         <input
+          id="role-dialog-can-read-checkbox"
           type="checkbox"
           class="input-cb"
           [checked]="
@@ -82,6 +88,7 @@
       }
       @if (!collectionPerRolePermission.can_read) {
         <input
+          id="role-dialog-can-read-checkbox"
           type="checkbox"
           [disabled]="!collectionPerRolePermission.can_read"
           class="input-cb"
@@ -94,6 +101,7 @@
       <div class="item-label-title">Can Write</div>
       @if (collectionPerRolePermission.can_write) {
         <input
+          id="role-dialog-can-write-checkbox"
           type="checkbox"
           class="mt-1 input-cb"
           [checked]="
@@ -106,6 +114,7 @@
       }
       @if (!collectionPerRolePermission.can_write) {
         <input
+          id="role-dialog-can-write-checkbox"
           type="checkbox"
           [disabled]="!collectionPerRolePermission.can_write"
           class="mt-1 input-cb"
@@ -116,11 +125,17 @@
   </div>
 
   <div class="item-action modal-footer">
-    <button type="button" class="btn btn-sm btn-secondary me-3" (click)="close()">
+    <button
+      id="role-dialog-cancel-btn"
+      type="button"
+      class="btn btn-sm btn-secondary me-3"
+      (click)="close()"
+    >
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
     <button
+      id="role-dialog-save-btn"
       type="button"
       class="btn btn-sm btn-success"
       (click)="save()"
@@ -132,7 +147,7 @@
   </div>
 
   @if (errorMessages.length > 0) {
-    <div class="row error-message">
+    <div id="role-dialog-error-messages" class="row error-message">
       <div class="col">
         <div class="d-flex justify-content-center flex-column">
           @for (err of errorMessages; track err) {

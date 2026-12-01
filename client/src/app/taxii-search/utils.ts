@@ -5,6 +5,19 @@ interface Sort {
   results: any[];
 }
 
+/**
+ * Sort a results table by a column and work out the column's next sort state. Clicking the same
+ * column cycles through three states: `<col>-des`, `<col>-asc`, then unsorted (`""`). Clicking a
+ * different column starts again at `<col>-des`.
+ *
+ * The rows are sorted in place. In the unsorted state `results` is `arg.unsortedQueryResults`,
+ * the original order saved by the caller.
+ * @param col column key to sort by
+ * @param table which table is being sorted
+ * @param arg the current sort key, the rows of the table, and their original order
+ * @param stixService used to work out object display names for the `name` column
+ * @returns the new sort key and the rows in their new order
+ */
 export function sort(
   col: string,
   table: "objects" | "status",
@@ -58,6 +71,16 @@ export function sort(
   return returnObj;
 }
 
+/**
+ * Sort rows in place for the `-des` state: smallest value first (A to Z, oldest date first).
+ * Text is compared without regard to case and invalid dates go last.
+ * @param col column key to sort by
+ * @param tableArray rows to sort
+ * @param stixService used to work out object display names for the `name` column
+ * @param manifestsQueryResults manifest entries the `published` column is looked up in, by
+ * object ID
+ * @returns the same array, sorted
+ */
 export function sortResultsDes(
   col: string,
   tableArray: any[],
@@ -110,6 +133,16 @@ export function sortResultsDes(
   }
 }
 
+/**
+ * Sort rows in place for the `-asc` state: largest value first (Z to A, newest date first).
+ * Text is compared without regard to case and invalid dates go last.
+ * @param col column key to sort by
+ * @param tableArray rows to sort
+ * @param stixService used to work out object display names for the `name` column
+ * @param manifestsQueryResults manifest entries the `published` column is looked up in, by
+ * object ID
+ * @returns the same array, sorted
+ */
 export function sortResultsAsc(
   col: string,
   tableArray: any[],
@@ -162,6 +195,13 @@ export function sortResultsAsc(
   }
 }
 
+/**
+ * Compare two date values for `Array.sort`. Invalid dates sort last.
+ * @param a first date, as anything `Date` can parse
+ * @param b second date, as anything `Date` can parse
+ * @param type `"des"` puts the older date first, `"asc"` the newer date first
+ * @returns a negative number, zero or a positive number, as `Array.sort` expects
+ */
 export function sortDate(a: any, b: any, type: string) {
   a = new Date(a);
   b = new Date(b);
@@ -181,16 +221,32 @@ export function sortDate(a: any, b: any, type: string) {
   return 0;
 }
 
+/**
+ * Prepare a value for a comparison that ignores case
+ * @param item value to compare
+ * @returns the value in lower case if it is a string, otherwise the value unchanged
+ */
 export function sortToLowercase(item: string | number | boolean) {
   if (typeof item === "string") return item.toLowerCase();
 
   return item;
 }
 
+/**
+ * Check whether a value is a usable date
+ * @param date value to check
+ * @returns true when the value is a Date that holds a real point in time
+ */
 export function isValidDate(date: unknown) {
   return date instanceof Date && !isNaN(date.getTime());
 }
 
+/**
+ * Get the label shown for a STIX object, in lower case so labels sort without regard to case
+ * @param component STIX object
+ * @param stixService used to look up the ends of a relationship in the current bundle
+ * @returns the lowercased label
+ */
 export function getComponentDisplayLowercase(component: any, stixService: StixService) {
   let result = getComponentDisplay(component, stixService);
 
@@ -199,6 +255,14 @@ export function getComponentDisplayLowercase(component: any, stixService: StixSe
   return result;
 }
 
+/**
+ * Get the label shown for a STIX object. Most objects use `name`. Observables use their
+ * identifying field (for example `value` for addresses and `path` for directories), and a
+ * relationship shows `source -> target` when both ends are in the current bundle.
+ * @param component STIX object
+ * @param stixService used to look up the ends of a relationship in the current bundle
+ * @returns the label, or `<NO NAME> (id)` when the object has nothing suitable
+ */
 export function getComponentDisplay(component: any, stixService: StixService): string {
   if (component.type) {
     let componentDisplay = "";

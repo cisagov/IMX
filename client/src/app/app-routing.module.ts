@@ -26,7 +26,6 @@ const routes: Routes = [
   { path: "incident-core", component: IncidentCoreExtensionComponent, canActivate: [auth] },
   { path: "incident-obj", component: IncidentCoreObjectComponent, canActivate: [auth] },
   { path: "malware-obj", component: MalwareBehaviourObjectComponent, canActivate: [auth] },
-  // { path: 'query-stix', component: QueryStixComponent, canActivate: [auth] },
   { path: "taxii-search", component: TaxiiSearchComponent, canActivate: [auth] },
   { path: "stix-viewer", component: StixViewerComponent },
   { path: "404", redirectTo: "/home", pathMatch: "full" },

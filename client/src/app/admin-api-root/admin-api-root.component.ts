@@ -6,9 +6,8 @@ import {
   CollectionRoles,
   ApiRootConfig,
   ServerValidation,
-  inputValue,
-  emptyApiRoot,
 } from "../types/admin";
+import { inputValue, emptyApiRoot } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,
@@ -36,6 +35,7 @@ import { v4 as uuid } from "uuid";
 import { EnvService } from "../env-service/env.service";
 import { AdminService } from "@app/admin-service/admin.service";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
+/** Editor for creating and editing an API root. */
 @Component({
   selector: "app-admin-api-root",
   templateUrl: "./admin-api-root.component.html",
@@ -165,7 +165,7 @@ export class AdminApiRootComponent implements OnInit {
     },
   ];
 
-  private serverValidationApiRoot: any;
+  private serverValidationApiRoot: string[] | undefined;
 
   constructor(
     protected readonly modalService: NgbModal,
@@ -183,6 +183,7 @@ export class AdminApiRootComponent implements OnInit {
     };
   }
 
+  /** Initializes the editor from the given API root. */
   public ngOnInit(): void {
     this.newObject = Object.keys(this.apiRootInput).length === 0;
 
@@ -225,14 +226,25 @@ export class AdminApiRootComponent implements OnInit {
     this.getServerValidation();
   }
 
+  /**
+   * Finds a collection of the API root by its id.
+   * @param cid Id of the collection.
+   * @returns The matching collection, or undefined when there is none.
+   */
   protected getCollectionInAPIRoot(cid: string) {
     return this.collections.find((c) => c.id === cid);
   }
 
+  /** Saves the alias of the API root. */
   private setFragment() {
     if (this.apiRoot.alias) this.adminService.updateApiRootAlias(this.fragment, this.apiRoot.alias);
   }
 
+  /**
+   * Saves the API root and its server validation settings, then closes the editor.
+   * @param emitObj Event emitted to the parent once the API root is saved.
+   * @param apiRoot API root to save.
+   */
   private saveApiRoot(
     emitObj: { type: string; data: AdminRoot; collection: AdminCollection[] },
     apiRoot: AdminRoot,
@@ -251,7 +263,7 @@ export class AdminApiRootComponent implements OnInit {
 
     this.adminService
       .postApiRoot(apiRoot, create)
-      .then((resp: any) => {
+      .then((resp) => {
         if (this.errorMessages.length === 0) {
           setTimeout(() => {
             this.updateServerValidation();
@@ -260,11 +272,15 @@ export class AdminApiRootComponent implements OnInit {
         }
         return resp;
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         this.handleError(err, "Please check API Root parameters.");
       });
   }
 
+  /**
+   * Closes the editor, saving the API root and its new collections when requested.
+   * @param event `save` to save before closing. Any other value cancels.
+   */
   protected async backToMain(event: string | null = null) {
     this.errorMessages = [];
 
@@ -311,6 +327,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Enables editing of the fragment. */
   private editFragment() {
     this.editingFragment = true;
 
@@ -319,52 +336,75 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Disables editing of the fragment. */
   private doNotEditFragment() {
     this.editingFragment = false;
   }
 
+  /** Applies the edited fragment, replacing spaces with hyphens. */
   private saveFragment() {
     this.editingFragment = false;
     this.fragment = this.currentFragment.split(" ").join("-");
   }
 
+  /** Discards the edited fragment. */
   private cancelFragment() {
     this.editingFragment = false;
     this.currentFragment = "";
   }
 
+  /**
+   * Updates the fragment from its input field.
+   * @param event Input event of the fragment field.
+   */
   protected updateRoot(event: Event) {
     if (inputValue(event)) {
       this.fragment = inputValue(event);
     }
   }
 
+  /** Clears the fragment placeholder when the field gains focus. */
   protected focusRoot() {
     if (this.fragment === "{api-root}") {
       this.fragment = "";
     }
   }
 
+  /** Restores the fragment placeholder when the field is left empty. */
   protected focusOutRoot() {
     if (this.fragment === "") {
       this.fragment = "{api-root}";
     }
   }
 
+  /**
+   * Adds a version to the API root.
+   * @param newVersion Version to add. Defaults to the version entered in the form.
+   */
   protected addVersion(newVersion: string | null = null) {
     const version = (newVersion ?? this.newVersion).trim();
     if (version && !this.apiRoot.versions.includes(version)) this.apiRoot.versions.push(version);
     this.newVersion = "";
   }
 
+  /** Adds the pending collection roles to the API root. */
   protected addReaders() {
     if (this.newReaders) this.rws.push(this.newReaders);
   }
 
+  /**
+   * Removes a version from the API root.
+   * @param index Position of the version to remove.
+   */
   protected removeVersion(index: number) {
     this.apiRoot.versions.splice(index, 1);
   }
 
+  /**
+   * Opens the dialog to assign a collection to the API root, or to edit the readers and writers of
+   * an assigned collection.
+   * @param inputRW Collection roles to edit. Without them, a collection is assigned.
+   */
   protected upsertRW(inputRW: CollectionRoles | null = null) {
     this.modalRef = this.modalService.open(AdminRwComponent, { size: "lg", scrollable: true });
 
@@ -413,10 +453,19 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /**
+   * Removes the roles of a collection from the API root.
+   * @param index Position of the collection roles to remove.
+   */
   protected removeRW(index: number) {
     this.rws.splice(index, 1);
   }
 
+  /**
+   * Displays an error message in the editor.
+   * @param error Error to report.
+   * @param defaultMsg Message shown when the error has no description.
+   */
   private handleError(error: unknown, defaultMsg = "") {
     const err = toApiError(error);
     if (err.status >= 400 && err.description) {
@@ -432,31 +481,25 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Loads the server validation settings of the API root. */
   private getServerValidation() {
     // Existing Collection
     if (!this.apiRootInput?.fragment) return;
 
-    if (!this.newObject) {
-      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
-        this.serverValidationApiRoot = resp;
-        this.sortLenients(this.serverValidationApiRoot);
+    this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp) => {
+      this.serverValidationApiRoot = resp;
+      this.sortLenients(this.serverValidationApiRoot);
 
-        if (resp && resp.length > 0) {
-          this.setLenientValuesFromServer(resp);
-        }
-      });
-    } else {
-      this.adminService.getLenients(this.apiRootInput.fragment, "").then((resp: any) => {
-        this.serverValidationApiRoot = resp.body;
-        this.sortLenients(this.serverValidationApiRoot);
-
-        if (resp.body && resp.body.length > 0) {
-          this.setLenientValuesFromServer(resp.body);
-        }
-      });
-    }
+      if (resp && resp.length > 0) {
+        this.setLenientValuesFromServer(resp);
+      }
+    });
   }
 
+  /**
+   * Applies lenient values to the server validation settings of the form.
+   * @param serverLenients Lenient values to apply.
+   */
   private setLenientValuesFromServer(serverLenients: string[]) {
     serverLenients.forEach((sl: string | undefined) => {
       let checkLenient = this.serverValidation
@@ -485,6 +528,10 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /**
+   * Sorts lenient values alphabetically in place.
+   * @param lenients Lenient values to sort.
+   */
   private sortLenients(lenients: (string | undefined)[]) {
     lenients.sort(function (a = "", b = "") {
       if (a > b) {
@@ -497,6 +544,11 @@ export class AdminApiRootComponent implements OnInit {
     });
   }
 
+  /**
+   * Toggles a server validation check.
+   * @param event Change event of the checkbox.
+   * @param obj Server validation setting to toggle.
+   */
   protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
@@ -511,6 +563,7 @@ export class AdminApiRootComponent implements OnInit {
     }
   }
 
+  /** Saves the server validation settings when they have changed. */
   private updateServerValidation() {
     let dontCkValidations = [
       ...this.serverValidation.slice(0, 10).filter((o) => !o.doCheck),
