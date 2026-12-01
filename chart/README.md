@@ -2,19 +2,47 @@
 
 Notes for installing this chart on different kinds of cluster.
 
+## What you must provide
+
+Some settings have no default, because they are different for every install. Set them in your own values file before installing.
+
+### Image addresses
+
+The chart does not know where your IMX images are stored. Give the address of each one, without the version at the end:
+
+```yaml
+client:
+  image: registry.example.com/imx/client
+server:
+  image: registry.example.com/imx/server
+py:
+  image: registry.example.com/imx/py
+```
+
+The version is set separately with `tag`, for example `client.tag`. Change it if your registry holds a different version from the default.
+
+### Hostnames
+
+| Setting | What it is for | Example |
+|---|---|---|
+| `client.host` | The IMX application | `imx.example.com` |
+| `dashboard.host` | OpenSearch Dashboards | `dashboards.example.com` |
+
+Each hostname must already point at your cluster in DNS. The chart does not create DNS records.
+
 ## Plain Kubernetes: database disk permissions
 
 On OpenShift, leave `podSecurityContext` empty. OpenShift assigns the user and group for each pod and makes the database's disks writable for it.
 
-On other Kubernetes clusters, the database can fail at startup with a "permission denied" error on its data folder. Elasticsearch and OpenSearch both run as user 1000, so set `fsGroup` for the database you use:
+On other Kubernetes clusters, the database can fail at startup with a "permission denied" error on its data folder. OpenSearch runs as user 1000, so set `fsGroup` for it:
 
 ```yaml
-elastic:
+opensearch:
   podSecurityContext:
     fsGroup: 1000
 ```
 
-For OpenSearch, set the same value under `opensearch` instead of `elastic`. Some storage classes do not need this.
+Some storage classes do not need this.
 
 ## Ingress: upload size and timeouts
 
