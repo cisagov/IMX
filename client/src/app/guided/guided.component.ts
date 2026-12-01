@@ -1683,8 +1683,11 @@ export class GuidedComponent implements OnInit {
     const tlpSelected = this.checkSelectedTLP(tlp);
     if (tlpSelected) {
       this.onPageMsgs = [];
-      if(this.selectedTlpOption) {
-        this.objectMarking.deleteOmr(this.selectedTlpOption.value, this.menuSelection === "tlp-type");
+      if (this.selectedTlpOption) {
+        this.objectMarking.deleteOmr(
+          this.selectedTlpOption.value,
+          this.menuSelection === "tlp-type",
+        );
       }
       this.selectedTlpOption = null;
     } else {

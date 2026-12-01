@@ -2859,7 +2859,7 @@ export class BundleComponent implements OnInit {
       })
       .catch((err) => {
         console.error(err);
-        this.stixService.sendData({type: "publish-error", err});
+        this.stixService.sendData({ type: "publish-error", err });
       });
   }
 
