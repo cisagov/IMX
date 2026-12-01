@@ -32,3 +32,28 @@ expose:
 ```
 
 Other ingress controllers use different annotations for the same limits. Check the documentation for yours.
+
+## Client settings: using your own env.json
+
+The IMX client reads its settings from a file named `env.json`. The chart includes a default one at `config/env.json`, which is used when you do not supply your own.
+
+To use your own file, pass it when installing or upgrading:
+
+```sh
+helm install imx <chart> --set-file client.envJson=./my-env.json
+```
+
+Your file replaces the default completely. The two are not merged, so your file must contain every setting, not only the ones you want to change. The easiest way to start is to copy the default and edit it:
+
+```sh
+helm pull <chart> --untar
+cp imx/config/env.json my-env.json
+```
+
+Keep `imxServer.url` set to `/api` unless you expose the IMX server at its own address. The client forwards requests under `/api` to the server, so this value works with any hostname.
+
+After changing the file on an existing install, restart the client so it loads the new settings:
+
+```sh
+kubectl rollout restart deployment/imx-client
+```

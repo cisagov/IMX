@@ -4,4 +4,4 @@ metadata:
   name: env-json
 data:
   env.json: |
-{{ .Files.Get (print "config/env.json") | nindent 4 }}
+{{ .Values.client.envJson | default (.Files.Get "config/env.json") | nindent 4 }}

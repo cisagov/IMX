@@ -22,6 +22,7 @@ secrets:
 
 client:
   app: imx-client
+  envJson: ""
   host: ""
   image: ""
   imagePullPolicy: Always
