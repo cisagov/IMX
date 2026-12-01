@@ -110,21 +110,3 @@ spec:
   selector:
    app: {{ .Values.client.app }}
 ---
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  namespace: {{ .Release.Namespace }}
-  name: client-route
-spec:
-  path: /
-  to:
-    name: {{ .Values.client.name }}
-    weight: 100
-    kind: Service
-  host: {{ .Values.client.host }}
-  tls:
-    insecureEdgeTerminationPolicy: Redirect
-    termination: edge
-  port:
-    targetPort: {{ .Values.client.port }}
----

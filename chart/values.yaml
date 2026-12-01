@@ -12,6 +12,14 @@ secrets:
   opensearchPassword: ""
   virusTotalKey: ""
 
+ingress:
+  create: false # If ingress should be created. Not relevant if deploying via podman play or quadlets
+  type: "ingress" # Supports route, ingress, and kube gateway
+  host: ""
+  parentRefs:
+    - kind: Gateway
+  className: ""
+
 client:
   oidc:
     enabled: false
