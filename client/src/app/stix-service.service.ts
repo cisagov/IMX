@@ -728,18 +728,11 @@ export class StixService implements OnInit {
     }
 
     const baseUrl = serverUrl.endsWith("/") ? serverUrl : `${serverUrl}/`;
-    const httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
 
     return this.taxiiHttpReq(
       "post",
       `${baseUrl}ext/v1.0/search/`,
-      { headers: httpHeaders, observe: "response" },
+      { headers: this.httpHeadersJSON, observe: "response" },
       { query: "type.keyword:marking-definition" },
     );
   }

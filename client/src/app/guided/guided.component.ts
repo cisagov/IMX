@@ -1510,8 +1510,7 @@ export class GuidedComponent implements OnInit {
         return false;
       }
       case "tlp-type": {
-        // return false;
-        return !this.selectedTlpOption;
+        return false;
       }
       case "indicator-type-1": {
         return !this.indicatorSelection;
