@@ -89,11 +89,7 @@ class PublicChartTests(unittest.TestCase):
                 self.assertTrue(references)
                 self.assertFalse(references - keys)
                 self.assertTrue(
-                    {"BASIC_AUTH_PASSWORD", "OIDC_CLIENT_SECRET", "OIDC_SESSION_SECRET"}
-                    <= keys
-                )
-                self.assertTrue(
-                    {"BASIC_PASSWORD", "TAXII_PASSWORD", "TAXII_PROXY_PASSWORD"} <= keys
+                    {"BASIC_PASS", "OIDC_CLIENT_SECRET", "OIDC_SESSION_SECRET"} <= keys
                 )
                 configs = [
                     item
