@@ -62,7 +62,7 @@ services:
 
   elasticsearch:
     container_name: elasticsearch-imx
-    image: elasticsearch:8.19.16
+    image: elasticsearch:8.19.26
     restart: unless-stopped
     mem_limit: 2g
     networks:
