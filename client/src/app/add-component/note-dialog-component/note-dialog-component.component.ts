@@ -196,7 +196,8 @@ export class NoteDialogComponent {
     for (const key of Object.keys(this.note) as (keyof Note)[]) {
       if (
         this.note[key] === undefined ||
-        this.note[key] == "" ||
+        this.note[key] === null ||
+        (this.note[key] == "" && typeof this.note[key] !== "number") ||
         (Array.isArray(this.note[key]) && this.note[key].length === 0) ||
         JSON.stringify(this.note[key]) == "{}"
       )
@@ -230,15 +231,21 @@ export class NoteDialogComponent {
 
     if (
       this.note.confidence !== undefined &&
-      (this.note.confidence < 0 || this.note.confidence > 100)
+      this.note.confidence !== null &&
+      !/^(?:100|[1-9]?[0-9])$/.test(String(this.note.confidence))
     ) {
-      this.errors.confidence = "Confidence must be between 0 and 100";
+      this.errors.confidence = "Confidence must be an integer between 0 and 100";
       valid = false;
     } else {
       this.errors.confidence = "";
     }
 
     this.valid = valid;
+  }
+
+  protected blockNonDigit(event: KeyboardEvent): void {
+    if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey)
+      event.preventDefault();
   }
 
   protected close(): void {

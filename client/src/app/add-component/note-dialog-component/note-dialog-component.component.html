@@ -69,6 +69,8 @@
                     min="0"
                     [ngClass]="{ 'is-invalid': this.errors['confidence'] }"
                     max="100"
+                    step="1"
+                    (keydown)="blockNonDigit($event)"
                     placeholder="Confidence"
                     [(ngModel)]="note['confidence']"
                     (ngModelChange)="isValid()"
