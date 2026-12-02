@@ -1,5 +1,16 @@
+expose:
+  type: route
+  gateway:
+    name: ""
+    namespace: ""
+  ingress:
+    annotations: {}
+    className: ""
+    tls:
+      enabled: false
+
 secrets:
-  create: "false"
+  create: false
   basicPassword: ""
   elasticPassword: ""
   kibanaPassword: ""
@@ -11,6 +22,7 @@ secrets:
 
 client:
   app: imx-client
+  envJson: ""
   host: ""
   image: ""
   imagePullPolicy: Always
@@ -21,6 +33,7 @@ client:
   resources: { limits: { memory: 100Mi } }
   securityContext: {}
   tag: v4.8.1
+  tlsSecretName: imx-client-tls
 
 dashboard:
   app: opensearch-dashboard
@@ -29,15 +42,17 @@ dashboard:
   podSecurityContext: {}
   securityContext: {}
   resources: { limits: { memory: 2Gi } }
-  image: docker.io/library/opensearchproject/opensearch-dashboards
+  image: docker.io/opensearchproject/opensearch-dashboards
   tag: 3.10.1
   imagePullPolicy: Always
   port: 5601
   host: ""
+  tlsSecretName: dashboard-tls
   disableSecurity: "true"
 
 elastic:
   app: elasticsearch
+  dataStorageSize: 50Gi
   discoveryType: single-node
   image: docker.io/library/elasticsearch
   imagePullPolicy: Always
@@ -49,6 +64,8 @@ elastic:
   replicaCount: 1
   resources: { limits: { memory: 2Gi, ephemeral-storage: 4Gi } }
   securityContext: {}
+  snapshotStorageSize: 10Gi
+  storageClassName: ""
   tag: 8.19.16
   url: http://elasticsearch:9200/
   user: ""
@@ -56,9 +73,10 @@ elastic:
 
 opensearch:
   app: opensearch
-  boostrapMemoryLock: "true"
+  bootstrapMemoryLock: "true"
+  dataStorageSize: 50Gi
   discoveryType: single-node
-  image: docker.io/library/opensearchproject/opensearch
+  image: docker.io/opensearchproject/opensearch
   imagePullPolicy: Always
   name: opensearch
   pathRepo: /opt/snapshots
@@ -69,6 +87,8 @@ opensearch:
   replicaCount: 1
   resources: { limits: { memory: 2Gi, ephemeral-storage: 4Gi } }
   securityContext: {}
+  snapshotStorageSize: 10Gi
+  storageClassName: ""
   tag: 3.10.1
   url: http://opensearch:9200/
   user: ""
@@ -86,6 +106,7 @@ kibana:
   resources: { limits: { memory: 2Gi } }
   securityContext: {}
   tag: 8.19.16
+  tlsSecretName: kibana-tls
   url: http://kibana:5601/
 
 py:
@@ -107,7 +128,7 @@ server:
   auth: ""
   cmaUser: ""
   cmaRequired: []
-  database: elasticsearch
+  database: opensearch
   env: "local"
   image: ""
   imagePullPolicy: Always
@@ -115,7 +136,7 @@ server:
   keycloakRealm: ""
   keycloakUrl: ""
   kibanaEnabled: "false"
-  logger: elasticsearch
+  logger: opensearch
   name: imx-server
   nodeEnv: "local"
   oidcUrl: ""

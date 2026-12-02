@@ -10,9 +10,12 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  {{- with .Values.elastic.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
   resources:
     requests:
-      storage: 50Gi
+      storage: {{ .Values.elastic.dataStorageSize }}
 
 ---
 
@@ -25,9 +28,12 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  {{- with .Values.elastic.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
   resources:
     requests:
-      storage: 10Gi
+      storage: {{ .Values.elastic.snapshotStorageSize }}
 
 ---
 
