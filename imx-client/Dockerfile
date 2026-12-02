@@ -10,7 +10,7 @@ RUN npm ci
 COPY ./imx-client/. .
 RUN npm run build-$BUILD_ENV
 
-FROM $REGISTRY/library/nginx:1.31.9-alpine-slim
+FROM $REGISTRY/library/nginx:1.31.10-alpine-slim
 
 RUN apk --no-cache add curl
 
