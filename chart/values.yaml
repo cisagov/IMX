@@ -22,6 +22,7 @@ secrets:
 
 client:
   app: imx-client
+  createEnvJson: true
   envJson: ""
   host: ""
   image: ""
