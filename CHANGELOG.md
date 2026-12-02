@@ -1,3 +1,15 @@
+## 4.25.1 (2026-11-23)
+
+### Bug Fixes
+
+* update nginx version to patch vuln 6bd55eb
+
+## 4.25.0 (2026-11-20)
+
+### Features
+
+* add github auth app to mirror to ghe 1796d4d
+
 ## 4.24.0 (2026-11-05)
 
 ### Features
