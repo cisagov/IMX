@@ -35,9 +35,14 @@ spec:
           env:
             - name: OPENSEARCH_HOSTS
               value: {{ .Values.opensearch.url | quote }}
-
             - name: DISABLE_SECURITY_DASHBOARDS_PLUGIN
               value: {{ .Values.dashboard.disableSecurity | quote }}
+            - name: SERVER_BASEPATH
+              value: {{ .Values.dashboard.basepath | quote }}
+            - name: SERVER_REWRITEBASEPATH
+              value: {{ .Values.dashboard.rewriteBasePath | quote }}
+            - name: SERVER_PORT
+              value: {{ .Values.dashboard.port | quote }}
 
           ports:
             - containerPort: {{ .Values.dashboard.port }}
@@ -46,7 +51,7 @@ apiVersion: v1
 kind: Service
 metadata:
   namespace: {{ .Release.Namespace }}
-  name: {{ .Values.dashboard.name }}
+  name: dashboards
   labels:
     app: {{ .Values.dashboard.app }}
 spec:
@@ -56,23 +61,5 @@ spec:
      targetPort: {{ .Values.dashboard.port }}
   selector:
    app: {{ .Values.dashboard.app }}
----
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  namespace: {{ .Release.Namespace }}
-  name: dashboard-route
-spec:
-  path: /
-  to:
-    name: {{ .Values.dashboard.name }}
-    weight: 100
-    kind: Service
-  host: {{ .Values.dashboard.host }}
-  tls:
-    insecureEdgeTerminationPolicy: Redirect
-    termination: edge
-  port:
-    targetPort: {{ .Values.dashboard.port }}
 ---
 {{- end}}

@@ -1,25 +1,37 @@
 secrets:
   # Operations supplies imx-secrets and imx-config separately by default.
   create: false
+  a1Password: ""
   basicPassword: ""
   elasticPassword: ""
   kibanaPassword: ""
-  opensearchPassword: ""
-  taxiiPassword: ""
-  taxiiProxyPassword: ""
-  virusTotalKey: ""
+  loggerPassword: ""
+  mispKey: ""
   oidcClientSecret: ""
   oidcSessionSecret: ""
+  opensearchPassword: ""
+  virusTotalKey: ""
+
+ingress:
+  create: false # If ingress should be created. Not relevant if deploying via podman play or quadlets
+  type: "ingress" # Supports route, ingress, and kube gateway
+  host: ""
+  parentRefs:
+    - kind: Gateway
+  className: ""
 
 client:
   oidc:
     enabled: false
     redirectUri: ""
+    ssl: "yes"
   app: client
   host: ""
   image: client
   imagePullPolicy: IfNotPresent
   name: client
+  dashboard:
+    reverseProxy: true
   podSecurityContext:
     runAsNonRoot: true
     seccompProfile:
@@ -38,7 +50,7 @@ client:
 
 dashboard:
   app: opensearch-dashboard
-  name: opensearch-dashboard
+  name: dashboards
   replicaCount: 1
   podSecurityContext:
     runAsNonRoot: true
@@ -55,6 +67,8 @@ dashboard:
   image: docker.io/opensearchproject/opensearch-dashboards
   tag: 3.7.0
   imagePullPolicy: IfNotPresent
+  basepath: /dashboards
+  rewriteBasePath: true
   port: 5601
   host: ""
   disableSecurity: "true"
@@ -100,7 +114,6 @@ opensearch:
     seccompProfile:
       type: RuntimeDefault
   port: 9200
-  reindexAllowList: "elasticsearch:9200"
   replicaCount: 1
   resources:
     requests: { cpu: 500m, memory: 1Gi }
@@ -127,6 +140,8 @@ kibana:
       type: RuntimeDefault
   port: 5601
   replicaCount: 1
+  basepath: /dashboards
+  rewriteBasePath: true
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
@@ -140,19 +155,59 @@ kibana:
 
 server:
   app: server
-  auth: none
-  basicAuthUsername: admin
+  env: dev
+  debug: true
+  allowedOrigins: '["*"]'
+  auth:
+    mode: none
+    user: imx-admin
+  oidc:
+    issuer: ""
+    provider: none
+    clientId: ""
+    ssl: true
   database: opensearch
-  env: prod
+  log:
+    logger: none
+    level: INFO
+    retention: 90
+    user: ""
+  cron:
+    enabled: true
+    heartbeatInterval: 60
+    healthcheckInterval: 3600
+  a1:
+    enabled: false
+    url: ""
+    user: ""
+    searchById: false
+    ssl: true
+  misp:
+    enabled: false
+    url: ""
+    ssl: true
+  vt:
+    enabled: false
+    url: "https://www.virustotal.com"
+    ssl: true
+  smtp:
+    host: ""
+    port: 25
+    ssl: true
+    from: "imx@cisa.gov"
+    user: ""
+  max:
+    requestSize: 10485760
+    jsonSize: 1048576
+    uploadSize: 52428800
+    textSize: 262144000
+  healthcheck:
+    enabled: true
+    email: false
+    to: ""
   image: server
   imagePullPolicy: IfNotPresent
-  logger: none
-  maxTextUploadSize: 262144000
-  maxUploadSize: 52428800
   name: server
-  oidcIssuer: ""
-  oidcProvider: none
-  oidcClientId: ""
   podSecurityContext:
     runAsNonRoot: true
     seccompProfile:
