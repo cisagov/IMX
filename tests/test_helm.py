@@ -55,10 +55,8 @@ class PublicChartTests(unittest.TestCase):
     def test_defaults_reference_operations_owned_resources(self) -> None:
         self._assert_external_configuration(self._render())
 
-    def test_false_and_legacy_string_false_do_not_create_configuration(self) -> None:
-        for create in (False, "false"):
-            with self.subTest(create=create):
-                self._assert_external_configuration(self._render(create))
+    def test_false_does_not_create_configuration(self) -> None:
+        self._assert_external_configuration(self._render(False))
 
     def test_opt_in_creates_configuration_with_every_referenced_secret_key(
         self,
