@@ -137,4 +137,17 @@ describe("DynamicFormQuestionComponent", () => {
     component["blockNonNumeric"](pasted);
     expect(pasted.defaultPrevented).toBe(true);
   });
+
+  it("adds registry values without the draft's id, type, or extensions", () => {
+    component["stixService"].modalObjectArray = [];
+    Object.assign(component["currentModalObject"], {
+      name: "Run",
+      data: "C:\\evil.exe",
+      data_type: "REG_SZ",
+    });
+    component["addModalObject"]("windows_value");
+    expect(component["stixService"].modalObjectArray).toEqual([
+      { name: "Run", data: "C:\\evil.exe", data_type: "REG_SZ" },
+    ]);
+  });
 });

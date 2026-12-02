@@ -1806,7 +1806,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return (this.modalEnabled = true);
   }
 
-  protected addModalObject(_type: string): void {
+  protected addModalObject(modalType: string): void {
     if (this.editedModalObject) {
       this.deleteModalObject(this.editedModalObject);
       this.editedModalObject = undefined;
@@ -1842,7 +1842,17 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
         );
     }
 
-    this.stixService.modalObjectArray.push(this.currentModalObject);
+    if (modalType === "windows_value" || modalType === "body_multipart") {
+      const {
+        id: _id,
+        type: _objType,
+        extensions: _extensions,
+        ...entry
+      } = this.currentModalObject;
+      this.stixService.modalObjectArray.push(entry);
+    } else {
+      this.stixService.modalObjectArray.push(this.currentModalObject);
+    }
     this.modalService.dismissAll();
     this.modalEnabled = false;
   }
