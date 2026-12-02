@@ -55,6 +55,7 @@ spec:
   selector:
    app: {{ .Values.dashboard.app }}
 ---
+{{- if eq .Values.expose.type "route" }}
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
@@ -71,5 +72,55 @@ spec:
     termination: edge
   port:
     targetPort: {{ .Values.dashboard.port }}
+{{- end }}
+{{- if eq .Values.expose.type "ingress" }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dashboard-ingress
+  {{- with .Values.expose.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.expose.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.expose.ingress.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.dashboard.host }}
+      secretName: {{ .Values.dashboard.tlsSecretName }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.dashboard.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Values.dashboard.name }}
+                port:
+                  number: {{ .Values.dashboard.port }}
+{{- end }}
+{{- if eq .Values.expose.type "gateway" }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: dashboard-httproute
+spec:
+  parentRefs:
+    - name: {{ .Values.expose.gateway.name }}
+      {{- with .Values.expose.gateway.namespace }}
+      namespace: {{ . }}
+      {{- end }}
+  hostnames:
+    - {{ .Values.dashboard.host }}
+  rules:
+    - backendRefs:
+        - name: {{ .Values.dashboard.name }}
+          port: {{ .Values.dashboard.port }}
+{{- end }}
 ---
 {{- end}}

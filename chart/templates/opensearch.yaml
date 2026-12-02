@@ -10,9 +10,12 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  {{- with .Values.opensearch.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
   resources:
     requests:
-      storage: 50Gi
+      storage: {{ .Values.opensearch.dataStorageSize }}
 
 ---
 
@@ -25,9 +28,12 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
+  {{- with .Values.opensearch.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
   resources:
     requests:
-      storage: 10Gi
+      storage: {{ .Values.opensearch.snapshotStorageSize }}
 
 ---
 
@@ -88,7 +94,7 @@ spec:
             - containerPort: {{ .Values.opensearch.port }}
 
           volumeMounts:
-            - mountPath: /usr/share/opensearchsearch/data
+            - mountPath: /usr/share/opensearch/data
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
