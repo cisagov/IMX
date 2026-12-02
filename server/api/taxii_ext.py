@@ -1,18 +1,18 @@
 from typing import Any
 
-import httpx
 from fastapi import HTTPException, Request
 
 from api.http import request
-from api.taxii import _get_auth, _get_headers, _get_verify
+from api.taxii import TaxiiAuth, _get_headers, get_taxii_auth
 
 
 async def _request(method: str, url: str, conf: dict, req: Request, payload: dict[str, Any] | None = None) -> dict:
     headers: dict[str, str] = await _get_headers(conf, req)
-    auth: httpx.Auth | None = await _get_auth(conf, req)
-    verify: bool = _get_verify(conf)
+    taxii_auth: TaxiiAuth = await get_taxii_auth(conf, req)
 
-    return await request(method=method, url=url, auth=auth, verify=verify, headers=headers, json=payload)
+    return await request(
+        method=method, url=url, auth=taxii_auth.auth, verify=taxii_auth.verify, headers=headers, json=payload
+    )
 
 
 def _get_ext_version(conf: dict) -> str:

@@ -1,16 +1,84 @@
+import base64
+import binascii
+import hashlib
+import os
+import secrets
+import ssl
+import tempfile
 import time
 from typing import Any
 
 import httpx
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.serialization import pkcs12
 from fastapi import HTTPException
 
 from logger import log_api
+
+_PKCS12_SSL_CONTEXT_CACHE: dict[tuple[bytes, bool], ssl.SSLContext] = {}
+
+
+def build_pkcs12_ssl_context(pkcs12_b64: str, password: str | None = None, verify: bool = True) -> ssl.SSLContext:
+    """Build and cache an SSLContext configured with a base64-encoded PKCS#12 client certificate."""
+    stripped = pkcs12_b64.strip()
+    if not stripped:
+        raise ValueError("PKCS#12 certificate data is required")
+
+    password_str = password or ""
+    cache_key = (
+        hashlib.sha256(stripped.encode("utf-8") + b"\x00" + password_str.encode("utf-8")).digest(),
+        verify,
+    )
+    cached = _PKCS12_SSL_CONTEXT_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        pkcs12_bytes = base64.b64decode("".join(stripped.split()), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("Invalid base64-encoded PKCS#12 certificate") from exc
+
+    password_bytes = password_str.encode("utf-8") if password_str else None
+    private_key, certificate, additional_certificates = pkcs12.load_key_and_certificates(pkcs12_bytes, password_bytes)
+    if private_key is None or certificate is None:
+        raise ValueError("PKCS#12 bundle must contain both a certificate and a private key")
+
+    ephemeral_password = secrets.token_hex(32).encode("ascii")
+    pem_chunks = [certificate.public_bytes(serialization.Encoding.PEM)]
+    if additional_certificates:
+        pem_chunks.extend(cert.public_bytes(serialization.Encoding.PEM) for cert in additional_certificates)
+    pem_chunks.append(
+        private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.BestAvailableEncryption(ephemeral_password),
+        )
+    )
+
+    context = httpx.create_ssl_context(verify=verify)
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="wb", suffix=".pem", delete=False) as tmp_file:
+            tmp_path = tmp_file.name
+            os.chmod(tmp_path, 0o600)
+            for chunk in pem_chunks:
+                tmp_file.write(chunk)
+        context.load_cert_chain(certfile=tmp_path, password=ephemeral_password)
+    finally:
+        if tmp_path is not None:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    _PKCS12_SSL_CONTEXT_CACHE[cache_key] = context
+    return context
 
 
 async def request(
     method: str,
     url: str,
-    verify: bool,
+    verify: bool | ssl.SSLContext,
     headers: dict[str, str],
     auth: httpx.Auth | None = None,
     data: Any | None = None,

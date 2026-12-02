@@ -1,35 +1,56 @@
+import ssl
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import Request
+from fastapi import HTTPException, Request
 
-from api.http import BearerAuth, request
+from api.http import BearerAuth, build_pkcs12_ssl_context, request
 from api.oidc import get_token
+
+
+@dataclass(frozen=True)
+class TaxiiAuth:
+    auth: httpx.Auth | None = None
+    verify: bool | ssl.SSLContext = True
 
 
 async def _get_headers(conf: dict, req: Request | None = None) -> dict[str, str]:
     return {"Accept": "application/taxii+json;version=2.1", "Content-Type": "application/taxii+json;version=2.1"}
 
 
-async def _get_auth(conf: dict, req: Request | None = None) -> httpx.Auth | None:
-    if conf.get("auth") == "basic":
-        return httpx.BasicAuth(conf["username"], conf["password"])
-    if req is not None and conf.get("auth") == "oidc" and "imx" in str(conf.get("client")):
+async def get_taxii_auth(conf: dict, req: Request | None = None) -> TaxiiAuth:
+    verify: bool = bool(conf.get("ssl", True))
+    auth_type = conf.get("auth")
+
+    if auth_type == "basic":
+        return TaxiiAuth(auth=httpx.BasicAuth(conf["username"], conf["password"]), verify=verify)
+    if req is not None and auth_type == "oidc" and "imx" in str(conf.get("client")):
         token: str = req.headers.get("Authorization", "")
-        return BearerAuth(token.removeprefix("Bearer "))
-    if conf.get("auth") == "oidc":
+        return TaxiiAuth(auth=BearerAuth(token.removeprefix("Bearer ")), verify=verify)
+    if auth_type == "oidc":
         oidc_conf: dict = {
             "url": conf.get("issuer"),
             "ssl": conf.get("auth_ssl"),
             "client_id": conf.get("client"),
             "client_secret": conf.get("secret"),
         }
-        return BearerAuth(await get_token(oidc_conf))
-    return None
-
-
-def _get_verify(conf: dict) -> bool:
-    return bool(conf.get("ssl", True))
+        return TaxiiAuth(auth=BearerAuth(await get_token(oidc_conf)), verify=verify)
+    if auth_type == "cert":
+        pkcs12_data = conf.get("pkcs12")
+        if not isinstance(pkcs12_data, str) or not pkcs12_data.strip():
+            raise HTTPException(status_code=500, detail="Missing PKCS#12 certificate for TAXII server")
+        password = conf.get("password")
+        if password is not None and not isinstance(password, str):
+            raise HTTPException(status_code=500, detail="Invalid PKCS#12 password for TAXII server")
+        try:
+            ssl_context = build_pkcs12_ssl_context(pkcs12_data, password, verify=verify)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=500, detail="Invalid PKCS#12 certificate configuration for TAXII server"
+            ) from exc
+        return TaxiiAuth(auth=None, verify=ssl_context)
+    return TaxiiAuth(auth=None, verify=verify)
 
 
 async def _request(
@@ -46,10 +67,15 @@ async def _request(
     else:
         headers: dict[str, str] = await _get_headers(conf, req)
 
-    verify: bool = _get_verify(conf)
-    auth: httpx.Auth | None = await _get_auth(conf, req)
+    taxii_auth: TaxiiAuth = await get_taxii_auth(conf, req)
     return await request(
-        method=method, url=url, auth=auth, verify=verify, headers=headers, json=payload, include_headers=include_headers
+        method=method,
+        url=url,
+        auth=taxii_auth.auth,
+        verify=taxii_auth.verify,
+        headers=headers,
+        json=payload,
+        include_headers=include_headers,
     )
 
 
