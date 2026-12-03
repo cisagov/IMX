@@ -312,6 +312,28 @@ export function getDetectionDisplayText(
 
 // ─── Badge classes ─────────────────────────────────────────────────────────────
 
+type AnalysisStats = {
+  malicious?: number;
+  suspicious?: number;
+  undetected?: number;
+  harmless?: number;
+};
+
+export function getDetectionBadgeClass(stats: AnalysisStats): string {
+  if ((stats.malicious || 0) > 0) return "badge bg-danger";
+  if ((stats.suspicious || 0) > 0) return "badge bg-warning text-dark";
+  return "badge bg-success";
+}
+
+/** e.g. "0/92 detections (1 suspicious)"; the count is malicious-only, matching VT's score */
+export function getDetectionBadgeText(stats: AnalysisStats): string {
+  const malicious = stats.malicious || 0;
+  const suspicious = stats.suspicious || 0;
+  const total = malicious + suspicious + (stats.undetected || 0) + (stats.harmless || 0);
+  const text = `${malicious}/${total} detections`;
+  return suspicious > 0 ? `${text} (${suspicious} suspicious)` : text;
+}
+
 export function getIdsSeverityBadgeClass(severity: string): string {
   switch (severity?.toLowerCase()) {
     case "high":

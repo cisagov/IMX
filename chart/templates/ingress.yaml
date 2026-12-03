@@ -1,0 +1,61 @@
+{{- if .Values.ingress.create -}}
+{{- if eq .Values.ingress.type "route" -}}
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: client-route
+spec:
+  path: /
+  to:
+    name: {{ .Values.client.name }}
+    weight: 100
+    kind: Service
+  host: {{ .Values.ingress.host }}
+  tls:
+    insecureEdgeTerminationPolicy: Redirect
+    termination: edge
+  port:
+    targetPort: {{ .Values.client.port }}
+{{- else if eq .Values.ingress.type "ingress" -}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: client-ingress
+spec:
+  rules:
+  - host: {{ .Values.ingress.host }}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: {{ .Values.client.name }}
+            port:
+              number: {{ .Values.client.port }}
+{{- else if eq .Values.ingress.type "gateway" -}}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  namespace: {{ .Release.Namespace }}
+  name: client-httproute
+spec:
+  parentRefs:
+    {{- toYaml .Values.ingress.parentRefs | nindent 4 }}
+  hostnames:
+  - {{ .Values.ingress.host }}
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: {{ .Values.client.name }}
+      port:
+        number: {{ .Values.client.port }}
+{{- end -}}
+{{- end -}}

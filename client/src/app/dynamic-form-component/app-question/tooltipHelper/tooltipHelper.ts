@@ -425,6 +425,11 @@ export default function tooltipHelper(
         "The longitude of the location in decimal degrees. The value of this property MUST be between -180.0 and 180.0, inclusive";
       break;
     }
+    case "magic_number_hex": {
+      tooltip =
+        'Specifies the hexadecimal constant ("magic number") associated with a specific file format that corresponds to the file, if applicable.<br>Must be 8 hex characters (0-9, A-F), e.g. 25504446 for a PDF.';
+      break;
+    }
     case "modules": {
       tooltip =
         "The specific analysis modules that were used and configured in the product during this run.";

@@ -120,4 +120,34 @@ describe("DynamicFormQuestionComponent", () => {
     component["updateTimezone"]("first_seen", "Asia/Tokyo");
     expect(component["selectedTimezone"]("first_seen")).toBe("Asia/Tokyo");
   });
+
+  it("blocks letters in number inputs but not in text inputs", () => {
+    const typed = (data: string) => new InputEvent("beforeinput", { data, cancelable: true });
+
+    const letter = typed("a");
+    component["blockNonNumeric"](letter);
+    expect(letter.defaultPrevented).toBe(false);
+
+    component.question.type = "number";
+    const digit = typed("5");
+    component["blockNonNumeric"](digit);
+    expect(digit.defaultPrevented).toBe(false);
+
+    const pasted = typed("12ab");
+    component["blockNonNumeric"](pasted);
+    expect(pasted.defaultPrevented).toBe(true);
+  });
+
+  it("adds registry values without the draft's id, type, or extensions", () => {
+    component["stixService"].modalObjectArray = [];
+    Object.assign(component["currentModalObject"], {
+      name: "Run",
+      data: "C:\\evil.exe",
+      data_type: "REG_SZ",
+    });
+    component["addModalObject"]("windows_value");
+    expect(component["stixService"].modalObjectArray).toEqual([
+      { name: "Run", data: "C:\\evil.exe", data_type: "REG_SZ" },
+    ]);
+  });
 });

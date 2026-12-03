@@ -56,6 +56,14 @@
           (click)="$event.preventDefault(); scrollTo('sec-properties')"
           >{{ stixService.toTitle(type) }} Properties</a
         >
+        @if (!stixService.guidedUI && stixService.toplevel.length > 0) {
+          <a
+            class="imx-rail-item"
+            href="#sec-toplevel"
+            (click)="$event.preventDefault(); scrollTo('sec-toplevel')"
+            >Top Level Properties</a
+          >
+        }
         <a
           class="imx-rail-item"
           href="#sec-linked"
@@ -1328,6 +1336,87 @@
             </div>
           </div>
         </section>
+        @if (!stixService.guidedUI && stixService.toplevel.length > 0) {
+          <section class="imx-card" id="sec-toplevel">
+            <div class="imx-card-header">
+              <h2 class="imx-card-title">Top Level Properties</h2>
+              <div>
+                @if (!this.toplevelEnabled) {
+                  <button
+                    type="button"
+                    class="btn btn-fa-sm btn-collapse btn-outline-primary"
+                    (click)="this.toplevelEnabled = !this.toplevelEnabled"
+                  >
+                    <fa-icon [icon]="faAngleDoubleDown"> </fa-icon>
+                  </button>
+                }
+                @if (this.toplevelEnabled) {
+                  <button
+                    type="button"
+                    class="btn btn-fa-sm btn-collapse btn-outline-secondary"
+                    (click)="this.toplevelEnabled = !this.toplevelEnabled"
+                  >
+                    <fa-icon [icon]="faAngleDoubleUp"> </fa-icon>
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="imx-card-body">
+              @for (prop of stixService.toplevel; track prop) {
+                <div class="row mb-1">
+                  @if (toplevelEnabled) {
+                    <div class="col-12">
+                      <div class="imx-item imx-item-list p-2">
+                        @if (!isObject(prop[1])) {
+                          @if (("" + prop[1]).length < 200) {
+                            <span
+                              class="imx-item-text incident-property-value"
+                              id="{{ prop[0] }}"
+                              readonly
+                            >
+                              <b>{{ prop[0] }}:</b> {{ prop[1] }}</span
+                            >
+                            <button
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              (click)="stixService.deleteProp(prop[0])"
+                            >
+                              <fa-icon [icon]="faTrash"> </fa-icon>
+                            </button>
+                          } @else {
+                            <span class="imx-item-text incident-property-value" readonly>
+                              <b>{{ prop[0] }}:</b>
+                              <br />&#13;&#10;{{ prop[1] }}</span
+                            >
+                            <button
+                              class="btn btn-fa-sm btn-color"
+                              type="button"
+                              (click)="stixService.deleteProp(prop[0])"
+                            >
+                              <fa-icon [icon]="faTrash"> </fa-icon>
+                            </button>
+                          }
+                        } @else {
+                          <span class="imx-item-text incident-property-value" readonly>
+                            <b>{{ prop[0] }}:</b>
+                            <br />&#13;&#10;{{ prop[1] | json }}</span
+                          >
+                          <button
+                            class="btn btn-fa-sm btn-color"
+                            type="button"
+                            (click)="stixService.deleteProp(prop[0])"
+                          >
+                            <fa-icon [icon]="faTrash"> </fa-icon>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
         <section class="imx-card" id="sec-linked">
           <div class="imx-card-header">
             <h2 class="imx-card-title">Linked Objects</h2>
@@ -2026,85 +2115,6 @@
               @if (this.type !== "impact") {
                 <div class="col-12">
                   <app-extensions> </app-extensions>
-                </div>
-              }
-              @if (!stixService.guidedUI && stixService.toplevel.length > 0) {
-                <div class="col-12">
-                  <div class="imx-field-head">
-                    <p class="imx-field-label">Top Level Properties</p>
-                    <div class="p-0 pt-1 float-end ms-3">
-                      @if (!this.toplevelEnabled) {
-                        <button
-                          type="button"
-                          class="btn btn-fa-sm btn-collapse btn-outline-primary"
-                          (click)="this.toplevelEnabled = !this.toplevelEnabled"
-                        >
-                          <fa-icon [icon]="faAngleDoubleDown"> </fa-icon>
-                        </button>
-                      }
-                      @if (this.toplevelEnabled) {
-                        <button
-                          type="button"
-                          class="btn btn-fa-sm btn-collapse btn-outline-secondary"
-                          (click)="this.toplevelEnabled = !this.toplevelEnabled"
-                        >
-                          <fa-icon [icon]="faAngleDoubleUp"> </fa-icon>
-                        </button>
-                      }
-                    </div>
-                  </div>
-                  @for (prop of stixService.toplevel; track prop) {
-                    <div class="row mb-1">
-                      @if (toplevelEnabled) {
-                        <div class="col-12">
-                          <div class="imx-item imx-item-list p-2">
-                            @if (!isObject(prop[1])) {
-                              @if (("" + prop[1]).length < 200) {
-                                <span
-                                  class="imx-item-text incident-property-value"
-                                  id="{{ prop[0] }}"
-                                  readonly
-                                >
-                                  <b>{{ prop[0] }}:</b> {{ prop[1] }}</span
-                                >
-                                <button
-                                  class="btn btn-fa-sm btn-color"
-                                  type="button"
-                                  (click)="stixService.deleteProp(prop[0])"
-                                >
-                                  <fa-icon [icon]="faTrash"> </fa-icon>
-                                </button>
-                              } @else {
-                                <span class="imx-item-text incident-property-value" readonly>
-                                  <b>{{ prop[0] }}:</b>
-                                  <br />&#13;&#10;{{ prop[1] }}</span
-                                >
-                                <button
-                                  class="btn btn-fa-sm btn-color"
-                                  type="button"
-                                  (click)="stixService.deleteProp(prop[0])"
-                                >
-                                  <fa-icon [icon]="faTrash"> </fa-icon>
-                                </button>
-                              }
-                            } @else {
-                              <span class="imx-item-text incident-property-value" readonly>
-                                <b>{{ prop[0] }}:</b>
-                                <br />&#13;&#10;{{ prop[1] | json }}</span
-                              >
-                              <button
-                                class="btn btn-fa-sm btn-color"
-                                type="button"
-                                (click)="stixService.deleteProp(prop[0])"
-                              >
-                                <fa-icon [icon]="faTrash"> </fa-icon>
-                              </button>
-                            }
-                          </div>
-                        </div>
-                      }
-                    </div>
-                  }
                 </div>
               }
             </div>

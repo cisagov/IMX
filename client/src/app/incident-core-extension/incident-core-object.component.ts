@@ -659,6 +659,11 @@ export class IncidentCoreObjectComponent implements OnInit {
         delete this.currentIncidentCoreObject["external_references"];
       }
 
+      if (currObject.granular_markings) {
+        this.stixService.granularMarkings = currObject.granular_markings;
+        delete this.currentIncidentCoreObject["granular_markings"];
+      }
+
       if (this.currentIncidentCoreObject["impacted_entity_counts"]) {
         for (let key in this.currentIncidentCoreObject["impacted_entity_counts"]) {
           this.impacted_entity_counts.set(
@@ -1537,6 +1542,7 @@ export class IncidentCoreObjectComponent implements OnInit {
         "confidence",
         "created_by_ref",
         "lang",
+        "revoked",
         "description",
         "start_time",
         "start_time_fidelity",

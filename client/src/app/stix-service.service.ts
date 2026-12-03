@@ -504,12 +504,14 @@ export class StixService implements OnInit {
    * Remaps marking definition id and names
    * @returns Promise with updated marking definition references
    */
-  updateMarkingDef(): Promise<Record<string, string>> {
+  async updateMarkingDef(): Promise<Record<string, string>> {
+    const objects = (await db.imxCache.toArray()).map((record) => record.object);
+
     return new Promise((res, _rej) => {
       this.markingDefinition = {};
       this.acsMarkings = {};
 
-      this.bundle.objects.forEach((elem) => {
+      objects.forEach((elem) => {
         if (elem.type === "marking-definition") {
           if (elem.extensions?.["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"]) {
             if (elem.name) this.acsMarkings[elem.id] = elem.name;
@@ -527,10 +529,12 @@ export class StixService implements OnInit {
 
       //Fetch marking objects from TAXII
       this.envService
-        .wait("taxii_servers")
+        .waitInit()
         .then((_resolve) => {
+          if (!this.envService.getConfig("taxii_servers"))
+            throw new Error("No TAXII server configured");
           const markingDefinitionRequest = this.getMarkingDefinition();
-          if (!markingDefinitionRequest) {
+          if(!markingDefinitionRequest) {
             localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
             localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
             return res(this.markingDefinition);
