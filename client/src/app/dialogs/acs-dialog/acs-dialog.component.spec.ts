@@ -18,6 +18,8 @@ function createComponent(objects: StixObject[] = []) {
     getTlpOptions: () => TLP20_OPTIONS.map((marking) => ({ value: marking.id })),
     determineAcs: () => "Federal",
     acsMarkings: {},
+    bundle: { objects: [] as StixObject[] },
+    customObjects: [] as StixObject[],
     db: { imxCache: { orderBy: () => ({ toArray: async () => records }), bulkPut } },
   };
   return {
@@ -29,6 +31,7 @@ function createComponent(objects: StixObject[] = []) {
     ),
     close,
     bulkPut,
+    service,
   };
 }
 
@@ -65,5 +68,27 @@ describe("ACS marking contracts", () => {
     expect(() => component.prepopulateAcsForm()).not.toThrow();
     expect(component.acsMarkingConfig.classification).toBe("U");
     expect(component.acsMarkingConfig.access_privilege_list).toHaveLength(1);
+  });
+
+  it("opens from the editor when no custom ACS object is passed", () => {
+    const { component } = createComponent();
+    component.customAcs = null as never;
+    expect(() => component.prepopulateAcsForm()).not.toThrow();
+    expect(component.acsMarkingConfig.classification).toBe("U");
+  });
+
+  it("refreshes the in-memory bundle so the new marking shows without a reload", async () => {
+    const indicator: StixObject = { type: "indicator", id: "indicator--one" };
+    const { component, service } = createComponent([indicator]);
+    component.acsMarkingConfig.destination = "Federal";
+    const marking = {
+      type: "marking-definition",
+      id: "marking-definition--acs",
+      extensions: {
+        "extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce": { control_set: {} },
+      },
+    };
+    await component.applyAcs(marking);
+    expect(service.bundle.objects).toEqual([{ ...indicator, object_marking_refs: [marking.id] }]);
   });
 });

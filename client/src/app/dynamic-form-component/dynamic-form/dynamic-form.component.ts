@@ -44,6 +44,16 @@ import { SCOReferenceArrayQuestion } from "../question-types/question-sco-refere
 import { TLP20_OPTIONS } from "@app/tlpMarkingDef";
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 
+const IDENTITY_EXT_ID = "extension-definition--66e2492a-bbd3-4be6-88f5-cc91a017a498";
+const IDENTITY_EXT_KEYS = [
+  "first_name",
+  "middle_name",
+  "last_name",
+  "prefix",
+  "suffix",
+  "websites",
+];
+
 @Component({
   selector: "app-dynamic-form",
   templateUrl: "./dynamic-form.component.html",
@@ -154,8 +164,9 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       sections.find((item) => item.id === section)!.questions.push(question);
     }
 
-    // Source/target refs are picked before the relationship type, so show them first.
-    if (this.question_type === "relationship") {
+    // Source/target refs are picked before the relationship type, and the object a language
+    // content translates is picked before its contents, so show linked objects first.
+    if (["relationship", "language-content"].includes(this.question_type)) {
       const linked = sections.splice(
         sections.findIndex((item) => item.id === "linked"),
         1,
@@ -681,6 +692,10 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     for (let i = 0; i < this.questions!.length; i++) {
       const q = this.questions![i];
       let _key = q.key;
+      const selectorKey =
+        dataValue["type"] === "identity" && IDENTITY_EXT_KEYS.includes(q.key)
+          ? `extensions.${IDENTITY_EXT_ID}.${q.key}`
+          : q.key;
       if (
         q instanceof StringArrayQuestion ||
         q instanceof HashArrayQuestion ||
@@ -693,11 +708,11 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
         q instanceof StringDictQuestion
       ) {
         if ((this.stixService.stringArrays.get(q.key) || []).length > 0) {
-          this.stixService.granularMarkingSelectors.push(q.key);
+          this.stixService.granularMarkingSelectors.push(selectorKey);
 
           mylen = this.stixService.stringArrays.get(q.key)?.length ?? 0;
           for (let j = 0; j < mylen; j++) {
-            this.stixService.granularMarkingSelectors.push(q.key + ".[" + j.toString() + "]");
+            this.stixService.granularMarkingSelectors.push(selectorKey + ".[" + j.toString() + "]");
           }
         }
       } else if (q instanceof KillChainQuestion || q instanceof PhaseNameQuestion) {
@@ -705,7 +720,7 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
           this.stixService.granularMarkingSelectors.push(q.key);
         }
       } else if (dataValue[q.key]) {
-        this.stixService.granularMarkingSelectors.push(q.key);
+        this.stixService.granularMarkingSelectors.push(selectorKey);
       }
     }
 

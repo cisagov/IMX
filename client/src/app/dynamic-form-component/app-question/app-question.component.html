@@ -183,6 +183,7 @@
           [id]="question.key"
           [type]="question.type"
           [readonly]="question.readonly"
+          (beforeinput)="blockNonNumeric($event)"
           (ngModelChange)="inputUpdate($event)"
         />
       </ng-container>
@@ -406,6 +407,7 @@
                   [id]="question.key"
                   [type]="question.type"
                   [readonly]="question.readonly"
+                  (beforeinput)="blockNonNumeric($event)"
                   (ngModelChange)="inputUpdate($event)"
                 />
 
