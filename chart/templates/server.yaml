@@ -75,6 +75,11 @@ spec:
               value: {{ .Values.server.oidc.provider | quote }}
             - name: OIDC_CLIENT_ID
               value: {{ .Values.server.oidc.clientId | quote }}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: OIDC_CLIENT_SECRET
             - name: OIDC_SSL
               value: {{ .Values.server.oidc.ssl | quote }}
 
@@ -194,9 +199,9 @@ spec:
             - name: MAX_JSON_SIZE
               value: {{ printf "%.0f" .Values.server.max.jsonSize | quote }}
             - name: MAX_UPLOAD_SIZE
-              value: {{ printf "%.0f" .Values.server.max.textSize | quote }}
-            - name: MAX_TEXT_UPLOAD_SIZE
               value: {{ printf "%.0f" .Values.server.max.uploadSize | quote }}
+            - name: MAX_TEXT_UPLOAD_SIZE
+              value: {{ printf "%.0f" .Values.server.max.textSize | quote }}
 
             - name: HEALTHCHECK_ENABLED
               value: {{ .Values.server.healthcheck.enabled | quote }}
