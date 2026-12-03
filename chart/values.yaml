@@ -39,6 +39,7 @@ client:
   tlsSecretName: imx-client-tls
 
 dashboard:
+  enabled: true
   app: opensearch-dashboard
   name: opensearch-dashboard
   replicaCount: 1

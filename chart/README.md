@@ -26,9 +26,39 @@ The version is set separately with `tag`, for example `client.tag`. Change it if
 | Setting | What it is for | Example |
 |---|---|---|
 | `client.host` | The IMX application | `imx.example.com` |
-| `dashboard.host` | OpenSearch Dashboards | `dashboards.example.com` |
+| `dashboard.host` | OpenSearch Dashboards, unless turned off | `dashboards.example.com` |
 
 Each hostname must already point at your cluster in DNS. The chart does not create DNS records.
+
+### OpenSearch Dashboards (optional)
+
+OpenSearch Dashboards is a web interface for looking at the database. It is installed by default, and reachable at `dashboard.host`.
+
+With the default settings it has no login, so anyone who can reach that hostname can read and change the database. If you do not need it, turn it off:
+
+```yaml
+dashboard:
+  enabled: false
+```
+
+When it is off, you do not need to set `dashboard.host`.
+
+## Service type
+
+Each part of IMX has a Kubernetes Service, which is how the other parts find it inside the cluster. `serviceType` sets the type for all of them except the database.
+
+| `serviceType` | What it does |
+|---|---|
+| `NodePort` (default) | Reachable inside the cluster, and also on a port opened on every node |
+| `ClusterIP` | Reachable only inside the cluster |
+
+```yaml
+serviceType: ClusterIP
+```
+
+`ClusterIP` is enough when IMX is reached through an OpenShift Route, and with most ingress controllers. A few ingress controllers need `NodePort`. Check the documentation for yours.
+
+The database Service is always `ClusterIP`.
 
 ## Plain Kubernetes: database disk permissions
 

@@ -1,4 +1,4 @@
-{{- if ne .Values.server.database "elasticsearch" }}
+{{- if and .Values.dashboard.enabled (ne .Values.server.database "elasticsearch") }}
 ---
 apiVersion: apps/v1
 kind: Deployment
