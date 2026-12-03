@@ -75,6 +75,11 @@ spec:
               value: {{ .Values.server.oidc.provider | quote }}
             - name: OIDC_CLIENT_ID
               value: {{ .Values.server.oidc.clientId | quote }}
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: imx-secrets
+                  key: OIDC_CLIENT_SECRET
             - name: OIDC_SSL
               value: {{ .Values.server.oidc.ssl | quote }}
 

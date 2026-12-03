@@ -6,7 +6,7 @@ without one read from the OIDC provider. Each endpoint returns what its controll
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from controllers.admin import (
@@ -41,9 +41,20 @@ from controllers.admin import (
     update_root_alias,
 )
 from controllers.config import get_taxii_conf
+from controllers.user import format_user_profile
+from startup.auth import get_current_user
 from startup.env import Settings, get_settings
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+
+def _require_admin(req: Request, settings: Settings = Depends(get_settings)) -> None:
+    if settings.auth_mode != "oidc":
+        return
+    profile = format_user_profile(get_current_user(req), settings)
+    if settings.admin_role not in profile.get("roles", []):
+        raise HTTPException(status_code=403, detail="Admin role required.")
+
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(_require_admin)])
 
 
 class AdminParams(BaseModel):
