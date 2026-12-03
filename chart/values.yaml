@@ -44,7 +44,7 @@ dashboard:
   securityContext: {}
   resources: { limits: { memory: 2Gi } }
   image: docker.io/opensearchproject/opensearch-dashboards
-  tag: 3.7.0
+  tag: 3.10.1
   imagePullPolicy: Always
   port: 5601
   host: ""
@@ -67,7 +67,7 @@ elastic:
   securityContext: {}
   snapshotStorageSize: 10Gi
   storageClassName: ""
-  tag: 8.18.8
+  tag: 8.19.16
   url: http://elasticsearch:9200/
   user: ""
   xpackSecurityEnabled: "true"
@@ -90,7 +90,7 @@ opensearch:
   securityContext: {}
   snapshotStorageSize: 10Gi
   storageClassName: ""
-  tag: 3.7.0
+  tag: 3.10.1
   url: http://opensearch:9200/
   user: ""
 
@@ -106,7 +106,7 @@ kibana:
   replicaCount: 1
   resources: { limits: { memory: 2Gi } }
   securityContext: {}
-  tag: 8.18.8
+  tag: 8.19.16
   tlsSecretName: kibana-tls
   url: http://kibana:5601/
 
@@ -174,7 +174,7 @@ tika:
   replicaCount: 1
   resources: { limits: { memory: 1000Mi } }
   securityContext: {}
-  tag: 3.2.3.0
+  tag: 3.4.0.0
   url: http://apache-tika:9998/tika
 
 env: local
