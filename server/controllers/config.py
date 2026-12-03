@@ -5,6 +5,7 @@ from fastapi import HTTPException, Request
 
 from controllers.user import format_user_profile, get_users
 from db import post_doc, search_docs, update_doc
+from logger import log_error
 from startup.auth import get_current_user
 from startup.env import Settings, settings
 
@@ -13,9 +14,21 @@ async def get_public_config(req: Request, app_settings: Settings) -> dict[str, A
     """Build safe runtime configuration for frontend applications."""
     user = format_user_profile(get_current_user(req), app_settings)
 
-    user_list = [user.get("username")]
+    default_user_list = [user.get("username")]
+    user_list = default_user_list
     if app_settings.auth_mode == "oidc":
-        user_list = await _get_usernames(req, user, app_settings)
+        try:
+            resolved = await _get_usernames(req, user, app_settings)
+            user_list = resolved or default_user_list
+        except HTTPException as exc:
+            log_error(
+                error_type="KeycloakUserLookupError",
+                message="Failed to fetch team users for config bootstrap; falling back to current user",
+                status_code=exc.status_code,
+                request_id=getattr(req.state, "request_id", None),
+                details=str(exc.detail),
+                app_settings=app_settings,
+            )
 
     return {
         "app_name": app_settings.app_name,
@@ -68,7 +81,7 @@ def get_taxii_conf(app_settings: Settings, key: str) -> dict:
 
 async def _get_usernames(req: Request, user: dict, app_settings: Settings) -> list:
     users_info: list = await get_users(req, user, app_settings)
-    return [info.get("username") for info in users_info]
+    return list(dict.fromkeys(info.get("username") for info in users_info if info.get("username")))
 
 
 def get_taxii_name_by_url(url: str) -> str:

@@ -116,8 +116,12 @@ class PublicChartTests(unittest.TestCase):
         self.assertNotIn("env.json", client)
         self.assertIn("name: OIDC_SESSION_SECRET", client)
         self.assertIn("mountPath: /etc/nginx/conf.d", client)
-        self.assertRegex(client, r"livenessProbe:\s+exec:\s+command:[\s\S]*?/healthz")
-        self.assertRegex(client, r"readinessProbe:\s+exec:\s+command:[\s\S]*?/healthz")
+        self.assertRegex(
+            client, r"livenessProbe:\s+httpGet:\s+path: /healthz\s+port: 8000"
+        )
+        self.assertRegex(
+            client, r"readinessProbe:\s+httpGet:\s+path: /healthz\s+port: 8000"
+        )
 
     def test_application_services_and_images_use_consolidated_names(self) -> None:
         rendered = self._render()
