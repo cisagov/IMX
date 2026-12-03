@@ -40,7 +40,7 @@ metadata:
   labels:
     app: {{ .Values.tika.app }}
 spec:
-  type: NodePort
+  type: {{ .Values.serviceType }}
   ports:
    - port: {{ .Values.tika.port }}
      targetPort: {{ .Values.tika.port }}

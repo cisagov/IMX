@@ -221,7 +221,7 @@ metadata:
   labels:
     app: {{ .Values.server.app }}
 spec:
-  type: NodePort
+  type: {{ .Values.serviceType }}
   ports:
    - port: {{ .Values.server.port }}
      targetPort: {{ .Values.server.port }}

@@ -51,7 +51,7 @@ metadata:
   labels:
     app: {{ .Values.kibana.app }}
 spec:
-  type: NodePort
+  type: {{ .Values.serviceType }}
   ports:
    - port: {{ .Values.kibana.port }}
      targetPort: {{ .Values.kibana.port }}

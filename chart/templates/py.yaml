@@ -40,7 +40,7 @@ metadata:
   labels:
     app: {{ .Values.py.app }}
 spec:
-  type: NodePort
+  type: {{ .Values.serviceType }}
   ports:
    - port: {{ .Values.py.port }}
      targetPort: {{ .Values.py.port }}

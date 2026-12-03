@@ -47,7 +47,7 @@ metadata:
   labels:
     app: {{ .Values.client.app }}
 spec:
-  type: NodePort
+  type: {{ .Values.serviceType }}
   ports:
    - port: {{ .Values.client.port }}
      targetPort: {{ .Values.client.port }}
