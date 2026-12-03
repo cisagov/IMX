@@ -1,3 +1,10 @@
+## 4.25.2 (2026-12-03)
+
+### Bug Fixes
+
+* bump nginx version 6e9e74f
+* bump opensearch elasticsearch tika versions 08f555e
+
 ## 4.25.1 (2026-11-23)
 
 ### Bug Fixes
