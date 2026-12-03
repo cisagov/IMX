@@ -9,6 +9,8 @@ expose:
     tls:
       enabled: false
 
+serviceType: NodePort
+
 secrets:
   create: false
   basicPassword: ""
