@@ -28,9 +28,9 @@ RUN luarocks install lua-resty-http && \
     luarocks install lua-resty-jwt
 
 FROM ${REGISTRY}/openresty/openresty:alpine-slim AS prod
-# Alpine repository selects compatible gettext and bash versions.
+# Alpine repository selects compatible gettext, bash, and curl versions.
 # hadolint ignore=DL3018
-RUN apk upgrade --no-cache && apk add --no-cache gettext bash
+RUN apk upgrade --no-cache && apk add --no-cache gettext bash curl
 
 COPY --from=setup /usr/local/openresty/luajit/share/lua/5.1/ /usr/local/openresty/luajit/share/lua/5.1/
 COPY --from=setup /usr/local/openresty/luajit/lib/lua/5.1/ /usr/local/openresty/luajit/lib/lua/5.1/

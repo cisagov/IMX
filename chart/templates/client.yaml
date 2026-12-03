@@ -66,30 +66,23 @@ spec:
                   name: imx-secrets
                   key: OIDC_SESSION_SECRET
           livenessProbe:
-            exec:
-              command:
-                - wget
-                - -q
-                - -O
-                - /dev/null
-                - http://127.0.0.1:8000/healthz
+            httpGet:
+              path: /healthz
+              port: 8000
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
           readinessProbe:
-            exec:
-              command:
-                - wget
-                - -q
-                - -O
-                - /dev/null
-                - http://127.0.0.1:8000/healthz
+            httpGet:
+              path: /healthz
+              port: 8000
             initialDelaySeconds: 2
             periodSeconds: 5
             timeoutSeconds: 5
           ports:
             - containerPort: {{ .Values.client.port }}
+            - containerPort: 8000
 ---
 apiVersion: v1
 kind: Service
