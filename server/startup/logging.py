@@ -36,6 +36,21 @@ class _HealthProbeAccessFilter(logging.Filter):
         return True
 
 
+class _DemoteInfoToDebugFilter(logging.Filter):
+    """Demote INFO records to DEBUG so they only appear when LOG_LEVEL=DEBUG."""
+
+    def __init__(self, log_level: int):
+        super().__init__()
+        self._log_level = log_level
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno == logging.INFO:
+            record.levelno = logging.DEBUG
+            record.levelname = logging.getLevelName(logging.DEBUG)
+            return self._log_level <= logging.DEBUG
+        return True
+
+
 def _configure_logger(app_settings: Settings = settings) -> None:
     """Configure base console logging format and log levels based on environment settings."""
     log_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
@@ -51,6 +66,10 @@ def _configure_logger(app_settings: Settings = settings) -> None:
     access_logger = logging.getLogger("uvicorn.access")
     access_logger.filters = [f for f in access_logger.filters if not isinstance(f, _HealthProbeAccessFilter)]
     access_logger.addFilter(_HealthProbeAccessFilter(log_level))
+
+    httpx_logger = logging.getLogger("httpx")
+    httpx_logger.filters = [f for f in httpx_logger.filters if not isinstance(f, _DemoteInfoToDebugFilter)]
+    httpx_logger.addFilter(_DemoteInfoToDebugFilter(log_level))
 
 
 class _LoggingMiddleware(BaseHTTPMiddleware):

@@ -6,6 +6,8 @@ from fastapi import HTTPException
 
 import api.http as http_api
 from api.http import ApiKeyAuth, BearerAuth, request
+from startup.env import Settings
+from startup.logging import _configure_logger
 
 pytestmark = pytest.mark.unit
 
@@ -183,3 +185,30 @@ async def test_request_logs_unexpected_exception_before_reraising(
 
     error_messages = [rec.message for rec in caplog.records if rec.levelno == logging.ERROR]
     assert any("RuntimeError: boom" in msg for msg in error_messages)
+
+
+@pytest.mark.asyncio
+async def test_httpx_request_logs_are_demoted_to_debug(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _mock_transport(monkeypatch, lambda _req: httpx.Response(200, json={"ok": True}))
+    root_logger = logging.getLogger()
+    saved_handlers = list(root_logger.handlers)
+    saved_level = root_logger.level
+    httpx_logger = logging.getLogger("httpx")
+    saved_filters = list(httpx_logger.filters)
+    try:
+        _configure_logger(Settings(log_level="INFO", config={"taxii_servers": {}}))
+        await request(method="get", url="https://api.example/items", verify=True, headers={})
+        info_out = capsys.readouterr().out
+        assert "httpx:" not in info_out
+        assert "OUTBOUND API get https://api.example/items -> 200" in info_out
+
+        _configure_logger(Settings(log_level="DEBUG", config={"taxii_servers": {}}))
+        await request(method="get", url="https://api.example/items", verify=True, headers={})
+        debug_out = capsys.readouterr().out
+        assert "[DEBUG] httpx: HTTP Request: GET https://api.example/items" in debug_out
+    finally:
+        root_logger.handlers = saved_handlers
+        root_logger.setLevel(saved_level)
+        httpx_logger.filters = saved_filters
