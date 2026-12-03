@@ -22,6 +22,7 @@ import { StixService } from "@app/stix-service.service";
 import { EnvService } from "@app/env-service/env.service";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { TLP20_OPTIONS } from "@app/tlpMarkingDef";
+import { STIX_OBJECTS_LIST } from "@app/models/stix-objects";
 
 type EditorConfig = Required<Omit<AcsConfig, "destination_list">> & {
   destination_list: Destination[];
@@ -522,7 +523,7 @@ export class AcsDialogComponent {
   prepopulateAcsForm() {
     const stored = localStorage.getItem("user-acs");
     let candidate: unknown =
-      this.customAcs["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"];
+      this.customAcs?.["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"];
     if (!this.custom && stored) {
       try {
         const marking: unknown = JSON.parse(stored);
@@ -1037,7 +1038,14 @@ export class AcsDialogComponent {
             });
 
             await this.stixService.db.imxCache.bulkPut(newBundle);
-            await this.stixService.db.imxCache.orderBy("index").toArray();
+            //Update the in-memory bundle now so the bundle view shows the marking once the modal closes
+            const objects = newBundle.map((obj) => obj.object);
+            this.stixService.bundle.objects = objects.filter((obj) =>
+              STIX_OBJECTS_LIST.includes(obj.type),
+            );
+            this.stixService.customObjects = objects.filter(
+              (obj) => !STIX_OBJECTS_LIST.includes(obj.type),
+            );
             const acs_type = localStorage.getItem("acs-type");
             let acs_types: Record<string, string>;
 

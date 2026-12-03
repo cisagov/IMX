@@ -18,6 +18,8 @@ import {
   formatCertificateDN,
   formatResolutionDate,
   formatWhoisDate,
+  getDetectionBadgeClass,
+  getDetectionBadgeText,
   getDetectionCategory,
   getDetectionDisplayText,
 } from "../../vt-dialog.utils";
@@ -63,6 +65,8 @@ export class VtDomainResultComponent {
   protected readonly formatCertificateDN = formatCertificateDN;
   protected readonly formatResolutionDate = formatResolutionDate;
   protected readonly formatWhoisDate = formatWhoisDate;
+  protected readonly getDetectionBadgeClass = getDetectionBadgeClass;
+  protected readonly getDetectionBadgeText = getDetectionBadgeText;
   protected readonly getDetectionCategory = getDetectionCategory;
   protected readonly getDetectionDisplayText = getDetectionDisplayText;
 

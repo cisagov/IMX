@@ -263,6 +263,90 @@ describe("STIX cache completion", () => {
     write.reject(error);
     await expect(pending).rejects.toBe(error);
   });
+
+  it("resolves the marking refresh with local markings when no TAXII server is configured", async () => {
+    const { instance } = service();
+    const getMarkingDefinition = vi.fn();
+    database.cache.toArray.mockResolvedValueOnce([
+      {
+        id: "marking-definition--local",
+        index: 1,
+        object: { id: "marking-definition--local", type: "marking-definition", name: "Local" },
+      },
+    ]);
+    Object.assign(instance, {
+      updateMarkingDef: StixService.prototype.updateMarkingDef,
+      getMarkingDefinition,
+      bundle: { objects: [] },
+      envService: {
+        wait: () => new Promise(() => {}),
+        waitInit: async () => true,
+        getConfig: () => undefined,
+      },
+    });
+    await expect(instance.updateMarkingDef()).resolves.toEqual({
+      "marking-definition--local": "Local",
+    });
+    expect(getMarkingDefinition).not.toHaveBeenCalled();
+  });
+
+  it("keeps stored ACS names on reload before the in-memory bundle has loaded", async () => {
+    const { instance } = service();
+    const acs = {
+      id: "marking-definition--acs",
+      type: "marking-definition",
+      extensions: {
+        "extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce": {
+          policy_reference: "urn:isa:policy:acs:ns:v3.0?privdefault=deny&sharedefault=deny",
+          control_set: { classification: "U" },
+        },
+      },
+    };
+    database.cache.toArray.mockResolvedValueOnce([{ id: acs.id, index: 1, object: acs }]);
+    Object.assign(instance, {
+      updateMarkingDef: StixService.prototype.updateMarkingDef,
+      getMarkingDefinition: vi.fn(),
+      bundle: { objects: [] },
+      envService: { waitInit: async () => true, getConfig: () => undefined },
+    });
+    await instance.updateMarkingDef();
+    expect(JSON.parse(localStorage.getItem("acs-type") ?? "{}")).toEqual({
+      "marking-definition--acs": "Federal",
+    });
+  });
+
+  it("skips the remote search when /config only lists TAXII servers by name", async () => {
+    const { instance } = service();
+    const getMarkingDefinition = vi.fn();
+    Object.assign(instance, {
+      updateMarkingDef: StixService.prototype.updateMarkingDef,
+      getMarkingDefinition,
+      bundle: { objects: [] },
+      envService: {
+        waitInit: async () => true,
+        getConfig: (field: string) => (field === "taxii_servers" ? ["default", "ais"] : undefined),
+      },
+    });
+    await expect(instance.updateMarkingDef()).resolves.toEqual({});
+    expect(getMarkingDefinition).not.toHaveBeenCalled();
+  });
+
+  it("fetches remote markings when the TAXII server is configured", async () => {
+    const { instance } = service();
+    const getMarkingDefinition = vi.fn(() => throwError(() => new Error("offline")));
+    Object.assign(instance, {
+      updateMarkingDef: StixService.prototype.updateMarkingDef,
+      getMarkingDefinition,
+      bundle: { objects: [] },
+      envService: {
+        waitInit: async () => true,
+        getConfig: (field: string) =>
+          field === "taxiiServer" ? { url: "https://taxii.example/" } : undefined,
+      },
+    });
+    await expect(instance.updateMarkingDef()).resolves.toEqual({});
+    expect(getMarkingDefinition).toHaveBeenCalled();
+  });
 });
 
 describe("CUI publication completion", () => {

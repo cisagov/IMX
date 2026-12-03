@@ -584,7 +584,10 @@
                                       <span [innerHtml]="getComponentDisplay(component)"></span>
                                     </td>
                                     <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                      @for (objMark of getTlp(component); track objMark) {
+                                      @for (
+                                        objMark of getTlp(component);
+                                        track objMark.type + objMark.name
+                                      ) {
                                         <span>
                                           @if (objMark.type === "tlpv1") {
                                             <span class="me-1"
@@ -828,7 +831,10 @@
                                       </span>
                                     </td>
                                     <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                      @for (objMark of getTlp(component); track objMark) {
+                                      @for (
+                                        objMark of getTlp(component);
+                                        track objMark.type + objMark.name
+                                      ) {
                                         <span>
                                           @if (objMark.type === "tlpv1") {
                                             <span class="me-1"
@@ -970,7 +976,10 @@
                                       </span>
                                     </td>
                                     <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                      @for (objMark of getTlp(component); track objMark) {
+                                      @for (
+                                        objMark of getTlp(component);
+                                        track objMark.type + objMark.name
+                                      ) {
                                         <span>
                                           @if (objMark.type === "tlpv1") {
                                             <span class="me-1"
@@ -1158,7 +1167,10 @@
                                 <span> {{ getComponentDisplay(component) }}</span>
                               </td>
                               <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                @for (objMark of getTlp(component); track objMark) {
+                                @for (
+                                  objMark of getTlp(component);
+                                  track objMark.type + objMark.name
+                                ) {
                                   <span>
                                     @if (objMark.type === "tlpv1") {
                                       <span class="me-1"
@@ -1314,7 +1326,10 @@
                                           <span [innerHtml]="getComponentDisplay(component)"></span>
                                         </td>
                                         <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                          @for (objMark of getTlp(component); track objMark) {
+                                          @for (
+                                            objMark of getTlp(component);
+                                            track objMark.type + objMark.name
+                                          ) {
                                             <span>
                                               @if (objMark.type === "tlpv1") {
                                                 <span class="me-1"
@@ -1474,7 +1489,10 @@
                                       <span [innerHtml]="getComponentDisplay(component)"></span>
                                     </td>
                                     <td [ngClass]="{ highlight: highlightSearch(component) }">
-                                      @for (objMark of getTlp(component); track objMark) {
+                                      @for (
+                                        objMark of getTlp(component);
+                                        track objMark.type + objMark.name
+                                      ) {
                                         <span>
                                           @if (objMark.type === "tlpv1") {
                                             <span class="me-1"

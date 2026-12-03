@@ -1187,7 +1187,8 @@ export class AddComponentComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.notes = this.stixService.notes;
     modalRef.componentInstance.new_notes = this.stixService.new_notes;
     modalRef.componentInstance.deletable_notes = this.deletable_notes;
-    modalRef.componentInstance.objectId = this.requireCurrentComponent().id;
+    modalRef.componentInstance.objectId =
+      this.questions.find((q) => q.key === "id")?.value ?? this.requireCurrentComponent().id;
   }
 
   convertComponentDataPropToUTC(componentData: { [x: string]: string | number | Date | null }) {
@@ -1408,9 +1409,14 @@ export class AddComponentComponent implements OnInit, OnDestroy {
       this.clearSpecVersionIfMissing();
 
       if (this.stixService.new_notes.size > 0) {
-        this.stixService.new_notes.forEach((value, _key: unknown) =>
-          this.stixService.addComponent(this.copyObj(value)),
-        );
+        this.stixService.new_notes.forEach((value, _key: unknown) => {
+          const note = this.copyObj(value);
+          // SCO ids are generated on submit, so swap the form's placeholder id for the final one
+          note.object_refs = note.object_refs?.map((ref: string) =>
+            ref === componentData.id ? payload.id : ref,
+          );
+          this.stixService.addComponent(note);
+        });
       }
 
       this.setLocalStorageNewVersionObjects(componentData);

@@ -591,8 +591,8 @@ export class CustomObjectComponent implements OnInit {
         for (let k in currExtension[extensionID]) {
           this.stixService.granularMarkingSelectors.push(head + "." + k);
         }
-      } else {
-        console.error("Invalid Extension: " + { currExtension });
+      } else if (!curr.includes('"extension_type":"new-s')) {
+        console.error("Invalid Extension: " + curr);
       }
     }
 

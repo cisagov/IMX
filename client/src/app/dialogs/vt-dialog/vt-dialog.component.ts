@@ -1039,6 +1039,8 @@ export class VtDialogComponent implements OnInit {
     else this.selectAll = true;
 
     for (const ip of this.ipStixObjectIds.keys()) {
+      // Excluded IPs keep their objects in the excluded store; rebuilding would re-add an indicator.
+      if (!this.isIncluded("ip", ip)) continue;
       this.rebuildIndicatorForIp(ip);
     }
 
