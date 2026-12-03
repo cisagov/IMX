@@ -1,5 +1,6 @@
 import base64
 import datetime
+import logging
 import ssl
 from pathlib import Path
 
@@ -146,17 +147,20 @@ async def test_get_taxii_auth_cert_rejects_invalid_config(conf: dict, expected_d
 
 
 @pytest.mark.asyncio
-async def test_get_taxii_auth_cert_wrong_password_does_not_leak_secrets() -> None:
+async def test_get_taxii_auth_cert_wrong_password_does_not_leak_secrets(caplog: pytest.LogCaptureFixture) -> None:
     secret_password = "super-sensitive-password"
     p12_b64 = _generate_pkcs12_b64(password=secret_password)
 
-    with pytest.raises(HTTPException) as exc_info:
-        await get_taxii_auth({"auth": "cert", "pkcs12": p12_b64, "password": "wrong-password"})
+    with caplog.at_level(logging.ERROR, logger="imx.console"):
+        with pytest.raises(HTTPException) as exc_info:
+            await get_taxii_auth({"auth": "cert", "pkcs12": p12_b64, "password": "wrong-password"})
 
     assert exc_info.value.status_code == 500
     assert exc_info.value.detail == "Invalid PKCS#12 certificate configuration for TAXII server"
     assert secret_password not in exc_info.value.detail
     assert p12_b64 not in exc_info.value.detail
+    assert any("TaxiiCertError" in rec.message and "Details:" in rec.message for rec in caplog.records)
+    assert all(secret_password not in rec.message and p12_b64 not in rec.message for rec in caplog.records)
 
 
 def test_build_pkcs12_ssl_context_rejects_bundle_without_private_key() -> None:

@@ -75,6 +75,19 @@ def build_pkcs12_ssl_context(pkcs12_b64: str, password: str | None = None, verif
     return context
 
 
+def _format_exception(exc: BaseException) -> str:
+    """Format an exception and its cause chain into a concise diagnostic string."""
+    parts: list[str] = []
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        text = str(current).strip()
+        parts.append(f"{type(current).__name__}: {text}" if text else type(current).__name__)
+        current = current.__cause__ or current.__context__
+    return " <- ".join(parts)
+
+
 async def request(
     method: str,
     url: str,
@@ -108,28 +121,34 @@ async def request(
 
             return body
         except httpx.RequestError as exc:
-            message: str = str(exc)
-            status_code: int = 500
-            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}")
+            message = _format_exception(exc)
+            status_code = 500
+            raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}") from exc
         except httpx.HTTPStatusError as exc:
-            message: str = str(exc.response.text)
-            status_code: int = exc.response.status_code
+            status_code = exc.response.status_code
+            message = exc.response.text.strip() or f"{status_code} {exc.response.reason_phrase}".strip()
 
             match status_code:
                 case 401:
-                    raise HTTPException(status_code=401, detail=f"Unauthenticated at: {url}")
+                    raise HTTPException(status_code=401, detail=f"Unauthenticated at: {url}") from exc
                 case 403:
-                    raise HTTPException(status_code=403, detail=f"Unauthorized at: {url}")
+                    raise HTTPException(status_code=403, detail=f"Unauthorized at: {url}") from exc
                 case 404:
-                    raise HTTPException(status_code=404, detail=f"Resource not found at: {url}")
+                    raise HTTPException(status_code=404, detail=f"Resource not found at: {url}") from exc
                 case _:
                     raise HTTPException(
                         status_code=status_code,
                         detail=f"An error occurred while requesting: {url}",
-                    )
+                    ) from exc
         except ValueError as exc:
-            message = f"Returned an unexpected response at: {url}"
-            raise HTTPException(status_code=502, detail=message) from exc
+            detail = f"Returned an unexpected response at: {url}"
+            status_code = 502
+            message = f"{detail} ({_format_exception(exc)})"
+            raise HTTPException(status_code=502, detail=detail) from exc
+        except Exception as exc:
+            status_code = 500
+            message = _format_exception(exc)
+            raise
         finally:
             duration: float = (time.perf_counter() - start_time) * 1000
             log_api(method=method, url=url, status_code=status_code, duration_ms=duration, message=message)

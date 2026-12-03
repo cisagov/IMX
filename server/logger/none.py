@@ -1,6 +1,7 @@
 import logging
 
 _logger = logging.getLogger("imx.console")
+_HEALTH_PROBE_PATHS = frozenset({"/health/live", "/health/ready"})
 
 
 def log_healthcheck(result: dict) -> None:
@@ -22,7 +23,8 @@ def log_endpoint(
     """Log incoming HTTP request execution details to the console."""
     extra = f"[{request_id}] " if request_id else ""
     ip = f"{client_ip} - " if client_ip else ""
-    _logger.info(f"{extra}{ip}{method} {path} -> {status_code} ({duration_ms:.2f}ms)")
+    level = logging.DEBUG if path in _HEALTH_PROBE_PATHS and status_code < 400 else logging.INFO
+    _logger.log(level, f"{extra}{ip}{method} {path} -> {status_code} ({duration_ms:.2f}ms)")
 
 
 def log_forward(target: str, log: dict, request_id: str | None = None, username: str | None = None) -> None:
@@ -80,7 +82,12 @@ def log_api(
     extra = f"[{request_id}] " if request_id else ""
     _logger.info(f"{extra}OUTBOUND API {method} {url} -> {status_code} ({duration_ms:.2f}ms)")
     if message:
-        _logger.debug(f"{extra}OUTBOUND API MESSAGE -> {message}")
+        if status_code >= 500 or status_code == 0:
+            _logger.error(f"{extra}OUTBOUND API MESSAGE -> {message}")
+        elif status_code >= 400:
+            _logger.warning(f"{extra}OUTBOUND API MESSAGE -> {message}")
+        else:
+            _logger.debug(f"{extra}OUTBOUND API MESSAGE -> {message}")
 
 
 def log_smtp(
@@ -104,7 +111,7 @@ def log_cron(
     details: str | None = None,
 ) -> None:
     """Log scheduled cron job execution details to the console."""
-    level = logging.INFO if status.lower() == "success" else logging.ERROR
+    level = logging.DEBUG if status.lower() == "success" else logging.ERROR
     extra = f" - {details}" if details else ""
     _logger.log(
         level,

@@ -7,6 +7,7 @@ from fastapi import HTTPException, Request
 
 from api.http import BearerAuth, build_pkcs12_ssl_context, request
 from api.oidc import get_token
+from logger import log_error
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,12 @@ async def get_taxii_auth(conf: dict, req: Request | None = None) -> TaxiiAuth:
         try:
             ssl_context = build_pkcs12_ssl_context(pkcs12_data, password, verify=verify)
         except ValueError as exc:
+            log_error(
+                error_type="TaxiiCertError",
+                message="Invalid PKCS#12 certificate configuration for TAXII server",
+                status_code=500,
+                details=str(exc),
+            )
             raise HTTPException(
                 status_code=500, detail="Invalid PKCS#12 certificate configuration for TAXII server"
             ) from exc
