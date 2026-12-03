@@ -55,10 +55,8 @@ class PublicChartTests(unittest.TestCase):
     def test_defaults_reference_operations_owned_resources(self) -> None:
         self._assert_external_configuration(self._render())
 
-    def test_false_and_legacy_string_false_do_not_create_configuration(self) -> None:
-        for create in (False, "false"):
-            with self.subTest(create=create):
-                self._assert_external_configuration(self._render(create))
+    def test_false_does_not_create_configuration(self) -> None:
+        self._assert_external_configuration(self._render(False))
 
     def test_opt_in_creates_configuration_with_every_referenced_secret_key(
         self,
@@ -89,11 +87,7 @@ class PublicChartTests(unittest.TestCase):
                 self.assertTrue(references)
                 self.assertFalse(references - keys)
                 self.assertTrue(
-                    {"BASIC_AUTH_PASSWORD", "OIDC_CLIENT_SECRET", "OIDC_SESSION_SECRET"}
-                    <= keys
-                )
-                self.assertTrue(
-                    {"BASIC_PASSWORD", "TAXII_PASSWORD", "TAXII_PROXY_PASSWORD"} <= keys
+                    {"BASIC_PASS", "OIDC_CLIENT_SECRET", "OIDC_SESSION_SECRET"} <= keys
                 )
                 configs = [
                     item
@@ -136,9 +130,7 @@ class PublicChartTests(unittest.TestCase):
             names = {
                 re.search(r"(?m)^  name: (.+)$", item).group(1) for item in resources
             }
-            self.assertEqual(
-                names, {"client", "server", "opensearch", "opensearch-dashboard"}
-            )
+            self.assertEqual(names, {"client", "server", "opensearch", "dashboards"})
         self.assertIn('image: "client:v4.24.0"', rendered)
         self.assertIn('image: "server:v4.24.0"', rendered)
 

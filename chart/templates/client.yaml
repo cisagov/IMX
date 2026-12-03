@@ -46,11 +46,15 @@ spec:
             - name: OIDC_ENABLE
               value: {{ .Values.client.oidc.enabled | quote }}
             - name: OIDC_ISSUER
-              value: {{ .Values.server.oidcIssuer | quote }}
+              value: {{ .Values.server.oidc.issuer | quote }}
             - name: OIDC_CLIENT_ID
-              value: {{ .Values.server.oidcClientId | quote }}
+              value: {{ .Values.server.oidc.clientId | quote }}
             - name: OIDC_REDIRECT_URI
               value: {{ .Values.client.oidc.redirectUri | quote }}
+            - name: OIDC_SSL_VERIFY
+              value: {{ .Values.client.oidc.ssl | quote }}
+            - name: DASHBOARD_REVERSE_PROXY
+              value: {{ .Values.client.dashboard.reverseProxy | quote }}
             - name: OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
@@ -97,28 +101,12 @@ metadata:
 spec:
   type: NodePort
   ports:
-   - port: {{ .Values.client.port }}
+   - name: http
+     port: {{ .Values.client.port }}
      targetPort: {{ .Values.client.port }}
-   - port: 8000
+   - name: healthz
+     port: 8000
      targetPort: 8000
   selector:
    app: {{ .Values.client.app }}
----
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  namespace: {{ .Release.Namespace }}
-  name: client-route
-spec:
-  path: /
-  to:
-    name: {{ .Values.client.name }}
-    weight: 100
-    kind: Service
-  host: {{ .Values.client.host }}
-  tls:
-    insecureEdgeTerminationPolicy: Redirect
-    termination: edge
-  port:
-    targetPort: {{ .Values.client.port }}
 ---
