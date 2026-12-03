@@ -21,13 +21,13 @@ COPY . .
 ARG BUILD_ENV=production
 RUN pnpm build --configuration "$BUILD_ENV"
 
-FROM ${REGISTRY}/openresty/openresty:alpine-fat AS setup
+FROM ${REGISTRY}/openresty/openresty:1.31.9.1-alpine-fat AS setup
 RUN luarocks install lua-resty-http && \
     luarocks install lua-resty-session && \
     luarocks install lua-resty-openidc && \
     luarocks install lua-resty-jwt
 
-FROM ${REGISTRY}/openresty/openresty:alpine-slim AS prod
+FROM ${REGISTRY}/openresty/openresty:1.31.9.1-alpine-slim AS prod
 # Alpine repository selects compatible gettext, bash, and curl versions.
 # hadolint ignore=DL3018
 RUN apk upgrade --no-cache && apk add --no-cache gettext bash curl
