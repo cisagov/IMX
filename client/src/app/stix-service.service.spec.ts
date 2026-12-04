@@ -1,5 +1,4 @@
 import { vi } from "vitest";
-import { of } from "rxjs";
 import { db } from "./db.service";
 import { MOCK_ENV_PROVIDER } from "@app/mockServices";
 import { TestBed } from "@angular/core/testing";
@@ -8,7 +7,7 @@ import { StixService } from "./stix-service.service";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { FormsModule } from "@angular/forms";
 import {
-  HttpResponse,
+  HttpHeaders,
   provideHttpClient,
   withInterceptorsFromDi,
   withXhr,
@@ -29,7 +28,7 @@ describe("StixService", () => {
     service = TestBed.inject(StixService);
     const markingRequest = vi
       .spyOn(service, "getMarkingDefinition")
-      .mockReturnValue(of(new HttpResponse({ body: { founds: [] } })));
+      .mockReturnValue(Promise.resolve({ founds: [], headers: new HttpHeaders() }));
     await db.open();
     await vi.waitFor(() => expect(markingRequest).toHaveBeenCalled());
   });
