@@ -42,6 +42,7 @@ function service() {
       imxServerUrl: "https://imx.example",
       getConfigObj: (_field: string, key: string) => (key === "apiVersion" ? "v1" : undefined),
     },
+    taxiiService: { selectedTaxiiServer: "" },
     pullHeaders: new HttpHeaders(),
     httpHeaders: new HttpHeaders(),
     taxiiHttpReq: request,
@@ -331,17 +332,18 @@ describe("STIX cache completion", () => {
     expect(getMarkingDefinition).not.toHaveBeenCalled();
   });
 
-  it("fetches remote markings when the TAXII server is configured", async () => {
+  it("fetches remote markings for the connected TAXII server", async () => {
     const { instance } = service();
-    const getMarkingDefinition = vi.fn(() => throwError(() => new Error("offline")));
+    const getMarkingDefinition = vi.fn(() => Promise.reject(new Error("offline")));
     Object.assign(instance, {
       updateMarkingDef: StixService.prototype.updateMarkingDef,
       getMarkingDefinition,
+      taxiiService: { selectedTaxiiServer: "default" },
       bundle: { objects: [] },
       envService: {
         waitInit: async () => true,
         getConfig: (field: string) =>
-          field === "taxiiServer" ? { url: "https://taxii.example/" } : undefined,
+          field === "taxii_servers" ? ["default"] : undefined,
       },
     });
     await expect(instance.updateMarkingDef()).resolves.toEqual({});

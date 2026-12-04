@@ -22,6 +22,7 @@ import { SavedBundlesService } from "./saved-bundles/saved-bundles-service/saved
 import { validateStix } from "./shared/utils/validation.utils";
 import { SubmissionsService } from "./submissions-service/submissions.service";
 import { TaxiiQueryService } from "./taxii-search/taxii-query.service";
+import { TaxiiService } from './taxii-service/taxii.service';
 import type { QueryStixResponse } from "./taxii-search/types";
 import {
   PublishRoot,
@@ -233,6 +234,7 @@ export class StixService implements OnInit {
     private readonly submissions: SubmissionsService,
     private readonly envService: EnvService,
     private readonly taxiiQueryService: TaxiiQueryService,
+    private readonly taxiiService: TaxiiService,
   ) {
     this.bundleObservable.subscribe((bundleObjects) => {
       const newBundle = bundleObjects.map((obj) => obj.object);
@@ -534,8 +536,13 @@ export class StixService implements OnInit {
       this.envService
         .waitInit()
         .then((_resolve) => {
-          if (!this.envService.getConfig("taxii_servers"))
-            throw new Error("No TAXII server configured");
+          const selectedServer = this.taxiiService.selectedTaxiiServer;
+          if (!selectedServer) {
+            localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
+            localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
+            return res(this.markingDefinition);
+          }
+
           const markingDefinitionRequest = this.getMarkingDefinition();
           if (!markingDefinitionRequest) {
             localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
