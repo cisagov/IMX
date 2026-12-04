@@ -151,10 +151,17 @@ export class TaxiiQueryService {
    * server entries instead of dereferencing an unset selectedTaxiiServerUrl.
    */
   private getGlobalSearchContext(): { target: string } {
-    const configuredTargets = (this.envService.getConfig("taxii_servers") ?? []) as string[];
     const activeTarget = this.taxiiService.selectedTaxiiServer;
+    if (activeTarget) return { target: activeTarget };
+
     const savedTarget = localStorage.getItem("selectedTaxiiServer") ?? "";
-    const target = [activeTarget, savedTarget, ...configuredTargets].find(Boolean);
+    if (savedTarget) return { target: savedTarget };
+
+    const configuredTargets =
+      typeof this.envService.getConfig === "function"
+        ? ((this.envService.getConfig("taxii_servers") ?? []) as string[])
+        : [];
+    const target = configuredTargets.find(Boolean);
     if (!target) throw new Error("No configured TAXII server is available for global search");
 
     return { target };

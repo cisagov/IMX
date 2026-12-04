@@ -22,7 +22,7 @@ import { SavedBundlesService } from "./saved-bundles/saved-bundles-service/saved
 import { validateStix } from "./shared/utils/validation.utils";
 import { SubmissionsService } from "./submissions-service/submissions.service";
 import { TaxiiQueryService } from "./taxii-search/taxii-query.service";
-import { TaxiiService } from './taxii-service/taxii.service';
+import { TaxiiService } from "./taxii-service/taxii.service";
 import type { QueryStixResponse } from "./taxii-search/types";
 import {
   PublishRoot,

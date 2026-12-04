@@ -342,8 +342,7 @@ describe("STIX cache completion", () => {
       bundle: { objects: [] },
       envService: {
         waitInit: async () => true,
-        getConfig: (field: string) =>
-          field === "taxii_servers" ? ["default"] : undefined,
+        getConfig: (field: string) => (field === "taxii_servers" ? ["default"] : undefined),
       },
     });
     await expect(instance.updateMarkingDef()).resolves.toEqual({});
