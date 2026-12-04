@@ -4,6 +4,7 @@ import { MOCK_ENV_PROVIDER } from "@app/mockServices";
 import { TestBed } from "@angular/core/testing";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { StixService } from "./stix-service.service";
+import { TaxiiService } from "./taxii-service/taxii.service";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { FormsModule } from "@angular/forms";
 import {
@@ -21,6 +22,10 @@ describe("StixService", () => {
       imports: [FontAwesomeModule, FormsModule],
       providers: [
         MOCK_ENV_PROVIDER,
+        {
+          provide: TaxiiService,
+          useValue: { selectedTaxiiServer: "default" },
+        },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
       ],
