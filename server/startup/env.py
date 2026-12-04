@@ -75,6 +75,10 @@ class Settings(BaseSettings):
         default="",
         description="OIDC client ID / audience expected in tokens",
     )
+    oidc_client_secret: SecretStr = Field(
+        default=SecretStr(""),
+        description="OIDC client secret used for service-account Keycloak API requests",
+    )
     oidc_algorithms: list[str] = Field(
         default=["RS256"],
         description="Allowed JWT algorithms for OIDC validation",
