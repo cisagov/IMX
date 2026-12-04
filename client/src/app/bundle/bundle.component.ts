@@ -1898,7 +1898,12 @@ export class BundleComponent implements OnInit {
       let submission: any = await this.submissions.getSubmissionByID(tempBundle.submissionID);
 
       tempBundle.publicationServer = `Taxii: ${submission.type}`;
-      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${submission.collection.title}`;
+      const collectionTitle =
+        submission.collectionTitle ??
+        (typeof submission.collection === "string"
+          ? submission.collection
+          : submission.collection?.title);
+      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${collectionTitle}`;
       tempBundle.publicationStatus = `Status: ${submission.res.status}`;
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }
@@ -1949,7 +1954,12 @@ export class BundleComponent implements OnInit {
       tempBundle.submissionID = this.stixService.tempStatusCallback.data._id;
       let submission: any = await this.submissions.getSubmissionByID(tempBundle.submissionID);
       tempBundle.publicationServer = `Taxii: ${submission.type}`;
-      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${submission.collection.title}`;
+      const collectionTitle =
+        submission.collectionTitle ??
+        (typeof submission.collection === "string"
+          ? submission.collection
+          : submission.collection?.title);
+      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${collectionTitle}`;
       tempBundle.publicationStatus = `Status: ${submission.res.status}`;
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }
@@ -2852,10 +2862,40 @@ export class BundleComponent implements OnInit {
 
     this.taxiiService
       .publish(currBundle, this.stixService.reportName)
-      .then(() => {
+      .then((result) => {
         this.taxiiService.resetSelections();
         this.isResetNeeded = true;
         this.modalCurrentStep = 4;
+        const failures = Array.isArray(result?.failures)
+          ? result.failures.map((failure: any) =>
+              typeof failure === "string" ? { id: failure } : failure,
+            )
+          : [];
+        const reportedSuccesses = Array.isArray(result?.successes)
+          ? result.successes.map((success: any) =>
+              typeof success === "string" ? { id: success } : success,
+            )
+          : [];
+        const failureCount = Number(result?.failure_count ?? failures.length);
+        const successCount = Number(
+          result?.success_count ?? Math.max(currBundle.objects.length - failureCount, 0),
+        );
+        const failedIds = new Set(failures.map((failure: any) => failure?.id));
+        const canDeriveSuccesses =
+          result?.status === "complete" && failureCount === failures.length;
+        const successes = reportedSuccesses.length
+          ? reportedSuccesses
+          : canDeriveSuccesses
+            ? currBundle.objects
+                .filter((object: any) => !failedIds.has(object.id))
+                .slice(0, successCount)
+                .map((object: any) => ({ id: object.id }))
+            : [];
+
+        this.stixService.sendData({
+          type: "publish-success",
+          result: { ...result, successes, failures },
+        });
       })
       .catch((err) => {
         console.error(err);

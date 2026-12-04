@@ -116,10 +116,9 @@ export class TaxiiQueryService {
       : `${this.envService.imxServerUrl}/taxii/query/stix`;
     const payload = args.globalSearchEnabled
       ? {
-          target: this.taxiiService.selectedTaxiiServer,
+          ...this.getGlobalSearchContext(),
           query: args.query,
           body: args.global,
-          root_url: this.taxiiService.selectedTaxiiServerUrl.replace("taxii/v2.1-os", ""),
         }
       : {
           target: this.taxiiService.selectedTaxiiServer,
@@ -144,6 +143,21 @@ export class TaxiiQueryService {
           },
         });
     });
+  }
+
+  /**
+   * Resolve the global-search target and TAXII service root. The active connection can still be
+   * initializing when cache setup requests marking definitions, so fall back to configured
+   * server entries instead of dereferencing an unset selectedTaxiiServerUrl.
+   */
+  private getGlobalSearchContext(): { target: string } {
+    const configuredTargets = (this.envService.getConfig("taxii_servers") ?? []) as string[];
+    const activeTarget = this.taxiiService.selectedTaxiiServer;
+    const savedTarget = localStorage.getItem("selectedTaxiiServer") ?? "";
+    const target = [activeTarget, savedTarget, ...configuredTargets].find(Boolean);
+    if (!target) throw new Error("No configured TAXII server is available for global search");
+
+    return { target };
   }
 
   /**

@@ -125,8 +125,12 @@ export class TaxiiSubmissionsComponent implements OnInit {
       for (let rootKey in this.taxiiService.roots) {
         const root = this.taxiiService.roots[rootKey];
         if (obj._source.root === root.title) {
+          const collectionId =
+            typeof obj._source.collection === "string"
+              ? obj._source.collection
+              : obj._source.collection?.id;
           for (let col of root.collections) {
-            if (obj?._source?.collection && col.id === obj._source.collection.id) {
+            if (collectionId && col.id === collectionId) {
               obj._source.root_collection += `${col.title}`;
               isCollectionFound = true;
               break;
@@ -137,8 +141,12 @@ export class TaxiiSubmissionsComponent implements OnInit {
       }
 
       if (Object.keys(this.taxiiService.roots).length === 0 || !isCollectionFound) {
-        if (obj?._source?.collection?.title)
-          obj._source.root_collection += obj._source.collection.title;
+        const collectionTitle =
+          obj?._source?.collectionTitle ??
+          (typeof obj?._source?.collection === "string"
+            ? obj._source.collection
+            : obj?._source?.collection?.title);
+        if (collectionTitle) obj._source.root_collection += collectionTitle;
       }
 
       try {

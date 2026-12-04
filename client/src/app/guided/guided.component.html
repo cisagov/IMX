@@ -1977,20 +1977,6 @@
       </div>
     }
 
-    <!-- Publish Polling -->
-    @if (menuSelection === "publish-polling") {
-      <div class="d-flex justify-content-center align-items-start content-wrapper">
-        <div class="d-flex flex-column justify-content-center align-items-center">
-          <div class="tlp-build">Polling for Results</div>
-
-          <div class="d-flex flex-column mt-5 pt-5">
-            <div class="spinner mx-auto"></div>
-            <div class="text-center">Waiting for Results...</div>
-          </div>
-        </div>
-      </div>
-    }
-
     <!-- Publish Review -->
     @if (menuSelection === "publish-review") {
       <div
@@ -2077,9 +2063,6 @@
                 <div class="tlp-select mt-2 text-center">
                   Please go through the TAXII Server step to publish.
                 </div>
-              }
-              @if (this.additionalStatusMessage.length > 0) {
-                <div class="tlp-select">{{ this.additionalStatusMessage }}</div>
               }
             </div>
             <!-- Publish Status Tabs -->
