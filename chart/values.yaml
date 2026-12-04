@@ -27,7 +27,7 @@ client:
   createEnvJson: true
   envJson: ""
   host: ""
-  image: ""
+  image: ghcr.io/cisagov/imx/client
   imagePullPolicy: Always
   name: imx-client
   podSecurityContext: {}
@@ -35,7 +35,7 @@ client:
   replicaCount: 1
   resources: { limits: { memory: 100Mi } }
   securityContext: {}
-  tag: v4.8.1
+  tag: v4.25.2
   tlsSecretName: imx-client-tls
 
 dashboard:
@@ -115,7 +115,7 @@ kibana:
 
 py:
   app: imx-py
-  image: ""
+  image: ghcr.io/cisagov/imx/py
   imagePullPolicy: Always
   name: imx-py
   podSecurityContext: {}
@@ -123,7 +123,7 @@ py:
   replicaCount: 1
   resources: { limits: { memory: 500Mi } }
   securityContext: {}
-  tag: v4.8.1
+  tag: v4.25.2
   url: http://imx-py:5000/
 
 server:
@@ -134,7 +134,7 @@ server:
   cmaRequired: []
   database: opensearch
   env: "local"
-  image: ""
+  image: ghcr.io/cisagov/imx/server
   imagePullPolicy: Always
   keycloakCert: ""
   keycloakRealm: ""
@@ -157,7 +157,7 @@ server:
   smtpFrom: ""
   smtpTo: ""
   startup: "true"
-  tag: v4.8.1
+  tag: v4.25.2
   taxiiA1ApiRoot: ""
   taxiiA1ColId: ""
   taxiiA1CtiId: ""
