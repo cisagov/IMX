@@ -1,5 +1,6 @@
-{{- if eq .Values.server.database "elasticsearch" }}
+{{- if and (eq .Values.server.database "elasticsearch") .Values.kibana.enabled }}
 ---
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -30,9 +30,57 @@ The version is set separately with `tag`, for example `client.tag`. Change it if
 
 Each hostname must already point at your cluster in DNS. The chart does not create DNS records.
 
+### Database
+
+IMX requires either OpenSearch or Elasticsearch. You can use the services provided by this chart or an external service.
+
+#### OpenSearch
+
+By default, the chart installs OpenSearch.
+
+To use the built-in OpenSearch:
+```yaml
+server:
+  database: opensearch
+opensearch:
+  enabled: true
+```
+
+To use an external OpenSearch:
+```yaml
+server:
+  database: opensearch
+opensearch:
+  enabled: false
+  url: http://external-opensearch:9200/
+  user: my-user
+# The password must be set in `secrets.opensearchPassword`
+```
+
+#### Elasticsearch
+
+To use the built-in Elasticsearch:
+```yaml
+server:
+  database: elasticsearch
+elastic:
+  enabled: true
+```
+
+To use an external Elasticsearch:
+```yaml
+server:
+  database: elasticsearch
+elastic:
+  enabled: false
+  url: http://external-elasticsearch:9200/
+  user: my-user
+# The password must be set in `secrets.elasticPassword`
+```
+
 ### OpenSearch Dashboards (optional)
 
-OpenSearch Dashboards is a web interface for looking at the database. It is installed by default, and reachable at `dashboard.host`.
+If you are using OpenSearch, you can also install OpenSearch Dashboards to provide a web interface for looking at the database. It is installed by default, and reachable at `dashboard.host`.
 
 With the default settings it has no login, so anyone who can reach that hostname can read and change the database. If you do not need it, turn it off:
 
