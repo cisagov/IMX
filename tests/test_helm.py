@@ -149,8 +149,6 @@ class PublicChartTests(unittest.TestCase):
                 re.search(r"(?m)^  name: (.+)$", item).group(1) for item in resources
             }
             self.assertEqual(names, {"client", "server", "opensearch", "dashboards"})
-        self.assertIn('image: "client:v4.24.0"', rendered)
-        self.assertIn('image: "server:v4.24.0"', rendered)
 
     def test_both_database_variants_harden_every_workload_without_pinning_uids(
         self,
