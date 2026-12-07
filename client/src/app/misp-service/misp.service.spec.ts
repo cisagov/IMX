@@ -6,7 +6,7 @@ import type { EnvService } from "../env-service/env.service";
 import { MispService } from "./misp.service";
 import { MispStixService } from "../misp-stix-service/misp-stix.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
-import { BundleComponent } from "../bundle/bundle.component";
+import { PublishModalComponent } from "../bundle/publish-modal/publish-modal.component";
 
 const env = {
   imxServerUrl: "https://imx.example/api",
@@ -53,7 +53,7 @@ describe("MISP response contracts", () => {
       of(event),
     );
     const service = new MispStixService({ post } as unknown as HttpClient, env);
-    const component = Object.create(BundleComponent.prototype) as BundleComponent;
+    const component = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
     const bundle = { type: "bundle", objects: [] };
     Object.assign(component, {
       bundle,

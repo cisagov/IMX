@@ -1,9 +1,9 @@
 import "@angular/compiler";
 import { describe, expect, it } from "vitest";
-import { BundleComponent } from "./bundle.component";
+import { PublishModalComponent } from "./publish-modal/publish-modal.component";
 
 function component(roots?: unknown) {
-  const instance = Object.create(BundleComponent.prototype) as BundleComponent;
+  const instance = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
   Object.assign(instance, {
     envService: {
       getConfigObj: (_field: string, key: string) =>
