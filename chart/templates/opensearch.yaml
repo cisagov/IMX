@@ -1,4 +1,4 @@
-{{- if ne .Values.server.database "elasticsearch" }}
+{{- if and (ne .Values.server.database "elasticsearch") .Values.opensearch.enabled }}
 ---
 
 kind: PersistentVolumeClaim
