@@ -1,3 +1,9 @@
+## 4.25.3 (2026-12-07)
+
+### Bug Fixes
+
+* db conditionals to helm chart for external services 5e0db48
+
 ## 4.25.2 (2026-12-03)
 
 ### Bug Fixes
