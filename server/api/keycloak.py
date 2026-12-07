@@ -4,6 +4,7 @@ import httpx
 from fastapi import Request
 
 from api.http import BearerAuth, request
+from api.oidc import get_token
 from startup.env import Settings
 
 
@@ -17,13 +18,28 @@ def _admin_url(settings: Settings) -> str:
     return f"{base_url}/admin/realms/{issuer_parts[-1]}"
 
 
+async def _get_auth(req: Request, settings: Settings) -> BearerAuth:
+    client_secret = settings.oidc_client_secret.get_secret_value()
+    if settings.oidc_issuer and settings.oidc_client_id and client_secret:
+        token = await get_token(
+            {
+                "url": settings.oidc_issuer.rstrip("/"),
+                "ssl": settings.oidc_ssl,
+                "client_id": settings.oidc_client_id,
+                "client_secret": client_secret,
+            }
+        )
+        return BearerAuth(token)
+
+    token = req.headers.get("Authorization", "")
+    return BearerAuth(token.removeprefix("Bearer "))
+
+
 async def get_keycloak_users(req: Request, group_list: list, settings: Settings) -> list:
     if not group_list:
         return []
 
-    token = req.headers.get("Authorization", "")
-    auth = BearerAuth(token.removeprefix("Bearer "))
-
+    auth = await _get_auth(req, settings)
     ssl_verify: bool = settings.oidc_ssl
     admin_url: str = _admin_url(settings)
 
@@ -38,8 +54,7 @@ async def get_keycloak_users(req: Request, group_list: list, settings: Settings)
 
 async def get_keycloak_roles(req: Request, settings: Settings) -> list[str]:
     """Names of every realm role, including the ones Keycloak creates for itself."""
-    token = req.headers.get("Authorization", "")
-    auth = BearerAuth(token.removeprefix("Bearer "))
+    auth = await _get_auth(req, settings)
     roles: list = await _request("get", f"{_admin_url(settings)}/roles", auth, settings.oidc_ssl) or []
 
     return [role["name"] for role in roles if isinstance(role, dict) and role.get("name")]
