@@ -19,26 +19,131 @@ IMX itself is intended to be used along side a compatible [TAXII Server](https:/
 
 ## Prerequisites
 
-The following must be installed before running IMX locally:
+Every install needs a [TAXII Server](https://github.com/cisagov/IMX-TAXII-Server) for IMX to connect to. What else you need depends on how you run IMX.
+
+### Helm
+
+- A **Kubernetes** or **OpenShift** cluster
+- **kubectl** (or **oc**), connected to the cluster
+- **Helm** 3.8 or later
+- A hostname for IMX that points at the cluster in DNS
+
+### Docker Compose
+
+- **Docker** and **Docker Compose**
+
+### Local development
+
+To run parts of IMX outside Docker, you need Docker and Docker Compose, plus:
 
 - **Node.js** 18.19 or later (and npm)
 - **Angular CLI** — install globally with `npm install -g @angular/cli`
 - **Python** 3.9 or later (and pip)
-- **Docker** and **Docker Compose**
 
-## Deployments
+## Deployment
 
-The repo root contains a `docker-compose.yml` and `template.env` for standing up the full IMX stack. Before running, copy the template and fill in values for your environment:
+Each IMX release publishes container images and a Helm chart to the GitHub Container Registry. There are two ways to run IMX:
+
+| Method                                             | Use it for                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [Helm](#deploy-with-helm)                          | Installing on Kubernetes or OpenShift, using the published images            |
+| [Docker Compose](#run-locally-with-docker-compose) | Trying IMX out or developing on one machine, building the images from source |
+
+### Published images and chart
+
+| What             | Address                                |
+| ---------------- | -------------------------------------- |
+| IMX Client image | `ghcr.io/cisagov/imx/client`           |
+| IMX Server image | `ghcr.io/cisagov/imx/server`           |
+| IMX Python image | `ghcr.io/cisagov/imx/py`               |
+| Helm chart       | `oci://ghcr.io/cisagov/imx/charts/imx` |
+
+The images and the chart are public, so no login is needed to download them. For example:
+
+```sh
+docker pull ghcr.io/cisagov/imx/client:v<version>
+```
+
+### Deploy with Helm
+
+The chart installs the IMX Client, IMX Server, IMX Python, Apache Tika, and an OpenSearch database.
+
+**1. Write your settings.** Create a file named `my-values.yaml`:
+
+```yaml
+expose:
+  type: ingress
+
+client:
+  host: imx.example.com
+  tag: v<version>
+
+server:
+  tag: v<version>
+  taxiiUrl: https://taxii.example.com/
+
+py:
+  tag: v<version>
+
+dashboard:
+  enabled: false
+
+secrets:
+  create: true
+  opensearchPassword: "..."
+  taxiiPassword: "..."
+```
+
+| Setting                              | What to put there                                                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expose.type`                        | How IMX is reached from outside the cluster: `route` on OpenShift (the default), `ingress` with an ingress controller, `gateway` with the Gateway API |
+| `client.host`                        | The hostname for IMX                                                                                                                                  |
+| `client.tag`, `server.tag`, `py.tag` | The version of the IMX Client, IMX Server, and IMX Python images to run. Use the same release for all three                                           |
+| `server.taxiiUrl`                    | The address of your TAXII Server, ending with a slash                                                                                                 |
+| `dashboard.enabled`                  | Whether to install OpenSearch Dashboards. It has no login by default, so it is turned off here                                                        |
+| `secrets.opensearchPassword`         | A new password for the database the chart installs. Use at least 8 characters, with upper and lower case letters, a number, and a symbol              |
+| `secrets.taxiiPassword`              | The password of the `imx-admin` user on your TAXII Server                                                                                             |
+
+**2. Install the chart.**
+
+```sh
+helm install imx oci://ghcr.io/cisagov/imx/charts/imx --version <version> -f my-values.yaml
+```
+
+This installs into the namespace `kubectl` is currently using. Add `--namespace <name> --create-namespace` to use a different one.
+
+**3. Check that it started.**
+
+```sh
+kubectl get pods
+```
+
+When every pod shows `Running`, open the hostname you set in `client.host`.
+
+With these settings IMX has no login. Before letting other people reach it, see [Setting up Authentication](#setting-up-authentication).
+
+To change a setting, edit `my-values.yaml` and run the command below. To move to a newer release, also change the `tag` values and `--version`.
+
+```sh
+helm upgrade imx oci://ghcr.io/cisagov/imx/charts/imx --version <version> -f my-values.yaml
+```
+
+To remove IMX, run `helm uninstall imx`. This also deletes the database and its data.
+
+See [chart/README.md](chart/README.md) for more settings, including your own `env.json`, upload size limits, and database disk permissions on plain Kubernetes.
+
+### Run locally with Docker Compose
+
+The repo root contains a `docker-compose.yml` that builds the IMX images from source and stands up the full IMX stack. Before running, copy the example settings files:
 
 ```
-cp template.env .env
+cp .env.example .env
+cp env.json.example env.json
 ```
 
-Open `.env` and configure it as needed — at minimum set any auth credentials and service URLs relevant to your setup.
+Open `.env` and configure it as needed — at minimum set any auth credentials and service URLs relevant to your setup. `env.json` holds the IMX Client settings.
 
-## Local Deployment
-
-### Local Testing
+#### Local Testing
 
 To run the full stack locally:
 
@@ -46,9 +151,9 @@ To run the full stack locally:
 docker compose up -d
 ```
 
-This starts services in dependency order: Opensearch first, then Opensearch Dashboard, then IMX Server, then IMX Client. IMX Python and Apache Tika start independently. Once all containers are healthy, visit IMX at http://localhost:4200. Port mappings for each service are defined in `docker-compose.yml`.
+This starts services in dependency order: Opensearch first, then IMX Server, then IMX Client. IMX Python and Apache Tika start independently. Once all containers are healthy, visit IMX at http://localhost:4200. Port mappings for each service are defined in `docker-compose.yml`.
 
-### Local Development
+#### Local Development
 
 For active frontend development, bring up the backend services only and run the Angular client directly:
 
