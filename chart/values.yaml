@@ -27,7 +27,7 @@ client:
     ssl: "yes"
   app: client
   host: ""
-  image: client
+  image: ghcr.io/cisagov/imx/client
   imagePullPolicy: IfNotPresent
   name: client
   dashboard:
@@ -46,7 +46,7 @@ client:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.24.0
+  tag: v4.25.2
 
 dashboard:
   enabled: true
@@ -209,7 +209,7 @@ server:
     enabled: true
     email: false
     to: ""
-  image: server
+  image: ghcr.io/cisagov/imx/server
   imagePullPolicy: IfNotPresent
   name: server
   podSecurityContext:
@@ -227,7 +227,7 @@ server:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.24.0
+  tag: v4.25.2
   url: http://server:8000/
 
 env: local
