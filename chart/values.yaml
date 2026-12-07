@@ -49,6 +49,7 @@ client:
   tag: v4.24.0
 
 dashboard:
+  enabled: true
   app: opensearch-dashboard
   name: dashboards
   replicaCount: 1
@@ -74,6 +75,7 @@ dashboard:
   disableSecurity: "true"
 
 elastic:
+  enabled: false
   app: elasticsearch
   discoveryType: single-node
   image: docker.io/library/elasticsearch
@@ -101,6 +103,7 @@ elastic:
   xpackSecurityEnabled: "true"
 
 opensearch:
+  enabled: true
   app: opensearch
   bootstrapMemoryLock: "true"
   discoveryType: single-node
@@ -128,6 +131,7 @@ opensearch:
   user: ""
 
 kibana:
+  enabled: false
   app: kibana
   elasticsearchUsername: ""
   host: ""
