@@ -544,12 +544,6 @@ export class StixService implements OnInit {
           }
 
           const markingDefinitionRequest = this.getMarkingDefinition();
-          if (!markingDefinitionRequest) {
-            localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
-            localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
-            return res(this.markingDefinition);
-          }
-
           markingDefinitionRequest
             .then((data: QueryStixResponse) => {
               const founds = data?.founds ?? [];
