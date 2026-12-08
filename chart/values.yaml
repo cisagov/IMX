@@ -65,7 +65,7 @@ dashboard:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
   image: docker.io/opensearchproject/opensearch-dashboards
-  tag: 3.7.0
+  tag: 3.10.0
   imagePullPolicy: IfNotPresent
   basepath: /dashboards
   rewriteBasePath: true
@@ -95,7 +95,7 @@ elastic:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 8.18.8
+  tag: 8.19.26
   url: http://elasticsearch:9200/
   user: ""
   xpackSecurityEnabled: "true"
@@ -123,7 +123,7 @@ opensearch:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 3.7.0
+  tag: 3.10.1
   url: http://opensearch:9200/
   user: ""
 
@@ -150,7 +150,7 @@ kibana:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 8.18.8
+  tag: 8.19.26
   url: http://kibana:5601/
 
 server:
