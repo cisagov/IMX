@@ -4,7 +4,7 @@ ARG DOCKERHUB_REGISTRY=docker.io
 ARG REGISTRY=${GHCR_REGISTRY}
 ARG RUNTIME_REGISTRY=${DOCKERHUB_REGISTRY}
 # Build and production inherit one Python/Alpine layer, including libc and patches.
-FROM ${RUNTIME_REGISTRY}/library/python:3.14-alpine AS runtime
+FROM ${RUNTIME_REGISTRY}/library/python:3.15-alpine AS runtime
 # Runtime installation uses locked wheels via uv; pip is not required in production.
 RUN apk upgrade --no-cache && python -m pip uninstall --yes pip
 
