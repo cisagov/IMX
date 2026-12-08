@@ -82,11 +82,26 @@
 .imx-modal .modal-footer {
   display: flex;
   flex-shrink: 0;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 0.75rem 1.125rem;
   background: var(--imx-page-bg) !important;
   border-top: 1px solid var(--imx-border);
+}
+
+.imx-modal .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.imx-modal .btn-sm {
+  width: auto;
+  min-width: 150px;
+}
+
+.imx-modal.imx-modal--behind {
+  visibility: hidden;
 }
 
 .imx-modal textarea.form-control {
@@ -141,4 +156,18 @@
 
 .imx-modal .dialog .input-header p {
   font-size: 1rem !important;
+}
+
+.imx-modal .imx-code-editor {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  padding: 0.75rem 0.5rem;
+  background: var(--imx-surface);
+  border: 1px solid var(--imx-border);
+  border-radius: var(--imx-radius-sm);
+}
+
+.imx-modal .imx-code-editor--short {
+  height: 65vh;
 }

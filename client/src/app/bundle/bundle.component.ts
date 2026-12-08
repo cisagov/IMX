@@ -2650,14 +2650,21 @@ export class BundleComponent implements OnInit {
       const modalRef = this.modalService.open(PublishModalComponent, {
         ariaLabelledBy: "publish-modal-title",
         size: "xl",
-        windowClass: "publish-modal",
+        windowClass: "publish-modal imx-modal",
         centered: true,
       });
       const publishModal: PublishModalComponent = modalRef.componentInstance;
       publishModal.bundle = this.bundle;
       publishModal.reportName = this.reportName;
       publishModal.selectedAPIRoot = this.selectedAPIRoot;
-      publishModal.acsRequested.subscribe(() => this.openStixConfig());
+      publishModal.acsRequested.subscribe(() => {
+        // Hide the publish modal while ACS is open so it doesn't show around the shorter dialog
+        const publishWindow = document.querySelector(".publish-modal.imx-modal");
+        publishWindow?.classList.add("imx-modal--behind");
+        this.openStixConfig()
+          .result.catch(() => {})
+          .finally(() => publishWindow?.classList.remove("imx-modal--behind"));
+      });
       publishModal.saveRequested.subscribe(() => {
         this.reportName = publishModal.reportName;
         this.saveBundleModal(this.saveModal, false);
@@ -4200,6 +4207,7 @@ export class BundleComponent implements OnInit {
     const configModalRef = this.modalService.open(AcsDialogComponent, {
       ariaLabelledBy: "stix-config-modal",
       size: "xl",
+      centered: true,
     });
     configModalRef.componentInstance.custom = custom;
     configModalRef.componentInstance.customAcs = obj;
@@ -4213,6 +4221,7 @@ export class BundleComponent implements OnInit {
         this.clearSearchResults();
       }
     });
+    return configModalRef;
   }
 
   openGlobalTLPConfig() {
