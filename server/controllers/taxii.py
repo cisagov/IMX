@@ -85,7 +85,7 @@ async def get_stix(root_url: str, col_id: str, query: str, conf: dict, req: Requ
     return stix_res, headers.get(DATE_ADDED_LAST_HEADER)
 
 
-async def get_stix_global(root_url: str, query: str, body: dict, conf: dict, req: Request) -> dict:
+async def get_stix_global(root_url: str | None, query: str, body: dict, conf: dict, req: Request) -> dict:
     stix_res: dict = await global_objects(conf, req, root_url, query, body)
 
     return stix_res

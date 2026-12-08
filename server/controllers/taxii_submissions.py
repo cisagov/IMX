@@ -86,13 +86,15 @@ async def post_taxii_submission(
     submission: dict, user_info: dict, taxii_conf: dict, root_url: str, col_id: str, doc_name: str, req: Request
 ) -> None:
     temp_url: str = str(taxii_conf.get("url"))
+    collection = await collection_info(taxii_conf, req, root_url, col_id)
     document: dict = {
         "@created_timestamp": datetime.now().isoformat(),
         "res": json.dumps(submission),
         "taxiiServer": taxii_conf.get("url"),
         "taxiiName": get_taxii_name_by_url(temp_url),
         "root": get_name_from_url(root_url),
-        "collection": await collection_info(taxii_conf, req, root_url, col_id),
+        "collection": col_id,
+        "collectionTitle": collection.get("title", col_id),
         "url": f"{root_url}status/{submission.get('id')}/",
         "user": user_info.get("username"),
         "docName": _check_doc_name(doc_name),

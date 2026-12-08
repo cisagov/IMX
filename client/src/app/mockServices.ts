@@ -5,7 +5,7 @@ import { of } from "rxjs";
 import { convertToParamMap } from "@angular/router";
 import { Injectable } from "@angular/core";
 import { Bundle } from "./models/bundle";
-import { HttpClient, HttpResponse } from "@angular/common/http";
+import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { EnvService } from "./env-service/env.service";
 import { db } from "./db.service";
 
@@ -96,7 +96,7 @@ export const MOCK_ENV_PROVIDER = { provide: EnvService, useClass: MockEnvService
 })
 export class MockStixService extends StixService {
   override getMarkingDefinition(): ReturnType<StixService["getMarkingDefinition"]> {
-    return of(new HttpResponse({ body: { founds: [] } }));
+    return Promise.resolve({ founds: [], headers: new HttpHeaders() });
   }
 
   override bundle: Bundle = {

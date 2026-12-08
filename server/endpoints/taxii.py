@@ -118,7 +118,7 @@ class GlobalPayload(BaseModel):
     target: str
     query: str
     body: dict
-    root_url: str
+    root_url: str | None = None
 
 
 @router.post("/query/global")
