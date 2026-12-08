@@ -175,7 +175,7 @@ async def request(
 
             return body
         except httpx.RequestError as exc:
-            message = f"Verify: {_verify_to_string(verify)}, Proxy: {proxy}, EXC:{_format_exception(exc)}"
+            message = f"Verify: {_verify_to_string(verify)}, Proxy: {proxy}, EXC: {_format_exception(exc)}"
             status_code = 500
             raise HTTPException(status_code=500, detail=f"An error occurred while requesting: {url}") from exc
         except httpx.HTTPStatusError as exc:
