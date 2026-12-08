@@ -7,7 +7,7 @@ from fastapi import HTTPException, Request
 
 from api.http import BearerAuth, build_pkcs12_ssl_context, request
 from api.oidc import get_token
-from logger import log_error
+from logger import log_error, log_info
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,9 @@ async def get_taxii_auth(conf: dict, req: Request | None = None) -> TaxiiAuth:
         if password is not None and not isinstance(password, str):
             raise HTTPException(status_code=500, detail="Invalid PKCS#12 password for TAXII server")
         try:
-            ssl_context = build_pkcs12_ssl_context(pkcs12_data, password, verify=verify)
+            ssl_context = build_pkcs12_ssl_context(
+                pkcs12_data, password, verify=verify, max_tls_version=conf.get("tls_version", None)
+            )
         except ValueError as exc:
             log_error(
                 error_type="TaxiiCertError",
@@ -68,11 +70,18 @@ async def _request(
     payload: dict[str, Any] | None = None,
     custom_headers: dict | None = None,
     include_headers: bool = False,
+    raise_status: bool | None = True,
 ) -> Any:
     if custom_headers:
         headers = custom_headers
     else:
         headers: dict[str, str] = await _get_headers(conf, req)
+
+    target_url = conf.get("override_url", None)
+    if target_url is not None:
+        og_url = conf.get("url", "")
+        url = url.replace(og_url, target_url)
+        log_info("TAXII OVERRIDE URL", f"{og_url} -> {target_url}")
 
     taxii_auth: TaxiiAuth = await get_taxii_auth(conf, req)
     return await request(
@@ -83,6 +92,9 @@ async def _request(
         headers=headers,
         json=payload,
         include_headers=include_headers,
+        timeout=conf.get("timeout", 5.0),
+        proxy=conf.get("proxy", None),
+        raise_status=raise_status,
     )
 
 
@@ -92,14 +104,14 @@ async def discovery(conf: dict, req: Request | None) -> dict:
     return await _request("get", url, conf, req)
 
 
-async def root_info(conf: dict, req: Request, root_url: str) -> dict:
-    return await _request("get", root_url, conf, req)
+async def root_info(conf: dict, req: Request, root_url: str, raise_status: bool | None = True) -> dict:
+    return await _request("get", root_url, conf, req, raise_status=raise_status)
 
 
-async def collections(conf: dict, req: Request, root_url: str) -> dict:
+async def collections(conf: dict, req: Request, root_url: str, raise_status: bool | None = True) -> dict:
     url: str = f"{root_url}collections/"
 
-    return await _request("get", url, conf, req)
+    return await _request("get", url, conf, req, raise_status=raise_status)
 
 
 async def collection_info(

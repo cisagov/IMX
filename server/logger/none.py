@@ -130,3 +130,19 @@ def log_error(
     extra = f"[{request_id}] " if request_id else ""
     detail_str = f" | Details: {details}" if details else ""
     _logger.error(f"{extra}ERROR [{error_type}] -> HTTP {status_code}: {message}{detail_str}")
+
+
+def log_info(
+    type: str,
+    message: str,
+) -> None:
+    """Log an application exception or error event to the console."""
+    _logger.info(f"{type} Message: {message}")
+
+
+def log_debug(
+    type: str,
+    message: str,
+) -> None:
+    """Log an application exception or error event to the console."""
+    _logger.debug(f"{type} Message: {message}")

@@ -25,8 +25,8 @@ async def _fetch_root_data(
 ) -> list[dict]:
     """Preserve root order for both sequential and concurrent TAXII queries."""
     if conf.get("bulk_query") == "false":
-        return [await fetch(conf=conf, req=req, root_url=url) for url in root_urls]
-    return await asyncio.gather(*(fetch(conf=conf, req=req, root_url=url) for url in root_urls))
+        return [await fetch(conf=conf, req=req, root_url=url, raise_status=False) for url in root_urls]
+    return await asyncio.gather(*(fetch(conf=conf, req=req, root_url=url, raise_status=False) for url in root_urls))
 
 
 async def init_connect(conf: dict, req: Request) -> dict:
