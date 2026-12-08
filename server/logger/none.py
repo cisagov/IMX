@@ -80,7 +80,7 @@ def log_api(
 ) -> None:
     """Log outbound third-party API requests to the console."""
     extra = f"[{request_id}] " if request_id else ""
-    _logger.info(f"{extra}OUTBOUND API {method} {url} -> {status_code} ({duration_ms:.2f}ms)")
+    _logger.info(f"{extra}OUTBOUND API {method.capitalize()} {url} -> {status_code} ({duration_ms:.2f}ms)")
     if message:
         if status_code >= 500 or status_code == 0:
             _logger.error(f"{extra}OUTBOUND API MESSAGE -> {message}")
@@ -137,7 +137,7 @@ def log_info(
     message: str,
 ) -> None:
     """Log an application exception or error event to the console."""
-    _logger.info(f"{type} Message: {message}")
+    _logger.info(f"{type} -> {message}")
 
 
 def log_debug(
@@ -145,4 +145,4 @@ def log_debug(
     message: str,
 ) -> None:
     """Log an application exception or error event to the console."""
-    _logger.debug(f"{type} Message: {message}")
+    _logger.debug(f"{type} -> {message}")
