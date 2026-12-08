@@ -36,11 +36,7 @@ import { MispEvent } from "../../types/misp";
 @Component({
   selector: "app-publish-modal",
   templateUrl: "./publish-modal.component.html",
-  styleUrls: [
-    "../bundle.component.css",
-    "../../dashboard/dashboard.component.css",
-    "../../app.component.css",
-  ],
+  styleUrls: ["../bundle.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
