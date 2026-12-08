@@ -15,7 +15,7 @@ config_roots = [
 [tools]
 uv = "0.12.22" # Python-based hook checks
 python = "3.14"
-"pipx:copier" = "9.17.0"
+"pipx:copier" = "9.19.1"
 # The public CLI download must not use this instance's GitLab credentials.
 glab = { version = "1.123.0", install_env = { GITLAB_TOKEN = false, MISE_GITLAB_TOKEN = false } }
 jq = "1.8.2"
