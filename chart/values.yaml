@@ -27,7 +27,7 @@ client:
     ssl: "yes"
   app: client
   host: ""
-  image: client
+  image: ghcr.io/cisagov/imx/client
   imagePullPolicy: IfNotPresent
   name: client
   dashboard:
@@ -46,9 +46,10 @@ client:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.24.0
+  tag: v4.25.2
 
 dashboard:
+  enabled: true
   app: opensearch-dashboard
   name: dashboards
   replicaCount: 1
@@ -74,6 +75,7 @@ dashboard:
   disableSecurity: "true"
 
 elastic:
+  enabled: false
   app: elasticsearch
   discoveryType: single-node
   image: docker.io/library/elasticsearch
@@ -101,6 +103,7 @@ elastic:
   xpackSecurityEnabled: "true"
 
 opensearch:
+  enabled: true
   app: opensearch
   bootstrapMemoryLock: "true"
   discoveryType: single-node
@@ -128,6 +131,7 @@ opensearch:
   user: ""
 
 kibana:
+  enabled: false
   app: kibana
   elasticsearchUsername: ""
   host: ""
@@ -205,7 +209,7 @@ server:
     enabled: true
     email: false
     to: ""
-  image: server
+  image: ghcr.io/cisagov/imx/server
   imagePullPolicy: IfNotPresent
   name: server
   podSecurityContext:
@@ -223,7 +227,7 @@ server:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.24.0
+  tag: v4.25.2
   url: http://server:8000/
 
 env: local
