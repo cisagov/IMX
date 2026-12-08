@@ -471,7 +471,7 @@
             </div>
             <div class="mt-4">
               <div class="imx-field-label">Added Properties</div>
-              @if (this.customStringPropKeys?.length || this.customArrPropKeys?.length) {
+              @if (this.customStringPropKeys.length || this.customArrPropKeys.length) {
                 <div class="list-group list-group-flush imx-item-list">
                   <div
                     *ngFor="let prop of this.customStringPropKeys; let i = index"

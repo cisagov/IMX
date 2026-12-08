@@ -1,7 +1,7 @@
 from typing import Any
 
 import httpx
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from api.http import BearerAuth, request
 from api.oidc import get_token
@@ -80,9 +80,24 @@ async def collection_info(
     return await _request("get", url, conf, req)
 
 
-async def global_objects(conf: dict, req: Request, root_url: str, query: str, queryBody: dict) -> dict:
+async def global_objects(conf: dict, req: Request, root_url: str | None, query: str, queryBody: dict) -> dict:
+    if not root_url:
+        server_url = conf.get("url")
+        if not isinstance(server_url, str) or not server_url.strip():
+            raise HTTPException(status_code=500, detail="TAXII server URL is not configured")
+
+        server_url = server_url.rstrip("/")
+        api_version = conf.get("api_version")
+        api_path = f"/taxii/{api_version}" if api_version else ""
+        if api_path and server_url.endswith(api_path):
+            server_url = server_url[: -len(api_path)]
+        root_url = f"{server_url.rstrip('/')}/"
+
     url: str = f"{root_url}ext/v1.0/search{query}"
-    headers: dict = {"Accept": "*/*", "Content-Type": "application/json"}
+    headers: dict = {
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+    }
 
     return await _request("post", url, conf, req, queryBody, headers)
 

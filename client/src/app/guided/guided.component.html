@@ -1547,12 +1547,12 @@
           <div class="tlp-select">Select an automatic or manual TAXII Server</div>
           <div class="d-flex flex-column mt-5" style="width: 50vw">
             <ul class="nav nav-tabs">
-              <li class="nav-item" (click)="activePublishTab = 'Automatic'">
+              <li class="nav-item" (click)="selectPublishTab('Automatic')">
                 <a class="nav-link" [ngClass]="{ active: activePublishTab === 'Automatic' }">
                   Automatic
                 </a>
               </li>
-              <li class="nav-item" (click)="activePublishTab = 'Manual'">
+              <li class="nav-item" (click)="selectPublishTab('Manual')">
                 <a class="nav-link" [ngClass]="{ active: activePublishTab === 'Manual' }">
                   Manual
                 </a>
@@ -1977,20 +1977,6 @@
       </div>
     }
 
-    <!-- Publish Polling -->
-    @if (menuSelection === "publish-polling") {
-      <div class="d-flex justify-content-center align-items-start content-wrapper">
-        <div class="d-flex flex-column justify-content-center align-items-center">
-          <div class="tlp-build">Polling for Results</div>
-
-          <div class="d-flex flex-column mt-5 pt-5">
-            <div class="spinner mx-auto"></div>
-            <div class="text-center">Waiting for Results...</div>
-          </div>
-        </div>
-      </div>
-    }
-
     <!-- Publish Review -->
     @if (menuSelection === "publish-review") {
       <div
@@ -2077,9 +2063,6 @@
                 <div class="tlp-select mt-2 text-center">
                   Please go through the TAXII Server step to publish.
                 </div>
-              }
-              @if (this.additionalStatusMessage.length > 0) {
-                <div class="tlp-select">{{ this.additionalStatusMessage }}</div>
               }
             </div>
             <!-- Publish Status Tabs -->
@@ -2449,6 +2432,7 @@
                 <button
                   class="btn component-button button-guided btn-primary me-3"
                   (click)="goForward()"
+                  [disabled]="disableContinue()"
                 >
                   Continue
                   <fa-icon [icon]="faArrowRight" class="ps-1"></fa-icon>

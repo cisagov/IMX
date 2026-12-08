@@ -21,6 +21,9 @@ import { STIX_OBJECTS_LIST } from "./models/stix-objects";
 import { SavedBundlesService } from "./saved-bundles/saved-bundles-service/saved-bundles.service";
 import { validateStix } from "./shared/utils/validation.utils";
 import { SubmissionsService } from "./submissions-service/submissions.service";
+import { TaxiiQueryService } from "./taxii-search/taxii-query.service";
+import { TaxiiService } from "./taxii-service/taxii.service";
+import type { QueryStixResponse } from "./taxii-search/types";
 import {
   PublishRoot,
   readTaxiiCollections,
@@ -230,6 +233,8 @@ export class StixService implements OnInit {
     private readonly savedBundlesService: SavedBundlesService,
     private readonly submissions: SubmissionsService,
     private readonly envService: EnvService,
+    private readonly taxiiQueryService: TaxiiQueryService,
+    private readonly taxiiService: TaxiiService,
   ) {
     this.bundleObservable.subscribe((bundleObjects) => {
       const newBundle = bundleObjects.map((obj) => obj.object);
@@ -531,12 +536,19 @@ export class StixService implements OnInit {
       this.envService
         .waitInit()
         .then((_resolve) => {
-          if (!this.envService.getConfig("taxiiServer"))
-            throw new Error("No TAXII server configured");
-          this.getMarkingDefinition().subscribe(
-            (data: any) => {
-              if (data?.body?.founds?.length > 0) {
-                data.body.founds.forEach((marking: { object: StixObject }) => {
+          const selectedServer = this.taxiiService.selectedTaxiiServer;
+          if (!selectedServer) {
+            localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
+            localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
+            return res(this.markingDefinition);
+          }
+
+          const markingDefinitionRequest = this.getMarkingDefinition();
+          markingDefinitionRequest
+            .then((data: QueryStixResponse) => {
+              const founds = data?.founds ?? [];
+              if (founds.length > 0) {
+                founds.forEach((marking: { object: StixObject }) => {
                   if (marking.object?.id) {
                     if (
                       marking.object.extensions?.[
@@ -573,12 +585,13 @@ export class StixService implements OnInit {
               localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
               localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
               return res(this.markingDefinition);
-            },
-            (err) => {
+            })
+            .catch((err) => {
               console.error("Err", err);
+              localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
+              localStorage.setItem("objectMarkingRefs", JSON.stringify(this.markingDefinition));
               return res(this.markingDefinition);
-            },
-          );
+            });
         })
         .catch((_err) => {
           localStorage.setItem("acs-type", JSON.stringify(this.acsMarkings));
@@ -712,28 +725,42 @@ export class StixService implements OnInit {
   }
 
   /**
-   * Request TAXII Server globally for all Marking Definition objects
-   * @returns Observable HTTP Request
+   * Query the active TAXII server through the IMX proxy for marking definitions.
+   * @returns all matching objects in the global-search response
    */
-  getMarkingDefinition() {
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
+  getMarkingDefinition(): Promise<QueryStixResponse> {
+    const pageSize = Number(this.envService.getConfig("queryResultLimit")) || 100;
+    const founds: NonNullable<QueryStixResponse["founds"]> = [];
 
-    let url = `${this.envService.getConfigObj("taxiiServer", "url")}ext/v1.0/search/`;
+    return (async () => {
+      let from = 0;
+      let response: QueryStixResponse;
 
-    return this.taxiiHttpReq(
-      "post",
-      url,
-      { headers: httpHeaders, observe: "response" },
-      {
-        query: "type.keyword:marking-definition",
-      },
-    );
+      while (true) {
+        response = await this.taxiiQueryService.queryStix({
+          // Keep the trailing slash used by the former `/ext/v1.0/search/` request.
+          query: "/",
+          globalSearchEnabled: true,
+          global: {
+            query: "type.keyword:marking-definition",
+            from,
+            size: String(pageSize),
+          },
+        });
+
+        const page = response.founds ?? [];
+        founds.push(...page);
+        from += page.length;
+
+        if (page.length === 0) break;
+
+        const hasMore =
+          response.total !== undefined ? from < response.total : response.more === true;
+        if (!hasMore) break;
+      }
+
+      return { ...response, founds };
+    })();
   }
 
   getCustomURL(): string {
