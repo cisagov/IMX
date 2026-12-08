@@ -129,7 +129,9 @@ export class TaxiiSubmissionsComponent implements OnInit {
             typeof obj._source.collection === "string"
               ? obj._source.collection
               : obj._source.collection?.id;
-          for (let col of root.collections) {
+          for (let key in root.collections) {
+            const col = root.collections[key];
+
             if (collectionId && col.id === collectionId) {
               obj._source.root_collection += `${col.title}`;
               isCollectionFound = true;
