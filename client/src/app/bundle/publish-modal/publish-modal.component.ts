@@ -26,7 +26,6 @@ import { AnnouncementService } from "../../announcement-service/announcement-ser
 import { MispService } from "../../misp-service/misp.service";
 import { MispStixService } from "../../misp-stix-service/misp-stix.service";
 import { Bundle } from "../../models/bundle";
-import { StixService } from "../../stix-service.service";
 import { TaxiiService } from "../../taxii-service/taxii.service";
 import { MispEvent, MispServer } from "../../types/misp";
 
@@ -92,7 +91,6 @@ export class PublishModalComponent implements OnInit {
 
   constructor(
     private readonly announcementService: AnnouncementService,
-    protected readonly stixService: StixService,
     private readonly mispStix: MispStixService,
     protected readonly taxiiService: TaxiiService,
     @Inject(DOCUMENT) private readonly document: Document,
@@ -333,19 +331,10 @@ export class PublishModalComponent implements OnInit {
   }
 
   protected increaseCurrentStep(): void {
-    if (this.stixService.publishToA1) {
-      this.modalCurrentStep = this.modalCurrentStep + 2;
-      return;
-    }
     this.modalCurrentStep = this.modalCurrentStep + 1;
   }
 
   protected decreaseCurrentStep(): void {
-    if (this.stixService.publishToA1) {
-      this.modalCurrentStep = this.modalCurrentStep - 2;
-      return;
-    }
-
     if (this.publishMisp) {
       if (this.modalCurrentStep == 5) {
         this.modalCurrentStep = 2;

@@ -244,7 +244,6 @@ export class BundleComponent implements OnInit {
   analyst1currentPage: number = 0;
   loadingStixNext: boolean = false;
   addingStixToBundle: boolean = false;
-  publishA1: boolean = false;
 
   checkRefsModalRef: MatDialogRef<LoadingModalComponent> | null = null;
 
@@ -2679,7 +2678,6 @@ export class BundleComponent implements OnInit {
       modalRef.result.finally(() => {
         // Reset Values
         this.reportName = publishModal.reportName;
-        this.publishA1 = false;
         this.showingVisualizer = this.prevShowingVisualizer;
         this.selectedAPIRoot = null;
         this.selectedCollection = null;
@@ -2710,16 +2708,6 @@ export class BundleComponent implements OnInit {
       .catch((err) => {
         console.error(err);
       });
-  }
-
-  getLogApiRoot(a1: string | undefined) {
-    if ((a1 && a1 == "a1") || this.publishA1) {
-      return this.envService.getConfigObj("taxiiServer", "a1ApiRoot");
-    } else if (a1 && a1 == "raw") {
-      return this.envService.getConfigObj("taxiiServer", "a1ApiRoot");
-    } else {
-      return this.selectedAPIRoot ? this.selectedAPIRoot?.apiPath : "";
-    }
   }
 
   getApiRootString() {
