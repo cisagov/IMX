@@ -158,6 +158,12 @@
   font-size: 1rem !important;
 }
 
+.imx-modal .imx-field-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--imx-text-muted);
+}
+
 .imx-modal .imx-code-editor {
   display: block;
   width: 100%;
