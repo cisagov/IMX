@@ -31,7 +31,7 @@ import { StixService } from "../../stix-service.service";
 import { TaxiiService } from "../../taxii-service/taxii.service";
 import { aisPublishRoots } from "../../types/ais";
 import { PublishRoot } from "../../types/api";
-import { MispEvent } from "../../types/misp";
+import { MispEvent, MispServer } from "../../types/misp";
 
 @Component({
   selector: "app-publish-modal",
@@ -41,54 +41,51 @@ import { MispEvent } from "../../types/misp";
   standalone: false,
 })
 export class PublishModalComponent implements OnInit {
-  // Set by BundleComponent when opening the modal
-  bundle!: Bundle;
-  reportName = "";
-  selectedAPIRoot: PublishRoot | null = null;
-  // Publishing lives in BundleComponent so Guided UI can use it too; resolves true on success
-  publish!: (reportName: string) => Promise<boolean>;
+  public bundle!: Bundle;
+  public reportName: string = "";
+  public selectedAPIRoot: PublishRoot | null = null;
+  public publish!: (reportName: string) => Promise<boolean>;
 
-  // Actions that BundleComponent handles
-  @Output() acsRequested = new EventEmitter<void>();
-  @Output() saveRequested = new EventEmitter<void>();
-  @Output() downloadRequested = new EventEmitter<void>();
+  @Output() public readonly acsRequested = new EventEmitter<void>();
+  @Output() public readonly saveRequested = new EventEmitter<void>();
+  @Output() public readonly downloadRequested = new EventEmitter<void>();
 
-  protected faEdit = faEdit;
-  protected faAngleDoubleUp = faAngleDoubleUp;
-  protected faSave = faSave;
-  protected faDownload = faDownload;
-  protected faUpload = faUpload;
-  protected faPlusSquare = faPlusSquare;
-  protected faBan = faBan;
-  protected faArrowLeft = faArrowLeft;
-  protected faArrowRight = faArrowRight;
-  protected faRetweet = faRetweet;
-  protected faExternalLink = faExternalLinkAlt;
+  protected readonly faEdit = faEdit;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faSave = faSave;
+  protected readonly faDownload = faDownload;
+  protected readonly faUpload = faUpload;
+  protected readonly faPlusSquare = faPlusSquare;
+  protected readonly faBan = faBan;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faArrowRight = faArrowRight;
+  protected readonly faRetweet = faRetweet;
+  protected readonly faExternalLink = faExternalLinkAlt;
 
-  isPublishing: boolean = false;
-  modalCurrentStep = 2; // Current step the modal is on prior to publishing
-  modalStepCount = 3; // Max steps before publishing - corresponds to how many sections there are in the publish modal
-  get AIS_COLLECTIONS(): PublishRoot[] {
+  protected isPublishing: boolean = false;
+  protected modalCurrentStep: number = 2;
+  protected readonly modalStepCount: number = 3;
+  private get AIS_COLLECTIONS(): PublishRoot[] {
     return aisPublishRoots(
       this.envService.getConfigObj("aisTaxiiProxy", "url"),
       this.envService.getConfigObj("aisTaxiiProxy", "roots"),
     );
   }
-  required: { label: string; showInPopup: boolean }[] = [];
-  apiRoots: PublishRoot[] = [];
+  protected required: { label: string; showInPopup: boolean }[] = [];
+  private apiRoots: PublishRoot[] = [];
 
-  mispTitle = "";
-  mispProducer = "imx";
+  protected mispTitle: string = "";
+  protected mispProducer: string = "imx";
 
-  mispServers: { url: string; api?: string; configured?: boolean }[] = [];
-  mispUrl = "";
-  mispApi = "";
-  saveMisp = false;
+  protected mispServers: MispServer[] = [];
+  protected mispUrl: string = "";
+  protected mispApi: string = "";
+  protected saveMisp: boolean = false;
 
-  expandMisp = false;
-  publishMisp = false;
-  loadingMisp = false;
-  editorOptions: editor.IStandaloneEditorConstructionOptions = {
+  protected expandMisp: boolean = false;
+  protected publishMisp: boolean = false;
+  protected loadingMisp: boolean = false;
+  protected readonly editorOptions: editor.IStandaloneEditorConstructionOptions = {
     theme: "vs",
     language: "json",
     minimap: {
@@ -100,22 +97,22 @@ export class PublishModalComponent implements OnInit {
     scrollBeyondLastLine: false,
     wordWrap: "on",
   };
-  mispJson =
+  protected mispJson: string =
     'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON';
-  mispObj: { Event: MispEvent } | null = null;
+  protected mispObj: { Event: MispEvent } | null = null;
 
   constructor(
-    public readonly envService: EnvService,
+    private readonly envService: EnvService,
     private readonly announcementService: AnnouncementService,
-    public stixService: StixService,
-    public mispStix: MispStixService,
-    public taxiiService: TaxiiService,
-    @Inject(DOCUMENT) private readonly document: any,
+    protected readonly stixService: StixService,
+    private readonly mispStix: MispStixService,
+    protected readonly taxiiService: TaxiiService,
+    @Inject(DOCUMENT) private readonly document: Document,
     private readonly mispService: MispService,
-    public activeModal: NgbActiveModal,
+    protected readonly activeModal: NgbActiveModal,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     const required = this.taxiiService.required;
 
     let passesRequiredCheck = required.length === 0;
@@ -127,8 +124,7 @@ export class PublishModalComponent implements OnInit {
     }
   }
 
-  isNextDisabled(): boolean {
-    // Checking TAXII Server Information
+  protected isNextDisabled(): boolean {
     if (this.modalCurrentStep === 2) {
       if (
         this.reportName === "" ||
@@ -144,7 +140,7 @@ export class PublishModalComponent implements OnInit {
     return false;
   }
 
-  requiredCheckAll(required: string[], when: string): boolean {
+  private requiredCheckAll(required: string[], when: string): boolean {
     if (when === "init") {
       this.required = [];
     }
@@ -167,7 +163,7 @@ export class PublishModalComponent implements OnInit {
     return true;
   }
 
-  requiredCheck(field: string): boolean {
+  private requiredCheck(field: string): boolean {
     if (field === "ACS Markings") {
       for (let object of this.bundle.objects) {
         if (object.type === "marking-definition" && object.extensions)
@@ -181,7 +177,7 @@ export class PublishModalComponent implements OnInit {
     return true;
   }
 
-  publishBundle(): void {
+  protected publishBundle(): void {
     this.isPublishing = true;
 
     this.publish(this.reportName).then((published) => {
@@ -192,11 +188,11 @@ export class PublishModalComponent implements OnInit {
   /**
    * Switch to MISP page
    */
-  switchToMisp() {
+  protected switchToMisp(): void {
     this.mispService
       .getMispServer()
-      .then((resp: any) => {
-        this.mispServers = resp;
+      .then((resp) => {
+        this.mispServers = resp as MispServer[];
         this.modalCurrentStep = 5;
 
         this.mispTitle = this.reportName;
@@ -221,20 +217,20 @@ export class PublishModalComponent implements OnInit {
       });
   }
 
-  openMispLink(event: Event) {
+  protected openMispLink(event: Event): void {
     event.stopPropagation();
 
     window.open(this.getMispEventUrl(), "_blank");
   }
 
-  enableMispExport() {
+  protected enableMispExport(): boolean {
     return (
       this.mispJson !=
       'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON'
     );
   }
 
-  convertStixToMisp() {
+  protected convertStixToMisp(): void {
     this.loadingMisp = true;
 
     const data = {
@@ -264,11 +260,11 @@ export class PublishModalComponent implements OnInit {
       });
   }
 
-  toggleMisp() {
+  protected toggleMisp(): void {
     this.expandMisp = !this.expandMisp;
   }
 
-  downloadMisp() {
+  protected downloadMisp(): void {
     this.loadingMisp = true;
     const a = this.document.createElement("a");
     const file = new Blob([this.mispJson], { type: "application/json" });
@@ -282,11 +278,11 @@ export class PublishModalComponent implements OnInit {
     }, 400);
   }
 
-  submitMisp() {
+  protected submitMisp(): void {
     this.modalCurrentStep = 6;
   }
 
-  hasMispCredentials(): boolean {
+  protected hasMispCredentials(): boolean {
     const withoutTrailingSlashes = (url: string) => {
       let end = url.length;
       while (end > 0 && url[end - 1] === "/") end--;
@@ -302,7 +298,7 @@ export class PublishModalComponent implements OnInit {
     );
   }
 
-  exportMisp() {
+  protected exportMisp(): void {
     this.loadingMisp = true;
 
     this.mispService
@@ -312,21 +308,21 @@ export class PublishModalComponent implements OnInit {
         this.mispJson,
         this.mispTitle,
       )
-      .then((resp: any) => {
+      .then((resp) => {
         if (this.saveMisp && this.mispApi) {
-          this.mispService.postMispServer(this.mispUrl, this.mispApi).then((_resp2: any) => {
+          this.mispService.postMispServer(this.mispUrl, this.mispApi).then(() => {
             this.loadingMisp = false;
             this.expandMisp = false;
             this.modalCurrentStep = 7;
             this.mispJson = JSON.stringify(resp, null, 2);
-            this.mispObj = resp;
+            this.mispObj = resp as { Event: MispEvent };
           });
         } else {
           this.loadingMisp = false;
           this.expandMisp = false;
           this.modalCurrentStep = 7;
           this.mispJson = JSON.stringify(resp, null, 2);
-          this.mispObj = resp;
+          this.mispObj = resp as { Event: MispEvent };
         }
       })
       .catch((err: any) => {
@@ -342,13 +338,13 @@ export class PublishModalComponent implements OnInit {
       });
   }
 
-  getMispEventUrl() {
+  private getMispEventUrl(): string {
     if (!this.mispObj?.Event) return "";
     if (this.mispUrl.endsWith("/")) return `${this.mispUrl}events/view/${this.mispObj["Event"].id}`;
     else return `${this.mispUrl}/events/view/${this.mispObj["Event"].id}`;
   }
 
-  increaseCurrentStep() {
+  protected increaseCurrentStep(): void {
     if (this.stixService.publishToA1) {
       this.modalCurrentStep = this.modalCurrentStep + 2;
       return;
@@ -359,7 +355,7 @@ export class PublishModalComponent implements OnInit {
     this.modalCurrentStep = this.modalCurrentStep + 1;
   }
 
-  decreaseCurrentStep() {
+  protected decreaseCurrentStep(): void {
     if (this.stixService.publishToA1) {
       this.modalCurrentStep = this.modalCurrentStep - 2;
       return;
@@ -402,7 +398,7 @@ export class PublishModalComponent implements OnInit {
     this.modalCurrentStep = this.modalCurrentStep - 1;
   }
 
-  apiRootsPublishTo() {
+  private apiRootsPublishTo(): PublishRoot[] {
     if (this.taxiiService.selectedTaxiiServer === "ais2") {
       this.apiRoots = this.AIS_COLLECTIONS.filter((root) =>
         root.collections.some((collection) => collection.can_write),
@@ -420,8 +416,8 @@ export class PublishModalComponent implements OnInit {
     return this.apiRoots;
   }
 
-  selectMisp(misp: any) {
+  protected selectMisp(misp: MispServer): void {
     this.mispUrl = misp.url;
-    this.mispApi = misp.api;
+    this.mispApi = misp.api ?? "";
   }
 }

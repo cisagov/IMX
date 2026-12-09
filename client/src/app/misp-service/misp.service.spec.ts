@@ -64,8 +64,8 @@ describe("MISP response contracts", () => {
       expandMisp: true,
     });
 
-    component.convertStixToMisp();
-    await vi.waitFor(() => expect(component.loadingMisp).toBe(false));
+    component["convertStixToMisp"]();
+    await vi.waitFor(() => expect(component["loadingMisp"]).toBe(false));
 
     expect(post.mock.calls[0]?.[0]).toBe("https://imx.example/api/stix-to-misp");
     expect(post.mock.calls[0]?.[1]).toEqual({
@@ -74,8 +74,8 @@ describe("MISP response contracts", () => {
       producer: "IMX",
     });
     expect(post.mock.calls[0]?.[2].headers.get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(component.mispJson)).toEqual(event);
-    expect(component.expandMisp).toBe(false);
+    expect(JSON.parse(component["mispJson"])).toEqual(event);
+    expect(component["expandMisp"]).toBe(false);
   });
 
   it("rejects conversion and submission lookup failures instead of treating them as success or hanging", async () => {
