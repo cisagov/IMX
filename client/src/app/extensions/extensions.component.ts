@@ -505,8 +505,10 @@ export class ExtensionsComponent {
 
     if (myobj["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"]) {
       const configModalRef = this.modalService.open(AcsDialogComponent, {
-        ariaLabelledBy: "stix-config-modal",
-        size: "xl",
+        ariaLabelledBy: "acs-modal-title",
+        size: "lg",
+        windowClass: "imx-modal",
+        centered: true,
       });
       configModalRef.componentInstance.custom = true;
       configModalRef.componentInstance.customAcs = myobj;

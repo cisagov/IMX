@@ -4206,8 +4206,9 @@ export class BundleComponent implements OnInit {
   openStixConfig(custom = false, obj: StixObject | null = null) {
     this.saveConfig = false;
     const configModalRef = this.modalService.open(AcsDialogComponent, {
-      ariaLabelledBy: "stix-config-modal",
-      size: "xl",
+      ariaLabelledBy: "acs-modal-title",
+      size: "lg",
+      windowClass: "imx-modal",
       centered: true,
     });
     configModalRef.componentInstance.custom = custom;

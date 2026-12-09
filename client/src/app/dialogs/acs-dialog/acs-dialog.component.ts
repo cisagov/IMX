@@ -8,6 +8,7 @@ import {
   faTrash,
   faAngleDown,
   faAngleUp,
+  faCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   AccessPrivilege,
@@ -240,6 +241,7 @@ export class AcsDialogComponent {
   faTrash = faTrash;
   faAngleDown = faAngleDown;
   faAngleUp = faAngleUp;
+  faCheck = faCheck;
 
   formalDeterminationOptions = [
     "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
@@ -756,6 +758,11 @@ export class AcsDialogComponent {
       return;
     }
 
+    if (!(acs_enums[prop] as readonly string[]).includes(this.acsMarkingConfig[prop] as string)) {
+      this.enableAddValue[propList] = false;
+      return;
+    }
+
     if (this.acsMarkingConfig[propList].length > 0 && this.acsMarkingConfig[prop] === "ALL") {
       this.enableAddValue[propList] = false;
       return;
@@ -786,6 +793,14 @@ export class AcsDialogComponent {
     this.selectedFormalDeterminations.splice(index, 1);
     this.validateAcsMarking();
     this.filterFormalDetermination();
+  }
+
+  filterOptions(prop: StringListProperty): readonly string[] {
+    const text = (this.acsMarkingConfig[prop] ?? "").toLowerCase();
+    const added = this.acsMarkingConfig[`${prop}_list`] as readonly string[];
+    return (acs_enums[prop] as readonly string[]).filter(
+      (opt) => !added.includes(opt) && opt.toLowerCase().includes(text),
+    );
   }
 
   addString(prop: StringListProperty) {
