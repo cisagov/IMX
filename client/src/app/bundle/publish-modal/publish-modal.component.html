@@ -24,8 +24,8 @@
   <div class="modal-body">
     @if (modalCurrentStep === 0) {
       <div id="modal-step-0" class="mb-3">
-        <div class="imx-field-label">STIX Required Window</div>
-        <p class="imx-help mt-0 mb-3">
+        <h3 class="imx-section-title">STIX Required Window</h3>
+        <p class="imx-help mt-1 mb-3">
           Prior to submission, your TAXII Server selection requires the following fields:
         </p>
         @for (field of required; track field) {
@@ -66,16 +66,21 @@
       <div id="modal-step-1"></div>
     }
     @if (modalCurrentStep === 2) {
-      <div id="modal-step-2">
-        <div class="imx-field-label">TAXII Repository Information</div>
-        <p class="imx-help mt-0 mb-3">
+      <div id="modal-step-2" class="imx-section">
+        <h3 class="imx-section-title">TAXII Repository Information</h3>
+        <p class="imx-help mt-1 mb-3">
           Select the API Root and Collection you would like to publish to.
         </p>
         @if (!taxiiService.loading) {
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-api-root">API Roots</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -89,7 +94,11 @@
                     </span>
                   }
                 </button>
-                <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
                   @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
                     <button
                       class="dropdown-item"
@@ -104,7 +113,12 @@
             </div>
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-collection-id">Collections</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -122,7 +136,11 @@
                   this.taxiiService.selectedApiRoot &&
                   this.taxiiService.writableCollections.length !== 0
                 ) {
-                  <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                  <div
+                    ngbDropdownMenu
+                    class="dropdown-menu imx-dropdown-scroll"
+                    aria-labelledby="sortMenu"
+                  >
                     @for (collection of taxiiService.writableCollections; track collection) {
                       <button
                         class="dropdown-item"
@@ -142,7 +160,12 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-api-root">API Roots</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -151,14 +174,23 @@
                 >
                   AIS Ingest
                 </button>
-                <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
                   <button class="dropdown-item" title="zzz">AIS Ingest</button>
                 </div>
               </div>
             </div>
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-collection-id">Collections</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -167,7 +199,11 @@
                 >
                   AIS Ingest Collection
                 </button>
-                <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
                   <button class="dropdown-item" title="Automatically sorts STIX into collections">
                     AIS Ingest Collection
                   </button>
@@ -180,7 +216,12 @@
           <div class="row g-3 mb-3">
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-api-root">API Roots</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -194,7 +235,11 @@
                     </span>
                   }
                 </button>
-                <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
                   @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
                     <button
                       class="dropdown-item"
@@ -209,7 +254,12 @@
             </div>
             <div class="col-md-6">
               <label class="imx-field-label" id="taxii-collection-id">Collections</label>
-              <div ngbDropdown class="w-100">
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
                 <button
                   class="form-select text-start"
                   id="sortMenu"
@@ -223,7 +273,11 @@
                     </span>
                   }
                 </button>
-                <div ngbDropdownMenu class="dropdown-menu w-100" aria-labelledby="sortMenu">
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
                   @for (collection of taxiiService.writableCollections; track collection) {
                     <button
                       class="dropdown-item"

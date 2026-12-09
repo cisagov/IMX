@@ -154,7 +154,6 @@
   color: var(--imx-text);
 }
 
-/* Existing field components share the section card typography. */
 .imx-form-fields .input-header {
   font-weight: 500;
   color: var(--imx-text);
@@ -174,6 +173,19 @@
   margin-top: 0.25rem;
   font-size: 0.875rem;
   color: var(--imx-text-muted);
+}
+
+.imx-section {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--imx-border);
+}
+
+.imx-section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--imx-text);
 }
 
 .imx-field-head {
@@ -589,4 +601,17 @@
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
+}
+
+.imx-dropdown-scroll {
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.imx-dropdown {
+  position: relative;
+}
+
+.imx-dropdown > .dropdown-menu {
+  width: 100%;
 }

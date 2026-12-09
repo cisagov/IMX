@@ -171,3 +171,12 @@
 .imx-modal .imx-code-editor--short {
   height: 65vh;
 }
+
+.imx-modal-dropdown .dropdown-menu {
+  z-index: 1060;
+}
+
+.imx-modal .modal-content:has(.dropdown-menu.show),
+.imx-modal .modal-body:has(.dropdown-menu.show) {
+  overflow: visible;
+}
