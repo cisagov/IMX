@@ -112,7 +112,7 @@ export class ReportAssessmentComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (this.guidedService.currentCartIndex === null) this.guidedService.addCartToBundle();
+    if (this.guidedService.currentCartIndex === null) await this.guidedService.addCartToBundle();
   }
 
   getStixId(object: GuidedObjectDraft, typeName: string) {

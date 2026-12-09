@@ -299,7 +299,6 @@ export class GuidedComponent implements OnInit {
   a1 = "";
   publishStatus: string = "none";
   publishFeedback: any = {};
-  statusStartTime: number = 0;
   additionalStatusMessage: string = "";
 
   unassignedObjMarkingRefObjs: StixObject[] = [];
@@ -327,7 +326,6 @@ export class GuidedComponent implements OnInit {
     "additional-info-3",
     "relationship-1",
     "object-addition",
-    "publish-polling",
   ];
 
   isGroupByTLP = false;
@@ -1069,7 +1067,7 @@ export class GuidedComponent implements OnInit {
     this.goForward();
   }
 
-  goForward() {
+  async goForward() {
     if (
       this.showCartButtons() &&
       this.formIsReadyToAdd &&
@@ -1152,7 +1150,7 @@ export class GuidedComponent implements OnInit {
         break;
       }
       case "report-assessment": {
-        this.reportAssessment.addComponents();
+        await this.reportAssessment.addComponents();
         this.menuSelection = "build-review";
         break;
       }
@@ -1314,9 +1312,12 @@ export class GuidedComponent implements OnInit {
       }
       case "build-review": {
         this.getUnassignedObjects();
-
+        this.publishType = "";
+        this.activePublishTab = "Automatic";
         if (this.unassignedObjMarkingRefObjs.length > 0) {
           this.menuSelection = "tlp-type";
+          this.selectedTlpOption = null;
+          this.mostStrictTlpOption = null;
           this.autoSetTLP();
         } else {
           this.menuSelection = "publish-type-1";
@@ -1326,8 +1327,10 @@ export class GuidedComponent implements OnInit {
       case "tlp-type": {
         this.menuSelection = "publish-type-1";
         this.activePublishTab = "Automatic";
-
-        this.updateBundleUnassignedTLP();
+        this.stixService.objectMarkingReferences = this.selectedTlpOption?.value
+          ? [this.selectedTlpOption.value]
+          : [];
+        await this.updateBundleUnassignedTLP();
         this.stixService.objectMarkingReferences = []; // Cleared so won't be used as default TLP for new objects
         break;
       }
@@ -1388,16 +1391,11 @@ export class GuidedComponent implements OnInit {
         this.createAnotherObject = null;
         this.publishStatus = "error";
         this.publishFeedback = {};
-        this.statusStartTime = 0;
         this.expandedSuccesses.clear();
         this.expandedFailures.clear();
         this.additionalStatusMessage = "";
 
-        if (this.a1 != "") {
-          this.guidedBundle.publishBundle();
-        } else {
-          this.guidedBundle.publishBundle();
-        }
+        this.guidedBundle.publishBundle();
 
         this.menuSelection = "publish-success";
         this.updateSideMenu();
@@ -1423,16 +1421,23 @@ export class GuidedComponent implements OnInit {
           }
 
           if (data.type === "publish-success") {
-            this.guidedBundle.removeAnnouncement();
+            const result = data.result ?? {};
+            const failures = Array.isArray(result.failures) ? result.failures : [];
+            const successCount = Number(result.success_count ?? result.successes?.length ?? 0);
+            const failureCount = Number(result.failure_count ?? failures.length);
+
+            this.publishFeedback = { ...result, failures };
+            if (failureCount > 0) {
+              this.publishStatus = successCount > 0 ? "warn" : "error";
+            } else if (result.status === "complete") {
+              this.publishStatus = "success";
+            } else {
+              this.publishStatus = "error";
+            }
+            this.isPublishing = false;
+            // this.guidedBundle.removeAnnouncement();
           }
         });
-
-        // Goes to polling page if it is taking too long for result
-        setTimeout(() => {
-          if (this.menuSelection != "publish-success") {
-            this.menuSelection = "publish-polling";
-          }
-        }, 2000);
         break;
       }
       case "publish-success": {
@@ -1550,7 +1555,8 @@ export class GuidedComponent implements OnInit {
         return false;
       }
       case "publish-type-1": {
-        return true;
+        // return true;
+        return !this.publishType;
       }
       case "publish-type-2": {
         return !this.selectedRootAndCollection();
@@ -1678,7 +1684,13 @@ export class GuidedComponent implements OnInit {
     const tlpSelected = this.checkSelectedTLP(tlp);
     if (tlpSelected) {
       this.onPageMsgs = [];
-      this.objectMarking.deleteOmr(tlpSelected, this.menuSelection === "tlp-type");
+      if (this.selectedTlpOption) {
+        this.objectMarking.deleteOmr(
+          this.selectedTlpOption.value,
+          this.menuSelection === "tlp-type",
+        );
+      }
+      this.selectedTlpOption = null;
     } else {
       const strictIndex =
         this.mostStrictTlpOption === null
@@ -2054,7 +2066,7 @@ export class GuidedComponent implements OnInit {
   }
 
   selectedRootAndCollection() {
-    return "";
+    return Boolean(this.taxiiService.selectedApiRoot && this.taxiiService.selectedCollection?.id);
   }
 
   checkRootAndCollectionSelected() {
@@ -2570,12 +2582,6 @@ export class GuidedComponent implements OnInit {
     return this.taxiiService.writableRoots;
   }
 
-  getPublishStatus(_url: string): void {
-    if (this.statusStartTime == 0) {
-      this.statusStartTime = Date.now();
-    }
-  }
-
   sanityCheck(coll: TaxiiCollection) {
     this.guidedBundle.selectedCollection = coll;
 
@@ -2746,27 +2752,31 @@ export class GuidedComponent implements OnInit {
     setTimeout(() => {
       this.countTLP();
       this.mostStrictTlpOption = this.objectMarking.tlp_options[mostStrictIndex];
-      this.selectTLP(this.objectMarking.tlp_options[mostStrictIndex].key);
+      const defaultTlp = this.objectMarking.tlp_options[mostStrictIndex];
+      if (this.selectedTlpOption?.value !== defaultTlp.value) {
+        this.selectTLP(defaultTlp.key);
+      }
     }, 800);
   }
 
-  updateBundleUnassignedTLP() {
-    if (this.stixService.objectMarkingReferences.length > 0 && this.selectedTlpOption?.value) {
-      const markingId = this.selectedTlpOption.value;
-      this.unassignedObjMarkingRefObjs.forEach((o) => {
-        o["object_marking_refs"] = [markingId];
-      });
+  async updateBundleUnassignedTLP(): Promise<void> {
+    const markingId = this.selectedTlpOption?.value;
+    if (!markingId) return;
 
-      console.info(this.unassignedObjMarkingRefObjs);
-      this.stixService.db.imxCache.toArray().then(async (results) => {
-        for (const obj of this.unassignedObjMarkingRefObjs) {
-          const matchedObj = results.find((elem) => obj.id === elem.id);
-          if (matchedObj) matchedObj.object = obj;
-        }
-        await this.stixService.db.imxCache.bulkPut(results);
-        this.getUnassignedObjects();
-      });
+    // Recompute at the point of application so the selected TLP is applied to
+    // the current bundle state, including objects added just before Continue.
+    this.unassignedObjMarkingRefObjs = this.stixService.getUnassignedObjects();
+    this.unassignedObjMarkingRefObjs.forEach((o) => {
+      o["object_marking_refs"] = [markingId];
+    });
+
+    const results = await this.stixService.db.imxCache.toArray();
+    for (const obj of this.unassignedObjMarkingRefObjs) {
+      const matchedObj = results.find((elem) => obj.id === elem.id);
+      if (matchedObj) matchedObj.object = obj;
     }
+    await this.stixService.db.imxCache.bulkPut(results);
+    this.getUnassignedObjects();
   }
 
   resetSelection() {
@@ -2895,17 +2905,6 @@ export class GuidedComponent implements OnInit {
     else this.expandedFailures.add(id);
   }
 
-  detectedErrorClass() {
-    if (this.publishFeedback.failures && this.publishFeedback.failures.length > 0) {
-      if (this.publishFeedback.successes && this.publishFeedback.successes.length > 0) {
-        return "let-us-help-partial-success";
-      } else {
-        return "let-us-help-failure";
-      }
-    }
-    return "";
-  }
-
   contentWrapperClass() {
     if (this.publishFeedback.failures && this.publishFeedback.failures.length > 0) {
       if (!this.publishFeedback.successes || this.publishFeedback.successes.length === 0) {
@@ -3013,5 +3012,15 @@ export class GuidedComponent implements OnInit {
 
   onMenuExpandedChange(expanded: boolean) {
     this.isMenuExpanded = expanded;
+  }
+
+  selectPublishTab(tab: "Automatic" | "Manual"): void {
+    if (this.activePublishTab === tab) return;
+
+    this.activePublishTab = tab;
+    this.publishType = "";
+    this.guidedBundle.selectedCollection = null;
+    this.coll = null;
+    this.taxiiService.resetSelections();
   }
 }

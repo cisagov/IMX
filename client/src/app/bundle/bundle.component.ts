@@ -1843,7 +1843,12 @@ export class BundleComponent implements OnInit {
       let submission: any = await this.submissions.getSubmissionByID(tempBundle.submissionID);
 
       tempBundle.publicationServer = `Taxii: ${submission.type}`;
-      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${submission.collection.title}`;
+      const collectionTitle =
+        submission.collectionTitle ??
+        (typeof submission.collection === "string"
+          ? submission.collection
+          : submission.collection?.title);
+      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${collectionTitle}`;
       tempBundle.publicationStatus = `Status: ${submission.res.status}`;
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }
@@ -1894,7 +1899,12 @@ export class BundleComponent implements OnInit {
       tempBundle.submissionID = this.stixService.tempStatusCallback.data._id;
       let submission: any = await this.submissions.getSubmissionByID(tempBundle.submissionID);
       tempBundle.publicationServer = `Taxii: ${submission.type}`;
-      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${submission.collection.title}`;
+      const collectionTitle =
+        submission.collectionTitle ??
+        (typeof submission.collection === "string"
+          ? submission.collection
+          : submission.collection?.title);
+      tempBundle.publicationRoot = `Root/Col: ${submission.root}/${collectionTitle}`;
       tempBundle.publicationStatus = `Status: ${submission.res.status}`;
       tempBundle.new_version_objects = this.stixService.newVersionObjects;
     }

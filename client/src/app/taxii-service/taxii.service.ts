@@ -87,10 +87,17 @@ export class TaxiiService {
     };
     return new Promise((resolve, reject) => {
       this.httpClient.post(url, payload, options).subscribe({
-        next: (res) => {
-          this.processPublishRes(res, `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`);
-          console.info(res);
-          resolve(res);
+        next: async (res) => {
+          try {
+            const finalStatus = await this.processPublishRes(
+              res,
+              `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`,
+            );
+            console.info(res);
+            resolve(finalStatus);
+          } catch (err) {
+            reject(err);
+          }
         },
         error: (err) => {
           this.processError(err);
@@ -256,13 +263,14 @@ export class TaxiiService {
           next: (res: any) => {
             const now = Date.now();
             const duration = (now - startTime) / 1000;
-            if (res.status === "complete") {
+            const status = String(res?.status ?? "").toLowerCase();
+            if (["complete", "failure", "failed", "error"].includes(status)) {
               closeTimer.next(null);
 
               this.announcementService.show(
                 "Publish status information:",
                 JSON.stringify(res),
-                "success",
+                this.getPublishAnnouncementType(res),
                 true,
                 "",
                 null,
@@ -275,7 +283,7 @@ export class TaxiiService {
               resolve(res);
             } else if (duration > 600) {
               closeTimer.next(null);
-              resolve(res);
+              reject(new Error("Timed out waiting for the final TAXII publication status."));
             }
           },
           error: (err) => {
@@ -291,31 +299,19 @@ export class TaxiiService {
     this._loading = false;
   }
 
-  private async processPublishRes(res: any, rootUrl: string): Promise<void> {
-    if (res.status === "pending") {
-      const message = `Initial publish successful. Polling for status id: ${res.id}`;
-      this.announcementService.show(
-        "Publish status information:",
-        message,
-        "warn",
-        false,
-        "",
-        null,
-        null,
-        null,
-        0,
-        false,
-      );
-
+  private async processPublishRes(res: any, rootUrl: string): Promise<any> {
+    const status = String(res?.status ?? "").toLowerCase();
+    if (status === "pending") {
       const pollRes: any = await this.poll(res.id, rootUrl);
       if (pollRes.status) {
         console.info("Poll exited successfully");
       }
-    } else if (res.status === "complete") {
+      return pollRes;
+    } else if (status === "complete") {
       this.announcementService.show(
         "Publish status information:",
         JSON.stringify(res),
-        "success",
+        this.getPublishAnnouncementType(res),
         false,
         "",
         null,
@@ -324,6 +320,7 @@ export class TaxiiService {
         0,
         false,
       );
+      return res;
     } else {
       this.announcementService.show(
         "Unknown Error in Publish Attempt:",
@@ -337,7 +334,27 @@ export class TaxiiService {
         0,
         false,
       );
+      if (["failure", "failed", "error"].includes(status)) {
+        return res;
+      }
+      throw new Error(`Unexpected TAXII publication status: ${res?.status ?? "unknown"}`);
     }
+  }
+
+  private getPublishAnnouncementType(result: any): "success" | "warn" | "error" {
+    if (["failure", "failed", "error"].includes(String(result?.status ?? "").toLowerCase())) {
+      return "error";
+    }
+
+    const failureCount = Number(result?.failure_count ?? result?.failures?.length ?? 0);
+    const successCount = Number(
+      result?.success_count ??
+        result?.successes?.length ??
+        Math.max(Number(result?.total_count ?? 0) - failureCount, 0),
+    );
+
+    if (failureCount > 0) return successCount > 0 ? "warn" : "error";
+    return "success";
   }
 
   private resetVars(loading: boolean = false, target: string = ""): void {

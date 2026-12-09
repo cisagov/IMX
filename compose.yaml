@@ -46,7 +46,7 @@ services:
     tmpfs: ["/app/uploads:size=536870912,mode=1777"]
 
   opensearch:
-    image: opensearchproject/opensearch:3.7.0
+    image: opensearchproject/opensearch:3.10.1
     container_name: opensearch
     mem_limit: 2g
     environment:
@@ -66,7 +66,7 @@ services:
       retries: 20
 
   dashboards:
-    image: opensearchproject/opensearch-dashboards:3.7.0
+    image: opensearchproject/opensearch-dashboards:3.10.0
     container_name: dashboards
     environment:
       OPENSEARCH_HOSTS: http://opensearch:9200
