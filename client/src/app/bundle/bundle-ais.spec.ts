@@ -2,14 +2,9 @@ import "@angular/compiler";
 import { describe, expect, it } from "vitest";
 import { PublishModalComponent } from "./publish-modal/publish-modal.component";
 
-function component(roots?: unknown) {
+function component() {
   const instance = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
   Object.assign(instance, {
-    envService: {
-      getConfigObj: (_field: string, key: string) =>
-        key === "url" ? "https://taxii.example.test/prefix/" : roots,
-    },
-    stixService: { apiRoots2: [] },
     taxiiService: {
       getSelectedTaxiiServer: () => "ais2",
       getSelectedApiRoot: () => "",

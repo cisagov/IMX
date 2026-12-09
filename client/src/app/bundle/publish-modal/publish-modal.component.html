@@ -265,7 +265,7 @@
                   id="sortMenu"
                   aria-labelledby="taxii-collection-id"
                   ngbDropdownToggle
-                  [disabled]="!selectedAPIRoot"
+                  [disabled]="taxiiService.selectedApiRoot === ''"
                 >
                   @if (taxiiService.selectedCollectionTitle) {
                     <span>
@@ -294,7 +294,7 @@
             </div>
           </div>
         }
-        @if (stixService.isLoading) {
+        @if (taxiiService.loading) {
           <div>
             <div class="spinner mx-auto"></div>
             <div class="imx-help text-center">Loading API Roots and Collections...</div>

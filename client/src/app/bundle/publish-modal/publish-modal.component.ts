@@ -23,14 +23,11 @@ import {
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { editor } from "monaco-editor";
 import { AnnouncementService } from "../../announcement-service/announcement-service.service";
-import { EnvService } from "../../env-service/env.service";
 import { MispService } from "../../misp-service/misp.service";
 import { MispStixService } from "../../misp-stix-service/misp-stix.service";
 import { Bundle } from "../../models/bundle";
 import { StixService } from "../../stix-service.service";
 import { TaxiiService } from "../../taxii-service/taxii.service";
-import { aisPublishRoots } from "../../types/ais";
-import { PublishRoot } from "../../types/api";
 import { MispEvent, MispServer } from "../../types/misp";
 
 @Component({
@@ -43,7 +40,6 @@ import { MispEvent, MispServer } from "../../types/misp";
 export class PublishModalComponent implements OnInit {
   public bundle!: Bundle;
   public reportName: string = "";
-  public selectedAPIRoot: PublishRoot | null = null;
   public publish!: (reportName: string) => Promise<boolean>;
 
   @Output() public readonly acsRequested = new EventEmitter<void>();
@@ -65,14 +61,7 @@ export class PublishModalComponent implements OnInit {
   protected isPublishing: boolean = false;
   protected modalCurrentStep: number = 2;
   protected readonly modalStepCount: number = 3;
-  private get AIS_COLLECTIONS(): PublishRoot[] {
-    return aisPublishRoots(
-      this.envService.getConfigObj("aisTaxiiProxy", "url"),
-      this.envService.getConfigObj("aisTaxiiProxy", "roots"),
-    );
-  }
   protected required: { label: string; showInPopup: boolean }[] = [];
-  private apiRoots: PublishRoot[] = [];
 
   protected mispTitle: string = "";
   protected mispProducer: string = "imx";
@@ -102,7 +91,6 @@ export class PublishModalComponent implements OnInit {
   protected mispObj: { Event: MispEvent } | null = null;
 
   constructor(
-    private readonly envService: EnvService,
     private readonly announcementService: AnnouncementService,
     protected readonly stixService: StixService,
     private readonly mispStix: MispStixService,
@@ -349,9 +337,6 @@ export class PublishModalComponent implements OnInit {
       this.modalCurrentStep = this.modalCurrentStep + 2;
       return;
     }
-    if (this.modalCurrentStep == 1) {
-      this.apiRootsPublishTo();
-    }
     this.modalCurrentStep = this.modalCurrentStep + 1;
   }
 
@@ -396,24 +381,6 @@ export class PublishModalComponent implements OnInit {
     }
 
     this.modalCurrentStep = this.modalCurrentStep - 1;
-  }
-
-  private apiRootsPublishTo(): PublishRoot[] {
-    if (this.taxiiService.selectedTaxiiServer === "ais2") {
-      this.apiRoots = this.AIS_COLLECTIONS.filter((root) =>
-        root.collections.some((collection) => collection.can_write),
-      );
-      return this.apiRoots;
-    }
-    this.stixService.apiRoots2 = this.stixService.apiRoots2.filter(
-      (item, pos, roots) => roots.indexOf(item) === pos,
-    );
-
-    this.apiRoots = this.stixService.apiRoots2.filter((r) =>
-      r.collections.some((c) => c.can_write),
-    );
-
-    return this.apiRoots;
   }
 
   protected selectMisp(misp: MispServer): void {

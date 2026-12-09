@@ -2656,7 +2656,6 @@ export class BundleComponent implements OnInit {
       const publishModal: PublishModalComponent = modalRef.componentInstance;
       publishModal.bundle = this.bundle;
       publishModal.reportName = this.reportName;
-      publishModal.selectedAPIRoot = this.selectedAPIRoot;
       publishModal.acsRequested.subscribe(() => {
         // Hide the publish modal while ACS is open so it doesn't show around the shorter dialog
         const publishWindow = document.querySelector(".publish-modal.imx-modal");
