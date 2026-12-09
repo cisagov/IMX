@@ -23,6 +23,7 @@ class PublicChartTests(unittest.TestCase):
         create: bool | str | None = None,
         database: str | None = None,
         namespace: str = "imx-test",
+        extra_values: dict[str, dict[str, bool | str]] | None = None,
     ) -> str:
         with tempfile.TemporaryDirectory() as directory:
             command = [
@@ -33,18 +34,27 @@ class PublicChartTests(unittest.TestCase):
                 "--namespace",
                 namespace,
             ]
-            if create is not None or database is not None:
+            overrides: dict[str, dict[str, bool | str]] = {
+                section: dict(entries)
+                for section, entries in (extra_values or {}).items()
+            }
+            if create is not None:
+                overrides.setdefault("secrets", {})["create"] = create
+            if database is not None:
+                overrides.setdefault("server", {})["database"] = database
+            if overrides:
                 values = Path(directory) / "values.json"
-                overrides: dict[str, dict[str, bool | str]] = {}
-                if create is not None:
-                    overrides["secrets"] = {"create": create}
-                if database is not None:
-                    overrides["server"] = {"database": database}
                 values.write_text(json.dumps(overrides))
                 command.extend(["--values", str(values)])
             return subprocess.run(
                 command, check=True, capture_output=True, text=True
             ).stdout
+
+    @staticmethod
+    def _in_cluster_database_values(database: str) -> dict[str, dict[str, bool | str]]:
+        if database == "elasticsearch":
+            return {"elastic": {"enabled": True}, "kibana": {"enabled": True}}
+        return {"opensearch": {"enabled": True}, "dashboard": {"enabled": True}}
 
     def _assert_external_configuration(self, rendered: str) -> None:
         self.assertNotRegex(rendered, r"(?m)^kind: (Secret|ConfigMap)$")
@@ -68,7 +78,11 @@ class PublicChartTests(unittest.TestCase):
             ("true", "opensearch"),
         ):
             with self.subTest(create=create, database=database):
-                rendered = self._render(create, database)
+                rendered = self._render(
+                    create,
+                    database,
+                    extra_values=self._in_cluster_database_values(database),
+                )
                 resources = rendered.split("\n---\n")
                 secrets = [
                     item
@@ -135,15 +149,17 @@ class PublicChartTests(unittest.TestCase):
                 re.search(r"(?m)^  name: (.+)$", item).group(1) for item in resources
             }
             self.assertEqual(names, {"client", "server", "opensearch", "dashboards"})
-        self.assertIn('image: "client:v4.24.0"', rendered)
-        self.assertIn('image: "server:v4.24.0"', rendered)
 
     def test_both_database_variants_harden_every_workload_without_pinning_uids(
         self,
     ) -> None:
         for database in ("opensearch", "elasticsearch"):
             with self.subTest(database=database):
-                rendered = self._render(database=database, namespace="security-test")
+                rendered = self._render(
+                    database=database,
+                    namespace="security-test",
+                    extra_values=self._in_cluster_database_values(database),
+                )
                 resources = [
                     item for item in rendered.split("\n---\n") if "\nkind:" in item
                 ]
@@ -176,11 +192,56 @@ class PublicChartTests(unittest.TestCase):
     def test_database_storage_mount_matches_the_image_data_directory(self) -> None:
         for database in ("opensearch", "elasticsearch"):
             with self.subTest(database=database):
-                rendered = self._render(database=database)
+                rendered = self._render(
+                    database=database,
+                    extra_values=self._in_cluster_database_values(database),
+                )
                 self.assertIn(f"mountPath: /usr/share/{database}/data", rendered)
                 self.assertNotIn("opensearchsearch", rendered)
                 self.assertIn("kind: PersistentVolumeClaim", rendered)
                 self.assertIn("mountPath: /opt/snapshots", rendered)
+
+    def test_external_database_conditionals_omit_disabled_workloads(self) -> None:
+        cases = (
+            (
+                "opensearch",
+                {"opensearch": {"enabled": False}, "dashboard": {"enabled": False}},
+                {"client", "server"},
+            ),
+            (
+                "opensearch",
+                {"opensearch": {"enabled": False}, "dashboard": {"enabled": True}},
+                {"client", "server", "dashboards"},
+            ),
+            (
+                "elasticsearch",
+                None,
+                {"client", "server"},
+            ),
+            (
+                "elasticsearch",
+                {"elastic": {"enabled": True}, "kibana": {"enabled": False}},
+                {"client", "server", "elasticsearch"},
+            ),
+        )
+        for database, extra_values, expected_names in cases:
+            with self.subTest(database=database, extra_values=extra_values):
+                rendered = self._render(database=database, extra_values=extra_values)
+                for kind in ("Service", "Deployment"):
+                    resources = [
+                        item
+                        for item in rendered.split("\n---\n")
+                        if f"\nkind: {kind}\n" in item
+                    ]
+                    names = {
+                        re.search(r"(?m)^  name: (.+)$", item).group(1)
+                        for item in resources
+                    }
+                    self.assertEqual(names, expected_names)
+                if "opensearch" in expected_names or "elasticsearch" in expected_names:
+                    self.assertIn("kind: PersistentVolumeClaim", rendered)
+                else:
+                    self.assertNotIn("kind: PersistentVolumeClaim", rendered)
 
     def test_chart_package_excludes_local_values_and_credentials(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

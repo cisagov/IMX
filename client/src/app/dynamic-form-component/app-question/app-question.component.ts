@@ -1630,7 +1630,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     return result.filter((obj) => obj.type === "user-account");
   }
 
-  protected getFilteredModalObjectArray(type: string) {
+  protected getFilteredModalObjectArray(type: string): any[] {
     if (type === "email_address")
       return this.stixService.modalObjectArray.filter(
         (obj) => obj.email_address_ref !== undefined && obj.email_address_ref !== null,
