@@ -3902,7 +3902,11 @@ export class BundleComponent implements OnInit {
   }
 
   discardBundleHandler(message: string | null = null) {
-    this.modalRef = this.modalService.open(MessageDialogComponent);
+    this.modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
     if (this.guidedUI) message = message ?? "Please confirm you would like to start a new report.";
     else message = message ?? "Please confirm you would like to discard current bundle.";
 

@@ -791,7 +791,11 @@ export class GuidedComponent implements OnInit {
 
   private confirmDiscardEdit(proceedFn: () => void): void {
     const currentPage = this.menuSelection;
-    const modalRef = this.modalService.open(MessageDialogComponent, { centered: true });
+    const modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
     modalRef.componentInstance.messageObj = {
       title: "Unsaved Changes",
       message: "You are currently editing an item. Discard your changes and navigate away?",
@@ -1701,7 +1705,11 @@ export class GuidedComponent implements OnInit {
       const currentTlpIndex = this.objectMarking.tlp_options.findIndex((opt) => opt.key === tlp);
 
       if (currentTlpIndex < strictIndex) {
-        this.modalRef = this.modalService.open(MessageDialogComponent);
+        this.modalRef = this.modalService.open(MessageDialogComponent, {
+          ariaLabelledBy: "message-modal-title",
+          windowClass: "imx-modal",
+          centered: true,
+        });
         const messageData = {
           title: "TLP Selection Confirmation",
           message: `Please confirm you would like to select a less restrictive TLP than the most restrictive ${this.objectMarking.tlp_options[strictIndex].key} in this bundle.`,
