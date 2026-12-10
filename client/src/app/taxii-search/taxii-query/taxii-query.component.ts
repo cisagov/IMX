@@ -306,8 +306,9 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
 
     const dialogRef = this.relationshipDialog.open(RelationshipDialogComponent, {
       data: { options: options, source: source, target: target, from: "query" },
-      height: "400px",
-      width: `${window.innerWidth / 2}px`,
+      panelClass: "imx-modal",
+      width: "600px",
+      maxHeight: "85vh",
     });
 
     dialogRef.afterClosed().subscribe((result) => {

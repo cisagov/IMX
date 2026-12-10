@@ -1972,8 +1972,9 @@ export class BundleComponent implements OnInit {
 
     const dialogRef = this.relationshipDialog.open(RelationshipDialogComponent, {
       data: { options: options, source: source, target: target, from: "bundle" },
-      height: "400px",
-      width: `${window.innerWidth / 2}px`,
+      panelClass: "imx-modal",
+      width: "600px",
+      maxHeight: "85vh",
     });
 
     dialogRef.afterClosed().subscribe((result) => {
