@@ -100,6 +100,10 @@
   min-width: 150px;
 }
 
+.imx-modal .modal-dialog.modal-xxl {
+  --bs-modal-width: min(1600px, 95vw);
+}
+
 .imx-modal.imx-modal--behind {
   visibility: hidden;
 }

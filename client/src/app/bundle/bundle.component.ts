@@ -1269,7 +1269,13 @@ export class BundleComponent implements OnInit {
     title: string,
     description: string | null = null,
   ) {
-    const modalRef = this.modalService.open(ObjectsViewerComponent, { size: "xl" });
+    const modalRef = this.modalService.open(ObjectsViewerComponent, {
+      ariaLabelledBy: "objects-viewer-modal-title",
+      size: "xxl",
+      windowClass: "imx-modal",
+      centered: true,
+      scrollable: true,
+    });
     modalRef.componentInstance.objects = objects;
     modalRef.componentInstance.rcPairs = rcPairs;
     modalRef.componentInstance.title = title;
