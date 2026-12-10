@@ -50,13 +50,13 @@ async def users(conf: dict, req: Request) -> list:
     return await _request("get", url, conf, req)
 
 
-async def permissions(conf: dict, req: Request) -> dict:
+async def permissions(conf: dict, req: Request) -> list:
     """The read and write permissions the caller's own credentials give them."""
     admin_version: str = _get_admin_version(conf)
 
-    url: str = f"{conf['url']}/admin/{admin_version}/permissions"
+    url: str = f"{conf['url'].replace('/taxii/v2.1-os', '')}/admin/{admin_version}/permissions"
 
-    return await _request("get", url, conf, req)
+    return await _request("get", url, conf, req, custom_headers={"Accept": "*/*"})
 
 
 async def api_roots(conf: dict, req: Request) -> list:
