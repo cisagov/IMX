@@ -4392,10 +4392,10 @@ export class BundleComponent implements OnInit {
     if (this.nextDel) {
       const modalRef = this.matDialog.open(DeleteDialogComponent, {
         data: { object: this.nextDel, parents: this.promptDel, reqs: reqs },
+        panelClass: "imx-modal",
         maxHeight: "85vh",
         width: "850px",
         maxWidth: "90vw",
-        position: { top: "64px" },
       });
       modalRef.afterClosed().subscribe(async (result) => {
         if (result?.clicked) {

@@ -1,7 +1,7 @@
 import type { StixObject } from "../../types/stix";
 import { Component, OnInit, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { StixService } from "@app/stix-service.service";
-import { faBan, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faBan, faRotate, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 
 export interface BundleDeleteData {
@@ -29,7 +29,9 @@ export class DeleteDialogComponent implements OnInit {
   confirmRef: any;
   confirmSkipRef: any;
 
+  faArrowLeft = faArrowLeft;
   faBan = faBan;
+  faRotate = faRotate;
   faTrash = faTrash;
 
   constructor(
@@ -92,15 +94,17 @@ export class DeleteDialogComponent implements OnInit {
 
   confirm(confirmModal: any) {
     this.confirmRef = this.matDialog.open(confirmModal, {
-      height: "400px",
-      width: `${(window.innerWidth / 5) * 3}px`,
+      panelClass: "imx-modal",
+      width: "600px",
+      maxHeight: "85vh",
     });
   }
 
   confirmSkip(confirmSkipModal: any) {
     this.confirmSkipRef = this.matDialog.open(confirmSkipModal, {
-      height: "400px",
-      width: `${(window.innerWidth / 5) * 3}px`,
+      panelClass: "imx-modal",
+      width: "600px",
+      maxHeight: "85vh",
     });
   }
 }

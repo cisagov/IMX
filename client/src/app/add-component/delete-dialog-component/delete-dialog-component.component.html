@@ -1,15 +1,9 @@
 <div class="dialog">
   <div class="modal-header">
-    <div class="col-10 align-items-start">
-      <h4 class="modal-title" id="publish-modal-title">
-        <span>Referencing Object Detected: {{ this.objectId }}</span>
-      </h4>
-    </div>
-    <div class="col-2">
-      <button type="button" class="btn-close float-right" aria-label="Close" (click)="close()">
-        <span aria-hidden="true"></span>
-      </button>
-    </div>
+    <h4 class="modal-title" id="delete-ref-modal-title">
+      Referencing Object Detected: {{ this.objectId }}
+    </h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
   </div>
   <div class="modal-body">
     <h5>STIX Preview Window</h5>
@@ -41,24 +35,21 @@
       <div class="button-row">
         <button
           type="button"
-          class="btn btn-outline-secondary component-button text"
+          class="btn btn-sm btn-outline-secondary"
           (click)="confirmSkip(confirmSkipModal)"
         >
           <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
           Skip All ({{ this.parentsLength }})
         </button>
         @if (this.stixService.origID.length > 0) {
-          <button
-            type="button"
-            class="btn btn-outline-success component-button text"
-            (click)="update(true)"
-          >
+          <button type="button" class="btn btn-sm btn-outline-success" (click)="update(true)">
+            <fa-icon [icon]="faRotate" class="pe-1"></fa-icon>
             Update All References ({{ this.parentsLength }})
           </button>
         }
         <button
           type="button"
-          class="btn btn-outline-danger component-button text"
+          class="btn btn-sm btn-outline-danger"
           (click)="confirm(confirmModal)"
           [disabled]="this.deleteCount <= 0"
         >
@@ -69,26 +60,19 @@
       <hr class="button-divider" />
     }
     <div class="button-row">
-      <button
-        type="button"
-        class="btn btn-outline-secondary component-button text"
-        (click)="close()"
-      >
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="close()">
         <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
         Skip
       </button>
       @if (this.stixService.origID.length > 0) {
-        <button
-          type="button"
-          class="btn btn-outline-success component-button text"
-          (click)="update()"
-        >
+        <button type="button" class="btn btn-sm btn-outline-success" (click)="update()">
+          <fa-icon [icon]="faRotate" class="pe-1"></fa-icon>
           Update Reference
         </button>
       }
       <button
         type="button"
-        class="btn btn-outline-danger component-button text"
+        class="btn btn-sm btn-outline-danger"
         (click)="delete()"
         [disabled]="!this.deletable"
       >
@@ -102,24 +86,15 @@
 <ng-template #confirmSkipModal let-modal>
   <div class="dialog">
     <div class="modal-header">
-      <div class="col-10 align-items-start">
-        <h4 class="modal-title" id="publish-modal-title">
-          <span
-            >Confirm that the following {{ this.parentsLength }} referencing objects will be
-            skipped:</span
-          >
-        </h4>
-      </div>
-      <div class="col-2">
-        <button
-          type="button"
-          class="btn-close float-right"
-          aria-label="Close"
-          (click)="this.confirmSkipRef.close()"
-        >
-          <span aria-hidden="true"></span>
-        </button>
-      </div>
+      <h4 class="modal-title" id="confirm-skip-modal-title">
+        Confirm that the following {{ this.parentsLength }} referencing objects will be skipped:
+      </h4>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="this.confirmSkipRef.close()"
+      ></button>
     </div>
     <div class="modal-body">
       <div class="preview-bundle">
@@ -130,26 +105,19 @@
         }
       </div>
     </div>
-
     <div class="modal-footer">
-      <div class="button-row">
-        <button
-          type="button"
-          class="btn btn-outline-secondary component-button text"
-          (click)="this.confirmSkipRef.close()"
-        >
-          <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
-          Back
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline-secondary component-button text"
-          (click)="close(true)"
-        >
-          <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
-          Skip All
-        </button>
-      </div>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="this.confirmSkipRef.close()"
+      >
+        <fa-icon [icon]="faArrowLeft" class="pe-1"></fa-icon>
+        Back
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="close(true)">
+        <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
+        Skip All
+      </button>
     </div>
   </div>
 </ng-template>
@@ -157,24 +125,15 @@
 <ng-template #confirmModal let-modal>
   <div class="dialog">
     <div class="modal-header">
-      <div class="col-10 align-items-start">
-        <h4 class="modal-title" id="publish-modal-title">
-          <span
-            >Confirm that references in the following {{ this.deleteCount }} objects are to be
-            deleted:</span
-          >
-        </h4>
-      </div>
-      <div class="col-2">
-        <button
-          type="button"
-          class="btn-close float-right"
-          aria-label="Close"
-          (click)="this.confirmRef.close()"
-        >
-          <span aria-hidden="true"></span>
-        </button>
-      </div>
+      <h4 class="modal-title" id="confirm-delete-modal-title">
+        Confirm that references in the following {{ this.deleteCount }} objects are to be deleted:
+      </h4>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="this.confirmRef.close()"
+      ></button>
     </div>
     <div class="modal-body">
       <div class="preview-bundle">
@@ -185,26 +144,19 @@
         }
       </div>
     </div>
-
     <div class="modal-footer">
-      <div class="button-row">
-        <button
-          type="button"
-          class="btn btn-outline-secondary component-button text"
-          (click)="this.confirmRef.close()"
-        >
-          <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
-          Back
-        </button>
-        <button
-          type="button"
-          class="btn btn-outline-danger component-button text"
-          (click)="delete(true)"
-        >
-          <fa-icon [icon]="faTrash" class="pe-1"></fa-icon>
-          Delete All
-        </button>
-      </div>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="this.confirmRef.close()"
+      >
+        <fa-icon [icon]="faArrowLeft" class="pe-1"></fa-icon>
+        Back
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="delete(true)">
+        <fa-icon [icon]="faTrash" class="pe-1"></fa-icon>
+        Delete All
+      </button>
     </div>
   </div>
 </ng-template>
