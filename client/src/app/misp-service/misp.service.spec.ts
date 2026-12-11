@@ -6,7 +6,7 @@ import type { EnvService } from "../env-service/env.service";
 import { MispService } from "./misp.service";
 import { MispStixService } from "../misp-stix-service/misp-stix.service";
 import { SubmissionsService } from "../submissions-service/submissions.service";
-import { BundleComponent } from "../bundle/bundle.component";
+import { PublishModalComponent } from "../bundle/publish-modal/publish-modal.component";
 
 const env = {
   imxServerUrl: "https://imx.example/api",
@@ -53,7 +53,7 @@ describe("MISP response contracts", () => {
       of(event),
     );
     const service = new MispStixService({ post } as unknown as HttpClient, env);
-    const component = Object.create(BundleComponent.prototype) as BundleComponent;
+    const component = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
     const bundle = { type: "bundle", objects: [] };
     Object.assign(component, {
       bundle,
@@ -64,8 +64,8 @@ describe("MISP response contracts", () => {
       expandMisp: true,
     });
 
-    component.convertStixToMisp();
-    await vi.waitFor(() => expect(component.loadingMisp).toBe(false));
+    component["convertStixToMisp"]();
+    await vi.waitFor(() => expect(component["loadingMisp"]).toBe(false));
 
     expect(post.mock.calls[0]?.[0]).toBe("https://imx.example/api/stix-to-misp");
     expect(post.mock.calls[0]?.[1]).toEqual({
@@ -74,8 +74,8 @@ describe("MISP response contracts", () => {
       producer: "IMX",
     });
     expect(post.mock.calls[0]?.[2].headers.get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(component.mispJson)).toEqual(event);
-    expect(component.expandMisp).toBe(false);
+    expect(JSON.parse(component["mispJson"])).toEqual(event);
+    expect(component["expandMisp"]).toBe(false);
   });
 
   it("rejects conversion and submission lookup failures instead of treating them as success or hanging", async () => {
