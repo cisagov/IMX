@@ -92,7 +92,7 @@
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^20.3.33",
-    "@angular/cli": "^20.3.33",
+    "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^20.3.34",
     "@babel/core": "^8.0.6",
     "@babel/preset-env": "^8.0.6",
