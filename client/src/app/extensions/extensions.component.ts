@@ -1054,9 +1054,9 @@ export class ExtensionsComponent {
     }
     this.modalService
       .open(modal, {
-        ariaLabelledBy: "modal-title",
+        ariaLabelledBy: "extension-builder-modal-title",
         size: "xl",
-        windowClass: "extensions-modal",
+        windowClass: "imx-modal",
         centered: true,
       })
       .result.finally(() => {
