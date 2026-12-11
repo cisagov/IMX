@@ -37,7 +37,6 @@ export class EnvService {
   public readonly imxServerUrl: string;
 
   constructor(private readonly httpClient: HttpClient) {
-    console.info("CONSTRUCTOR ENV SERVICE");
     this.init = false;
     this.imxServerUrl = `${window.location.protocol}//${window.location.host}/api`;
   }

@@ -118,8 +118,6 @@ export class CustomTaxiiComponent implements OnInit {
       (_data: any) => {
         this.isLoading = false;
         try {
-          console.info("Connection was successful at ", getDiscoveryURL);
-
           this.saveInfo().then(() => {
             this.saveConfig();
             this.dialogRef.close();

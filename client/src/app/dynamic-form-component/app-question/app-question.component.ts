@@ -1887,7 +1887,6 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     }
 
     for (let x in currObject) {
-      console.info(x);
       this.currentModalObject[x] = currObject[x];
     }
 
@@ -1904,7 +1903,6 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
     );
     if (JSON.stringify(currObject).includes("id")) {
       let _regex = new RegExp(/^.*"id": "(.*)",.*$/);
-      console.info(currObject["id"]);
       let curr = this.stixService.stringArrays.get("extension_types") || [];
       curr = curr.filter((obj) => !obj.includes(currObject["id"]));
       this.stixService.stringArrays.set("extension_types", curr);

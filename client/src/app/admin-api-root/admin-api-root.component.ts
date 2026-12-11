@@ -552,7 +552,6 @@ export class AdminApiRootComponent implements OnInit {
   protected updateCheck(event: Event, obj: ServerValidation) {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
-      console.info(obj.doCheck);
 
       if (!obj.doCheck) {
         obj.doFail = "false";

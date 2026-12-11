@@ -1531,12 +1531,9 @@ export class StixService implements OnInit {
     }
     for (let x in this.granularMarkings) {
       let currentS = this.granularMarkings[x]["selectors"] || [];
-      console.info(currentS);
       for (let a in currentS) {
-        console.info(currentS[a]);
         if (validSelectors.includes(currentS[a])) {
         } else {
-          console.info(this.granularMarkings[x]);
           this.granularMarkings = this.granularMarkings.filter(
             (obj) => obj !== this.granularMarkings[x],
           );
@@ -2616,38 +2613,6 @@ export class StixService implements OnInit {
         break;
     }
     return errMessage;
-  }
-
-  updateLatency() {
-    console.log("latency");
-    // try {
-    //     let httpHeaders = new HttpHeaders()
-    //         .append('Content-Type', 'application/json')
-    //         .append('Authorization', `Basic ${btoa(this.taxiiServer.username + ':' + this.taxiiServer.password)}`);
-    //     let getURL = this.taxiiServer.url.replace('/taxii/v2.1-os', '') + 'taxii/health/';
-
-    //     this.getCertHeader(httpHeaders).then((header) => {
-    //         this.httpClient.get<any>(getURL, { headers: header, observe: 'response' }).subscribe(
-    //             (manifestResp) => {
-    //                 this.latency = manifestResp.body;
-    //                 this.latency.serverLatency =
-    //                     Math.round(this.latency.taxii2_endpoint.sumResponseMillis / this.latency.taxii2_endpoint.n) + 'ms';
-    //                 this.latencyInit = true;
-    //             },
-    //             (err) => {
-    //                 let errMessage = `Unable to get latency data. Error code [${err.status}]: ${this.generateHTTPError(err.status)}`;
-    //                 console.error(errMessage);
-    //                 if (err.status === 401) announcement.show('Error connecting to TAXII Server:', errMessage, 'error', false);
-    //                 this.latency = {};
-    //                 this.latencyInit = true;
-    //             }
-    //         );
-    //     });
-    // } catch (e) {
-    //     console.error('Latency error: ' + e);
-    //     this.latency = {};
-    //     return;
-    // }
   }
 
   setGuided(guided: string | boolean) {

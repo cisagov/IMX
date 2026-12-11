@@ -20,14 +20,10 @@ export class VisualizerModalComponent {
   ) {}
 
   screenChange(enable: boolean) {
-    console.info(this.element.nativeElement);
     let node = this.element.nativeElement;
     while (node && node.tagName !== "NGB-MODAL-WINDOW") {
-      console.info(node);
       node = node.parentElement;
     }
-
-    console.info(node);
 
     if (enable) {
       node.classList.add("fullscreen-mode");

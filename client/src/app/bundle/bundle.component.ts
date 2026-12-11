@@ -563,7 +563,6 @@ export class BundleComponent implements OnInit {
 
     this.bundle.objects.sort(byFirstObserved);
     this.filteredBundle = this.stixService.bundle.objects;
-    console.log(this.filteredBundle);
     this.customBundle = this.stixService.customObjects;
 
     this.loadedBundleName = JSON.parse(localStorage.getItem("bundle-name") ?? "null")?.bundleName;
@@ -819,10 +818,6 @@ export class BundleComponent implements OnInit {
   downloadBundleItem(event: Event) {
     event.stopPropagation();
     this.downloadBundle();
-  }
-
-  openUploadFile(event: Event) {
-    console.info(event);
   }
 
   clickTool(event: Event) {
@@ -2969,7 +2964,6 @@ export class BundleComponent implements OnInit {
   async removeObjects() {
     if (this.selectedObjects.length < 1) return;
 
-    console.info(this.selectedObjects);
     const failedObjects: string[] = [];
     for (const selectedObj of this.selectedObjects) {
       if (!(await this.removeObject(selectedObj))) failedObjects.push(selectedObj);
@@ -3220,11 +3214,8 @@ export class BundleComponent implements OnInit {
                 if (objects.response) misp = objects.response[0];
                 else if (objects["Event"]) misp = objects;
 
-                console.info("MISP", misp);
-
                 if (misp) {
                   this.mispStix.mispToStix(JSON.stringify(misp)).then((response: any) => {
-                    console.info(response);
                     if (
                       response?.type === "bundle" &&
                       response.id.startsWith("bundle--") &&
@@ -3944,7 +3935,6 @@ export class BundleComponent implements OnInit {
     let url = "A1/indicator/?searchTerm=" + this.searchTextAnalyst1 + "*&pageSize=20";
 
     this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      console.info("Server response: ", resp);
       this.analyst1Objects = resp.results;
       this.analyst1Objects.forEach((o) => {
         o["checked"] = false;
@@ -4009,7 +3999,6 @@ export class BundleComponent implements OnInit {
       (this.analyst1currentPage + 1);
 
     this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      console.info("Server response: ", resp);
       this.analyst1Objects = resp.results;
       this.analyst1Objects.forEach((o) => {
         o["checked"] = false;
@@ -4097,7 +4086,6 @@ export class BundleComponent implements OnInit {
     this.mispStix
       .stixToMisp(data)
       .then((resp) => {
-        console.info(resp);
         this.mispJson = JSON.stringify(resp, null, 2);
         this.loadingMisp = false;
         this.expandMisp = false;
@@ -4597,7 +4585,6 @@ export class BundleComponent implements OnInit {
     configModalRef.componentInstance.customAcs = obj;
     configModalRef.result.then((data) => {
       this.acsConfiguration = null;
-      console.info(data);
 
       if (!custom && data.tlp) {
         this.updateGroupByTLP();
@@ -4680,7 +4667,6 @@ export class BundleComponent implements OnInit {
         }
       });
 
-      console.info(this.unassignedObjMarkingRefObjs);
       this.stixService.db.imxCache.toArray().then(async (results) => {
         for (const obj of this.unassignedObjMarkingRefObjs) {
           const matchedObj = results.find((elem) => obj.id === elem.id);
