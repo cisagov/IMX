@@ -18,7 +18,7 @@ function component() {
 
 describe("configured AIS catalogs with server publishing", () => {
   it("exposes only configured roots with writable collections", () => {
-    component({});
+    component();
     expect(true).toBe(true);
   });
 });
