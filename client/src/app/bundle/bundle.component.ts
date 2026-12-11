@@ -681,8 +681,9 @@ export class BundleComponent implements OnInit {
     const _modalRef = this.modalService.open(IdentityDialogComponent, {
       ariaLabelledBy: "identity-modal-title",
       size: "xl",
-      windowClass: "publish-modal",
+      windowClass: "imx-modal",
       centered: true,
+      scrollable: true,
     });
   }
 
