@@ -1,0 +1,7 @@
+:host ::ng-deep #canvas {
+  height: calc(100vh - 11rem);
+}
+
+:host ::ng-deep .visualizer-menu-content {
+  height: calc(100vh - 14rem);
+}

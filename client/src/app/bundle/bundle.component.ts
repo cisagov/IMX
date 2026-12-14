@@ -698,10 +698,12 @@ export class BundleComponent implements OnInit {
 
   openVisualizer() {
     const modalRef = this.modalService.open(VisualizerModalComponent, {
-      size: "xl",
-      windowClass: "visualizer-modal",
+      size: "xxl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "visualizer-modal-title",
     });
-    modalRef.componentInstance.getStixPreview = this.getStixPreview;
+    modalRef.componentInstance.getStixPreview = () => this.getStixPreview();
   }
 
   openObjectMenu(event: Event) {

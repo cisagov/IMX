@@ -1,7 +1,18 @@
-<div class="p-3">
-  <app-stix-viewer
-    class="full-width nav-link"
-    (screenChange)="screenChange($event)"
-    [bundle]="getStixPreview()"
-  ></app-stix-viewer>
+<div class="dialog">
+  <div class="modal-header">
+    <h4 class="modal-title" id="visualizer-modal-title">Visualizer</h4>
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="activeModal.dismiss()"
+    ></button>
+  </div>
+  <div class="modal-body">
+    <app-stix-viewer
+      class="full-width nav-link"
+      (screenChange)="screenChange($event)"
+      [bundle]="getStixPreview()"
+    ></app-stix-viewer>
+  </div>
 </div>
