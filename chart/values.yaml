@@ -1,7 +1,10 @@
 secrets:
   # Operations supplies imx-secrets and imx-config separately by default.
   create: false
-  imagePullSecrets: false
+  imagePullSecrets:
+    enabled: false
+    config:
+      - name: regcred
   a1Password: ""
   basicPassword: ""
   elasticPassword: ""
