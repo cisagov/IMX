@@ -135,6 +135,7 @@ import { JsonModalComponent } from "./bundle/json-modal/json-modal.component";
 import { MonacoEditorModule, provideMonacoEditor } from "ngx-monaco-editor-v2";
 import { ReportModalComponent } from "./bundle/report-modal/report-modal.component";
 import { VisualizerModalComponent } from "./bundle/visualizer-modal/visualizer-modal.component";
+import { PublishModalComponent } from "./bundle/publish-modal/publish-modal.component";
 import { IdentityComponent } from "./identity/identity.component";
 import { TaxiiSyncComponent } from "./taxii-sync/taxii-sync.component";
 
@@ -165,6 +166,7 @@ import { SubmissionInfoComponent } from "./taxii-search/taxii-submissions/submis
     JsonModalComponent,
     ReportModalComponent,
     VisualizerModalComponent,
+    PublishModalComponent,
     DynamicFormQuestionComponent,
     DynamicFormComponent,
     AddComponentComponent,

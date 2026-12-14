@@ -1,15 +1,10 @@
 import "@angular/compiler";
 import { describe, expect, it } from "vitest";
-import { BundleComponent } from "./bundle.component";
+import { PublishModalComponent } from "./publish-modal/publish-modal.component";
 
-function component(roots?: unknown) {
-  const instance = Object.create(BundleComponent.prototype) as BundleComponent;
+function component() {
+  const instance = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
   Object.assign(instance, {
-    envService: {
-      getConfigObj: (_field: string, key: string) =>
-        key === "url" ? "https://taxii.example.test/prefix/" : roots,
-    },
-    stixService: { apiRoots2: [] },
     taxiiService: {
       getSelectedTaxiiServer: () => "ais2",
       getSelectedApiRoot: () => "",
@@ -23,7 +18,7 @@ function component(roots?: unknown) {
 
 describe("configured AIS catalogs with server publishing", () => {
   it("exposes only configured roots with writable collections", () => {
-    component({});
+    component();
     expect(true).toBe(true);
   });
 });

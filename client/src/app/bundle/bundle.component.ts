@@ -2,10 +2,8 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 import {
   ChangeDetectorRef,
   Component,
-  DOCUMENT,
   ElementRef,
   HostListener,
-  Inject,
   Input,
   NgZone,
   OnInit,
@@ -23,15 +21,12 @@ import {
   faAngleDown,
   faAngleUp,
   faArrowLeft,
-  faArrowRight,
   faBackspace,
   faBan,
   faCaretDown,
   faCaretUp,
   faCheck,
   faDownload,
-  faEdit,
-  faExternalLinkAlt,
   faEye,
   faFileDownload,
   faFileImport,
@@ -44,10 +39,8 @@ import {
   faPaste,
   faPlug,
   faPlus,
-  faPlusSquare,
   faProjectDiagram,
   faRandom,
-  faRetweet,
   faSave,
   faSearch,
   faToolbox,
@@ -70,7 +63,6 @@ import { IOB_OBJECTS_LIST, STIX_OBJECTS, STIX_OBJECTS_LIST } from "../models/sti
 import { RelationshipDialogComponent } from "../taxii-search/relationship-dialog/relationship-dialog.component";
 import { StixService } from "../stix-service.service";
 import { TaxiiService } from "../taxii-service/taxii.service";
-import { aisPublishRoots } from "../types/ais";
 import {
   PublishRoot,
   RootCollectionPairs,
@@ -80,7 +72,6 @@ import {
 } from "../types/api";
 import { isJsonObject } from "../types/domain";
 import { GuidedCartEntry } from "../types/guided";
-import { MispEvent } from "../types/misp";
 import { SavedBundle, SavedBundleEvent, savedBundleSource } from "../types/saved-bundles";
 import { StixObject, TlpOption } from "../types/stix";
 
@@ -109,13 +100,13 @@ import { JsonModalComponent } from "./json-modal/json-modal.component";
 import { ObjectsModalComponent } from "./objects-modal/objects-modal.component";
 import { ReportModalComponent } from "./report-modal/report-modal.component";
 import { VisualizerModalComponent } from "./visualizer-modal/visualizer-modal.component";
+import { PublishModalComponent } from "./publish-modal/publish-modal.component";
 
 import { Validator } from "jsonschema";
 import Minify from "node-json-minify";
 import { IdentityDialogComponent } from "../dialogs/identity-dialog/identity-dialog.component";
 import { LoadingModalComponent } from "../loading-modal/loading-modal.component";
 import { validateStix } from "../shared/utils/validation.utils";
-import { editor } from "monaco-editor";
 
 declare const _require: any;
 
@@ -148,7 +139,6 @@ export class BundleComponent implements OnInit {
 
   // Protected Vars
 
-  protected faEdit = faEdit;
   protected faInfoCircle = faInfoCircle;
   protected faTrash = faTrash;
   protected faAngleDoubleDown = faAngleDoubleDown;
@@ -160,7 +150,6 @@ export class BundleComponent implements OnInit {
   protected faUpload = faUpload;
   protected faPlus = faPlus;
   protected faMinus = faMinus;
-  protected faPlusSquare = faPlusSquare;
   protected faMinusSquare = faMinusSquare;
   protected faLink = faLink;
   protected faFileDownload = faFileDownload;
@@ -169,7 +158,6 @@ export class BundleComponent implements OnInit {
   protected faBackspace = faBackspace;
   protected faMerge = faRandom;
   protected faArrowLeft = faArrowLeft;
-  protected faArrowRight = faArrowRight;
   protected faAngleDown = faAngleDown;
   protected faAngleUp = faAngleUp;
   protected faEye = faEye;
@@ -184,8 +172,6 @@ export class BundleComponent implements OnInit {
   protected faTools = faToolbox;
   protected faCaretDown = faCaretDown;
   protected faCaretUp = faCaretUp;
-  protected faRetweet = faRetweet;
-  protected faExternalLink = faExternalLinkAlt;
   protected faPlug = faPlug;
 
   filteredBundle: any[] = [];
@@ -195,7 +181,6 @@ export class BundleComponent implements OnInit {
   categorizedBundle: any;
   isDiscarding: boolean = false;
   isMerging: boolean = false;
-  isPublishing: boolean = false;
   isUploading: boolean = false;
   isResetNeeded: boolean = false;
   loadingApiRoots: boolean = false;
@@ -205,16 +190,7 @@ export class BundleComponent implements OnInit {
   showingVisualizer: boolean = false;
   showingAnalyst1: boolean = false;
   prevShowingVisualizer: boolean = false;
-  modalCurrentStep = 1; // Current step the modal is on prior to publishing
-  modalStepCount = 3; // Max steps before publishing - corresponds to how many sections there are in the publish modal
   stixObjects = STIX_OBJECTS;
-  get AIS_COLLECTIONS(): PublishRoot[] {
-    return aisPublishRoots(
-      this.envService.getConfigObj("aisTaxiiProxy", "url"),
-      this.envService.getConfigObj("aisTaxiiProxy", "roots"),
-    );
-  }
-  required: { label: string; showInPopup: boolean }[] = [];
 
   searchText: string = "";
   searchTextAnalyst1: string = "";
@@ -231,7 +207,6 @@ export class BundleComponent implements OnInit {
   APIRoots = [];
   noResults = true;
   selectedCollection: TaxiiCollection | null = null;
-  apiRoots: PublishRoot[] = [];
   collections: TaxiiCollection[] = [];
   activeTab = "jsonViewer";
   customObjects: any[] = []; //Derek - I think this is deprecated
@@ -269,36 +244,8 @@ export class BundleComponent implements OnInit {
   analyst1currentPage: number = 0;
   loadingStixNext: boolean = false;
   addingStixToBundle: boolean = false;
-  publishA1: boolean = false;
 
   checkRefsModalRef: MatDialogRef<LoadingModalComponent> | null = null;
-
-  mispTitle = "";
-  mispProducer = "imx";
-
-  mispServers: { url: string; api?: string; configured?: boolean }[] = [];
-  mispUrl = "";
-  mispApi = "";
-  saveMisp = false;
-
-  expandMisp = false;
-  publishMisp = false;
-  loadingMisp = false;
-  editorOptions: editor.IStandaloneEditorConstructionOptions = {
-    theme: "vs",
-    language: "json",
-    minimap: {
-      enabled: false,
-    },
-    readOnly: true,
-    overviewRulerLanes: 0,
-    automaticLayout: true,
-    scrollBeyondLastLine: false,
-    wordWrap: "on",
-  };
-  mispJson =
-    'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON';
-  mispObj: { Event: MispEvent } | null = null;
 
   page = new Map<string, number>();
   customPage: number = 1;
@@ -422,7 +369,6 @@ export class BundleComponent implements OnInit {
     public relationshipDialog: MatDialog,
     public taxiiService: TaxiiService,
     private readonly changeDetector: ChangeDetectorRef,
-    @Inject(DOCUMENT) private readonly document: any,
     private readonly savedBundlesService: SavedBundlesService,
     private readonly submissions: SubmissionsService,
     public readonly guidedService: GuidedService,
@@ -806,14 +752,13 @@ export class BundleComponent implements OnInit {
     this.resetBundle(modal);
   }
 
-  openPublishMenu(event: Event, modal: unknown) {
+  openPublishMenu(event: Event) {
     event.stopPropagation();
     if (this.loadingPublishModal) return;
 
     this.loadingPublishModal = true;
     this.reportName = this.stixService.reportName;
-    this.modalCurrentStep = 2;
-    this.openPublishModal(modal);
+    this.openPublishModal();
   }
 
   downloadBundleItem(event: Event) {
@@ -2600,23 +2545,6 @@ export class BundleComponent implements OnInit {
     return false;
   }
 
-  isNextDisabled(): boolean {
-    // Checking TAXII Server Information
-    if (this.modalCurrentStep === 2) {
-      if (
-        this.reportName === "" ||
-        this.taxiiService.selectedApiRoot === "" ||
-        this.taxiiService.selectedCollectionTitle === ""
-      ) {
-        return true;
-      }
-    } else if (this.modalCurrentStep === 0) {
-      let result = !this.requiredCheckAll(this.taxiiService.required, "");
-      return result;
-    }
-    return false;
-  }
-
   getStixPreview(): Bundle {
     let tempBundle: Bundle = JSON.parse(JSON.stringify(this.stixService.bundle));
     tempBundle.objects = [...tempBundle.objects, ...this.stixService.customObjects];
@@ -2696,43 +2624,6 @@ export class BundleComponent implements OnInit {
     this.loadingApiRoots = false;
   }
 
-  requiredCheckAll(required: string[], when: string): boolean {
-    if (when === "init") {
-      this.required = [];
-    }
-
-    for (let field of required) {
-      let result = this.requiredCheck(field);
-
-      if (result === false) {
-        if (when === "init") {
-          this.required.push({ label: field, showInPopup: true });
-        } else {
-          return false;
-        }
-      }
-    }
-
-    if (when === "init" && this.required.length !== 0) {
-      return false;
-    }
-    return true;
-  }
-
-  requiredCheck(field: string): boolean {
-    if (field === "ACS Markings") {
-      for (let object of this.bundle.objects) {
-        if (object.type === "marking-definition" && object.extensions)
-          if (object.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"])
-            return true;
-      }
-
-      return false;
-    }
-
-    return true;
-  }
-
   getDocNamePublishModal(report: StixObject | undefined) {
     if (report?.name) {
       let evidence = localStorage.getItem("evidence");
@@ -2746,19 +2637,10 @@ export class BundleComponent implements OnInit {
     return "";
   }
 
-  async openPublishModal(modal: unknown) {
+  async openPublishModal() {
     try {
       await this.envService.checkAuth("/bundle");
       await this.taxiiService.reconnect();
-      const required = this.taxiiService.required;
-
-      let passesRequiredCheck = required.length === 0;
-      if (!passesRequiredCheck) {
-        passesRequiredCheck = this.requiredCheckAll(required, "init");
-        if (!passesRequiredCheck) {
-          this.modalCurrentStep = 0;
-        }
-      }
 
       this.stixService.reportName = localStorage.getItem("report-name") ?? "";
       //Update later to work with multiple reports/no report present
@@ -2774,36 +2656,42 @@ export class BundleComponent implements OnInit {
       this.showingVisualizer = false;
 
       this.loadingPublishModal = false;
-      this.modalService
-        .open(modal, {
-          ariaLabelledBy: "publish-modal-title",
-          size: "xl",
-          windowClass: "publish-modal",
-          centered: true,
-        })
-        .result.finally(() => {
-          // Reset Values
-          this.modalCurrentStep = 2;
-          this.modalStepCount = 3;
-          this.isPublishing = false;
-          this.publishA1 = false;
-          this.showingVisualizer = this.prevShowingVisualizer;
-          this.selectedAPIRoot = null;
-          this.selectedCollection = null;
-
-          //MISP
-          this.publishMisp = false;
-          this.mispJson =
-            'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON';
-          this.mispObj = null;
-          this.loadingMisp = false;
-          this.expandMisp = false;
-          this.mispTitle = this.reportName;
-          this.mispProducer = "imx";
-          this.mispApi = "";
-          this.mispUrl = "";
-          this.saveMisp = false;
-        });
+      const modalRef = this.modalService.open(PublishModalComponent, {
+        ariaLabelledBy: "publish-modal-title",
+        size: "xl",
+        windowClass: "publish-modal imx-modal",
+        centered: true,
+      });
+      const publishModal: PublishModalComponent = modalRef.componentInstance;
+      publishModal.bundle = this.bundle;
+      publishModal.reportName = this.reportName;
+      publishModal.acsRequested.subscribe(() => {
+        // Hide the publish modal while ACS is open so it doesn't show around the shorter dialog
+        const publishWindow = document.querySelector(".publish-modal.imx-modal");
+        publishWindow?.classList.add("imx-modal--behind");
+        this.openStixConfig()
+          .result.catch(() => {})
+          .finally(() => publishWindow?.classList.remove("imx-modal--behind"));
+      });
+      publishModal.saveRequested.subscribe(() => {
+        this.reportName = publishModal.reportName;
+        this.saveBundleModal(this.saveModal, false);
+      });
+      publishModal.downloadRequested.subscribe(() => {
+        this.reportName = publishModal.reportName;
+        this.downloadBundle();
+      });
+      publishModal.publish = (reportName) => {
+        this.reportName = reportName;
+        return this.publishBundle();
+      };
+      modalRef.result.finally(() => {
+        // Reset Values
+        this.reportName = publishModal.reportName;
+        this.showingVisualizer = this.prevShowingVisualizer;
+        this.selectedAPIRoot = null;
+        this.selectedCollection = null;
+      });
     } catch (e) {
       console.error(e);
       this.loadingPublishModal = false;
@@ -2832,16 +2720,6 @@ export class BundleComponent implements OnInit {
       });
   }
 
-  getLogApiRoot(a1: string | undefined) {
-    if ((a1 && a1 == "a1") || this.publishA1) {
-      return this.envService.getConfigObj("taxiiServer", "a1ApiRoot");
-    } else if (a1 && a1 == "raw") {
-      return this.envService.getConfigObj("taxiiServer", "a1ApiRoot");
-    } else {
-      return this.selectedAPIRoot ? this.selectedAPIRoot?.apiPath : "";
-    }
-  }
-
   getApiRootString() {
     if (typeof this.selectedAPIRoot == "string") {
       return this.selectedAPIRoot;
@@ -2852,54 +2730,22 @@ export class BundleComponent implements OnInit {
     }
   }
 
-  publishBundle(): void {
+  publishBundle(): Promise<boolean> {
     this.stixService.reportName = this.reportName;
     localStorage.setItem("report-name", this.stixService.reportName);
 
-    this.isPublishing = true;
-
     let currBundle = this.getBundleForPublish();
 
-    this.taxiiService
+    return this.taxiiService
       .publish(currBundle, this.stixService.reportName)
-      .then((result) => {
+      .then(() => {
         this.taxiiService.resetSelections();
         this.isResetNeeded = true;
-        this.modalCurrentStep = 4;
-        const failures = Array.isArray(result?.failures)
-          ? result.failures.map((failure: any) =>
-              typeof failure === "string" ? { id: failure } : failure,
-            )
-          : [];
-        const reportedSuccesses = Array.isArray(result?.successes)
-          ? result.successes.map((success: any) =>
-              typeof success === "string" ? { id: success } : success,
-            )
-          : [];
-        const failureCount = Number(result?.failure_count ?? failures.length);
-        const successCount = Number(
-          result?.success_count ?? Math.max(currBundle.objects.length - failureCount, 0),
-        );
-        const failedIds = new Set(failures.map((failure: any) => failure?.id));
-        const canDeriveSuccesses =
-          result?.status === "complete" && failureCount === failures.length;
-        const successes = reportedSuccesses.length
-          ? reportedSuccesses
-          : canDeriveSuccesses
-            ? currBundle.objects
-                .filter((object: any) => !failedIds.has(object.id))
-                .slice(0, successCount)
-                .map((object: any) => ({ id: object.id }))
-            : [];
-
-        this.stixService.sendData({
-          type: "publish-success",
-          result: { ...result, successes, failures },
-        });
+        return true;
       })
       .catch((err) => {
         console.error(err);
-        this.stixService.sendData({ type: "publish-error", err });
+        return false;
       });
   }
 
@@ -4040,246 +3886,12 @@ export class BundleComponent implements OnInit {
       .catch(() => {});
   }
 
-  /**
-   * Switch to MISP page
-   */
-  switchToMisp() {
-    this.mispService
-      .getMispServer()
-      .then((resp: any) => {
-        this.mispServers = resp;
-        this.modalCurrentStep = 5;
-
-        this.mispTitle = this.reportName;
-        this.mispProducer = "imx";
-        this.mispApi = "";
-        this.mispUrl = "";
-        this.saveMisp = false;
-
-        this.publishMisp = true;
-      })
-      .catch((_err) => {
-        this.mispServers = [];
-        this.modalCurrentStep = 5;
-
-        this.mispTitle = this.reportName;
-        this.mispProducer = "imx";
-        this.mispApi = "";
-        this.mispUrl = "";
-        this.saveMisp = false;
-
-        this.publishMisp = true;
-      });
-  }
-
-  openMispLink(event: Event) {
-    event.stopPropagation();
-
-    window.open(this.getMispEventUrl(), "_blank");
-  }
-
-  enableMispExport() {
-    return (
-      this.mispJson !=
-      'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON'
-    );
-  }
-
-  convertStixToMisp() {
-    this.loadingMisp = true;
-
-    const data = {
-      producer: this.mispProducer,
-      title: this.reportName,
-      bundle: this.bundle,
-    };
-
-    this.mispStix
-      .stixToMisp(data)
-      .then((resp) => {
-        console.info(resp);
-        this.mispJson = JSON.stringify(resp, null, 2);
-        this.loadingMisp = false;
-        this.expandMisp = false;
-      })
-      .catch((err) => {
-        console.error(err);
-        this.loadingMisp = false;
-        this.expandMisp = false;
-        this.announcementService.show(
-          "Failed to convert to MISP",
-          `Unexpected error occurred while trying to convert STIX to MISP. Error: ${err.error?.message ? err.error.message : err.message}`,
-          "error",
-          false,
-        );
-      });
-  }
-
-  toggleMisp() {
-    this.expandMisp = !this.expandMisp;
-  }
-
-  downloadMisp() {
-    this.loadingMisp = true;
-    const a = this.document.createElement("a");
-    const file = new Blob([this.mispJson], { type: "application/json" });
-    a.href = URL.createObjectURL(file);
-
-    a.download = this.mispTitle + "_" + this.mispProducer + ".json";
-
-    setTimeout(() => {
-      a.click();
-      this.loadingMisp = false;
-    }, 400);
-  }
-
-  submitMisp() {
-    this.modalCurrentStep = 6;
-  }
-
-  hasMispCredentials(): boolean {
-    const withoutTrailingSlashes = (url: string) => {
-      let end = url.length;
-      while (end > 0 && url[end - 1] === "/") end--;
-      return url.slice(0, end);
-    };
-    const selectedUrl = withoutTrailingSlashes(this.mispUrl);
-    return (
-      Boolean(this.mispApi) ||
-      this.mispServers.some(
-        (server) =>
-          server.configured === true && withoutTrailingSlashes(server.url) === selectedUrl,
-      )
-    );
-  }
-
-  exportMisp() {
-    this.loadingMisp = true;
-
-    this.mispService
-      .exportMisp(
-        this.mispUrl.endsWith("/") ? this.mispUrl : this.mispUrl + "/",
-        this.mispApi,
-        this.mispJson,
-        this.mispTitle,
-      )
-      .then((resp: any) => {
-        if (this.saveMisp && this.mispApi) {
-          this.mispService.postMispServer(this.mispUrl, this.mispApi).then((_resp2: any) => {
-            this.loadingMisp = false;
-            this.expandMisp = false;
-            this.modalCurrentStep = 7;
-            this.mispJson = JSON.stringify(resp, null, 2);
-            this.mispObj = resp;
-          });
-        } else {
-          this.loadingMisp = false;
-          this.expandMisp = false;
-          this.modalCurrentStep = 7;
-          this.mispJson = JSON.stringify(resp, null, 2);
-          this.mispObj = resp;
-        }
-      })
-      .catch((err: any) => {
-        console.error(err);
-        this.announcementService.show(
-          "Failed to submit to MISP",
-          `Unexpected error occurred while submitting to MISP. Error: ${err.error?.message ? err.error.message : err.message}`,
-          "error",
-          false,
-        );
-        this.loadingMisp = false;
-        this.expandMisp = false;
-      });
-  }
-
-  getMispEventUrl() {
-    if (!this.mispObj?.Event) return "";
-    if (this.mispUrl.endsWith("/")) return `${this.mispUrl}events/view/${this.mispObj["Event"].id}`;
-    else return `${this.mispUrl}/events/view/${this.mispObj["Event"].id}`;
-  }
-
-  increaseCurrentStep() {
-    if (this.stixService.publishToA1) {
-      this.modalCurrentStep = this.modalCurrentStep + 2;
-      return;
-    }
-    if (this.modalCurrentStep == 1) {
-      this.apiRootsPublishTo();
-    }
-    this.modalCurrentStep = this.modalCurrentStep + 1;
-  }
-
-  decreaseCurrentStep() {
-    if (this.stixService.publishToA1) {
-      this.modalCurrentStep = this.modalCurrentStep - 2;
-      return;
-    }
-
-    if (this.publishMisp) {
-      if (this.modalCurrentStep == 5) {
-        this.modalCurrentStep = 2;
-        this.publishMisp = false;
-        this.loadingMisp = false;
-        this.expandMisp = false;
-        this.mispTitle = this.reportName;
-        this.mispProducer = "imx";
-        this.mispUrl = "";
-        this.saveMisp = false;
-        this.mispApi = "";
-        this.mispJson =
-          'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON';
-        this.mispObj = null;
-      } else if (this.modalCurrentStep == 6) {
-        this.modalCurrentStep -= 1;
-        this.loadingMisp = false;
-        this.expandMisp = false;
-      } else if (this.modalCurrentStep == 7) {
-        this.modalCurrentStep = 5;
-        this.loadingMisp = false;
-        this.expandMisp = false;
-        this.mispTitle = this.reportName;
-        this.mispProducer = "imx";
-        this.mispUrl = "";
-        this.saveMisp = false;
-        this.mispApi = "";
-        this.mispJson =
-          'Fill in Report Title and Producer, then click "Convert" to convert STIX Bundle to MISP JSON';
-        this.mispObj = null;
-      }
-      return;
-    }
-
-    this.modalCurrentStep = this.modalCurrentStep - 1;
-    if (this.modalCurrentStep <= 2) {
-      this.publishA1 = false;
-    }
-  }
-
   selectApiRoot(apiRoot: PublishRoot) {
     if (this.selectedAPIRoot?.apiPath !== apiRoot.apiPath) {
       this.selectedCollection = null;
     }
     this.selectedAPIRoot = apiRoot;
     this.getCollectionsIds();
-  }
-
-  apiRootsPublishTo() {
-    if (this.taxiiService.selectedTaxiiServer === "ais2") {
-      this.apiRoots = this.AIS_COLLECTIONS.filter((root) =>
-        root.collections.some((collection) => collection.can_write),
-      );
-      return this.apiRoots;
-    }
-    this.stixService.apiRoots2 = this.stixService.apiRoots2.filter(
-      (item, pos, roots) => roots.indexOf(item) === pos,
-    );
-
-    this.apiRoots = this.stixService.apiRoots2.filter((r) =>
-      r.collections.some((c) => c.can_write),
-    );
-
-    return this.apiRoots;
   }
 
   selectAcsMarking(event: Event) {
@@ -4592,6 +4204,7 @@ export class BundleComponent implements OnInit {
     const configModalRef = this.modalService.open(AcsDialogComponent, {
       ariaLabelledBy: "stix-config-modal",
       size: "xl",
+      centered: true,
     });
     configModalRef.componentInstance.custom = custom;
     configModalRef.componentInstance.customAcs = obj;
@@ -4605,6 +4218,7 @@ export class BundleComponent implements OnInit {
         this.clearSearchResults();
       }
     });
+    return configModalRef;
   }
 
   openGlobalTLPConfig() {
@@ -4906,11 +4520,6 @@ export class BundleComponent implements OnInit {
 
       return obj.object_marking_refs.some((markRef: string) => allTlp.includes(markRef));
     });
-  }
-
-  selectMisp(misp: any) {
-    this.mispUrl = misp.url;
-    this.mispApi = misp.api;
   }
 
   openMispDialog(event: Event, modal: unknown) {
