@@ -93,7 +93,7 @@ async def post_taxii_submission(
         "taxiiServer": taxii_conf.get("url"),
         "taxiiName": get_taxii_name_by_url(temp_url),
         "root": get_name_from_url(root_url),
-        "collection": col_id,
+        "collection": collection,
         "collectionTitle": collection.get("title", col_id),
         "url": f"{root_url}status/{submission.get('id')}/",
         "user": user_info.get("username"),
