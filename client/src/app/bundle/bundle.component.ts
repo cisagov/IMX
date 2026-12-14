@@ -709,7 +709,12 @@ export class BundleComponent implements OnInit {
   openObjectMenu(event: Event) {
     this.envService.checkAuth(window.location.pathname);
     event.stopPropagation();
-    this.modalService.open(ObjectsModalComponent, { size: "xl", centered: true });
+    this.modalService.open(ObjectsModalComponent, {
+      size: "xl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "objects-modal-title",
+    });
   }
 
   expandTlpDropdown(event: Event) {
