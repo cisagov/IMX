@@ -22,9 +22,9 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.dashboard.podSecurityContext | nindent 8 }}
-      {{- if .Values.secrets.imagePullSecrets.enabled -}}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        {{- toYaml .Values.client.imagePullSecrets.config | nindent 8 }}
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
       {{- end}}
       containers:
         - name: {{ .Values.dashboard.name }}
