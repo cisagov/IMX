@@ -206,14 +206,7 @@ export class UserDataComponent implements OnInit {
       this.envService.checkAuth("/my-profile");
     }
 
-    switch (tab) {
-      case "submissions":
-        this.getSubmissions();
-        break;
-      case "bundles":
-        this.getSavedBundles();
-        break;
-    }
+    if (tab === "submissions") this.getSubmissions();
   }
 
   protected sort(col: string, table: string): void {
@@ -300,13 +293,6 @@ export class UserDataComponent implements OnInit {
     }
 
     return res;
-  }
-
-  private async getSavedBundles(): Promise<void> {
-    this.isLoading = true;
-    await this.envService.checkAuth("/my-profile");
-    await this.stixService.getSavedBundles(1, "", undefined);
-    this.isLoading = false;
   }
 
   private getStatusIdFromUrl(statusUrl: string): string {

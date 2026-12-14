@@ -244,10 +244,7 @@ export class BundleComponent implements OnInit {
   loadingBundle: boolean = false;
   deletedCISAIdentity: boolean = false;
   bundleName: string = "";
-  invalidName: string = "";
   selectedBundle: string = "";
-  selectedBundle2: string = "";
-  savedBundleDict: any = {};
   isSavingBundle = false;
 
   selectedObjects: any[] = [];
@@ -1434,8 +1431,6 @@ export class BundleComponent implements OnInit {
           this.savingBundle = false;
           this.stixService.objectsToLoad = [];
           this.bundleName = "";
-          this.invalidName = "";
-          this.selectedBundle2 = "";
           this.isUploading = false;
           this.isDiscarding = false;
           this.isMerging = false;
@@ -1731,11 +1726,6 @@ export class BundleComponent implements OnInit {
   async loadBundle(modal: any) {
     this.savingBundle = false;
 
-    this.savedBundleDict = {};
-    for (let obj of this.stixService.savedBundles) {
-      let bundle = obj;
-      this.savedBundleDict[bundle.name] = bundle.bundle;
-    }
     this.activeTab = "jsonViewer";
     this.loadingBundle = false;
     this.modalService
@@ -1793,7 +1783,6 @@ export class BundleComponent implements OnInit {
 
   sendBundle() {
     this.stixService.objectsToLoad = this.getStixPreview().objects;
-    this.selectedBundle2 = this.selectedBundle;
     this.modalService.dismissAll();
     this.stixService.hasObjectsToLoad = true;
   }
@@ -1832,11 +1821,6 @@ export class BundleComponent implements OnInit {
 
     await this.savedBundlesService.updateSavedBundle(tempDoc);
     this.addObjectsAsync(this.stixService.objectsToLoad);
-    if (this.selectedBundle2 != "") {
-      this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-        (bundle) => bundle._source.name !== this.selectedBundle2,
-      );
-    }
   }
 
   async overwriteBundle(): Promise<void> {
@@ -1906,7 +1890,6 @@ export class BundleComponent implements OnInit {
     await this.ifSavingModalDataDestinationProfile(tempBundle);
 
     this.modalService.dismissAll();
-    await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
   }
 
   async saveBundle(): Promise<void> {
@@ -1962,11 +1945,6 @@ export class BundleComponent implements OnInit {
     try {
       await this.savedBundlesService.postSavedBundle(tempBundle);
       this.addObjectsAsync(this.stixService.objectsToLoad);
-      if (this.selectedBundle2 != "") {
-        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-          (bundle) => bundle._source.name !== this.selectedBundle2,
-        );
-      }
     } catch (err) {
       console.error("Error saving bundle:", err);
       this.announcementService.show(
@@ -1978,21 +1956,7 @@ export class BundleComponent implements OnInit {
     } finally {
       this.isSavingBundle = false;
       this.modalService.dismissAll();
-      await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
     }
-  }
-
-  invalidBundleName(): boolean {
-    for (let bundle of this.stixService.savedBundles) {
-      this.savedBundleDict[bundle.name] = bundle.bundle;
-    }
-
-    if (this.bundleName != this.selectedBundle2 && this.savedBundleDict[this.bundleName]) {
-      this.invalidName = "Name already in use";
-      return true;
-    }
-    this.invalidName = "";
-    return false;
   }
 
   createObject(): void {

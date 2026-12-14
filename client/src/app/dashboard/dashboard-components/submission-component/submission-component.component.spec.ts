@@ -29,3 +29,44 @@ describe("dashboard submission failures", () => {
     expect(loading.mock.calls).toEqual([[true], [false]]);
   });
 });
+
+describe("dashboard submission table", () => {
+  it("populates from the server's data envelope", async () => {
+    const hit = {
+      _source: {
+        "@created_timestamp": "2026-12-01T10:00:00",
+        root: "root",
+        collection: "collection-id",
+        url: "https://taxii.test/taxii/root/status/1/",
+        taxiiServer: "https://taxii.test",
+        docName: "report.json",
+        res: { id: "1", status: "complete" },
+      },
+    };
+    const component = new SubmissionComponentComponent(
+      {
+        apiRoots2: [],
+        taxiiServer: {},
+        imxServerConnectionError: "stale",
+      } as unknown as StixService,
+      {
+        getUsername: () => "test",
+        getConfig: () => [],
+        getConfigObj: () => "https://other.test",
+      } as unknown as EnvService,
+      {
+        getPage: vi.fn().mockResolvedValue({ data: { hits: [hit], total: { value: 11 } } }),
+      } as unknown as SubmissionsService,
+      {} as HttpClient,
+      { show: vi.fn() } as unknown as AnnouncementService,
+    );
+    await component.getSubmissions();
+    const state = component as unknown as {
+      filteredStatusTable: { docName: string }[];
+      totalStatusPages: number;
+    };
+    expect(state.filteredStatusTable.map((row) => row.docName)).toEqual(["report.json"]);
+    expect(state.totalStatusPages).toBe(2);
+    expect(component.submissionLoading).toBe(false);
+  });
+});

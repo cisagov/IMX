@@ -221,16 +221,17 @@ export class SubmissionComponentComponent {
   private async getPage(): Promise<void> {
     let page: any;
     try {
-      page = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+      const res = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+      page = res?.data;
     } catch (err) {
       console.error(err);
       this.submissionLoading = false;
       return;
     }
 
-    if (!page.hits) {
-      let errorCode = page.status ? page.status : "0";
-      let errorMessage = page.message
+    if (!page?.hits) {
+      let errorCode = page?.status ? page.status : "0";
+      let errorMessage = page?.message
         ? page.message
         : `Cannot connect to IMX Server at: ${this.envService.imxServerUrl} Please create a support request using the link in the bottom right for further assistance.`;
       this.stixService.imxServerConnectionError = `Error code [${errorCode}]: ${errorMessage}`;

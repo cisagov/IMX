@@ -15,6 +15,8 @@ import {
   faSave,
 } from "@fortawesome/free-solid-svg-icons";
 import { SubmissionsService } from "@app/submissions-service/submissions.service";
+import { SavedBundlesService } from "../saved-bundles-service/saved-bundles.service";
+import { EnvService } from "../../env-service/env.service";
 
 export interface SavedBundleData {
   mode: string;
@@ -52,6 +54,8 @@ export class SavedBundlesDialogComponent {
     private readonly stixService: StixService,
     private readonly announcementService: AnnouncementService,
     private readonly submissions: SubmissionsService,
+    private readonly savedBundlesService: SavedBundlesService,
+    private readonly envService: EnvService,
     private readonly dialogRef: MatDialogRef<SavedBundlesDialogComponent>,
     @Inject(MAT_DIALOG_DATA) private readonly data: SavedBundleData,
   ) {
@@ -70,13 +74,11 @@ export class SavedBundlesDialogComponent {
     }
   }
 
-  protected invalidBundleName(): boolean {
-    if (this.stixService.savedBundles.some((bundle) => bundle.name === this.bundleName)) {
-      this.invalidName = "Name already in use";
-      return true;
-    }
-    this.invalidName = "";
-    return false;
+  protected async invalidBundleName(): Promise<void> {
+    const name = this.bundleName;
+    const taken = await this.savedBundlesService.isNameTaken(name, this.envService.getUsername());
+
+    if (name === this.bundleName) this.invalidName = taken ? "Name already in use" : "";
   }
 
   protected getStixPreview(): Bundle {

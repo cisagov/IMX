@@ -2447,9 +2447,7 @@
             [(ngModel)]="selectedBundle"
             [disabled]="true"
           >
-            @for (bundle of this.stixService.savedBundles; track bundle) {
-              <option [value]="bundle.name">{{ bundle.name }}</option>
-            }
+            <option [value]="selectedBundle">{{ selectedBundle }}</option>
           </select>
           <br />
         </div>
@@ -2566,9 +2564,7 @@
             [(ngModel)]="selectedBundle"
             [disabled]="true"
           >
-            @for (bundle of this.stixService.savedBundles; track bundle) {
-              <option [value]="bundle.name">{{ bundle.name }}</option>
-            }
+            <option [value]="selectedBundle">{{ selectedBundle }}</option>
           </select>
           <br />
           <ul class="nav nav-underline">
@@ -2637,9 +2633,7 @@
             [(ngModel)]="selectedBundle"
             [disabled]="true"
           >
-            @for (bundle of this.stixService.savedBundles; track bundle) {
-              <option [value]="bundle.name">{{ bundle.name }}</option>
-            }
+            <option [value]="selectedBundle">{{ selectedBundle }}</option>
           </select>
           <br />
           <ul class="nav nav-underline">

@@ -80,6 +80,28 @@ export class SavedBundlesService {
     });
   }
 
+  // Resolves to the saved bundle with exactly this name, if the selected users have one.
+  public async findByName(name: string, selection: string): Promise<any> {
+    if (!name) return undefined;
+
+    const query = { term: { "name.keyword": name } };
+
+    try {
+      const result = await this.getSavedBundles(1, "na", selection, query);
+
+      return result?.data?.hits?.hits?.[0];
+    } catch (err: any) {
+      // The server answers 404 while no bundle has been saved yet.
+      if (err?.status === 404) return undefined;
+
+      throw err;
+    }
+  }
+
+  public async isNameTaken(name: string, selection: string): Promise<boolean> {
+    return (await this.findByName(name, selection)) !== undefined;
+  }
+
   public async postSavedBundle(bundle: any): Promise<any> {
     return new Promise((resolve, reject) => {
       const payload = {

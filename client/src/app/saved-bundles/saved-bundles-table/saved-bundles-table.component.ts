@@ -30,7 +30,6 @@ import { NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "../../stix-service.service";
-import { toApiError } from "../../types/api";
 import {
   ProfileBundle,
   SavedBundle,
@@ -314,20 +313,17 @@ export class SavedBundlesTableComponent implements OnInit {
     }
   }
 
-  protected newBundleNameChange(event: Event): void {
-    if (this.eventValue(event) === "") {
-      this.nameCheck = true;
-      return;
-    }
+  protected async newBundleNameChange(event: Event): Promise<void> {
+    const name = this.eventValue(event);
 
-    for (let bundle of this.stixService.savedBundles) {
-      if (bundle.name === this.eventValue(event)) {
-        this.nameCheck = true;
-        return;
-      }
-    }
+    // Saving stays disabled until the server confirms the name is free.
+    this.nameCheck = true;
 
-    this.nameCheck = false;
+    if (name === "") return;
+
+    const taken = await this.savedBundlesService.isNameTaken(name, this.envService.getUsername());
+
+    if (name === this.newBundle.name) this.nameCheck = taken;
   }
 
   protected async nextPage(direction: number | "left" | "right") {
@@ -401,39 +397,22 @@ export class SavedBundlesTableComponent implements OnInit {
   protected async searchBundleName(modal: any): Promise<void> {
     try {
       this.isFindingBundle = true;
-      let isNew = false;
 
-      const query = {
-        term: {
-          "name.keyword": this.currentSelectedBundleName,
-        },
-      };
-
-      const result: any = await this.savedBundlesService.getSavedBundles(
-        1,
-        "na",
+      const existing: ProfileBundle | undefined = await this.savedBundlesService.findByName(
+        this.currentSelectedBundleName,
         this.currentSelection,
-        query,
       );
 
-      if (result?.data?.hits.length >= 1) {
-        this.currentSelectedBundle = result.data.hits[0];
-        this.currentSelectedBundleName = result.data.hits[0]._source.name;
+      if (existing) {
+        this.currentSelectedBundle = existing;
       } else {
-        isNew = true;
+        this.newBundle.name = this.currentSelectedBundleName;
         this.currentSelectedBundle = this.newBundle;
-        savedBundleSource(this.currentSelectedBundle).name = this.currentSelectedBundleName;
       }
 
-      if (this.currentSelectedBundle) this.saveBundle(this.currentSelectedBundle, isNew, modal);
+      this.saveBundle(this.currentSelectedBundle, !existing, modal);
     } catch (err) {
-      if (toApiError(err).status === 404) {
-        this.currentSelectedBundle = this.newBundle;
-        this.currentSelectedBundle.name = this.currentSelectedBundleName;
-        this.saveBundle(this.currentSelectedBundle, true, modal);
-      } else {
-        console.error("Error while saving bundle", err);
-      }
+      console.error("Error while saving bundle", err);
     } finally {
       this.isFindingBundle = false;
     }
@@ -544,21 +523,12 @@ export class SavedBundlesTableComponent implements OnInit {
       return;
     }
 
-    const query = {
-      query_string: {
-        query: this.editingNameText,
-        fields: ["name.keyword"],
-      },
-    };
-
-    const result: any = await this.savedBundlesService.getSavedBundles(
-      1,
-      "na",
+    const taken = await this.savedBundlesService.isNameTaken(
+      this.editingNameText,
       this.currentSelection,
-      query,
     );
 
-    if (result?.data?.hits.length === 1) {
+    if (taken) {
       this.errorModal = this.modalService.open(modal, { centered: true });
     } else {
       let temp: SavedBundleEvent = {

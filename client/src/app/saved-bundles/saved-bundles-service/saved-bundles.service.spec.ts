@@ -98,6 +98,42 @@ describe("saved-bundle requests", () => {
     expect(options.params.get("users")).toBe("reader one+reader-two");
   });
 
+  it.each([
+    { hits: [{ _id: "doc-1", _source: { name: "Report" } }], taken: true },
+    { hits: [], taken: false },
+  ])("finds a saved bundle by exact name (taken: $taken)", async ({ hits, taken }) => {
+    const get = vi.fn((_url: string, _options: { params: HttpParams }) =>
+      of({ data: { hits: { hits, total: { value: hits.length } } } }),
+    );
+    const service = new SavedBundlesService(
+      { get } as unknown as HttpClient,
+      env,
+      announcementService,
+    );
+    await expect(service.findByName("Report", "reader one")).resolves.toEqual(hits[0]);
+    await expect(service.isNameTaken("Report", "reader one")).resolves.toBe(taken);
+    const [, options] = get.mock.calls[0]!;
+    expect(JSON.parse(atob(options.params.get("query")!))).toEqual({
+      term: { "name.keyword": "Report" },
+    });
+    expect(options.params.get("users")).toBe("reader one");
+  });
+
+  it("treats a missing bundle store as an unused name but rejects other failures", async () => {
+    const failure = { status: 500, message: "unavailable" };
+    const get = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => ({ status: 404 })))
+      .mockReturnValueOnce(throwError(() => failure));
+    const service = new SavedBundlesService(
+      { get } as unknown as HttpClient,
+      env,
+      announcementService,
+    );
+    await expect(service.isNameTaken("Report", "reader one")).resolves.toBe(false);
+    await expect(service.isNameTaken("Report", "reader one")).rejects.toBe(failure);
+  });
+
   it("keeps the document ID separate from saved content and rejects failed updates", async () => {
     const failure = new Error("unavailable");
     const put = vi.fn(() => throwError(() => failure));
