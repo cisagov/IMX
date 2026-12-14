@@ -1,20 +1,31 @@
-<div>
+<div class="dialog">
   <div class="modal-header">
-    <h2 class="modal-title" id="modal-title">Language Contents</h2>
-    <button
-      type="button"
-      class="btn-close"
-      aria-label="Close"
-      data-dismiss="modal"
-      (click)="closeModal()"
-    >
-      <span aria-hidden="true"></span>
-    </button>
+    <h4 class="modal-title" id="contents-modal-title">Language Contents</h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()"></button>
   </div>
 
   <div class="modal-body">
-    <div class="imx-empty" *ngIf="isAddDisabled() || !isParsingSuccessful">
-      Please provide the Object Reference ID that this Language Content applies to.
+    <div class="mb-3">
+      <label class="imx-field-label" for="objectRef"
+        >Object Reference<span class="imx-required">&nbsp;*</span></label
+      >
+      <input
+        class="form-control"
+        [ngClass]="{ 'is-invalid': objectRefError }"
+        [formControl]="objectRefControl"
+        [matAutocomplete]="objectRefAuto"
+        type="text"
+        id="objectRef"
+      />
+      <mat-autocomplete #objectRefAuto="matAutocomplete" class="imx-autocomplete">
+        <mat-option *ngFor="let opt of filteredRefOptions" [value]="opt.id">
+          {{ opt.label }}
+        </mat-option>
+      </mat-autocomplete>
+      <div class="invalid-feedback" *ngIf="objectRefError">{{ objectRefError }}</div>
+      <div class="imx-help" *ngIf="!objectRefControl.value">
+        Choose the object this Language Content translates.
+      </div>
     </div>
     <div *ngIf="isAddingContents && !isAddDisabled() && isParsingSuccessful">
       <div class="row g-3 mb-3" id="content-dialog-form">
@@ -247,12 +258,12 @@
   </div>
 
   <div class="modal-footer">
-    <button type="button" class="btn btn-outline-secondary" (click)="closeModal()">
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeModal()">
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
     <button
-      class="btn btn-outline-success"
+      class="btn btn-sm btn-outline-success"
       type="button"
       (click)="addNewContent()"
       [disabled]="
