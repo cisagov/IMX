@@ -97,6 +97,9 @@ spec:
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
+            {{- if .Values.opensearch.extraVolumeMounts }}
+            {{- toYaml .Values.opensearch.extraVolumeMounts | nindent 12 }}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -104,6 +107,9 @@ spec:
         - name: snapshots
           persistentVolumeClaim:
             claimName: opensearch-snapshots-pv-claim
+        {{- if .Values.opensearch.extraVolumes }}
+        {{- toYaml .Values.opensearch.extraVolumes | nindent 8 }}
+        {{- end }}
 ---
 
 apiVersion: v1

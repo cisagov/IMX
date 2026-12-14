@@ -34,6 +34,9 @@ spec:
         - name: uploads
           emptyDir:
             sizeLimit: 512Mi
+        {{- if .Values.server.extraVolumes }}
+        {{- toYaml .Values.server.extraVolumes | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Values.server.name }}
           securityContext:
@@ -51,6 +54,9 @@ spec:
               readOnly: true
             - name: uploads
               mountPath: /app/uploads
+            {{- if .Values.server.extraVolumeMounts }}
+            {{- toYaml .Values.server.extraVolumeMounts | nindent 12 }}
+            {{- end }}
 
           env:
             - name: CONFIG_PATH

@@ -94,6 +94,9 @@ spec:
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
+            {{- if .Values.elastic.extraVolumeMounts }}
+            {{- toYaml .Values.elastic.extraVolumeMounts | nindent 12 }}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -101,6 +104,9 @@ spec:
         - name: snapshots
           persistentVolumeClaim:
             claimName: elastic-snapshots-pv-claim
+        {{- if .Values.elastic.extraVolumes }}
+        {{- toYaml .Values.elastic.extraVolumes | nindent 8 }}
+        {{- end }}
 ---
 
 apiVersion: v1

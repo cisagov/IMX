@@ -32,6 +32,9 @@ spec:
         - name: data
           emptyDir:
             sizeLimit: 512Mi
+        {{- if .Values.kibana.extraVolumes }}
+        {{- toYaml .Values.kibana.extraVolumes | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Values.kibana.name }}
           securityContext:
@@ -46,6 +49,9 @@ spec:
               mountPath: /tmp
             - name: data
               mountPath: /usr/share/kibana/data
+            {{- if .Values.kibana.extraVolumeMounts }}
+            {{- toYaml .Values.kibana.extraVolumeMounts | nindent 12 }}
+            {{- end }}
           env:
             - name:  ELASTICSEARCH_PASSWORD
               valueFrom:
