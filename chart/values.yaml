@@ -14,8 +14,8 @@ secrets:
   virusTotalKey: ""
 
 ingress:
-  create: false # If ingress should be created. Not relevant if deploying via podman play or quadlets
-  type: "ingress" # Supports route, ingress, and kube gateway
+  create: false
+  type: "ingress" # Supports route, ingress, and gateway
   host: ""
   parentRefs:
     - kind: Gateway
@@ -62,7 +62,6 @@ dashboard:
     runAsNonRoot: true
     seccompProfile:
       type: RuntimeDefault
-  # The upstream entrypoint edits plugins/config; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
@@ -102,7 +101,6 @@ elastic:
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
-  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
@@ -134,7 +132,6 @@ opensearch:
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
-  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
