@@ -69,4 +69,63 @@ describe("dashboard submission table", () => {
     expect(state.totalStatusPages).toBe(2);
     expect(component.submissionLoading).toBe(false);
   });
+
+  it.each([
+    {
+      case: "a configured server name and stored collection title",
+      source: { taxiiName: "ais", collectionTitle: "Indicators" },
+      server: "AIS",
+      rootCollection: "root/Indicators",
+    },
+    {
+      case: "an older record that holds the server name in type",
+      source: { type: "default" },
+      server: "Default",
+      rootCollection: "root/collection-id",
+    },
+    {
+      case: "a record with no server name",
+      source: {},
+      server: "https://taxii.test",
+      rootCollection: "root/collection-id",
+    },
+  ])(
+    "labels the TAXII server and collection for $case",
+    async ({ source, server, rootCollection }) => {
+      const hit = {
+        _source: {
+          "@created_timestamp": "2026-12-01T10:00:00",
+          root: "root",
+          collection: "collection-id",
+          url: "https://taxii.test/taxii/root/status/1/",
+          taxiiServer: "https://taxii.test",
+          docName: "report.json",
+          res: { id: "1", status: "complete" },
+          ...source,
+        },
+      };
+      const component = new SubmissionComponentComponent(
+        { apiRoots2: [], taxiiServer: {} } as unknown as StixService,
+        {
+          getUsername: () => "test",
+          getConfig: () => [],
+          getConfigObj: () => undefined,
+        } as unknown as EnvService,
+        {
+          getPage: vi.fn().mockResolvedValue({ data: { hits: [hit], total: { value: 1 } } }),
+        } as unknown as SubmissionsService,
+        {} as HttpClient,
+        { show: vi.fn() } as unknown as AnnouncementService,
+      );
+      await component.getSubmissions();
+      const state = component as unknown as {
+        filteredStatusTable: { currTaxiiServer: string; root_collection: string }[];
+      };
+      expect(state.filteredStatusTable).toHaveLength(1);
+      expect(state.filteredStatusTable[0]).toMatchObject({
+        currTaxiiServer: server,
+        root_collection: rootCollection,
+      });
+    },
+  );
 });

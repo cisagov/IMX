@@ -267,7 +267,8 @@ export class SubmissionComponentComponent {
       }
 
       if (this.stixService.apiRoots2.length === 0 || !isCollectionFound) {
-        obj._source.root_collection += submissionCollectionTitle(obj._source.collection);
+        obj._source.root_collection +=
+          obj._source.collectionTitle ?? submissionCollectionTitle(obj._source.collection);
       }
 
       let httpHeaders = new HttpHeaders()
@@ -329,14 +330,17 @@ export class SubmissionComponentComponent {
     this.filteredStatusTable = this.initFilteredStatusTable(this.statusTable);
   }
 
-  private getTaxiiServer(server: string): string {
-    switch (server) {
-      case `${this.envService.getConfigObj("taxiiServer", "url")}`:
+  private getTaxiiServer(submission: Record<string, any>): string {
+    // Submissions record the configured TAXII server's name; older ones hold it in `type`.
+    const name = submission["taxiiName"] || submission["type"];
+
+    switch (name) {
+      case "default":
         return "Default";
-      case `${this.envService.getConfigObj("aisTaxiiProxy", "url")}`:
+      case "ais":
         return "AIS";
       default:
-        return server;
+        return name || submission["taxiiServer"];
     }
   }
 
@@ -349,7 +353,7 @@ export class SubmissionComponentComponent {
       }
       temp["createdDate"] = this.getDate(temp["@created_timestamp"], temp);
       temp["updatedDate"] = this.getDate(temp["@update_timestamp"], temp);
-      temp["currTaxiiServer"] = this.getTaxiiServer(temp["taxiiServer"]);
+      temp["currTaxiiServer"] = this.getTaxiiServer(temp);
 
       copy.push(temp);
     }
@@ -403,7 +407,7 @@ export class SubmissionComponentComponent {
           const src = hit._source;
 
           src.root_collection = `${src.root}/`;
-          src.root_collection += submissionCollectionTitle(src.collection);
+          src.root_collection += src.collectionTitle ?? submissionCollectionTitle(src.collection);
 
           return src;
         });

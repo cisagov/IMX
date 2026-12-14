@@ -10,6 +10,7 @@ export interface Submission {
   root: string;
   url: string;
   collection: TaxiiCollection | string | null;
+  collectionTitle?: string;
   res: TaxiiStatus & { message?: string };
   "@created_timestamp"?: string;
   "@updated_timestamp"?: string;
