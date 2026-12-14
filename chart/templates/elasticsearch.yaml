@@ -60,8 +60,8 @@ spec:
             {{- toYaml .Values.elastic.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.elastic.resources | nindent 12 }}
-          image: "{{ .Values.elastic.image}}:{{ .Values.elastic.tag }}"
-          imagePullPolicy: "{{ .Values.elastic.imagePullPolicy }}"
+          image: "{{ .Values.elastic.image.repository }}:{{ .Values.elastic.image.tag }}"
+          imagePullPolicy: "{{ .Values.elastic.image.pullPolicy }}"
 
           env:
             - name: discovery.type

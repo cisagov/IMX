@@ -38,8 +38,8 @@ spec:
             {{- toYaml .Values.server.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
-          image: "{{ .Values.server.image }}:{{ .Values.server.tag }}"
-          imagePullPolicy: "{{ .Values.server.imagePullPolicy }}"
+          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag }}"
+          imagePullPolicy: "{{ .Values.server.image.pullPolicy }}"
           volumeMounts:
             - name: tmp
               mountPath: /tmp

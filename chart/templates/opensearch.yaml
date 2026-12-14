@@ -62,8 +62,8 @@ spec:
             {{- toYaml .Values.opensearch.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.opensearch.resources | nindent 12 }}
-          image: "{{ .Values.opensearch.image }}:{{ .Values.opensearch.tag }}"
-          imagePullPolicy: "{{ .Values.opensearch.imagePullPolicy }}"
+          image: "{{ .Values.opensearch.image.repository }}:{{ .Values.opensearch.image.tag }}"
+          imagePullPolicy: "{{ .Values.opensearch.image.pullPolicy }}"
 
           env:
             - name: discovery.type

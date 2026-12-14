@@ -30,8 +30,8 @@ spec:
             {{- toYaml .Values.dashboard.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.dashboard.resources | nindent 12 }}
-          image: "{{ .Values.dashboard.image}}:{{ .Values.dashboard.tag }}"
-          imagePullPolicy: "{{ .Values.dashboard.imagePullPolicy }}"
+          image: "{{ .Values.dashboard.image.repository }}:{{ .Values.dashboard.image.tag }}"
+          imagePullPolicy: "{{ .Values.dashboard.image.pullPolicy }}"
 
           env:
             - name: OPENSEARCH_HOSTS
