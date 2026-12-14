@@ -53,6 +53,10 @@ spec:
     spec:
       securityContext:
         {{- toYaml .Values.elastic.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets -}}
+      imagePullSecrets:
+        - name: regcred
+      {{- end}}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.elastic.name }}

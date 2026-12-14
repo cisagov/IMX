@@ -22,8 +22,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.dashboard.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets -}}
       imagePullSecrets:
         - name: regcred
+      {{- end}}
       containers:
         - name: {{ .Values.dashboard.name }}
           securityContext:

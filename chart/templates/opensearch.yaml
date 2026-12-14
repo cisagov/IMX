@@ -53,8 +53,10 @@ spec:
     spec:
       securityContext:
         {{- toYaml .Values.opensearch.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets -}}
       imagePullSecrets:
         - name: regcred
+      {{- end}}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.opensearch.name }}
