@@ -4,6 +4,19 @@
       <div class="d-flex justify-content-between align-items-center">
         <div>Submissions</div>
         <div class="d-flex align-items-center gap-2">
+          @if (selectionOptions.length > 0) {
+            <select
+              class="form-control dashboard-select"
+              aria-label="Show submissions for"
+              [disabled]="submissionLoading"
+              (change)="onUserChange()"
+              [(ngModel)]="currentSelection"
+            >
+              @for (option of selectionOptions; track option; let i = $index) {
+                <option [value]="option">{{ option }}</option>
+              }
+            </select>
+          }
           <div class="search-wrapper">
             <fa-icon [icon]="faSearch" class="search-icon"></fa-icon>
             <input
@@ -45,12 +58,19 @@
     @if (statusTable.length > 0) {
       <table class="table justify-self-center table-striped table-hover">
         <thead>
-          <th scope="col" class="pt-3 pb-3">Doc Name</th>
-          <th scope="col" class="pt-3 pb-3">Status</th>
-          <th scope="col" class="pt-3 pb-3">Submission Date</th>
-          <th scope="col" class="pt-3 pb-3">TAXII Server</th>
-          <th scope="col" class="pt-3 pb-3">Root/Collection</th>
-          <th scope="col" class="pt-3 pb-3">Last Update</th>
+          @for (column of columns; track column.key) {
+            <th scope="col" class="pt-3 pb-3" [class.text-nowrap]="column.nowrap">
+              <span class="cursor-pointer" (click)="sort(column.key)">
+                {{ column.label }}
+                @if (sortKey === column.key + "-des") {
+                  <fa-icon [icon]="faAngleDown"></fa-icon>
+                }
+                @if (sortKey === column.key + "-asc") {
+                  <fa-icon [icon]="faAngleUp"></fa-icon>
+                }
+              </span>
+            </th>
+          }
           <th scope="col" class="pt-3 pb-3">Actions</th>
         </thead>
         <tbody>
@@ -64,7 +84,7 @@
               <td class="pt-3 pb-3 docname">
                 {{ obj.docName }}
               </td>
-              <td class="pt-3 pb-3">
+              <td class="pt-3 pb-3 text-nowrap">
                 @if (obj.res.status == "complete") {
                   <fa-icon [icon]="faCheck" class="color-green"></fa-icon>
                   Completed
@@ -78,16 +98,16 @@
                   Pending
                 }
               </td>
-              <td class="pt-3 pb-3">
+              <td class="pt-3 pb-3 text-nowrap">
                 {{ obj.createdDate }}
               </td>
-              <td class="pt-3 pb-3">
+              <td class="pt-3 pb-3 text-nowrap">
                 {{ obj.currTaxiiServer }}
               </td>
               <td class="pt-3 pb-3">
                 {{ obj.root_collection }}
               </td>
-              <td class="pt-3 pb-3">
+              <td class="pt-3 pb-3 text-nowrap">
                 {{ obj.updatedDate }}
               </td>
               <td class="pt-3 pb-3">
