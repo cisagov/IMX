@@ -676,7 +676,11 @@ export class BundleComponent implements OnInit {
   }
 
   openReport() {
-    const modalRef = this.modalService.open(ReportModalComponent);
+    const modalRef = this.modalService.open(ReportModalComponent, {
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "report-modal-title",
+    });
     modalRef.result.then((_data) => {
       this.reportName = this.stixService.reportName;
     });
