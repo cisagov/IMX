@@ -593,7 +593,12 @@ export class BundleComponent implements OnInit {
     let modalRef;
 
     if (initialTab == "json") {
-      modalRef = this.modalService.open(JsonModalComponent, { size: "xl" });
+      modalRef = this.modalService.open(JsonModalComponent, {
+        size: "xl",
+        windowClass: "imx-modal",
+        centered: true,
+        ariaLabelledBy: "json-modal-title",
+      });
     } else {
       modalRef = this.modalService.open(JsonModalComponent, {
         windowClass: "json-modal",

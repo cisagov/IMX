@@ -1,14 +1,7 @@
-<div>
-  <div
-    class="modal-header d-flex justify-content-start align-items-center"
-    style="align-items: start"
-  >
-    <span id="object-type" class="card-title">
-      {{ objectType }}
-    </span>
-    <button type="button" class="btn-close" (click)="close()">
-      <span aria-hidden="true"></span>
-    </button>
+<div class="dialog">
+  <div class="modal-header">
+    <h4 class="modal-title" id="json-modal-title">{{ objectType }}</h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
   </div>
   @if (showVtTab || showMispTab) {
     <ul class="nav nav-underline ms-3 mt-2">
@@ -54,40 +47,49 @@
       }
       @if (!isLoading) {
         <ngx-monaco-editor
-          style="width: 100%; display: block; height: 500px !important"
+          class="imx-code-editor imx-code-editor--short"
           readonly
           [options]="editorOptions"
           [(ngModel)]="json"
         ></ngx-monaco-editor>
       }
     </div>
-    <div class="modal-footer d-flex justify-content-between">
-      <button id="remove-obj-btn" (click)="remove()" class="btn btn-outline-danger">Remove</button>
-      <div>
-        @if (
-          component.type == "extension-definition" &&
-          (component["extension_types"]?.includes("new-sdo") ||
-            component["extension_types"]?.includes("new-sco") ||
-            component["extension_types"]?.includes("new-sro"))
-        ) {
-          <button
-            id="create-cust-btn"
-            type="button"
-            class="btn btn-outline-success me-2"
-            (click)="custom()"
-          >
-            Configure New Object
-          </button>
-        }
+    <div class="modal-footer">
+      <button
+        id="remove-obj-btn"
+        type="button"
+        class="btn btn-sm btn-outline-danger me-auto"
+        (click)="remove()"
+      >
+        <fa-icon [icon]="faTrash" class="pe-1"></fa-icon>
+        Remove
+      </button>
+      @if (
+        component.type == "extension-definition" &&
+        (component["extension_types"]?.includes("new-sdo") ||
+          component["extension_types"]?.includes("new-sco") ||
+          component["extension_types"]?.includes("new-sro"))
+      ) {
         <button
-          [disabled]="disableEditObject(component)"
-          id="edit-obj-btn"
-          (click)="edit()"
-          class="btn btn-outline"
+          id="create-cust-btn"
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          (click)="custom()"
         >
-          Edit
+          <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
+          Configure New Object
         </button>
-      </div>
+      }
+      <button
+        [disabled]="disableEditObject(component)"
+        id="edit-obj-btn"
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="edit()"
+      >
+        <fa-icon [icon]="faEdit" class="pe-1"></fa-icon>
+        Edit
+      </button>
     </div>
   }
   @if (activeTab === "vt") {

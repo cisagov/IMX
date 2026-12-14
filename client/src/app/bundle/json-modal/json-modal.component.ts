@@ -8,6 +8,7 @@ import { MispService } from "@app/misp-service/misp.service";
 import { Bundle } from "@app/models/bundle";
 import { EnvService } from "@app/env-service/env.service";
 import { editor } from "monaco-editor";
+import { faEdit, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 
 @Component({
   selector: "app-json-modal",
@@ -31,6 +32,10 @@ export class JsonModalComponent implements OnInit {
   @Input() vtCachedData: any = null;
   @Input() mispResults: MispSearchResult[] | null = null;
   @Input() mispEligible = false;
+
+  faEdit = faEdit;
+  faPlus = faPlus;
+  faTrash = faTrash;
 
   activeTab: "json" | "vt" | "misp" = "json";
 
