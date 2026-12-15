@@ -140,7 +140,6 @@ export class StixService implements OnInit {
   taxiiServerAuthType: string = "cert";
   taxiiServerType: string = "";
   useCert = false;
-  publishToA1 = false;
   prod = this.envService.getConfig("production");
 
   private pullHeaders: any;

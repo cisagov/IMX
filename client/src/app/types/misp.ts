@@ -114,3 +114,8 @@ export interface MispSubmissionPage {
   data: MispSubmission[];
   hasMore: boolean;
 }
+export interface MispServer {
+  url: string;
+  api?: string;
+  configured?: boolean;
+}

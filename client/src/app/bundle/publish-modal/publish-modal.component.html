@@ -1,0 +1,685 @@
+<div class="dialog">
+  <div class="modal-header">
+    <h2 class="modal-title" id="publish-modal-title">
+      @if (!publishMisp) {
+        @if (modalCurrentStep !== 4) {
+          <span>Publish Bundle</span>
+        }
+        @if (modalCurrentStep === 4) {
+          <span>Bundle Submitted!</span>
+        }
+      } @else if (publishMisp && !mispObj) {
+        <span>Export to MISP</span>
+      } @else if (publishMisp && mispObj) {
+        <span>Successfully Exported To MISP</span>
+      }
+    </h2>
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="activeModal.dismiss('Cross click')"
+    ></button>
+  </div>
+  <div class="modal-body">
+    @if (modalCurrentStep === 0) {
+      <div id="modal-step-0" class="mb-3">
+        <h3 class="imx-section-title">STIX Required Window</h3>
+        <p class="imx-help mt-1 mb-3">
+          Prior to submission, your TAXII Server selection requires the following fields:
+        </p>
+        @for (field of required; track field) {
+          @if (field.showInPopup) {
+            <div class="mb-3">
+              <div class="imx-field-label">{{ field.label }}</div>
+              @switch (field.label) {
+                @case ("ACS Markings") {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success"
+                    (click)="acsRequested.emit()"
+                  >
+                    <fa-icon [icon]="faPlusSquare" class="pe-1"></fa-icon>
+                    Apply ACS Marking
+                  </button>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+    @if (modalCurrentStep > 0 && modalCurrentStep < 5) {
+      <div class="mb-3">
+        <label class="imx-field-label" for="report-name">
+          Report Name<span class="imx-required">&nbsp;*</span>
+        </label>
+        <input
+          id="report-name"
+          class="form-control"
+          placeholder="Enter a name for your bundle."
+          [(ngModel)]="this.reportName"
+        />
+      </div>
+    }
+    @if (modalCurrentStep === 1) {
+      <div id="modal-step-1"></div>
+    }
+    @if (modalCurrentStep === 2) {
+      <div id="modal-step-2" class="imx-section">
+        <h3 class="imx-section-title">TAXII Repository Information</h3>
+        <p class="imx-help mt-1 mb-3">
+          Select the API Root and Collection you would like to publish to.
+        </p>
+        @if (!taxiiService.loading) {
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-api-root">API Roots</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-api-root"
+                  ngbDropdownToggle
+                  [disabled]="taxiiService.writableRoots.length === 0"
+                >
+                  @if (taxiiService.selectedApiRoot !== "") {
+                    <span>
+                      {{ taxiiService.selectedApiRoot }}
+                    </span>
+                  }
+                </button>
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
+                  @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
+                    <button
+                      class="dropdown-item"
+                      (click)="this.taxiiService.selectRoot(apiRoot)"
+                      title="{{ apiRoot?.description }}"
+                    >
+                      {{ apiRoot.title }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-collection-id">Collections</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-collection-id"
+                  ngbDropdownToggle
+                  [disabled]="taxiiService.selectedApiRoot === ''"
+                >
+                  @if (taxiiService.selectedCollectionTitle) {
+                    <span>
+                      {{ taxiiService.selectedCollectionTitle }}
+                    </span>
+                  }
+                </button>
+                @if (
+                  this.taxiiService.selectedApiRoot &&
+                  this.taxiiService.writableCollections.length !== 0
+                ) {
+                  <div
+                    ngbDropdownMenu
+                    class="dropdown-menu imx-dropdown-scroll"
+                    aria-labelledby="sortMenu"
+                  >
+                    @for (collection of taxiiService.writableCollections; track collection) {
+                      <button
+                        class="dropdown-item"
+                        (click)="taxiiService.selectCollection(collection)"
+                        title="{{ collection?.description }}"
+                      >
+                        {{ collection.title }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @if (!taxiiService.loading && taxiiService.selectedTaxiiServer === "ais2") {
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-api-root">API Roots</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-api-root"
+                  ngbDropdownToggle
+                >
+                  AIS Ingest
+                </button>
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
+                  <button class="dropdown-item" title="zzz">AIS Ingest</button>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-collection-id">Collections</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-collection-id"
+                  ngbDropdownToggle
+                >
+                  AIS Ingest Collection
+                </button>
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
+                  <button class="dropdown-item" title="Automatically sorts STIX into collections">
+                    AIS Ingest Collection
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+        @if (!taxiiService.loading && taxiiService.selectedTaxiiServer === "custom") {
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-api-root">API Roots</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-api-root"
+                  ngbDropdownToggle
+                  [disabled]="taxiiService.loading || taxiiService.writableRoots.length === 0"
+                >
+                  @if (taxiiService.selectedApiRoot) {
+                    <span>
+                      {{ taxiiService.selectedApiRoot }}
+                    </span>
+                  }
+                </button>
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
+                  @for (apiRoot of this.taxiiService.writableRoots; track apiRoot) {
+                    <button
+                      class="dropdown-item"
+                      (click)="this.taxiiService.selectRoot(apiRoot)"
+                      title="{{ apiRoot?.description }}"
+                    >
+                      {{ apiRoot["title"] }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="imx-field-label" id="taxii-collection-id">Collections</label>
+              <div
+                ngbDropdown
+                class="imx-dropdown w-100"
+                placement="bottom-start bottom-end"
+                dropdownClass="imx-modal-dropdown"
+              >
+                <button
+                  class="form-select text-start"
+                  id="sortMenu"
+                  aria-labelledby="taxii-collection-id"
+                  ngbDropdownToggle
+                  [disabled]="taxiiService.selectedApiRoot === ''"
+                >
+                  @if (taxiiService.selectedCollectionTitle) {
+                    <span>
+                      {{ taxiiService.selectedCollectionTitle }}
+                    </span>
+                  }
+                </button>
+                <div
+                  ngbDropdownMenu
+                  class="dropdown-menu imx-dropdown-scroll"
+                  aria-labelledby="sortMenu"
+                >
+                  @for (collection of taxiiService.writableCollections; track collection) {
+                    <button
+                      class="dropdown-item"
+                      (click)="this.taxiiService.selectCollection(collection)"
+                      data-bs-toggle="tooltip"
+                      data-placement="top"
+                      title="{{ collection?.description }}"
+                    >
+                      {{ collection?.title }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+        @if (taxiiService.loading) {
+          <div>
+            <div class="spinner mx-auto"></div>
+            <div class="imx-help text-center">Loading API Roots and Collections...</div>
+          </div>
+        }
+      </div>
+    }
+    @if (modalCurrentStep === 3) {
+      <div id="modal-step-3">
+        <div class="imx-field-label">All Ready?</div>
+        <p class="imx-help mt-0 mb-3">
+          Everything's ready to go. Click "Publish" to post your STIX document to the aforementioned
+          TAXII server. Having second thoughts, click "Continue Editing" to return to the Publish
+          STIX page.
+        </p>
+        <div class="imx-item-detail">
+          <span class="imx-item-detail-label">TAXII Server URL</span>
+          <span class="imx-item-detail-value imx-mono">
+            {{ taxiiService.selectedTaxiiServerUrl }}
+          </span>
+        </div>
+      </div>
+    }
+    @if (modalCurrentStep === 4) {
+      <div id="modal-step-4">
+        <ol class="mb-0">
+          <li class="mt-2">
+            <b>Download</b> your STIX bundle to reference your object IDs for the future by clicking
+            the “download” button below.
+          </li>
+          <li class="mt-2">
+            Once the user closes this pop-up window, the
+            <b>notification in the top right indicates the status of the submission</b>:
+            <ul>
+              <li><span class="text-success">Green</span> is a successful submission</li>
+              <li>
+                <span class="text-warning">Yellow</span> and <span class="text-danger">red</span>
+                indicate errors in submission. Expand the message, download the output and bundle,
+                and email to your administrator
+              </li>
+            </ul>
+          </li>
+          <li class="mt-2">
+            To edit or publish new bundles, ensure the bundle editor is clear by
+            <b>clicking “reset”.</b>
+          </li>
+          <li class="mt-2">
+            If you would like to save or download your bundle, please select one of the buttons in
+            the lower right of the modal.
+          </li>
+        </ol>
+      </div>
+    }
+    @if (modalCurrentStep === 5 || modalCurrentStep == 6) {
+      <div id="modal-step-5">
+        <div class="row g-3">
+          @if (this.modalCurrentStep == 5) {
+            <div class="col-3">
+              <!-- Title -->
+              <div class="mb-3">
+                <label class="imx-field-label" for="misp-title">Report Title</label>
+                <input
+                  id="misp-title"
+                  type="text"
+                  [(ngModel)]="this.mispTitle"
+                  placeholder="Title"
+                  class="form-control"
+                />
+              </div>
+              <!-- Producer -->
+              <div class="mb-3">
+                <label class="imx-field-label" for="misp-producer">Producer</label>
+                <input
+                  id="misp-producer"
+                  type="text"
+                  disabled
+                  [(ngModel)]="this.mispProducer"
+                  placeholder="Producer"
+                  class="form-control"
+                />
+              </div>
+            </div>
+          }
+          <div class="col-9">
+            <ngx-monaco-editor
+              class="imx-code-editor"
+              readonly
+              [options]="editorOptions"
+              [(ngModel)]="mispJson"
+            ></ngx-monaco-editor>
+          </div>
+          @if (this.modalCurrentStep == 6) {
+            <div class="col-3">
+              <!-- MISP Server -->
+              <div class="mb-3">
+                <label class="imx-field-label" for="misp-server">MISP Server</label>
+                <button
+                  id="misp-server"
+                  class="form-select text-start"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  [disabled]="!enableMispExport()"
+                >
+                  Choose MISP Server
+                </button>
+                @if (mispServers && mispServers.length > 0) {
+                  <div class="dropdown-menu" aria-labelledby="misp-server">
+                    @for (misp of mispServers; track misp) {
+                      <div (click)="selectMisp(misp)" class="dropdown-item">
+                        {{ misp.url }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+              <!-- MISP URL -->
+              <div class="mb-3">
+                <label class="imx-field-label" for="misp-url">MISP URL</label>
+                <input
+                  id="misp-url"
+                  type="text"
+                  [(ngModel)]="this.mispUrl"
+                  placeholder="URL"
+                  class="form-control"
+                  [disabled]="!enableMispExport()"
+                />
+              </div>
+              <!-- MISP API KEY -->
+              <div class="mb-3">
+                <label class="imx-field-label" for="misp-api-key">MISP API Key</label>
+                <input
+                  id="misp-api-key"
+                  type="text"
+                  [(ngModel)]="this.mispApi"
+                  placeholder="API Key"
+                  class="form-control"
+                  [disabled]="!enableMispExport()"
+                />
+              </div>
+              <!-- SAVE MISP -->
+              <div class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [(ngModel)]="saveMisp"
+                  id="flexCheckDefault"
+                />
+                <label class="form-check-label imx-help mt-0" for="flexCheckDefault">
+                  Save MISP Server
+                </label>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @if (modalCurrentStep === 7) {
+      <div id="modal-step-6">
+        <div class="imx-card mb-0">
+          <div
+            (click)="toggleMisp()"
+            class="imx-card-header d-flex justify-content-between align-items-center cursor-pointer"
+          >
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <span class="imx-card-title">{{ mispTitle }}</span>
+              @for (tag of mispObj?.Event.Tag; track tag.id) {
+                <span class="badge bg-secondary">
+                  {{ tag.name }}
+                </span>
+              }
+            </div>
+            <div class="d-flex align-items-center">
+              <div class="d-flex align-items-center me-3 misp-metadata">
+                <div class="metadata-column">
+                  <div class="metadata-label">Date</div>
+                  <div class="metadata-value">
+                    {{ mispObj?.Event.date }}
+                  </div>
+                </div>
+                <div class="metadata-column ms-5">
+                  <div class="metadata-label">Attributes</div>
+                  <div class="metadata-value">
+                    {{ mispObj?.Event.attribute_count }}
+                  </div>
+                </div>
+                <div (click)="openMispLink($event)" class="metadata-column ms-5">
+                  <fa-icon [icon]="faExternalLink"></fa-icon>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="btn"
+                [ngClass]="{ rotate: expandMisp, 'rotate-back': !expandMisp }"
+              >
+                <fa-icon class="sidebar-icon" [icon]="faAngleDoubleUp"></fa-icon>
+              </button>
+            </div>
+          </div>
+          @if (expandMisp) {
+            <div class="imx-card-body">
+              <ngx-monaco-editor
+                class="imx-code-editor imx-code-editor--short"
+                readonly
+                [options]="editorOptions"
+                [(ngModel)]="mispJson"
+              ></ngx-monaco-editor>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="modal-footer">
+    @if (
+      (modalCurrentStep == 1 && required.length > 0) ||
+      (modalCurrentStep > 2 && modalCurrentStep !== 4)
+    ) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="decreaseCurrentStep()"
+        [disabled]="isPublishing"
+      >
+        <fa-icon [icon]="faArrowLeft" class="pe-1"></fa-icon>
+        Previous
+      </button>
+    }
+    @if (modalCurrentStep !== 4 && modalCurrentStep !== 7) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="activeModal.close(false)"
+        [disabled]="isPublishing"
+      >
+        <fa-icon [icon]="faEdit" class="pe-1"></fa-icon>
+        Continue Editing
+      </button>
+    }
+    @if (modalCurrentStep === 7) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="activeModal.close(false)"
+        [disabled]="isPublishing"
+      >
+        <fa-icon [icon]="faEdit" class="pe-1"></fa-icon>
+        Close
+      </button>
+    }
+    @if (modalCurrentStep == 2) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="switchToMisp()"
+        [disabled]="isPublishing"
+      >
+        <fa-icon [icon]="faUpload" class="pe-1"></fa-icon>
+        Export to MISP
+      </button>
+    }
+
+    @if (modalCurrentStep < modalStepCount) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        (click)="increaseCurrentStep()"
+        [disabled]="isNextDisabled()"
+      >
+        <fa-icon [icon]="faArrowRight" class="pe-1"></fa-icon>
+        Next
+      </button>
+    }
+    @if (modalCurrentStep === 4) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="activeModal.close(false)"
+      >
+        <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
+        Cancel
+      </button>
+    }
+    @if (modalCurrentStep === 4) {
+      <button type="button" class="btn btn-sm btn-outline-success" (click)="saveRequested.emit()">
+        <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
+        Submitted Bundle
+      </button>
+    }
+    @if (modalCurrentStep === 4) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="downloadRequested.emit()"
+      >
+        <fa-icon [icon]="faDownload" class="pe-1"></fa-icon>
+        Submitted Bundle
+      </button>
+    }
+    @if (modalCurrentStep === modalStepCount) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="publishBundle()"
+        [disabled]="isPublishing"
+      >
+        <fa-icon [icon]="faUpload" class="pe-1"></fa-icon>
+        @if (!isPublishing) {
+          <span>Publish</span>
+        }
+        @if (isPublishing) {
+          <span>
+            <div class="spinner-grow text-light query-loading-icon"></div>
+          </span>
+        }
+      </button>
+    }
+    @if (modalCurrentStep === 5) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="convertStixToMisp()"
+        [disabled]="!mispTitle || !mispProducer || loadingMisp"
+      >
+        <fa-icon [icon]="faRetweet" class="pe-1"></fa-icon>
+        @if (loadingMisp) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Convert
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="downloadMisp()"
+        [disabled]="!enableMispExport() || loadingMisp"
+      >
+        <fa-icon [icon]="faDownload" class="pe-1"></fa-icon>
+        @if (loadingMisp) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Download
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="submitMisp()"
+        [disabled]="!enableMispExport() || loadingMisp"
+      >
+        <fa-icon [icon]="faArrowRight" class="pe-1"></fa-icon>
+        @if (loadingMisp) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Next
+        }
+      </button>
+    } @else if (modalCurrentStep == 6) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="downloadMisp()"
+        [disabled]="!enableMispExport() || loadingMisp"
+      >
+        <fa-icon [icon]="faDownload" class="pe-1"></fa-icon>
+        @if (loadingMisp) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Download
+        }
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-success"
+        (click)="exportMisp()"
+        [disabled]="!enableMispExport() || loadingMisp || !mispUrl || !mispApi"
+      >
+        <fa-icon [icon]="faUpload" class="pe-1"></fa-icon>
+        @if (loadingMisp) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Export
+        }
+      </button>
+    }
+  </div>
+</div>
