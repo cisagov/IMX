@@ -31,8 +31,8 @@ spec:
             {{- toYaml .Values.kibana.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.kibana.resources | nindent 12 }}
-          image: "{{ .Values.kibana.image}}:{{ .Values.kibana.tag }}"
-          imagePullPolicy: "{{ .Values.kibana.imagePullPolicy }}"
+          image: "{{ .Values.kibana.image.repository }}:{{ .Values.kibana.image.tag }}"
+          imagePullPolicy: "{{ .Values.kibana.image.pullPolicy }}"
 
           env:
             - name:  ELASTICSEARCH_PASSWORD

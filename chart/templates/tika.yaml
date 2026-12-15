@@ -30,8 +30,8 @@ spec:
             {{- toYaml .Values.tika.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.tika.resources | nindent 12 }}
-          image: "{{ .Values.tika.image}}:{{ .Values.tika.tag }}"
-          imagePullPolicy: "{{ .Values.tika.imagePullPolicy }}"
+          image: "{{ .Values.tika.image.repository }}:{{ .Values.tika.image.tag }}"
+          imagePullPolicy: "{{ .Values.tika.image.pullPolicy }}"
 
           ports:
             - containerPort: {{ .Values.tika.port }}

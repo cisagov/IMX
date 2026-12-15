@@ -29,8 +29,8 @@ spec:
             {{- toYaml .Values.py.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.py.resources | nindent 12 }}
-          image: "{{ .Values.py.image}}:{{ .Values.py.tag }}"
-          imagePullPolicy: "{{ .Values.py.imagePullPolicy }}"
+          image: "{{ .Values.py.image.repository }}:{{ .Values.py.image.tag }}"
+          imagePullPolicy: "{{ .Values.py.image.pullPolicy }}"
 
           ports:
             - containerPort: {{ .Values.py.port }}
