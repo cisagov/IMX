@@ -2826,7 +2826,12 @@ export class BundleComponent implements OnInit {
   openRemoveMultiObjects() {
     if (this.selectedObjects.length < 1) return;
 
-    let modalRef = this.modalService.open(RemoveObjectComponent, { size: "xl" });
+    let modalRef = this.modalService.open(RemoveObjectComponent, {
+      size: "xl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "remove-object-modal-title",
+    });
     modalRef.componentInstance.removingObjects = this.selectedObjects;
 
     modalRef.result.then((data) => {
@@ -2840,16 +2845,24 @@ export class BundleComponent implements OnInit {
     if (this.selectedObjects.length < 1) return;
 
     console.info(this.selectedObjects);
+    this.opened = true;
     const failedObjects: string[] = [];
+    const referencing = new Map<string, any>();
     for (const selectedObj of this.selectedObjects) {
-      if (!(await this.removeObject(selectedObj))) failedObjects.push(selectedObj);
+      if (!(await this.removeObject(selectedObj, false))) failedObjects.push(selectedObj);
+      for (const obj of this.stixService.promptDelete) referencing.set(obj.id, obj);
+      this.stixService.promptDelete = [];
     }
     this.selectedObjects = failedObjects;
+    this.stixService.promptDelete = this.stixService.bundle.objects.filter((obj) =>
+      referencing.has(obj.id),
+    );
+    this.opened = false;
   }
 
-  async removeObject(id: string): Promise<boolean> {
+  async removeObject(id: string, promptRefs = true): Promise<boolean> {
     this.stixService.removedCustomObj = [];
-    this.opened = false;
+    if (promptRefs) this.opened = false;
 
     try {
       await this.stixService.removeComponent(id);
