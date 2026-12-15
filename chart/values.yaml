@@ -27,6 +27,8 @@ client:
   app: imx-client
   createEnvJson: true
   envJson: ""
+  extraVolumes: []
+  extraVolumeMounts: []
   host: ""
   image:
     repository: ghcr.io/cisagov/imx/client
@@ -56,12 +58,16 @@ dashboard:
   host: ""
   tlsSecretName: dashboard-tls
   disableSecurity: "true"
+  extraVolumes: []
+  extraVolumeMounts: []
 
 elastic:
   enabled: false
   app: elasticsearch
   dataStorageSize: 50Gi
   discoveryType: single-node
+  extraVolumes: []
+  extraVolumeMounts: []
   image:
     repository: docker.io/library/elasticsearch
     pullPolicy: Always
@@ -86,6 +92,8 @@ opensearch:
   bootstrapMemoryLock: "true"
   dataStorageSize: 50Gi
   discoveryType: single-node
+  extraVolumes: []
+  extraVolumeMounts: []
   image:
     repository: docker.io/opensearchproject/opensearch
     pullPolicy: Always
@@ -108,6 +116,8 @@ kibana:
   enabled: false
   app: kibana
   elasticsearchUsername: ""
+  extraVolumes: []
+  extraVolumeMounts: []
   host: ""
   image:
     repository: docker.io/library/kibana
@@ -124,6 +134,8 @@ kibana:
 
 py:
   app: imx-py
+  extraVolumes: []
+  extraVolumeMounts: []
   image:
     repository: ghcr.io/cisagov/imx/py
     pullPolicy: Always
@@ -144,6 +156,8 @@ server:
   cmaRequired: []
   database: opensearch
   env: "local"
+  extraVolumes: []
+  extraVolumeMounts: []
   image:
     repository: ghcr.io/cisagov/imx/server
     pullPolicy: Always
@@ -181,6 +195,8 @@ server:
 tika:
   enabled: true
   app: apache-tika
+  extraVolumes: []
+  extraVolumeMounts: []
   image:
     repository: docker.io/apache/tika
     pullPolicy: Always

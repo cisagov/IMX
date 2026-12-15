@@ -25,6 +25,10 @@ spec:
       imagePullSecrets:
         {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
       {{- end}}
+      {{- if .Values.kibana.extraVolumes }}
+      volumes:
+        {{- toYaml .Values.kibana.extraVolumes | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.kibana.name }}
           securityContext:
@@ -33,6 +37,10 @@ spec:
             {{- toYaml .Values.kibana.resources | nindent 12 }}
           image: "{{ .Values.kibana.image.repository }}:{{ .Values.kibana.image.tag }}"
           imagePullPolicy: "{{ .Values.kibana.image.pullPolicy }}"
+          {{- if .Values.kibana.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml .Values.kibana.extraVolumeMounts | nindent 12 }}
+          {{- end}}
 
           env:
             - name:  ELASTICSEARCH_PASSWORD

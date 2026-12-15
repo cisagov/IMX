@@ -27,6 +27,9 @@ spec:
         - name: env-json
           configMap:
             name: env-json
+        {{- if .Values.client.extraVolumes }}
+        {{- toYaml .Values.client.extraVolumes | nindent 8 }}
+        {{- end}}
       containers:
         - name: {{ .Values.client.name }}
           securityContext:
@@ -39,6 +42,9 @@ spec:
             - name: env-json
               mountPath: /usr/share/nginx/html/assets/env.json
               subPath: env.json
+            {{- if .Values.client.extraVolumeMounts }}
+            {{- toYaml .Values.client.extraVolumeMounts | nindent 12 }}
+            {{- end}}
           ports:
             - containerPort: {{ .Values.client.port }}
 ---

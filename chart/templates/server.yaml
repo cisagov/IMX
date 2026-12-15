@@ -27,6 +27,9 @@ spec:
         - name: uploads
           emptyDir:
             sizeLimit: 512Mi
+        {{- if .Values.server.extraVolumes }}
+        {{- toYaml .Values.server.extraVolumes | nindent 8 }}
+        {{- end}}
       initContainers:
         - name: wait-for-database
           securityContext:
@@ -73,6 +76,9 @@ spec:
           volumeMounts:
             - name: uploads
               mountPath: /imx-server/uploads
+            {{- if .Values.server.extraVolumeMounts }}
+            {{- toYaml .Values.server.extraVolumeMounts | nindent 12 }}
+            {{- end}}
 
           env:
             - name: NODE_ENV

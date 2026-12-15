@@ -23,6 +23,10 @@ spec:
       imagePullSecrets:
         {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
       {{- end}}
+      {{- if .Values.py.extraVolumes }}
+      volumes:
+        {{- toYaml .Values.py.extraVolumes | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.py.name }}
           securityContext:
@@ -31,6 +35,10 @@ spec:
             {{- toYaml .Values.py.resources | nindent 12 }}
           image: "{{ .Values.py.image.repository }}:{{ .Values.py.image.tag }}"
           imagePullPolicy: "{{ .Values.py.image.pullPolicy }}"
+          {{- if .Values.py.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml .Values.py.extraVolumeMounts | nindent 12 }}
+          {{- end}}
 
           ports:
             - containerPort: {{ .Values.py.port }}

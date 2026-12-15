@@ -25,6 +25,10 @@ spec:
       imagePullSecrets:
         {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
       {{- end}}
+      {{- if .Values.dashboard.extraVolumes }}
+      volumes:
+        {{- toYaml .Values.dashboard.extraVolumes | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.dashboard.name }}
           securityContext:
@@ -33,6 +37,10 @@ spec:
             {{- toYaml .Values.dashboard.resources | nindent 12 }}
           image: "{{ .Values.dashboard.image.repository }}:{{ .Values.dashboard.image.tag }}"
           imagePullPolicy: "{{ .Values.dashboard.image.pullPolicy }}"
+          {{- if .Values.dashboard.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml .Values.dashboard.extraVolumeMounts | nindent 12 }}
+          {{- end}}
 
           env:
             - name: OPENSEARCH_HOSTS

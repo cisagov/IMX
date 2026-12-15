@@ -24,6 +24,10 @@ spec:
       imagePullSecrets:
         {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
       {{- end}}
+      {{- if .Values.tika.extraVolumes }}
+      volumes:
+        {{- toYaml .Values.tika.extraVolumes | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.tika.name }}
           securityContext:
@@ -32,6 +36,10 @@ spec:
             {{- toYaml .Values.tika.resources | nindent 12 }}
           image: "{{ .Values.tika.image.repository }}:{{ .Values.tika.image.tag }}"
           imagePullPolicy: "{{ .Values.tika.image.pullPolicy }}"
+          {{- if .Values.tika.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml .Values.tika.extraVolumeMounts | nindent 12 }}
+          {{- end}}
 
           ports:
             - containerPort: {{ .Values.tika.port }}
