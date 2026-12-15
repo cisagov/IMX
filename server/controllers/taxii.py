@@ -1,7 +1,7 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 
-from fastapi import BackgroundTasks, HTTPException, Request
+from fastapi import BackgroundTasks, Request
 
 from api.admin import permissions
 from api.taxii import (
@@ -22,23 +22,13 @@ from controllers.user import format_user_profile
 from startup.auth import get_current_user
 
 
-async def _fetch_if_allowed(
-    fetch: Callable[..., Awaitable[dict]], conf: dict, req: Request, root_url: str
-) -> dict | None:
-    """One API root's data, or None when the request for that root fails."""
-    try:
-        return await fetch(conf=conf, req=req, root_url=root_url)
-    except HTTPException:
-        return None
-
-
 async def _fetch_root_data(
     root_urls: list[str], conf: dict, req: Request, fetch: Callable[..., Awaitable[dict]]
 ) -> list[dict | None]:
     """Preserve root order for both sequential and concurrent TAXII queries."""
     if conf.get("bulk_query") == "false":
-        return [await _fetch_if_allowed(fetch, conf, req, url) for url in root_urls]
-    return await asyncio.gather(*(_fetch_if_allowed(fetch, conf, req, url) for url in root_urls))
+        return [await fetch(conf=conf, req=req, root_url=url, raise_status=False) for url in root_urls]
+    return await asyncio.gather(*(fetch(conf=conf, req=req, root_url=url, raise_status=False) for url in root_urls))
 
 
 async def _get_imx_permissions(conf: dict, req: Request) -> dict[str, dict[str, dict]] | None:

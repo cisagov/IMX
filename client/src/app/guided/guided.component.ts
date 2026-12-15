@@ -1361,10 +1361,8 @@ export class GuidedComponent implements OnInit {
           }
           case "sandbox":
             this.taxiiService.connect("default").then(() => {
-              if (this.selectConfiguredSandboxDestination()) {
-                this.menuSelection = "publish-review";
-                return;
-              }
+              this.selectConfiguredSandboxDestination();
+              this.menuSelection = "publish-review";
             });
             break;
           case "cisa":

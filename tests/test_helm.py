@@ -60,7 +60,6 @@ class PublicChartTests(unittest.TestCase):
         self.assertNotRegex(rendered, r"(?m)^kind: (Secret|ConfigMap)$")
         self.assertIn("name: imx-secrets", rendered)
         self.assertIn("secretName: imx-config", rendered)
-        self.assertIn("name: regcred", rendered)
 
     def test_defaults_reference_operations_owned_resources(self) -> None:
         self._assert_external_configuration(self._render())

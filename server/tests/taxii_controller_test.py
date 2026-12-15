@@ -21,7 +21,7 @@ async def test_connection_preserves_root_order_and_query_mode(monkeypatch, bulk_
     in_flight = 0
     peak_in_flight = 0
 
-    async def fetch(*, conf, req, root_url):
+    async def fetch(*, conf, req, root_url, raise_status):
         nonlocal in_flight, peak_in_flight
         assert req is request
         in_flight += 1

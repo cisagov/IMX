@@ -1,6 +1,7 @@
 secrets:
   # Operations supplies imx-secrets and imx-config separately by default.
   create: false
+  imagePullSecrets: []
   a1Password: ""
   basicPassword: ""
   elasticPassword: ""
@@ -13,8 +14,8 @@ secrets:
   virusTotalKey: ""
 
 ingress:
-  create: false # If ingress should be created. Not relevant if deploying via podman play or quadlets
-  type: "ingress" # Supports route, ingress, and kube gateway
+  create: false
+  type: "ingress" # Supports route, ingress, and gateway
   host: ""
   parentRefs:
     - kind: Gateway
@@ -27,8 +28,18 @@ client:
     ssl: "yes"
   app: client
   host: ""
-  image: ghcr.io/cisagov/imx/client
+  image:
+    repository: ghcr.io/cisagov/imx/client
+    pullPolicy: IfNotPresent
+    tag: v4.25.2
   imagePullPolicy: IfNotPresent
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  extraVolumes: []
+  extraVolumeMounts: []
   name: client
   dashboard:
     reverseProxy: true
@@ -46,7 +57,6 @@ client:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.25.2
 
 dashboard:
   enabled: true
@@ -57,17 +67,19 @@ dashboard:
     runAsNonRoot: true
     seccompProfile:
       type: RuntimeDefault
-  # The upstream entrypoint edits plugins/config; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
+  extraVolumes: []
+  extraVolumeMounts: []
   resources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 1Gi }
-  image: docker.io/opensearchproject/opensearch-dashboards
-  tag: 3.10.0
-  imagePullPolicy: IfNotPresent
+  image:
+    repository: docker.io/opensearchproject/opensearch-dashboards
+    pullPolicy: IfNotPresent
+    tag: 3.10.0
   basepath: /dashboards
   rewriteBasePath: true
   port: 5601
@@ -78,8 +90,10 @@ elastic:
   enabled: false
   app: elasticsearch
   discoveryType: single-node
-  image: docker.io/library/elasticsearch
-  imagePullPolicy: IfNotPresent
+  image:
+    repository: docker.io/library/elasticsearch
+    pullPolicy: IfNotPresent
+    tag: 8.19.26
   javaOpts: "-Xms750m -Xmx750m"
   name: elasticsearch
   pathRepo: /opt/snapshots
@@ -92,12 +106,12 @@ elastic:
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
-  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 8.19.26
+  extraVolumes: []
+  extraVolumeMounts: []
   url: http://elasticsearch:9200/
   user: ""
   xpackSecurityEnabled: "true"
@@ -107,8 +121,10 @@ opensearch:
   app: opensearch
   bootstrapMemoryLock: "true"
   discoveryType: single-node
-  image: docker.io/opensearchproject/opensearch
-  imagePullPolicy: IfNotPresent
+  image:
+    repository: docker.io/opensearchproject/opensearch
+    pullPolicy: IfNotPresent
+    tag: 3.10.1
   name: opensearch
   pathRepo: /opt/snapshots
   pluginsSecurityDisabled: "true"
@@ -121,12 +137,12 @@ opensearch:
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 2Gi, ephemeral-storage: 4Gi }
-  # The upstream entrypoint creates its keystore; see .trivyignore.yaml.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 3.10.1
+  extraVolumes: []
+  extraVolumeMounts: []
   url: http://opensearch:9200/
   user: ""
 
@@ -135,8 +151,10 @@ kibana:
   app: kibana
   elasticsearchUsername: ""
   host: ""
-  image: docker.io/library/kibana
-  imagePullPolicy: IfNotPresent
+  image:
+    repository: docker.io/library/kibana
+    pullPolicy: IfNotPresent
+    tag: 8.19.26
   name: kibana
   podSecurityContext:
     runAsNonRoot: true
@@ -154,7 +172,8 @@ kibana:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: 8.19.26
+  extraVolumes: []
+  extraVolumeMounts: []
   url: http://kibana:5601/
 
 server:
@@ -162,6 +181,11 @@ server:
   env: dev
   debug: true
   allowedOrigins: '["*"]'
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   auth:
     mode: none
     user: imx-admin
@@ -209,8 +233,10 @@ server:
     enabled: true
     email: false
     to: ""
-  image: ghcr.io/cisagov/imx/server
-  imagePullPolicy: IfNotPresent
+  image:
+    repository: ghcr.io/cisagov/imx/server
+    pullPolicy: IfNotPresent
+    tag: v4.25.2
   name: server
   podSecurityContext:
     runAsNonRoot: true
@@ -227,7 +253,8 @@ server:
     allowPrivilegeEscalation: false
     capabilities:
       drop: [ALL]
-  tag: v4.25.2
+  extraVolumes: []
+  extraVolumeMounts: []
   url: http://server:8000/
 
 env: local
