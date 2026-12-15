@@ -11,6 +11,45 @@ from starlette.types import ASGIApp
 from logger import log_endpoint
 from startup.env import Settings, settings
 
+_HEALTH_PROBE_PATHS = frozenset({"/health/live", "/health/ready"})
+
+
+class _HealthProbeAccessFilter(logging.Filter):
+    """Demote successful Kubernetes health probe access logs to DEBUG."""
+
+    def __init__(self, log_level: int):
+        super().__init__()
+        self._log_level = log_level
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if (
+            isinstance(record.args, tuple)
+            and len(record.args) >= 5
+            and isinstance(record.args[2], str)
+            and record.args[2].split("?", 1)[0] in _HEALTH_PROBE_PATHS
+            and isinstance(record.args[4], int)
+            and record.args[4] < 400
+        ):
+            record.levelno = logging.DEBUG
+            record.levelname = logging.getLevelName(logging.DEBUG)
+            return self._log_level <= logging.DEBUG
+        return True
+
+
+class _DemoteInfoToDebugFilter(logging.Filter):
+    """Demote INFO records to DEBUG so they only appear when LOG_LEVEL=DEBUG."""
+
+    def __init__(self, log_level: int):
+        super().__init__()
+        self._log_level = log_level
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno == logging.INFO:
+            record.levelno = logging.DEBUG
+            record.levelname = logging.getLevelName(logging.DEBUG)
+            return self._log_level <= logging.DEBUG
+        return True
+
 
 def _configure_logger(app_settings: Settings = settings) -> None:
     """Configure base console logging format and log levels based on environment settings."""
@@ -23,6 +62,14 @@ def _configure_logger(app_settings: Settings = settings) -> None:
         force=True,
     )
     logging.getLogger("skeleton").setLevel(log_level)
+
+    access_logger = logging.getLogger("uvicorn.access")
+    access_logger.filters = [f for f in access_logger.filters if not isinstance(f, _HealthProbeAccessFilter)]
+    access_logger.addFilter(_HealthProbeAccessFilter(log_level))
+
+    httpx_logger = logging.getLogger("httpx")
+    httpx_logger.filters = [f for f in httpx_logger.filters if not isinstance(f, _DemoteInfoToDebugFilter)]
+    httpx_logger.addFilter(_DemoteInfoToDebugFilter(log_level))
 
 
 class _LoggingMiddleware(BaseHTTPMiddleware):

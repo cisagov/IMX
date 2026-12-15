@@ -165,3 +165,29 @@ def log_error(
         request_id=request_id,
         details=details,
     )
+
+
+def log_info(
+    type: str,
+    message: str,
+    app_settings: Settings = settings,
+) -> None:
+    """Log an application exception or error event using the active logging handler."""
+    handler = _get_active_handler(app_settings)
+    handler.log_info(
+        type=type,
+        message=message,
+    )
+
+
+def log_debug(
+    type: str,
+    message: str,
+    app_settings: Settings = settings,
+) -> None:
+    """Log an application exception or error event using the active logging handler."""
+    handler = _get_active_handler(app_settings)
+    handler.log_debug(
+        type=type,
+        message=message,
+    )

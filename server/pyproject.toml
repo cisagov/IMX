@@ -8,6 +8,7 @@ dependencies = [
   "fastapi[standard]>=0.141.1",
   "pydantic-settings>=2.15.0",
   "pyjwt[crypto]>=2.14.0",
+  "cryptography>=50.0.2",
   "httpx>=0.28",
   "python-multipart>=0.0.22",
   "misp-stix>=2026.4.28",

@@ -33,6 +33,11 @@ client:
     pullPolicy: IfNotPresent
     tag: v4.25.2
   imagePullPolicy: IfNotPresent
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   extraVolumes: []
   extraVolumeMounts: []
   name: client
@@ -176,6 +181,11 @@ server:
   env: dev
   debug: true
   allowedOrigins: '["*"]'
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   auth:
     mode: none
     user: imx-admin
