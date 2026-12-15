@@ -5,14 +5,14 @@ import type { SubmissionsService } from "../submissions-service/submissions.serv
 import { UserDataComponent } from "./user-data.component";
 
 describe("My Profile user dropdown", () => {
-  it("lists the same users as the Dashboard: the team, then group members and groups", async () => {
+  it("lists the same users as the Dashboard: the team, then the user's groups", async () => {
     const team = ["alice", "bob"];
     const component = new UserDataComponent(
       { getError: "" } as unknown as SubmissionsService,
       {
         getUsername: () => "alice",
         getUserArr: () => team,
-        getGroupInfo: () => ({ analysts: [{ user: "bob" }, { user: "carol" }] }),
+        getUserGroups: () => ["analysts"],
         checkAuth: async () => true,
       } as unknown as EnvService,
       document,
@@ -24,7 +24,7 @@ describe("My Profile user dropdown", () => {
     await component.ngOnInit();
 
     const options = (component as unknown as { selectionOptions: string[] }).selectionOptions;
-    expect(options).toEqual(["alice", "bob", "carol", "analysts (group)"]);
+    expect(options).toEqual(["alice", "bob", "analysts (group)"]);
     expect(team).toEqual(["alice", "bob"]);
   });
 });

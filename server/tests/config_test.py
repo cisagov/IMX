@@ -15,7 +15,7 @@ from api.oidc import _TOKEN_CACHE
 from api.taxii import _get_auth
 from controllers.admin import get_sso_roles
 from controllers.config import get_public_config, get_taxii_conf
-from controllers.user import _get_group_list, format_user_profile
+from controllers.user import _get_group_list, format_user_profile, get_selected_usernames
 from endpoints.admin import _require_admin
 from endpoints.admin import router as admin_router
 from startup.config import load_custom_config
@@ -191,6 +191,31 @@ def _keycloak_settings(
         oidc_client_secret=SecretStr(""),
         config={"taxii_servers": {}},
     )
+
+
+def test_selected_usernames_resolve_only_the_callers_own_groups(monkeypatch):
+    def respond(request):
+        assert request.url.path == "/admin/realms/imx/roles/analysts/users"
+        return httpx.Response(200, json=[{"username": "bob"}, {"username": "alice"}])
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer user-token")]})
+    user = {"username": "alice", "roles": ["imx-user", "imx-admin", "analysts"]}
+    settings = _keycloak_settings()
+
+    assert asyncio.run(get_selected_usernames(request, user, "alice+bob", None, settings)) == ["alice", "bob"]
+    assert asyncio.run(get_selected_usernames(request, user, "", "analysts", settings)) == ["alice", "bob"]
+    assert asyncio.run(
+        get_selected_usernames(request, user, "", "analysts", _keycloak_settings(oidc_provider="cognito"))
+    ) == ["alice"]
+
+    for group in ("reviewers", "imx-admin", "imx-user"):
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(get_selected_usernames(request, user, "", group, settings))
+        assert error.value.status_code == 403
 
 
 @pytest.mark.parametrize(

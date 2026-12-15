@@ -44,7 +44,6 @@ export class SavedBundlesService {
     let size = 10;
     if (sortKey === "") sortKey = "na";
     let from = (page - 1) * size;
-    let users = this.getUsers(selection);
     let queryString =
       query != ""
         ? (() => {
@@ -63,7 +62,7 @@ export class SavedBundlesService {
         sort: sortKey,
         from_: from,
         size: size,
-        users: users,
+        ...this.getSelectionParams(selection),
         query: queryString,
       };
       const options = this.envService.getImxServerHttpOptions(params);
@@ -171,15 +170,10 @@ export class SavedBundlesService {
 
   // Private Functions
 
-  private getUsers(selection: string): string {
-    const groupInfo = this.envService.getGroupInfo();
-    const users = selection?.includes("(group)")
-      ? (groupInfo[selection.split(" (")[0]] ?? [])
-          .map((user: { user: string }) => user.user)
-          .join("+")
-      : selection;
-
-    return users;
+  private getSelectionParams(selection: string): { users?: string; group?: string } {
+    return selection?.endsWith(" (group)")
+      ? { group: selection.slice(0, -" (group)".length) }
+      : { users: selection };
   }
 
   private processError(err: any, defaultMessage: string): void {

@@ -76,11 +76,14 @@
         <tbody>
           @if (filteredStatusTable.length === 0 && searchText) {
             <tr>
-              <td colspan="7" class="no-search-results">No results match your search</td>
+              <td colspan="8" class="no-search-results">No results match your search</td>
             </tr>
           }
           @for (obj of filteredStatusTable; track obj; let i = $index) {
             <tr>
+              <td class="pt-3 pb-3 user-id">
+                {{ obj.user }}
+              </td>
               <td class="pt-3 pb-3 docname">
                 {{ obj.docName }}
               </td>
@@ -104,7 +107,7 @@
               <td class="pt-3 pb-3 text-nowrap">
                 {{ obj.currTaxiiServer }}
               </td>
-              <td class="pt-3 pb-3">
+              <td class="pt-3 pb-3 root-collection">
                 {{ obj.root_collection }}
               </td>
               <td class="pt-3 pb-3 text-nowrap">

@@ -8,7 +8,6 @@ import { SavedBundlesService } from "./saved-bundles.service";
 
 const env = {
   imxServerUrl: "https://imx.example/api",
-  getGroupInfo: () => ({ analysts: [{ user: "reader one" }, { user: "reader-two" }] }),
   getImxServerHttpOptions: (params: Record<string, string> | undefined) => ({
     headers: new HttpHeaders(),
     params: new HttpParams({ fromObject: params }),
@@ -95,7 +94,8 @@ describe("saved-bundle requests", () => {
     expect(url).toBe("https://imx.example/api/bundles");
     const bytes = Uint8Array.from(atob(options.params.get("query")!), (char) => char.charCodeAt(0));
     expect(JSON.parse(new TextDecoder().decode(bytes))).toEqual(query);
-    expect(options.params.get("users")).toBe("reader one+reader-two");
+    expect(options.params.get("group")).toBe("analysts");
+    expect(options.params.has("users")).toBe(false);
   });
 
   it.each([

@@ -67,6 +67,7 @@ export class SubmissionComponentComponent {
   protected faAngleUp = faAngleUp;
 
   protected readonly columns = [
+    { key: "user", label: "User ID", nowrap: false },
     { key: "document", label: "Doc Name", nowrap: false },
     { key: "status", label: "Status", nowrap: true },
     { key: "created_timestamp", label: "Submission Date", nowrap: true },
@@ -440,6 +441,8 @@ export class SubmissionComponentComponent {
   private sortedRows(col: string, direction: number): any[] {
     const value = (row: any): string => {
       switch (col) {
+        case "user":
+          return row.user ?? "";
         case "document":
           return row.docName ?? "";
         case "status":

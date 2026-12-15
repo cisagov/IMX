@@ -170,6 +170,14 @@ export class EnvService {
     return this.user.roles ? this.user.roles : [];
   }
 
+  public getUserGroups(): string[] {
+    const ignored = ["offline_access", "imx-user", "imx-relay", "imx-admin", "uma_authorization"];
+
+    return this.getUserRoles().filter(
+      (role: string) => !ignored.includes(role) && !role.startsWith("default-roles-"),
+    );
+  }
+
   public isAuthenticated(): boolean {
     return Object.keys(this.user).length !== 0;
   }
