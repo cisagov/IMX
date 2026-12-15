@@ -62,12 +62,7 @@ async def _get_imx_permissions(conf: dict, req: Request) -> dict[str, dict[str, 
 
 
 def _allowed_collections(found: list[dict], granted: dict[str, dict] | None) -> list[dict]:
-    """The collections of one API root that the caller may read or write, each saying which.
-
-    On an IMX TAXII server the flags a collection carries are its own settings, so the caller's permissions replace
-    them and a collection without any is left out. Any other server reports the caller's own access in those flags,
-    as TAXII 2.1 requires.
-    """
+    """The collections of one API root that the caller may read or write, each saying which."""
     if granted is not None:
         found = [
             {
