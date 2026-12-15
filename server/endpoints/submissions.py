@@ -2,7 +2,12 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from controllers.misp_submissions import get_misp_submissions
-from controllers.taxii_submissions import get_stats, get_submission_by_doc_id, get_taxii_submissions
+from controllers.taxii_submissions import (
+    get_stats,
+    get_submission_by_doc_id,
+    get_submission_by_status_id,
+    get_taxii_submissions,
+)
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
 
@@ -14,6 +19,15 @@ class TaxiiGetByIdParams(BaseModel):
 @router.get("/taxii/doc")
 async def get_by_id(params: TaxiiGetByIdParams = Depends()) -> dict:
     return await get_submission_by_doc_id(params.doc_id)
+
+
+class TaxiiGetByStatusIdParams(BaseModel):
+    status_id: str
+
+
+@router.get("/taxii/status")
+async def get_by_status_id(params: TaxiiGetByStatusIdParams = Depends()) -> dict:
+    return await get_submission_by_status_id(params.status_id)
 
 
 class TaxiiStatsParams(BaseModel):

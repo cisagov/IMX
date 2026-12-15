@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from api.taxii import collection_info
 from controllers.config import get_taxii_name_by_url
@@ -63,6 +63,18 @@ async def _get_submission_by_status_id(status_id: str) -> dict:
     query_res: dict = await search_docs(_INDEX, query_data, from_=0, size=1, sort={})
     hits_arr: list = query_res["hits"]["hits"]
     return hits_arr[0] if hits_arr else {}
+
+
+async def get_submission_by_status_id(status_id: str) -> dict:
+    doc: dict = await _get_submission_by_status_id(status_id)
+    if not doc:
+        raise HTTPException(status_code=404, detail="Submission not found")
+
+    source: dict = doc["_source"]
+    if isinstance(source.get("res"), str):
+        source["res"] = json.loads(source["res"])
+
+    return source
 
 
 async def get_taxii_submissions(users_list: list, page: int) -> dict:

@@ -47,6 +47,22 @@ export class SubmissionsService {
     });
   }
 
+  public async getSubmissionByStatusID(statusID: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const params = { status_id: statusID };
+      const options = this.envService.getImxServerHttpOptions(params);
+      this.httpClient
+        .get(`${this.envService.imxServerUrl}/submissions/taxii/status`, options)
+        .subscribe({
+          next: (data) => resolve(data),
+          error: (err) => {
+            this.processError(err, `Error Getting Submission: ${statusID}`);
+            reject(err);
+          },
+        });
+    });
+  }
+
   public async aggregateSubmissions(user: string): Promise<any> {
     return new Promise((resolve, reject) => {
       const params = { user: user };

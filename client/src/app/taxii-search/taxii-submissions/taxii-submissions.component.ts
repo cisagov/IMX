@@ -153,13 +153,15 @@ export class TaxiiSubmissionsComponent implements OnInit {
 
       try {
         if (
-          obj._source.taxiiServer ===
-          this.taxiiService.selectedTaxiiServerUrl.replace("taxii/v2.1-os", "")
+          this.baseServerUrl(obj._source.taxiiServer) ===
+          this.baseServerUrl(this.taxiiService.selectedTaxiiServerUrl)
         ) {
           if (obj._source.res.id !== "N/A" && obj._source.res.status === "pending") {
             try {
-              const data: TaxiiStatusDetails = await this.submissions.getSubmissionByID(
+              const data: TaxiiStatusDetails = await this.taxiiService.status(
                 obj._source.res.id,
+                this.rootUrlFromStatus(obj._source.url),
+                true,
               );
 
               obj._source.res = data;
@@ -227,7 +229,12 @@ export class TaxiiSubmissionsComponent implements OnInit {
     this.isSearching = true;
 
     try {
-      const data: any = this.submissions.getSubmissionByID(this.statusId);
+      const saved: any = await this.submissions.getSubmissionByStatusID(this.statusId);
+      const data: any = await this.taxiiService.status(
+        saved.res.id,
+        this.rootUrlFromStatus(saved.url),
+        false,
+      );
 
       if (data.status_code == 404) throw new Error(data);
 
@@ -244,6 +251,20 @@ export class TaxiiSubmissionsComponent implements OnInit {
       this.isSearching = false;
       return;
     }
+  }
+
+  /**
+   * Reduce a TAXII server URL to its host part, dropping a trailing slash and `taxii/v2.1-os`
+   */
+  private baseServerUrl(url: string | undefined): string {
+    return (url ?? "").replace(/\/+$/, "").replace(/\/taxii\/v2\.1-os$/, "");
+  }
+
+  /**
+   * Get the API root URL a saved status URL belongs to
+   */
+  private rootUrlFromStatus(statusUrl: string): string {
+    return statusUrl.slice(0, statusUrl.lastIndexOf("status/"));
   }
 
   /**
