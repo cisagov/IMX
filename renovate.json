@@ -3,7 +3,7 @@
   "extends": [
     "local>eos/cde/elm/renovate"
   ],
-  "baseBranchPatterns": ["beta-clean", "main"],
+  "baseBranchPatterns": ["v5.0.0-beta", "main"],
   "useBaseBranchConfig": "merge",
   "packageRules": [
     {
