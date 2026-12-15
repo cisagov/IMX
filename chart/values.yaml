@@ -29,6 +29,11 @@ client:
   host: ""
   image: ghcr.io/cisagov/imx/client
   imagePullPolicy: IfNotPresent
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   name: client
   dashboard:
     reverseProxy: true
@@ -162,6 +167,11 @@ server:
   env: dev
   debug: true
   allowedOrigins: '["*"]'
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   auth:
     mode: none
     user: imx-admin

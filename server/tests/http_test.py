@@ -1,3 +1,5 @@
+import logging
+
 import httpx
 import pytest
 from fastapi import HTTPException
@@ -116,3 +118,68 @@ async def test_request_maps_invalid_json_to_502(monkeypatch: pytest.MonkeyPatch)
 
     assert exc_info.value.status_code == 502
     assert exc_info.value.detail == "Returned an unexpected response at: https://api.example/bad-json"
+
+
+@pytest.mark.asyncio
+async def test_request_logs_empty_httpx_error_and_cause_chain_at_error_level(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def raise_timeout(req: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("", request=req) from TimeoutError("timed out")
+
+    _mock_transport(monkeypatch, raise_timeout)
+
+    with caplog.at_level(logging.INFO, logger="imx.console"):
+        with pytest.raises(HTTPException) as exc_info:
+            await request(method="get", url="https://api.example/slow", verify=True, headers={})
+
+    assert exc_info.value.status_code == 500
+    error_messages = [rec.message for rec in caplog.records if rec.levelno == logging.ERROR]
+    assert any("ReadTimeout <- TimeoutError: timed out" in msg for msg in error_messages)
+
+
+@pytest.mark.asyncio
+async def test_request_logs_empty_upstream_error_body_with_reason_phrase(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _mock_transport(monkeypatch, lambda _req: httpx.Response(500, content=b""))
+
+    with caplog.at_level(logging.INFO, logger="imx.console"):
+        with pytest.raises(HTTPException) as exc_info:
+            await request(method="get", url="https://api.example/fail", verify=True, headers={})
+
+    assert exc_info.value.status_code == 500
+    error_messages = [rec.message for rec in caplog.records if rec.levelno == logging.ERROR]
+    assert any("500 Internal Server Error" in msg for msg in error_messages)
+
+
+@pytest.mark.asyncio
+async def test_request_logs_4xx_message_at_warning_level(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    _mock_transport(monkeypatch, lambda _req: httpx.Response(401, text="bad credentials"))
+
+    with caplog.at_level(logging.INFO, logger="imx.console"):
+        with pytest.raises(HTTPException) as exc_info:
+            await request(method="get", url="https://api.example/unauth", verify=True, headers={})
+
+    assert exc_info.value.status_code == 401
+    warning_messages = [rec.message for rec in caplog.records if rec.levelno == logging.WARNING]
+    assert any("bad credentials" in msg for msg in warning_messages)
+
+
+@pytest.mark.asyncio
+async def test_request_logs_unexpected_exception_before_reraising(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def raise_unexpected(_req: httpx.Request) -> httpx.Response:
+        raise RuntimeError("boom")
+
+    _mock_transport(monkeypatch, raise_unexpected)
+
+    with caplog.at_level(logging.INFO, logger="imx.console"):
+        with pytest.raises(RuntimeError, match="boom"):
+            await request(method="get", url="https://api.example/crash", verify=True, headers={})
+
+    error_messages = [rec.message for rec in caplog.records if rec.levelno == logging.ERROR]
+    assert any("RuntimeError: boom" in msg for msg in error_messages)
