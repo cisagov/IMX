@@ -25,8 +25,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.client.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       volumes:
         - name: tmp
           emptyDir:
@@ -34,19 +36,25 @@ spec:
         - name: nginx-conf
           emptyDir:
             sizeLimit: 1Mi
+        {{- if .Values.client.extraVolumes }}
+        {{- toYaml .Values.client.extraVolumes | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Values.client.name }}
           securityContext:
             {{- toYaml .Values.client.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.client.resources | nindent 12 }}
-          image: "{{ .Values.client.image }}:{{ .Values.client.tag }}"
-          imagePullPolicy: "{{ .Values.client.imagePullPolicy }}"
+          image: "{{ .Values.client.image.repository }}:{{ .Values.client.image.tag }}"
+          imagePullPolicy: "{{ .Values.client.image.pullPolicy }}"
           volumeMounts:
             - name: tmp
               mountPath: /tmp
             - name: nginx-conf
               mountPath: /etc/nginx/conf.d
+            {{- if .Values.client.extraVolumeMounts }}
+            {{- toYaml .Values.client.extraVolumeMounts | nindent 12 }}
+            {{- end }}
           env:
             - name: OIDC_ENABLE
               value: {{ .Values.client.oidc.enabled | quote }}
