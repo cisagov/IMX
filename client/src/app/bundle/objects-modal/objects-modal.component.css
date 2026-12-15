@@ -3,14 +3,18 @@
 }
 
 .object-item {
-  height: 90px;
+  height: 100px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   margin: 7.5px 7.5px;
   padding: 10px;
   align-items: center;
   justify-content: center;
+  text-align: center;
+  font-weight: 500;
   color: var(--imx-text);
+  background: var(--imx-surface);
   border: 1px solid var(--imx-border);
   border-radius: var(--imx-radius-sm);
   transition: all 0.2s;
@@ -20,4 +24,10 @@
   background: var(--imx-surface-hover);
   border-color: var(--imx-primary);
   color: var(--imx-primary);
+  box-shadow: var(--imx-card-shadow);
+}
+
+.object-icon {
+  width: 32px;
+  height: 32px;
 }

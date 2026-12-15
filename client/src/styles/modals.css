@@ -186,6 +186,27 @@
   height: 65vh;
 }
 
+.imx-modal .imx-tabs {
+  border-bottom: 1px solid var(--imx-border);
+}
+
+.imx-modal .imx-tabs .nav-link {
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--imx-text-muted);
+}
+
+.imx-modal .imx-tabs .nav-link:hover {
+  color: var(--imx-primary);
+}
+
+.imx-modal .imx-tabs .nav-link.active {
+  color: var(--imx-primary);
+  border-bottom: 2px solid var(--imx-primary);
+}
+
 .imx-modal-dropdown .dropdown-menu {
   z-index: 1060;
 }

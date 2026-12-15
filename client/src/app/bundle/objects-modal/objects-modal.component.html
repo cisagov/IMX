@@ -4,7 +4,7 @@
     <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>
   <div class="modal-body">
-    <ul class="nav nav-underline mb-3">
+    <ul class="nav nav-underline imx-tabs mb-3">
       <li class="nav-item">
         <a
           id="sdo-tab"
@@ -73,6 +73,13 @@
                     routerLink="/add-component/{{ object.routeName }}"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }
@@ -83,6 +90,13 @@
                     routerLink="/incident-obj"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }
@@ -93,6 +107,13 @@
                     routerLink="/malware-obj"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }
