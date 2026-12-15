@@ -15,6 +15,7 @@ secrets:
   create: false
   basicPassword: ""
   elasticPassword: ""
+  imagePullSecrets: []
   kibanaPassword: ""
   opensearchPassword: ""
   taxiiPassword: ""
@@ -171,6 +172,7 @@ server:
   virusTotalEnabled: "false"
 
 tika:
+  enabled: true
   app: apache-tika
   image: docker.io/apache/tika
   imagePullPolicy: Always

@@ -21,8 +21,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.kibana.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.kibana.name }}
           securityContext:

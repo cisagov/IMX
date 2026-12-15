@@ -19,8 +19,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.client.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       volumes:
         - name: env-json
           configMap:

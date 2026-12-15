@@ -19,8 +19,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.server.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       volumes:
         - name: uploads
           emptyDir:
@@ -180,10 +182,10 @@ spec:
 
             - name: TAXII_A1_RAW_ID
               value: {{ .Values.server.taxiiA1RawId | quote }}
-
+            {{- if .Values.tika.enabled }}
             - name: TIKA_URL
               value: {{ .Values.tika.url | quote }}
-
+            {{- end }}
             - name: CMA_URL
               value: {{ .Values.server.proxyUrl | quote }}
 
