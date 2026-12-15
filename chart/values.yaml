@@ -15,6 +15,7 @@ secrets:
   create: false
   basicPassword: ""
   elasticPassword: ""
+  imagePullSecrets: []
   kibanaPassword: ""
   opensearchPassword: ""
   taxiiPassword: ""
@@ -26,16 +27,19 @@ client:
   app: imx-client
   createEnvJson: true
   envJson: ""
+  extraVolumes: []
+  extraVolumeMounts: []
   host: ""
-  image: ghcr.io/cisagov/imx/client
-  imagePullPolicy: Always
+  image:
+    repository: ghcr.io/cisagov/imx/client
+    pullPolicy: Always
+    tag: v4.25.2
   name: imx-client
   podSecurityContext: {}
   port: 8080
   replicaCount: 1
   resources: { limits: { memory: 100Mi } }
   securityContext: {}
-  tag: v4.25.2
   tlsSecretName: imx-client-tls
 
 dashboard:
@@ -46,21 +50,28 @@ dashboard:
   podSecurityContext: {}
   securityContext: {}
   resources: { limits: { memory: 2Gi } }
-  image: docker.io/opensearchproject/opensearch-dashboards
-  tag: 3.10.1
-  imagePullPolicy: Always
+  image:
+    repository: docker.io/opensearchproject/opensearch-dashboards
+    pullPolicy: Always
+    tag: 3.10.1
   port: 5601
   host: ""
   tlsSecretName: dashboard-tls
   disableSecurity: "true"
+  extraVolumes: []
+  extraVolumeMounts: []
 
 elastic:
   enabled: false
   app: elasticsearch
   dataStorageSize: 50Gi
   discoveryType: single-node
-  image: docker.io/library/elasticsearch
-  imagePullPolicy: Always
+  extraVolumes: []
+  extraVolumeMounts: []
+  image:
+    repository: docker.io/library/elasticsearch
+    pullPolicy: Always
+    tag: 8.19.16
   javaOpts: "-Xms750m -Xmx750m"
   name: elasticsearch
   pathRepo: /opt/snapshots
@@ -71,7 +82,6 @@ elastic:
   securityContext: {}
   snapshotStorageSize: 10Gi
   storageClassName: ""
-  tag: 8.19.16
   url: http://elasticsearch:9200/
   user: ""
   xpackSecurityEnabled: "true"
@@ -82,8 +92,12 @@ opensearch:
   bootstrapMemoryLock: "true"
   dataStorageSize: 50Gi
   discoveryType: single-node
-  image: docker.io/opensearchproject/opensearch
-  imagePullPolicy: Always
+  extraVolumes: []
+  extraVolumeMounts: []
+  image:
+    repository: docker.io/opensearchproject/opensearch
+    pullPolicy: Always
+    tag: 3.10.1
   name: opensearch
   pathRepo: /opt/snapshots
   pluginsSecurityDisabled: "true"
@@ -95,7 +109,6 @@ opensearch:
   securityContext: {}
   snapshotStorageSize: 10Gi
   storageClassName: ""
-  tag: 3.10.1
   url: http://opensearch:9200/
   user: ""
 
@@ -103,30 +116,36 @@ kibana:
   enabled: false
   app: kibana
   elasticsearchUsername: ""
+  extraVolumes: []
+  extraVolumeMounts: []
   host: ""
-  image: docker.io/library/kibana
-  imagePullPolicy: Always
+  image:
+    repository: docker.io/library/kibana
+    pullPolicy: Always
+    tag: 8.19.16
   name: kibana
   podSecurityContext: {}
   port: 5601
   replicaCount: 1
   resources: { limits: { memory: 2Gi } }
   securityContext: {}
-  tag: 8.19.16
   tlsSecretName: kibana-tls
   url: http://kibana:5601/
 
 py:
   app: imx-py
-  image: ghcr.io/cisagov/imx/py
-  imagePullPolicy: Always
+  extraVolumes: []
+  extraVolumeMounts: []
+  image:
+    repository: ghcr.io/cisagov/imx/py
+    pullPolicy: Always
+    tag: v4.25.2
   name: imx-py
   podSecurityContext: {}
   port: 5000
   replicaCount: 1
   resources: { limits: { memory: 500Mi } }
   securityContext: {}
-  tag: v4.25.2
   url: http://imx-py:5000/
 
 server:
@@ -137,8 +156,12 @@ server:
   cmaRequired: []
   database: opensearch
   env: "local"
-  image: ghcr.io/cisagov/imx/server
-  imagePullPolicy: Always
+  extraVolumes: []
+  extraVolumeMounts: []
+  image:
+    repository: ghcr.io/cisagov/imx/server
+    pullPolicy: Always
+    tag: v4.25.2
   keycloakCert: ""
   keycloakRealm: ""
   keycloakUrl: ""
@@ -160,7 +183,6 @@ server:
   smtpFrom: ""
   smtpTo: ""
   startup: "true"
-  tag: v4.25.2
   taxiiA1ApiRoot: ""
   taxiiA1ColId: ""
   taxiiA1CtiId: ""
@@ -171,16 +193,20 @@ server:
   virusTotalEnabled: "false"
 
 tika:
+  enabled: true
   app: apache-tika
-  image: docker.io/apache/tika
-  imagePullPolicy: Always
+  extraVolumes: []
+  extraVolumeMounts: []
+  image:
+    repository: docker.io/apache/tika
+    pullPolicy: Always
+    tag: 3.4.0.0
   name: apache-tika
   podSecurityContext: {}
   port: 9998
   replicaCount: 1
   resources: { limits: { memory: 1000Mi } }
   securityContext: {}
-  tag: 3.4.0.0
   url: http://apache-tika:9998/tika
 
 env: local

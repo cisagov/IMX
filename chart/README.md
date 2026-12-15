@@ -12,14 +12,38 @@ The chart does not know where your IMX images are stored. Give the address of ea
 
 ```yaml
 client:
-  image: registry.example.com/imx/client
+  image:
+    repository: registry.example.com/imx/client
 server:
-  image: registry.example.com/imx/server
+  image:
+    repository: registry.example.com/imx/server
 py:
-  image: registry.example.com/imx/py
+  image:
+    repository: registry.example.com/imx/py
 ```
 
-The version is set separately with `tag`, for example `client.tag`. Change it if your registry holds a different version from the default.
+The version is set separately with `image.tag`, for example `client.image.tag`. Change it if your registry holds a different version from the default.
+
+### Image pull secrets (optional)
+
+If your registry needs a login, Kubernetes needs a Secret holding that login before it can download the images. Create the Secret in the namespace you install IMX into:
+
+```sh
+kubectl create secret docker-registry regcred \
+  --docker-server=registry.example.com \
+  --docker-username=<username> \
+  --docker-password=<password>
+```
+
+Then give its name under `secrets`:
+
+```yaml
+secrets:
+  imagePullSecrets:
+    - name: regcred
+```
+
+The list is empty by default, which is right for the public IMX images. The chart does not create this Secret for you, and `secrets.create` does not affect it.
 
 ### Hostnames
 
@@ -90,6 +114,19 @@ dashboard:
 ```
 
 When it is off, you do not need to set `dashboard.host`.
+
+### Apache Tika (optional)
+
+Apache Tika reads the text out of PDF, Word, Excel, and RTF files, so IMX can find STIX objects in a file you upload. It is installed by default.
+
+If you do not need to upload those kinds of file, turn it off:
+
+```yaml
+tika:
+  enabled: false
+```
+
+When it is off, Tika is not installed and IMX Server is not given its address, so uploading a PDF, Word, Excel, or RTF file for parsing does not work. Text files such as `.txt`, `.csv`, and `.json` are not affected.
 
 ## Service type
 

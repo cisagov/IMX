@@ -76,14 +76,17 @@ expose:
 
 client:
   host: imx.example.com
-  tag: v<version>
+  image:
+    tag: v<version>
 
 server:
-  tag: v<version>
+  image:
+    tag: v<version>
   taxiiUrl: https://taxii.example.com/
 
 py:
-  tag: v<version>
+  image:
+    tag: v<version>
 
 dashboard:
   enabled: false
@@ -94,15 +97,15 @@ secrets:
   taxiiPassword: "..."
 ```
 
-| Setting                              | What to put there                                                                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expose.type`                        | How IMX is reached from outside the cluster: `route` on OpenShift (the default), `ingress` with an ingress controller, `gateway` with the Gateway API |
-| `client.host`                        | The hostname for IMX                                                                                                                                  |
-| `client.tag`, `server.tag`, `py.tag` | The version of the IMX Client, IMX Server, and IMX Python images to run. Use the same release for all three                                           |
-| `server.taxiiUrl`                    | The address of your TAXII Server, ending with a slash                                                                                                 |
-| `dashboard.enabled`                  | Whether to install OpenSearch Dashboards. It has no login by default, so it is turned off here                                                        |
-| `secrets.opensearchPassword`         | A new password for the database the chart installs. Use at least 8 characters, with upper and lower case letters, a number, and a symbol              |
-| `secrets.taxiiPassword`              | The password of the `imx-admin` user on your TAXII Server                                                                                             |
+| Setting                                                | What to put there                                                                                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `expose.type`                                          | How IMX is reached from outside the cluster: `route` on OpenShift (the default), `ingress` with an ingress controller, `gateway` with the Gateway API |
+| `client.host`                                          | The hostname for IMX                                                                                                                                  |
+| `client.image.tag`, `server.image.tag`, `py.image.tag` | The version of the IMX Client, IMX Server, and IMX Python images to run. Use the same release for all three                                           |
+| `server.taxiiUrl`                                      | The address of your TAXII Server, ending with a slash                                                                                                 |
+| `dashboard.enabled`                                    | Whether to install OpenSearch Dashboards. It has no login by default, so it is turned off here                                                        |
+| `secrets.opensearchPassword`                           | A new password for the database the chart installs. Use at least 8 characters, with upper and lower case letters, a number, and a symbol              |
+| `secrets.taxiiPassword`                                | The password of the `imx-admin` user on your TAXII Server                                                                                             |
 
 **2. Install the chart.**
 
@@ -122,7 +125,7 @@ When every pod shows `Running`, open the hostname you set in `client.host`.
 
 With these settings IMX has no login. Before letting other people reach it, see [Setting up Authentication](#setting-up-authentication).
 
-To change a setting, edit `my-values.yaml` and run the command below. To move to a newer release, also change the `tag` values and `--version`.
+To change a setting, edit `my-values.yaml` and run the command below. To move to a newer release, also change the `image.tag` values and `--version`.
 
 ```sh
 helm upgrade imx oci://ghcr.io/cisagov/imx/charts/imx --version <version> -f my-values.yaml

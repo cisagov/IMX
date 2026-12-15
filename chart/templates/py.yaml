@@ -19,16 +19,26 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.py.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
+      {{- if .Values.py.extraVolumes }}
+      volumes:
+        {{- toYaml .Values.py.extraVolumes | nindent 8 }}
+      {{- end}}
       containers:
         - name: {{ .Values.py.name }}
           securityContext:
             {{- toYaml .Values.py.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.py.resources | nindent 12 }}
-          image: "{{ .Values.py.image}}:{{ .Values.py.tag }}"
-          imagePullPolicy: "{{ .Values.py.imagePullPolicy }}"
+          image: "{{ .Values.py.image.repository }}:{{ .Values.py.image.tag }}"
+          imagePullPolicy: "{{ .Values.py.image.pullPolicy }}"
+          {{- if .Values.py.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml .Values.py.extraVolumeMounts | nindent 12 }}
+          {{- end}}
 
           ports:
             - containerPort: {{ .Values.py.port }}

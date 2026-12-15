@@ -19,20 +19,25 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.server.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       volumes:
         - name: uploads
           emptyDir:
             sizeLimit: 512Mi
+        {{- if .Values.server.extraVolumes }}
+        {{- toYaml .Values.server.extraVolumes | nindent 8 }}
+        {{- end}}
       initContainers:
         - name: wait-for-database
           securityContext:
             {{- toYaml .Values.server.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
-          image: "{{ .Values.server.image }}:{{ .Values.server.tag }}"
-          imagePullPolicy: "{{ .Values.server.imagePullPolicy }}"
+          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag }}"
+          imagePullPolicy: "{{ .Values.server.image.pullPolicy }}"
           command:
             - node
             - -e
@@ -66,11 +71,14 @@ spec:
             {{- toYaml .Values.server.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.server.resources | nindent 12 }}
-          image: "{{ .Values.server.image }}:{{ .Values.server.tag }}"
-          imagePullPolicy: "{{ .Values.server.imagePullPolicy }}"
+          image: "{{ .Values.server.image.repository }}:{{ .Values.server.image.tag }}"
+          imagePullPolicy: "{{ .Values.server.image.pullPolicy }}"
           volumeMounts:
             - name: uploads
               mountPath: /imx-server/uploads
+            {{- if .Values.server.extraVolumeMounts }}
+            {{- toYaml .Values.server.extraVolumeMounts | nindent 12 }}
+            {{- end}}
 
           env:
             - name: NODE_ENV
@@ -180,10 +188,10 @@ spec:
 
             - name: TAXII_A1_RAW_ID
               value: {{ .Values.server.taxiiA1RawId | quote }}
-
+            {{- if .Values.tika.enabled }}
             - name: TIKA_URL
               value: {{ .Values.tika.url | quote }}
-
+            {{- end }}
             - name: CMA_URL
               value: {{ .Values.server.proxyUrl | quote }}
 
