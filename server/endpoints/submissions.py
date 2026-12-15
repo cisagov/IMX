@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
@@ -7,7 +9,10 @@ from controllers.taxii_submissions import (
     get_submission_by_doc_id,
     get_submission_by_status_id,
     get_taxii_submissions,
+    search_taxii_submissions,
 )
+from controllers.user import format_user_profile
+from startup.auth import get_current_user
 
 router = APIRouter(prefix="/submissions", tags=["submissions"])
 
@@ -50,6 +55,18 @@ async def get_taxii(params: TaxiiPageParams = Depends()) -> dict:
     users_list: list = params.users.split("+")
 
     data: dict = await get_taxii_submissions(users_list, params.page)
+    return {"data": data}
+
+
+class TaxiiSearchParams(BaseModel):
+    query: str
+
+
+@router.get("/taxii/search")
+async def search_taxii(params: TaxiiSearchParams = Depends(), user: dict[str, Any] = Depends(get_current_user)) -> dict:
+    username: str = format_user_profile(user)["username"]
+
+    data: dict = await search_taxii_submissions(username, params.query)
     return {"data": data}
 
 

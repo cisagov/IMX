@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import datetime
 
@@ -90,6 +91,29 @@ async def get_taxii_submissions(users_list: list, page: int) -> dict:
         if isinstance(source.get("res"), str):
             source["res"] = json.loads(source["res"])
         # Collection IDs are stored as plain strings.
+
+    return search_res["hits"]
+
+
+async def search_taxii_submissions(user: str, query: str) -> dict:
+    try:
+        decoded = json.loads(base64.b64decode(query))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid search query") from exc
+
+    if not isinstance(decoded, dict):
+        raise HTTPException(status_code=400, detail="Invalid search query")
+
+    # User last so the query cannot override it
+    decoded.pop("user.keyword", None)
+    query_data: dict = {**decoded, "user.keyword": user}
+
+    search_res: dict = await search_docs(_INDEX, query_data, from_=0, size=10, sort={})
+
+    for hit in search_res["hits"]["hits"]:
+        source = hit["_source"]
+        if isinstance(source.get("res"), str):
+            source["res"] = json.loads(source["res"])
 
     return search_res["hits"]
 
