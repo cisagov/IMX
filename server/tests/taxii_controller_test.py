@@ -95,14 +95,21 @@ async def test_connection_to_a_standard_server_keeps_what_the_collections_say_th
 
 
 @pytest.mark.asyncio
-async def test_connection_to_a_standard_server_still_fails_on_a_server_error(monkeypatch):
+@pytest.mark.parametrize("status_code", [401, 403, 404, 500, 502])
+async def test_connection_to_a_standard_server_skips_a_root_that_fails(monkeypatch, status_code):
     base = "https://taxii.example"
-    _serve(monkeypatch, {f"{base}/broken/": HTTPException(status_code=500)})
+    _serve(
+        monkeypatch,
+        {
+            f"{base}/broken/": HTTPException(status_code=status_code),
+            f"{base}/working/": [_collection("read", True, False)],
+        },
+    )
 
-    with pytest.raises(HTTPException) as raised:
-        await taxii.init_connect({"url": base, "required": []}, Request({"type": "http", "headers": []}))
+    result = await taxii.init_connect({"url": base, "required": []}, Request({"type": "http", "headers": []}))
 
-    assert raised.value.status_code == 500
+    assert list(result["roots"]) == ["working"]
+    assert result["api_roots"] == [f"{base}/working/"]
 
 
 @pytest.mark.asyncio

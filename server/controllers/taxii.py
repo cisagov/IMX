@@ -21,20 +21,15 @@ from controllers.taxii_submissions import post_taxii_submission, update_taxii_su
 from controllers.user import format_user_profile
 from startup.auth import get_current_user
 
-# How a TAXII server answers a caller who may not use an API root: not signed in for it, refused, or hidden from them.
-_NO_ACCESS: frozenset[int] = frozenset({401, 403, 404})
-
 
 async def _fetch_if_allowed(
     fetch: Callable[..., Awaitable[dict]], conf: dict, req: Request, root_url: str
 ) -> dict | None:
-    """One API root's data, or None when the TAXII server refuses the caller that root."""
+    """One API root's data, or None when the request for that root fails."""
     try:
         return await fetch(conf=conf, req=req, root_url=root_url)
-    except HTTPException as exc:
-        if exc.status_code in _NO_ACCESS:
-            return None
-        raise
+    except HTTPException:
+        return None
 
 
 async def _fetch_root_data(
