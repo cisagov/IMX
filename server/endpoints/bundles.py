@@ -1,10 +1,10 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 
 from controllers.bundles import delete_bundle, get_bundles, post_bundle, update_bundle
-from controllers.user import format_user_profile
+from controllers.user import format_user_profile, get_selected_usernames
 from startup.auth import get_current_user
 
 router = APIRouter(prefix="/bundles", tags=["bundles"])
@@ -14,13 +14,14 @@ class GetParams(BaseModel):
     sort: str
     from_: int
     size: int
-    users: str
+    users: str = ""
+    group: str | None = None
     query: str
 
 
 @router.get("")
-async def get(params: GetParams = Depends()) -> dict:
-    users_list: list = params.users.split("+")
+async def get(req: Request, params: GetParams = Depends(), user: dict[str, Any] = Depends(get_current_user)) -> dict:
+    users_list: list = await get_selected_usernames(req, format_user_profile(user), params.users, params.group)
 
     data: dict = await get_bundles(params.sort, params.from_, params.size, params.query, users_list)
 

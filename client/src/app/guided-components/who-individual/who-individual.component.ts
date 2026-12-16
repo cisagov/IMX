@@ -637,7 +637,6 @@ export class WhoIndividualComponent implements OnInit, OnDestroy {
 
   checkError(field: string) {
     if (field == "phone" && this.phone) {
-      console.info(this.phone);
       let phoneRegex = new RegExp(
         /^(\d{10})|(\d{3}\.\d{3}\.\d{4})|(\d{3}-\d{3}-\d{4})|(\(\d{3}\) ?\d{3}-\d{4})$/,
       );
@@ -649,7 +648,6 @@ export class WhoIndividualComponent implements OnInit, OnDestroy {
         this.guidedService.cartDisabled$.next(true);
       }
     } else if (field == "email" && this.email) {
-      console.info(this.email);
       let emailRegex = new RegExp(
         /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
       );

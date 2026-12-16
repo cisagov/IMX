@@ -270,7 +270,6 @@ export class AdditionalFiltersComponent implements OnInit {
    * Ask the parent query component to remove this row
    */
   protected remove_me() {
-    console.info("unique_key is: ", this.unique_key);
     this.parentRef?.remove(this.unique_key);
   }
 }

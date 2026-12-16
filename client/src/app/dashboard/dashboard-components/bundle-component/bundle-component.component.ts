@@ -71,19 +71,25 @@ export class BundleComponentComponent {
     this.loadingChange.emit(this.bundleLoading);
 
     try {
-      await this.stixService.getSavedBundles(this.currentPage, "na", this.currentSelection);
+      const result: any = await this.savedBundlesService.getSavedBundles(
+        this.currentPage,
+        "na",
+        this.currentSelection,
+      );
 
-      this.bundleLoading = false;
-      this.loadingChange.emit(this.bundleLoading);
-    } catch {
-      this.bundleLoading = false;
-      this.loadingChange.emit(this.bundleLoading);
+      this.savedBundles = result?.data?.hits?.hits ?? [];
+      this.serverTotalPages = Math.ceil((result?.data?.hits?.total?.value ?? 0) / this.size);
+    } catch (err) {
+      console.error("Get bundles error:", err);
+      this.savedBundles = [];
+      this.serverTotalPages = 0;
     }
 
-    this.savedBundles = [...this.stixService.serverSavedBundles];
     this.filteredBundles = [...this.savedBundles];
-    this.serverTotalPages = Math.ceil(this.stixService.totalServerBundles / this.size);
     this.pagesArr = this.createArray(this.serverTotalPages);
+
+    this.bundleLoading = false;
+    this.loadingChange.emit(this.bundleLoading);
   }
 
   public async ngOnChanges(changes: SimpleChanges): Promise<void> {
@@ -115,7 +121,7 @@ export class BundleComponentComponent {
   protected downloadBundle(obj: any): void {
     if (this.bundleLoading) return;
 
-    let data = obj?._source?.bundle;
+    let data = this.bundleObjects(obj);
 
     if (!data) return;
 
@@ -142,9 +148,11 @@ export class BundleComponentComponent {
   protected importBundle(obj: any): void {
     if (this.bundleLoading) return;
 
-    if (obj._source?.bundle) {
+    const objects = this.bundleObjects(obj);
+
+    if (objects) {
       this.stixService.hasObjectsToLoad = true;
-      this.stixService.objectsToLoad = [...obj._source.bundle];
+      this.stixService.objectsToLoad = [...objects];
       this.stixService.importReportName = obj._source.name;
       // localStorage.setItem("objects-to-load", JSON.stringify(obj._source.bundle));
       this.router.navigate(["/", "bundle"]);
@@ -187,7 +195,7 @@ export class BundleComponentComponent {
   protected previewBundle(obj: any): void {
     if (this.bundleLoading) return;
 
-    let data = obj?._source?.bundle;
+    let data = this.bundleObjects(obj);
 
     if (!data) return;
 
@@ -214,6 +222,15 @@ export class BundleComponentComponent {
   }
 
   // Private Functions
+
+  // The server stores a saved bundle's objects as a JSON string.
+  private bundleObjects(obj: any): any[] | undefined {
+    const bundle = obj?._source?.bundle;
+
+    if (!bundle) return undefined;
+
+    return Array.isArray(bundle) ? bundle : JSON.parse(bundle);
+  }
 
   private createArray(i: number): any[] {
     return Array.from({ length: i }, (_, i) => i);
@@ -245,10 +262,10 @@ export class BundleComponentComponent {
         query,
       );
 
-      if (result?.data?.hits) {
-        this.filteredBundles = result.data.hits;
+      if (result?.data?.hits?.hits) {
+        this.filteredBundles = result.data.hits.hits;
         this.serverTotalPages = Math.ceil(
-          (result.data.total?.value || result.data.hits.length) / this.size,
+          (result.data.hits.total?.value || result.data.hits.hits.length) / this.size,
         );
         this.pagesArr = this.createArray(this.serverTotalPages);
         this.isSearching = true;

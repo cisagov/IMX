@@ -44,7 +44,6 @@ export class SavedBundlesService {
     let size = 10;
     if (sortKey === "") sortKey = "na";
     let from = (page - 1) * size;
-    let users = this.getUsers(selection);
     let queryString =
       query != ""
         ? (() => {
@@ -63,7 +62,7 @@ export class SavedBundlesService {
         sort: sortKey,
         from_: from,
         size: size,
-        users: users,
+        ...this.getSelectionParams(selection),
         query: queryString,
       };
       const options = this.envService.getImxServerHttpOptions(params);
@@ -78,6 +77,28 @@ export class SavedBundlesService {
         },
       });
     });
+  }
+
+  // Resolves to the saved bundle with exactly this name, if the selected users have one.
+  public async findByName(name: string, selection: string): Promise<any> {
+    if (!name) return undefined;
+
+    const query = { term: { "name.keyword": name } };
+
+    try {
+      const result = await this.getSavedBundles(1, "na", selection, query);
+
+      return result?.data?.hits?.hits?.[0];
+    } catch (err: any) {
+      // The server answers 404 while no bundle has been saved yet.
+      if (err?.status === 404) return undefined;
+
+      throw err;
+    }
+  }
+
+  public async isNameTaken(name: string, selection: string): Promise<boolean> {
+    return (await this.findByName(name, selection)) !== undefined;
   }
 
   public async postSavedBundle(bundle: any): Promise<any> {
@@ -149,15 +170,10 @@ export class SavedBundlesService {
 
   // Private Functions
 
-  private getUsers(selection: string): string {
-    const groupInfo = this.envService.getGroupInfo();
-    const users = selection?.includes("(group)")
-      ? (groupInfo[selection.split(" (")[0]] ?? [])
-          .map((user: { user: string }) => user.user)
-          .join("+")
-      : selection;
-
-    return users;
+  private getSelectionParams(selection: string): { users?: string; group?: string } {
+    return selection?.endsWith(" (group)")
+      ? { group: selection.slice(0, -" (group)".length) }
+      : { users: selection };
   }
 
   private processError(err: any, defaultMessage: string): void {

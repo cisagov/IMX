@@ -294,7 +294,6 @@ export class GuidedMenuComponent implements OnInit {
   togglePinMenu() {
     this.isPinnedOpen = !this.isPinnedOpen;
     this.updateExpandedState();
-    console.info(this.isPinnedOpen);
     // event?.stopPropagation();
   }
 

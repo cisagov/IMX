@@ -148,7 +148,7 @@ export class HowTtpComponent implements OnInit, OnDestroy {
     attackPatternObject["ind_ttp"] = this.selectedIndicator;
 
     attackPatternObject["cartId"] = this.cartIds[0] ? this.cartIds[0] : null;
-    console.info(attackPatternObject);
+
     let emitObj = {
       mode: this.component,
       push: [attackPatternObject],

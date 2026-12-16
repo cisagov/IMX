@@ -1,10 +1,12 @@
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 
 from api.keycloak import get_keycloak_users
 from db import search_docs, update_doc
 from startup.env import Settings, get_settings
+
+_IMX_ROLES: tuple = ("imx-admin", "imx-user", "imx-relay")
 
 
 def format_user_profile(user: dict[str, Any], settings: Settings | None = None) -> dict[str, Any]:
@@ -50,6 +52,27 @@ def _get_group_list(roles: list) -> list:
     if "imx-admin" in roles:
         return ["all"]
     return [role for role in roles if role != "imx-user"]
+
+
+async def get_group_usernames(req: Request, user: dict, group: str, settings: Settings | None = None) -> list:
+    """Usernames in one of the caller's own groups, always including the caller."""
+    settings = settings or get_settings()
+    if group in _IMX_ROLES or group not in user.get("roles", []):
+        raise HTTPException(status_code=403, detail="User is not in this group")
+
+    users_info: list = await get_users(req, {"roles": [group]}, settings) if settings.auth_mode == "oidc" else []
+    usernames: list = [user.get("username"), *(info.get("username") for info in users_info)]
+
+    return list(dict.fromkeys(name for name in usernames if name))
+
+
+async def get_selected_usernames(
+    req: Request, user: dict, users: str, group: str | None, settings: Settings | None = None
+) -> list:
+    if group:
+        return await get_group_usernames(req, user, group, settings)
+
+    return users.split("+")
 
 
 async def get_most_recent_manifest_query(user: dict) -> dict:

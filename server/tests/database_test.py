@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import json
 from unittest.mock import AsyncMock
 
 import httpx
@@ -6,7 +8,12 @@ import pytest
 from fastapi import HTTPException
 
 from controllers.misp_submissions import get_misp_submissions
-from controllers.taxii_submissions import get_stats, get_taxii_submissions
+from controllers.taxii_submissions import (
+    get_stats,
+    get_submission_by_status_id,
+    get_taxii_submissions,
+    search_taxii_submissions,
+)
 from db.elasticsearch import ElasticSearchClient
 from db.opensearch import OpenSearchClient
 
@@ -100,6 +107,37 @@ def test_submission_pagination_uses_total_and_preserves_collection_ids(monkeypat
     source = result["hits"][0]["_source"]
     assert source["res"] == {"status": "pending"}
     assert source["collection"] == "collection-id"
+
+
+def test_submission_by_status_id_returns_parsed_source_or_404(monkeypatch):
+    search = AsyncMock(
+        return_value={"hits": {"hits": [{"_id": "doc-1", "_source": {"res": '{"id": "s-1"}', "docName": "a"}}]}}
+    )
+    monkeypatch.setattr("controllers.taxii_submissions.search_docs", search)
+    assert asyncio.run(get_submission_by_status_id("s-1")) == {"res": {"id": "s-1"}, "docName": "a"}
+    assert search.await_args is not None
+    assert search.await_args.args[1] == {"wildcard": {"url.keyword": "*s-1*"}}
+
+    search.return_value = {"hits": {"hits": []}}
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(get_submission_by_status_id("missing"))
+    assert error.value.status_code == 404
+
+
+def test_submission_search_is_limited_to_the_user(monkeypatch):
+    search = AsyncMock(return_value={"hits": {"hits": [{"_source": {"res": '{"id": "s-1"}', "docName": "a"}}]}})
+    monkeypatch.setattr("controllers.taxii_submissions.search_docs", search)
+    wildcard = {"docName.keyword": {"value": "*a*", "case_insensitive": True}}
+    query = base64.b64encode(json.dumps({"user.keyword": "bob", "wildcard": wildcard}).encode()).decode()
+
+    result = asyncio.run(search_taxii_submissions("alice", query))
+    assert result["hits"][0]["_source"] == {"res": {"id": "s-1"}, "docName": "a"}
+    assert search.await_args is not None
+    assert search.await_args.args[1] == {"wildcard": wildcard, "user.keyword": "alice"}
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(search_taxii_submissions("alice", "not base64 json"))
+    assert error.value.status_code == 400
 
 
 def test_submission_statistics_use_database_json_fields(monkeypatch):

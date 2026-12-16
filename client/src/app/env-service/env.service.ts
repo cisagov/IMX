@@ -37,7 +37,6 @@ export class EnvService {
   public readonly imxServerUrl: string;
 
   constructor(private readonly httpClient: HttpClient) {
-    console.info("CONSTRUCTOR ENV SERVICE");
     this.init = false;
     this.imxServerUrl = `${window.location.protocol}//${window.location.host}/api`;
   }
@@ -169,6 +168,14 @@ export class EnvService {
 
   public getUserRoles(): any[] {
     return this.user.roles ? this.user.roles : [];
+  }
+
+  public getUserGroups(): string[] {
+    const ignored = ["offline_access", "imx-user", "imx-relay", "imx-admin", "uma_authorization"];
+
+    return this.getUserRoles().filter(
+      (role: string) => !ignored.includes(role) && !role.startsWith("default-roles-"),
+    );
   }
 
   public isAuthenticated(): boolean {
