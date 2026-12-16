@@ -534,7 +534,6 @@ export class GuidedComponent implements OnInit {
           break;
         case "discard-bundle":
           this.bundleRefresh = true;
-          console.info("/??", JSON.parse(JSON.stringify(this.guidedBundle.bundle)));
           this.getUnassignedObjects();
 
           setTimeout(() => {

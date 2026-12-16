@@ -1582,7 +1582,6 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
         this.destroyed.signal,
       );
 
-      console.info("Manifest Resp:", manifestResp);
       try {
         if (manifestResp["objects"]) {
           for (let j = 0; j < manifestResp["objects"].length; j++) {
@@ -1619,7 +1618,6 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
    * @param key `unique_key` of the row to remove
    */
   private remove(key: number) {
-    console.info("value of key received is: ", key);
     if (this.VCR.length < 1) return;
 
     let componentRef = this.componentsReferences.filter((x) => x.instance.unique_key == key)[0];
