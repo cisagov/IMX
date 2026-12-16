@@ -1,10 +1,10 @@
 include:
   - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.1
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/github-main-mirror@0.4.0
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/github-main-mirror@0.5.0
     inputs:
+      source_branch: main
       destination_branch: main
-      rules:
-        - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+      mirror_tags: true
   - project: eos/cde/elm/ops
     ref: main
     file: /ci-templates/gitleaks.yml
