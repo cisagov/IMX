@@ -1013,10 +1013,3 @@ th {
   width: 95vw;
   max-width: 95vw;
 }
-
-::ng-deep .tools-modal .modal-dialog {
-  width: 95vw;
-  max-width: 95vw;
-  height: 80vh;
-  max-height: 80vh;
-}

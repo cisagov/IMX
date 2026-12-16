@@ -4170,11 +4170,12 @@ export class BundleComponent implements OnInit {
     this.savingBundle = false;
     this.isReset = false;
     const copyPasteRef = this.modalService.open(CopyPasteDialogComponent, {
-      // size: 'xl',
+      size: "xl",
       scrollable: true,
       centered: true,
       backdrop: "static",
-      windowClass: "tools-modal",
+      windowClass: "imx-modal",
+      ariaLabelledBy: "copy-paste-modal-title",
     });
 
     copyPasteRef.result
