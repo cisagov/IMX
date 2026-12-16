@@ -1,3 +1,9 @@
+## 4.26.1 (2026-12-16)
+
+### Bug Fixes
+
+* resolve gitlab tls error when fetching tags b86ac59
+
 ## 4.26.0 (2026-12-16)
 
 ### Features
