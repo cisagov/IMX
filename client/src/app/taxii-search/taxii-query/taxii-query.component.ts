@@ -1588,7 +1588,7 @@ export class TaxiiQueryComponent implements OnInit, OnDestroy {
             let localDate = new Date(manifestResp["objects"][j].date_added);
             manifestResp["objects"][j].localDate = localDate.toString().replace(/GMT.*/g, "");
             this.isLoadingStix = false;
-            return this.manifestsQueryResults.push(manifestResp["objects"][j]);
+            this.manifestsQueryResults.push(manifestResp["objects"][j]);
           }
           this.isLoadingStix = false;
           return "succeeded";
