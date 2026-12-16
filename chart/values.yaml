@@ -79,7 +79,7 @@ dashboard:
   image:
     repository: docker.io/opensearchproject/opensearch-dashboards
     pullPolicy: IfNotPresent
-    tag: 3.10.0
+    tag: 3.10.1
   basepath: /dashboards
   rewriteBasePath: true
   port: 5601
