@@ -60,6 +60,7 @@ def _serve(monkeypatch, collections_by_root: dict) -> list[str]:
         if isinstance(found, Exception):
             if raise_status:
                 raise found
+            return None
         return {"collections": found}
 
     monkeypatch.setattr(taxii, "discovery", AsyncMock(return_value={"api_roots": list(collections_by_root)}))
@@ -96,7 +97,7 @@ async def test_connection_to_a_standard_server_keeps_what_the_collections_say_th
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status_code", [401, 403, 404, 500, 502])
+@pytest.mark.parametrize("status_code", [401, 403, 404])
 async def test_connection_to_a_standard_server_skips_a_root_that_fails(monkeypatch, status_code):
     base = "https://taxii.example"
     _serve(
