@@ -58,7 +58,8 @@ def _serve(monkeypatch, collections_by_root: dict) -> list[str]:
     async def collections(*, conf, req, root_url, raise_status):
         found = collections_by_root[root_url]
         if isinstance(found, Exception):
-            raise found
+            if raise_status:
+                raise found
         return {"collections": found}
 
     monkeypatch.setattr(taxii, "discovery", AsyncMock(return_value={"api_roots": list(collections_by_root)}))
