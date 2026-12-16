@@ -1,6 +1,6 @@
 include:
   - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/security-public-content@0.3.1
-  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/github-main-mirror@0.5.0
+  - component: $CI_SERVER_FQDN/eos/cde/elm/ci-components/github-main-mirror@0.5.1
     inputs:
       source_branch: main
       destination_branch: main
