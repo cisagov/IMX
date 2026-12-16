@@ -53,8 +53,10 @@ spec:
     spec:
       securityContext:
         {{- toYaml .Values.opensearch.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.opensearch.name }}
@@ -62,8 +64,8 @@ spec:
             {{- toYaml .Values.opensearch.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.opensearch.resources | nindent 12 }}
-          image: "{{ .Values.opensearch.image }}:{{ .Values.opensearch.tag }}"
-          imagePullPolicy: "{{ .Values.opensearch.imagePullPolicy }}"
+          image: "{{ .Values.opensearch.image.repository }}:{{ .Values.opensearch.image.tag }}"
+          imagePullPolicy: "{{ .Values.opensearch.image.pullPolicy }}"
 
           env:
             - name: discovery.type
@@ -95,6 +97,9 @@ spec:
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
+            {{- if .Values.opensearch.extraVolumeMounts }}
+            {{- toYaml .Values.opensearch.extraVolumeMounts | nindent 12 }}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -102,6 +107,9 @@ spec:
         - name: snapshots
           persistentVolumeClaim:
             claimName: opensearch-snapshots-pv-claim
+        {{- if .Values.opensearch.extraVolumes }}
+        {{- toYaml .Values.opensearch.extraVolumes | nindent 8 }}
+        {{- end }}
 ---
 
 apiVersion: v1

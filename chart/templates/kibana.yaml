@@ -21,8 +21,10 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.kibana.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
       imagePullSecrets:
-        - name: regcred
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       volumes:
         - name: tmp
           emptyDir:
@@ -30,20 +32,26 @@ spec:
         - name: data
           emptyDir:
             sizeLimit: 512Mi
+        {{- if .Values.kibana.extraVolumes }}
+        {{- toYaml .Values.kibana.extraVolumes | nindent 8 }}
+        {{- end }}
       containers:
         - name: {{ .Values.kibana.name }}
           securityContext:
             {{- toYaml .Values.kibana.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.kibana.resources | nindent 12 }}
-          image: "{{ .Values.kibana.image}}:{{ .Values.kibana.tag }}"
-          imagePullPolicy: "{{ .Values.kibana.imagePullPolicy }}"
+          image: "{{ .Values.kibana.image.repository }}:{{ .Values.kibana.image.tag }}"
+          imagePullPolicy: "{{ .Values.kibana.image.pullPolicy }}"
 
           volumeMounts:
             - name: tmp
               mountPath: /tmp
             - name: data
               mountPath: /usr/share/kibana/data
+            {{- if .Values.kibana.extraVolumeMounts }}
+            {{- toYaml .Values.kibana.extraVolumeMounts | nindent 12 }}
+            {{- end }}
           env:
             - name:  ELASTICSEARCH_PASSWORD
               valueFrom:

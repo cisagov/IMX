@@ -53,6 +53,10 @@ spec:
     spec:
       securityContext:
         {{- toYaml .Values.elastic.podSecurityContext | nindent 8 }}
+      {{- if .Values.secrets.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml .Values.secrets.imagePullSecrets | nindent 8 }}
+      {{- end}}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.elastic.name }}
@@ -60,8 +64,8 @@ spec:
             {{- toYaml .Values.elastic.securityContext | nindent 12 }}
           resources:
             {{- toYaml .Values.elastic.resources | nindent 12 }}
-          image: "{{ .Values.elastic.image}}:{{ .Values.elastic.tag }}"
-          imagePullPolicy: "{{ .Values.elastic.imagePullPolicy }}"
+          image: "{{ .Values.elastic.image.repository }}:{{ .Values.elastic.image.tag }}"
+          imagePullPolicy: "{{ .Values.elastic.image.pullPolicy }}"
 
           env:
             - name: discovery.type
@@ -90,6 +94,9 @@ spec:
               name: data
             - mountPath: /opt/snapshots
               name: snapshots
+            {{- if .Values.elastic.extraVolumeMounts }}
+            {{- toYaml .Values.elastic.extraVolumeMounts | nindent 12 }}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -97,6 +104,9 @@ spec:
         - name: snapshots
           persistentVolumeClaim:
             claimName: elastic-snapshots-pv-claim
+        {{- if .Values.elastic.extraVolumes }}
+        {{- toYaml .Values.elastic.extraVolumes | nindent 8 }}
+        {{- end }}
 ---
 
 apiVersion: v1
