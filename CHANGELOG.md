@@ -1,3 +1,9 @@
+## 4.26.0 (2026-12-16)
+
+### Features
+
+* add tag mirroring using github auth app to ghe 07e6acd
+
 ## 4.25.3 (2026-12-07)
 
 ### Bug Fixes
