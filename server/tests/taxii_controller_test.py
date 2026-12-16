@@ -51,11 +51,11 @@ def _serve(monkeypatch, collections_by_root: dict) -> list[str]:
     """Stand in for a TAXII server with the given collections per API root. Returns the root URLs requested."""
     requested: list[str] = []
 
-    async def root_info(*, conf, req, root_url):
+    async def root_info(*, conf, req, root_url, raise_status):
         requested.append(root_url)
         return {"title": root_url.rstrip("/").split("/")[-1]}
 
-    async def collections(*, conf, req, root_url):
+    async def collections(*, conf, req, root_url, raise_status):
         found = collections_by_root[root_url]
         if isinstance(found, Exception):
             raise found
