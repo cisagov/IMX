@@ -29,7 +29,6 @@ provenance = "cosign"
 version = "1.1.11"
 backend = "aqua:crate-ci/committed"
 specifiers = ["1"]
-unsupported_platforms = ["linux-arm64"]
 
 [tools.committed."platforms.linux-x64"]
 checksum = "sha256:1e5c20049eeaa4633e6798283913f92dc90a97f2b5c6dfc28e8c4b7e77a67157"
@@ -62,24 +61,24 @@ url = "https://github.com/opengrep/opengrep/releases/download/v1.25.0/opengrep_o
 url_api = "https://api.github.com/repos/opengrep/opengrep/releases/assets/463465091"
 
 [[tools.glab]]
-version = "v1.138.0"
+version = "v1.140.0"
 backend = "gitlab:gitlab-org/cli"
-specifiers = ["v1.138.0"]
+specifiers = ["v1.140.0"]
 
 [tools.glab."platforms.linux-arm64"]
-checksum = "sha256:568c4b073c3d5c3740e03652e54fdd879424108571c5d4b91313ad1ca2143f93"
-url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.138.0/downloads/glab_1.138.0_linux_arm64.tar.gz"
-url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E138%2E0/glab_1%2E138%2E0_linux_arm64%2Etar%2Egz"
+checksum = "sha256:1ba946e3599f9a32ffde4726c11aa9a24e7640ae80c6933a03e754e5600767b5"
+url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.140.0/downloads/glab_1.140.0_linux_arm64.tar.gz"
+url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E140%2E0/glab_1%2E140%2E0_linux_arm64%2Etar%2Egz"
 
 [tools.glab."platforms.linux-x64"]
-checksum = "sha256:e05114f037d4d93a80003c410473c271421808c2939163d490fc30d4107d9971"
-url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.138.0/downloads/glab_1.138.0_linux_amd64.tar.gz"
-url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E138%2E0/glab_1%2E138%2E0_linux_amd64%2Etar%2Egz"
+checksum = "sha256:122d79b077a23cebe169e9fc529b2fb94dcb7591babf9dfd6ece0ef32ef12b3c"
+url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.140.0/downloads/glab_1.140.0_linux_amd64.tar.gz"
+url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E140%2E0/glab_1%2E140%2E0_linux_amd64%2Etar%2Egz"
 
 [tools.glab."platforms.macos-arm64"]
-checksum = "sha256:cb55e007079663a9a5ecb76dc18e546b8c516d187c2d05db500ab5cae9135c18"
-url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.138.0/downloads/glab_1.138.0_darwin_arm64.tar.gz"
-url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E138%2E0/glab_1%2E138%2E0_darwin_arm64%2Etar%2Egz"
+checksum = "sha256:e463d3e3323ad8c6e47f9e912ed6d540dd1b847de68db8735511ab4105ab11da"
+url = "https://gitlab.com/gitlab-org/cli/-/releases/v1.140.0/downloads/glab_1.140.0_darwin_arm64.tar.gz"
+url_api = "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/1%2E140%2E0/glab_1%2E140%2E0_darwin_arm64%2Etar%2Egz"
 
 [[tools.hadolint]]
 version = "2.14.0"
@@ -127,19 +126,16 @@ specifiers = ["2.4.0"]
 checksum = "sha256:836235bd8aa06f25e7ff28591b32efb5297abe55366e912095636a49ffe4d363"
 url = "https://github.com/jdx/hk/releases/download/v2.4.0/hk-aarch64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
-repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.linux-x64"]
 checksum = "sha256:6efabe30aeabc4611a42ce6cf0fd46b9a19478e2cfd9acfd1bd93998736f3153"
 url = "https://github.com/jdx/hk/releases/download/v2.4.0/hk-x86_64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
-repository_ids = { repository = "922514152" }
 
 [tools.hk."platforms.macos-arm64"]
 checksum = "sha256:6e1c970b9de7ab4ee52c85869b2ea9cfe8769d25a0fe9536062e0ba62366ec59"
 url = "https://github.com/jdx/hk/releases/download/v2.4.0/hk-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/hk/.github/workflows/release.yml"
-repository_ids = { repository = "922514152" }
 
 [[tools.jq]]
 version = "1.8.2"
