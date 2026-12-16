@@ -45,14 +45,14 @@
       <div [class]="showMenuBar ? 'visualizer-menu-content' : 'not-show'">
         <div
           id="selected"
-          class="sidebar"
+          class="visualizer-sidebar"
           [class]="{ 'not-show': activeTab === 'linked-nodes' || activeTab === 'legend' }"
         >
           <div id="selection"></div>
         </div>
         <div
           id="connections"
-          class="sidebar"
+          class="visualizer-sidebar"
           [class]="{ 'not-show': activeTab === 'selected-node' || activeTab === 'legend' }"
         >
           @if (selectedNode) {
@@ -66,7 +66,7 @@
         </div>
         <div
           id="legend"
-          class="sidebar"
+          class="visualizer-sidebar"
           [class]="{ 'not-show': activeTab === 'linked-nodes' || activeTab === 'selected-node' }"
         >
           <table id="legend-content"></table>

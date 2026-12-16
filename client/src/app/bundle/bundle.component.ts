@@ -687,7 +687,7 @@ export class BundleComponent implements OnInit {
       size: "xl",
       windowClass: "visualizer-modal",
     });
-    modalRef.componentInstance.getStixPreview = this.getStixPreview;
+    modalRef.componentInstance.getStixPreview = () => this.getStixPreview();
   }
 
   openObjectMenu(event: Event) {
