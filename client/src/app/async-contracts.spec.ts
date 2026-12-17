@@ -402,7 +402,12 @@ describe("bundle removal completion", () => {
     const remove = vi.fn(async (_id: string) => {});
     Object.assign(instance, {
       envService: { getConfigObj: () => "identity--default" },
-      stixService: { removedCustomObj: [], removeComponent: remove },
+      stixService: {
+        removedCustomObj: [],
+        removeComponent: remove,
+        promptDelete: [],
+        bundle: { objects: [] },
+      },
       deletedCISAIdentity: false,
       guidedUI: false,
       updateGroupByTLP: vi.fn(),

@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { StixService } from "@app/stix-service.service";
+import { faBan, faCheck } from "@fortawesome/free-solid-svg-icons";
 
 @Component({
   selector: "app-report-modal",
@@ -15,6 +16,9 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class ReportModalComponent implements OnInit {
+  faBan = faBan;
+  faCheck = faCheck;
+
   reportName = "";
 
   constructor(

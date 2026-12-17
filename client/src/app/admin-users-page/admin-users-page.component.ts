@@ -178,7 +178,11 @@ export class AdminUsersPageComponent implements OnInit {
    * @param user User to remove.
    */
   protected confirmRemove(user: AdminUser) {
-    this.modalRef = this.modalService.open(MessageDialogComponent);
+    this.modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
 
     this.modalRef.componentInstance.messageObj = {
       title: "Remove User",

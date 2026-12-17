@@ -16,7 +16,7 @@ export class RemoveObjectComponent implements OnInit {
   @Input() public removingObjects: string[] = [];
 
   faTrash = faTrash;
-  faStop = faBan;
+  faBan = faBan;
   faAngleDoubleUp = faAngleDoubleUp;
 
   objects: StixObject[] = [];

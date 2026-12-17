@@ -136,6 +136,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
     ];
 
     for (const question of this.questions) {
+      if (this.question_type === "language-content" && question.key === "object_ref") continue;
+
       let section = "properties";
       if (["id", "type", "spec_version", "created", "modified"].includes(question.key)) {
         section = "identification";
@@ -164,9 +166,8 @@ export class DynamicFormComponent implements OnInit, OnChanges, OnDestroy {
       sections.find((item) => item.id === section)!.questions.push(question);
     }
 
-    // Source/target refs are picked before the relationship type, and the object a language
-    // content translates is picked before its contents, so show linked objects first.
-    if (["relationship", "language-content"].includes(this.question_type)) {
+    // Source/target refs are picked before the relationship type, so show linked objects first.
+    if (this.question_type === "relationship") {
       const linked = sections.splice(
         sections.findIndex((item) => item.id === "linked"),
         1,

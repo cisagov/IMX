@@ -1169,7 +1169,13 @@ export class AddComponentComponent implements OnInit, OnDestroy {
     title: string,
     description: string | null = null,
   ) {
-    const modalRef = this.modalService.open(ObjectsViewerComponent, { size: "xl" });
+    const modalRef = this.modalService.open(ObjectsViewerComponent, {
+      ariaLabelledBy: "objects-viewer-modal-title",
+      size: "xxl",
+      windowClass: "imx-modal",
+      centered: true,
+      scrollable: true,
+    });
     modalRef.componentInstance.objects = objects;
     modalRef.componentInstance.rcPairs = rcPairs;
     modalRef.componentInstance.title = title;
@@ -1180,8 +1186,10 @@ export class AddComponentComponent implements OnInit, OnDestroy {
 
   openNoteDialogModal() {
     const modalRef = this.modalService.open(NoteDialogComponent, {
+      ariaLabelledBy: "note-modal-title",
       size: "xl",
-      modalDialogClass: "modal-note",
+      windowClass: "imx-modal",
+      centered: true,
     });
     modalRef.componentInstance.type = this.getComponentDisplayName();
     modalRef.componentInstance.notes = this.stixService.notes;

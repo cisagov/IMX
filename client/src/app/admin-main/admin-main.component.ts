@@ -625,7 +625,11 @@ export class AdminMainComponent implements OnInit {
     this.errorMessages = [];
     let messageData = {};
 
-    this.modalRef = this.modalService.open(MessageDialogComponent);
+    this.modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
 
     switch (type) {
       case "collection": {
@@ -829,7 +833,11 @@ export class AdminMainComponent implements OnInit {
   protected removeCollection(collection: AdminCollection) {
     this.errorMessages = [];
 
-    this.modalRef = this.modalService.open(MessageDialogComponent);
+    this.modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
 
     const messageData = {
       title: "Remove Collection",

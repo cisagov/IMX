@@ -17,11 +17,16 @@ import { StixService } from "@app/stix-service.service";
 export class ObjectsModalComponent {
   activeTab = "sdo";
   stixObjects = STIX_OBJECTS;
+  fallbackIcon = "assets/icons/stix2_custom_object_icon_tiny_round_v1.svg";
 
   constructor(
     public modal: NgbActiveModal,
     public stixService: StixService,
   ) {}
+
+  iconFor(type: string) {
+    return `assets/icons/stix2_${type.replaceAll("-", "_")}_icon_tiny_round_v1.png`;
+  }
 
   changeTab(tab: string) {
     this.activeTab = tab;
