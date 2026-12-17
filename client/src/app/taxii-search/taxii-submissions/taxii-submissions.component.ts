@@ -110,7 +110,7 @@ export class TaxiiSubmissionsComponent implements OnInit {
     this.statusTable = [];
     this.isLoading = true;
 
-    let page;
+    let page: any;
 
     try {
       const res = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
@@ -121,7 +121,7 @@ export class TaxiiSubmissionsComponent implements OnInit {
       return;
     }
 
-    if (page?.hits) {
+    if (!page?.hits) {
       this.isLoading = false;
       return;
     }
