@@ -109,10 +109,19 @@ export class TaxiiSubmissionsComponent implements OnInit {
   protected async setStatusTable() {
     this.statusTable = [];
     this.isLoading = true;
-    let page: any = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
-    page = page?.data;
 
-    if (page.status === 0) {
+    let page;
+
+    try {
+      const res = await this.submissions.getPage(this.currentStatusPage, this.currentSelection);
+      page = res?.data;
+    } catch (err) {
+      console.error(err);
+      this.isLoading = false;
+      return;
+    }
+
+    if (page?.hits) {
       this.isLoading = false;
       return;
     }
