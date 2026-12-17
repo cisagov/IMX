@@ -15,6 +15,7 @@ import { GranularMarking } from "@app/models/granular-marking";
 import { Extension } from "@app/models/extension";
 import { LANGUAGES } from "@app/models/languages";
 import { EnvService } from "@app/env-service/env.service";
+import { blockNonDigit, isValidConfidence } from "@app/shared/utils/confidence.utils";
 
 interface Note {
   type?: string;
@@ -52,6 +53,7 @@ export class NoteDialogComponent {
   @Input() public objectId: string = "";
 
   protected readonly faBan = faBan;
+  protected readonly blockNonDigit = blockNonDigit;
   protected readonly faAddToBundle = faFileImport;
   protected readonly faPlus = faPlus;
   protected readonly faArrowLeft = faArrowLeft;
@@ -232,7 +234,7 @@ export class NoteDialogComponent {
     if (
       this.note.confidence !== undefined &&
       this.note.confidence !== null &&
-      !/^(?:100|[1-9]?[0-9])$/.test(String(this.note.confidence))
+      !isValidConfidence(this.note.confidence)
     ) {
       this.errors.confidence = "Confidence must be an integer between 0 and 100";
       valid = false;
@@ -241,11 +243,6 @@ export class NoteDialogComponent {
     }
 
     this.valid = valid;
-  }
-
-  protected blockNonDigit(event: KeyboardEvent): void {
-    if (event.key.length === 1 && !/[0-9]/.test(event.key) && !event.ctrlKey && !event.metaKey)
-      event.preventDefault();
   }
 
   protected close(): void {
