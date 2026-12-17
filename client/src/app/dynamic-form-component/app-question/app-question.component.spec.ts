@@ -136,6 +136,17 @@ describe("DynamicFormQuestionComponent", () => {
     const pasted = typed("12ab");
     component["blockNonNumeric"](pasted);
     expect(pasted.defaultPrevented).toBe(true);
+
+    const decimal = typed(".");
+    component["blockNonNumeric"](decimal);
+    expect(decimal.defaultPrevented).toBe(false);
+
+    component.question.key = "confidence";
+    for (const data of [".", "e", "-"]) {
+      const event = typed(data);
+      component["blockNonNumeric"](event);
+      expect(event.defaultPrevented).toBe(true);
+    }
   });
 
   it("adds registry values without the draft's id, type, or extensions", () => {

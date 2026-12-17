@@ -28,6 +28,7 @@ import { SDO_SRO } from "./S[DR]O_Common_Properties";
 import { SCO } from "./SCO_Common_Properties";
 import { NoteDialogComponent } from "../add-component/note-dialog-component/note-dialog-component.component";
 import { db } from "../db.service";
+import { blockNonDigit, isValidConfidence } from "../shared/utils/confidence.utils";
 
 @Component({
   selector: "app-custom-object",
@@ -44,6 +45,7 @@ export class CustomObjectComponent implements OnInit {
   protected readonly faEdit = faEdit;
   protected readonly faPlusCircle = faPlusCircle;
   protected readonly faBan = faBan;
+  protected readonly blockNonDigit = blockNonDigit;
   protected readonly faFileImport = faFileImport;
   protected readonly faNote = faStickyNote;
 
@@ -617,10 +619,7 @@ export class CustomObjectComponent implements OnInit {
       delete this.stixService.customObjInfo["type"];
     }
 
-    if (
-      this.currentObject["confidence"] &&
-      (this.currentObject["confidence"] < 0 || this.currentObject["confidence"] > 100)
-    ) {
+    if (this.currentObject["confidence"] && !isValidConfidence(this.currentObject["confidence"])) {
       this.modalError["confidence"] = "Confidence value must be an integer in the range of 0-100";
       ret = false;
     } else {
