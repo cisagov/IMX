@@ -22,21 +22,21 @@ describe("IdentityDialogComponent", () => {
   });
 
   it("loads saved identities and the configured default", () => {
-    expect(component.filteredStoredIdentities).toEqual(identities);
-    expect(component.cisaId).toBe("identity--default");
-    expect(component.openNewWindow).toBe(false);
+    expect(component["filteredStoredIdentities"]).toEqual(identities);
+    expect(component["cisaId"]).toBe("identity--default");
+    expect(component["openNewWindow"]).toBe(false);
   });
 
   it("filters by name without changing the saved list", () => {
-    component.searchText = "ALPHA";
-    component.filterIdentities();
-    expect(component.filteredStoredIdentities).toEqual([identities[0]]);
-    expect(component.storedIdentities.arr).toEqual(identities);
+    component["searchText"] = "ALPHA";
+    component["filterIdentities"]();
+    expect(component["filteredStoredIdentities"]).toEqual([identities[0]]);
+    expect(component["storedIdentities"]?.arr).toEqual(identities);
   });
 
   it("persists and recognizes the selected identity", () => {
-    component.setMainIdentity("identity--b");
-    expect(component.compareIdentity("identity--b")).toBe(true);
-    expect(component.compareIdentity("identity--a")).toBe(false);
+    component["setMainIdentity"]("identity--b");
+    expect(component["compareIdentity"]("identity--b")).toBe(true);
+    expect(component["compareIdentity"]("identity--a")).toBe(false);
   });
 });

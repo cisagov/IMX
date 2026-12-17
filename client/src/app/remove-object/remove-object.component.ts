@@ -15,16 +15,16 @@ import { editor } from "monaco-editor";
 export class RemoveObjectComponent implements OnInit {
   @Input() public removingObjects: string[] = [];
 
-  faTrash = faTrash;
-  faBan = faBan;
-  faAngleDoubleUp = faAngleDoubleUp;
+  protected readonly faTrash = faTrash;
+  protected readonly faBan = faBan;
+  protected readonly faAngleDoubleUp = faAngleDoubleUp;
 
-  objects: StixObject[] = [];
-  expand: boolean[] = [];
+  protected objects: StixObject[] = [];
+  protected expand: boolean[] = [];
 
-  loading = true;
+  protected loading: boolean = true;
 
-  editorOptions: editor.IStandaloneEditorConstructionOptions = {
+  protected readonly editorOptions: editor.IStandaloneEditorConstructionOptions = {
     theme: "vs",
     language: "json",
     minimap: {
@@ -38,11 +38,11 @@ export class RemoveObjectComponent implements OnInit {
   };
 
   constructor(
-    public activeModal: NgbActiveModal,
-    public stixService: StixService,
+    private readonly activeModal: NgbActiveModal,
+    private readonly stixService: StixService,
   ) {}
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     this.stixService.bundle.objects.forEach((obj) => {
       if (this.removingObjects.includes(obj.id)) {
         this.objects.push(obj);
@@ -53,15 +53,18 @@ export class RemoveObjectComponent implements OnInit {
     this.loading = false;
   }
 
-  close() {
+  protected close(): void {
     this.activeModal.close("cancel");
   }
 
-  confirm() {
+  protected confirm(): void {
     this.activeModal.close("confirm");
   }
 
-  getComponentDisplayAcsOrMarkingDef(acs: Record<string, string>, component: StixObject) {
+  private getComponentDisplayAcsOrMarkingDef(
+    acs: Record<string, string>,
+    component: StixObject,
+  ): string {
     if (acs[component.id]) {
       return acs[component.id];
     }
@@ -73,7 +76,7 @@ export class RemoveObjectComponent implements OnInit {
     return `(${component.id})`;
   }
 
-  getComponentDisplayMarkingDef(component: StixObject) {
+  private getComponentDisplayMarkingDef(component: StixObject): string {
     let componentDisplay = "";
     let acs = JSON.parse(localStorage.getItem("acs-type") ?? "null") ?? {};
 
@@ -96,7 +99,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayArtifact(component: StixObject) {
+  private getComponentDisplayArtifact(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.payload_bin) {
@@ -113,7 +116,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayFile(component: StixObject) {
+  private getComponentDisplayFile(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.name) componentDisplay = component.name ?? component.id;
@@ -124,7 +127,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayProcess(component: StixObject) {
+  private getComponentDisplayProcess(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.pid) componentDisplay = String(component.pid);
@@ -134,7 +137,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayRelationship(component: StixObject) {
+  private getComponentDisplayRelationship(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.source_ref && component.target_ref) {
@@ -160,7 +163,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayUserAccount(component: StixObject) {
+  private getComponentDisplayUserAccount(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.user_id) componentDisplay = component.user_id;
@@ -171,7 +174,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayWindowsRegistryKey(component: StixObject) {
+  private getComponentDisplayWindowsRegistryKey(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.key) componentDisplay = component.key;
@@ -180,7 +183,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayX509(component: StixObject) {
+  private getComponentDisplayX509(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.subject) componentDisplay = component.subject;
@@ -193,7 +196,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayObservedString(component: StixObject) {
+  private getComponentDisplayObservedString(component: StixObject): string {
     let componentDisplay = "";
 
     if (component.value) componentDisplay = component.value ?? component.id;
@@ -202,7 +205,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getComponentDisplayEmailMessage(component: StixObject) {
+  private getComponentDisplayEmailMessage(component: StixObject): string {
     if (component.subject) {
       return `${component.subject}`;
     }
@@ -210,7 +213,7 @@ export class RemoveObjectComponent implements OnInit {
     return `No Subject Included: (${component.id})`;
   }
 
-  getComponentDisplay(component: StixObject): string {
+  protected getComponentDisplay(component: StixObject): string {
     if (!component?.type) {
       return component?.name ?? "<NO NAME>";
     }
@@ -282,7 +285,7 @@ export class RemoveObjectComponent implements OnInit {
     return componentDisplay;
   }
 
-  getType(type: string) {
+  protected getType(type: string): string {
     return type.split("-").reduce((prev, next) => {
       if (prev) prev += " ";
 
@@ -290,11 +293,11 @@ export class RemoveObjectComponent implements OnInit {
     }, "");
   }
 
-  toggleExpand(ind: number) {
+  protected toggleExpand(ind: number): void {
     this.expand[ind] = !this.expand[ind];
   }
 
-  getJson(component: StixObject) {
+  protected getJson(component: StixObject): string {
     return JSON.stringify(component, null, 2);
   }
 }

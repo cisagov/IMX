@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MessageDialogComponent } from "./message-dialog.component";
+import { MessageDialogComponent, MessageDialogData } from "./message-dialog.component";
 
 class MockActiveModal {
   closedWith?: string;
@@ -8,7 +8,7 @@ class MockActiveModal {
   }
 }
 
-function createComponent(messageObj?: any) {
+function createComponent(messageObj?: MessageDialogData) {
   const modal = new MockActiveModal();
   const comp = new MessageDialogComponent(modal as any);
   comp.messageObj = messageObj;
@@ -18,13 +18,13 @@ function createComponent(messageObj?: any) {
 describe("MessageDialogComponent", () => {
   it("calls close on close()", () => {
     const { comp, modal } = createComponent();
-    comp.close();
+    comp["close"]();
     expect(modal.closedWith).toBe("cancel");
   });
 
   it("calls confirm on confirm()", () => {
     const { comp, modal } = createComponent();
-    comp.confirm();
+    comp["confirm"]();
     expect(modal.closedWith).toBe("confirm");
   });
 

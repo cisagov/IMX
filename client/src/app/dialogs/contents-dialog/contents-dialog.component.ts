@@ -23,9 +23,9 @@ export class ContentsDialogComponent implements OnInit, OnDestroy {
   @Input() public form = new UntypedFormGroup({});
   @Input() public refOptions: { id: string; label: string }[] = [];
 
-  private readonly component: any;
+  private readonly component: unknown;
   private readonly componentMap = COMPONENT_MAP;
-  private readonly contents: any = {};
+  private readonly contents: JsonObject = {};
   private readonly contentType: string = "";
   private readonly contentValue: string = "";
   protected currentContent = new Content();

@@ -7,6 +7,7 @@ import { MispResultComponent } from "@app/misp-dialog/misp-result/misp-result.co
 import { MispService } from "@app/misp-service/misp.service";
 import { Bundle } from "@app/models/bundle";
 import { EnvService } from "@app/env-service/env.service";
+import { VtDialogCache } from "@app/dialogs/vt-dialog/vt-dialog.types";
 import { editor } from "monaco-editor";
 import { faEdit, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 
@@ -22,36 +23,36 @@ import { faEdit, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
   standalone: false,
 })
 export class JsonModalComponent implements OnInit {
-  @ViewChild(MispResultComponent) mispResultComponent!: MispResultComponent;
+  @ViewChild(MispResultComponent) private readonly mispResultComponent!: MispResultComponent;
 
-  @Input({ required: true }) component!: StixObject;
-  @Input() objectType = "";
-  @Input() disableEditObject!: (obj: any) => boolean;
-  @Input() vtIndicator: string = "";
-  @Input() vtIndicatorType: "hash" | "ip" | "domain" | "url" | null = null;
-  @Input() vtCachedData: any = null;
-  @Input() mispResults: MispSearchResult[] | null = null;
-  @Input() mispEligible = false;
+  @Input({ required: true }) public component!: StixObject;
+  @Input() public objectType: string = "";
+  @Input() public disableEditObject!: (obj: StixObject) => boolean;
+  @Input() public vtIndicator: string = "";
+  @Input() public vtIndicatorType: "hash" | "ip" | "domain" | "url" | null = null;
+  @Input() public vtCachedData: VtDialogCache | null = null;
+  @Input() public mispResults: MispSearchResult[] | null = null;
+  @Input() public mispEligible: boolean = false;
 
-  faEdit = faEdit;
-  faPlus = faPlus;
-  faTrash = faTrash;
+  protected readonly faEdit = faEdit;
+  protected readonly faPlus = faPlus;
+  protected readonly faTrash = faTrash;
 
-  activeTab: "json" | "vt" | "misp" = "json";
+  public activeTab: "json" | "vt" | "misp" = "json";
 
-  get showVtTab(): boolean {
+  protected get showVtTab(): boolean {
     return this.vtIndicatorType !== null && this.vtIndicator !== "";
   }
 
-  get showMispTab() {
+  protected get showMispTab(): boolean {
     return this.mispEligible;
   }
 
-  onVtDataLoaded(data: any) {
+  protected onVtDataLoaded(data: VtDialogCache): void {
     this.vtCachedData = data;
   }
 
-  editorOptions: editor.IStandaloneEditorConstructionOptions = {
+  protected readonly editorOptions: editor.IStandaloneEditorConstructionOptions = {
     theme: "vs",
     language: "json",
     minimap: {
@@ -63,44 +64,44 @@ export class JsonModalComponent implements OnInit {
     scrollBeyondLastLine: false,
     wordWrap: "on",
   };
-  json = "";
-  isLoading = true;
+  protected json: string = "";
+  protected isLoading: boolean = true;
 
   constructor(
-    public dialogRef: NgbActiveModal,
-    public envService: EnvService,
-    private announcementService: AnnouncementService,
-    private mispService: MispService,
+    private readonly dialogRef: NgbActiveModal,
+    private readonly envService: EnvService,
+    private readonly announcementService: AnnouncementService,
+    private readonly mispService: MispService,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.json = JSON.stringify(this.component, null, 2);
     setTimeout(() => {
       this.isLoading = false;
     }, 100);
   }
 
-  handleVtObjectsSelected(objects: any[]) {
+  protected handleVtObjectsSelected(objects: StixObject[]): void {
     this.dialogRef.close({ action: "vtImport", objects });
   }
 
-  remove() {
+  protected remove(): void {
     this.dialogRef.close({ action: "delete", object: this.component });
   }
 
-  edit() {
+  protected edit(): void {
     this.dialogRef.close({ action: "edit", object: this.component });
   }
 
-  custom() {
+  protected custom(): void {
     this.dialogRef.close({ action: "custom", object: this.component });
   }
 
-  capitalize(string: string) {
+  private capitalize(string: string): string {
     return string.charAt(0).toUpperCase() + string.slice(1);
   }
 
-  switchTab(tab: "json" | "vt" | "misp") {
+  protected switchTab(tab: "json" | "vt" | "misp"): void {
     this.activeTab = tab;
     if (tab == "misp") {
       if (!this.mispResults) {
@@ -119,7 +120,7 @@ export class JsonModalComponent implements OnInit {
     }
   }
 
-  importMisp() {
+  protected importMisp(): void {
     const objects = this.mispResultComponent.emitStix();
 
     if (objects.length < 1) {
@@ -136,7 +137,7 @@ export class JsonModalComponent implements OnInit {
     this.dialogRef.close({ action: "mispImport", selectedObjects: tempBundle });
   }
 
-  close() {
+  protected close(): void {
     this.dialogRef.close({ action: "close" });
   }
 }
