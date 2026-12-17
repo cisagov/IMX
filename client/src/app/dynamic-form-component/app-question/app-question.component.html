@@ -1044,9 +1044,6 @@
               Add Contents
             </button>
           </div>
-          <span class="imx-help" *ngIf="question.readonly">
-            Provide the Object Reference ID first.
-          </span>
           <div id="{{ question.key }}_error" class="warning-message" *ngIf="!isValid">
             {{ validationMessage }}
           </div>
@@ -1059,6 +1056,9 @@
                       <div class="imx-item" id="{{ question.key }}_list{{ i }}">
                         <span class="imx-item-text">
                           <span class="imx-item-primary">{{ x.lang }}</span>
+                          <span class="imx-item-secondary">{{
+                            form.getRawValue().object_ref
+                          }}</span>
                         </span>
                         <span class="imx-item-actions">
                           <button

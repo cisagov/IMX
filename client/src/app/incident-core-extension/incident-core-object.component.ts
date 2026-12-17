@@ -1517,8 +1517,10 @@ export class IncidentCoreObjectComponent implements OnInit {
 
   protected openNoteDialogModal(): void {
     const modalRef = this.modalService.open(NoteDialogComponent, {
+      ariaLabelledBy: "note-modal-title",
       size: "xl",
-      modalDialogClass: "modal-note",
+      windowClass: "imx-modal",
+      centered: true,
     });
     modalRef.componentInstance.type = this.type;
     modalRef.componentInstance.notes = this.stixService.notes;

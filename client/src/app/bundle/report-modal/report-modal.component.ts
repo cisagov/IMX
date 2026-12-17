@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { StixService } from "@app/stix-service.service";
+import { faBan, faCheck } from "@fortawesome/free-solid-svg-icons";
 
 @Component({
   selector: "app-report-modal",
@@ -15,27 +16,30 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class ReportModalComponent implements OnInit {
-  reportName = "";
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
+
+  protected reportName: string = "";
 
   constructor(
-    public stixService: StixService,
-    public activeModal: NgbActiveModal,
+    private readonly stixService: StixService,
+    private readonly activeModal: NgbActiveModal,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.reportName = this.stixService.reportName;
   }
 
-  saveReportName() {
+  protected saveReportName(): void {
     this.stixService.setReportName(this.reportName);
     this.activeModal.close();
   }
 
-  closeModal() {
+  protected closeModal(): void {
     this.activeModal.close();
   }
 
-  determineReportName() {
+  private determineReportName(): string {
     if (this.stixService.reportName) return this.stixService.reportName;
     else {
       let report = this.stixService.bundle.objects.find((elem) => elem.type === "report");

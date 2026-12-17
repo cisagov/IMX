@@ -1,6 +1,6 @@
-<div style="height: 85vh" class="d-flex flex-column">
-  <div class="modal-header justify-content-between">
-    <h4 class="modal-title" id="publish-modal-title">
+<div class="dialog">
+  <div class="modal-header">
+    <h4 class="modal-title" id="copy-paste-modal-title">
       @if (!isParsed) {
         <span>Raw Data Import</span>
       }
@@ -8,13 +8,11 @@
         <span>IOC's Identified</span>
       }
     </h4>
-    <button type="button" class="btn-close" aria-label="Close" (click)="onX()">
-      <span aria-hidden="true"></span>
-    </button>
+    <button type="button" class="btn-close" aria-label="Close" (click)="onX()"></button>
   </div>
   <div class="modal-body">
     @if (!isParsed) {
-      <ul class="nav nav-underline">
+      <ul class="nav nav-underline imx-tabs">
         <li class="nav-item" (click)="setTab('copy-paste')">
           <a class="nav-link pointer" [ngClass]="{ active: tab === 'copy-paste' }"
             >Copy/Paste Text</a
@@ -30,7 +28,7 @@
     }
     @if (!isParsed && tab === "copy-paste") {
       <div class="form-group pt-3">
-        <label class="field-label">Text to be Parsed</label>
+        <label class="imx-field-label">Text to be Parsed</label>
         <textarea
           class="form-control"
           rows="20"
@@ -114,7 +112,7 @@
               @for (count of largeResult.counts; track count[0]) {
                 <div class="file-extract-count-row">
                   <span class="stix-category-name">{{ getTypeLabel(count[0]) }}</span>
-                  <span class="stix-count-badge">{{ count[1].toLocaleString() }}</span>
+                  <span class="stix-count-badge rounded-pill">{{ count[1].toLocaleString() }}</span>
                 </div>
               }
             </div>
@@ -140,7 +138,7 @@
     }
     @if (!isParsed && tab === "misp-stix") {
       <div class="form-group pt-3">
-        <label class="field-label">MISP Object</label>
+        <label class="imx-field-label">MISP Object</label>
         <textarea
           class="form-control"
           rows="20"
@@ -168,7 +166,9 @@
                   (change)="toggleCategorySelection(map[0])"
                 />
                 <span class="stix-category-name">{{ map[1] }}</span>
-                <span class="stix-count-badge">{{ parsedObjects[map[0]].length }}</span>
+                <span class="stix-count-badge rounded-pill">{{
+                  parsedObjects[map[0]].length
+                }}</span>
                 <span class="stix-chevron" [class.collapsed]="isCategoryCollapsed(map[0])">
                   <fa-icon [icon]="faAngleUp"></fa-icon>
                 </span>
@@ -205,7 +205,7 @@
     @if (isConfirm) {
       <div class="pt-2">
         <div class="preview-header">Temp Bundle</div>
-        <ul class="nav nav-underline">
+        <ul class="nav nav-underline imx-tabs">
           <li class="nav-item" (click)="activeTab = 'jsonViewer'">
             <a class="nav-link pointer" [ngClass]="{ active: activeTab === 'jsonViewer' }">JSON</a>
           </li>
@@ -225,16 +225,12 @@
     }
   </div>
   <div class="modal-footer">
-    <button type="button" class="btn btn-sm btn-outline-secondary query-button" (click)="onX()">
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="onX()">
       <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
       Cancel
     </button>
     @if (isParsed) {
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-secondary ms-2 query-button"
-        (click)="onBack()"
-      >
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="onBack()">
         <fa-icon [icon]="faArrowLeft" class="pe-1"></fa-icon>
         Back
       </button>
@@ -242,7 +238,7 @@
     @if (!isParsed) {
       <button
         type="button"
-        class="btn btn-sm btn-outline-primary ms-2 query-button"
+        class="btn btn-sm btn-outline-primary"
         [disabled]="disableParse === true || isLoading"
         (click)="onParse()"
       >
@@ -254,21 +250,13 @@
       </button>
     }
     @if (isParsed && !isConfirm) {
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-primary ms-2 query-button"
-        (click)="onConfirm()"
-      >
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="onConfirm()">
         <fa-icon [icon]="faCheck" class="pe-1"></fa-icon>
         Confirm
       </button>
     }
     @if (isConfirm) {
-      <button
-        type="button"
-        class="btn btn-sm btn-outline-primary ms-2 file-extract-btn"
-        (click)="onAddToBundle()"
-      >
+      <button type="button" class="btn btn-sm btn-outline-success" (click)="onAddToBundle()">
         <fa-icon [icon]="faFileImport" class="pe-1"></fa-icon>
         Add to Bundle
       </button>

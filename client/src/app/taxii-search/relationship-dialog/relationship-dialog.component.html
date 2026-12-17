@@ -1,33 +1,24 @@
 <div class="dialog">
   <div class="modal-header">
-    <div class="col align-items-start">
-      <h4 class="modal-title" id="publish-modal-title">
-        <span>Create Relationship</span>
-      </h4>
-    </div>
-    <div class="col">
-      <button
-        id="relationship-dialog-close-btn"
-        type="button"
-        class="btn-close float-right"
-        aria-label="Close"
-        (click)="onX()"
-      >
-        <span aria-hidden="true"></span>
-      </button>
-    </div>
+    <h4 class="modal-title" id="relationship-modal-title">Create Relationship</h4>
+    <button
+      id="relationship-dialog-close-btn"
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="onX()"
+    ></button>
   </div>
   <div class="modal-body">
-    <div class="form-group">
-      <label class="dialogLabel">Source</label>
+    <div class="mb-3">
+      <label class="imx-field-label" for="relationship-dialog-source-select">Source</label>
       @if (sourceWarning !== "") {
-        <div id="relationship-dialog-source-warning" class="warning">
-          <h6>{{ sourceWarning }}</h6>
+        <div id="relationship-dialog-source-warning" class="warning-message">
+          {{ sourceWarning }}
         </div>
       }
       <select
         id="relationship-dialog-source-select"
-        type="text"
         class="form-control form-select"
         [(ngModel)]="relationshipSourceID"
         (change)="sourceChange()"
@@ -38,16 +29,15 @@
         }
       </select>
     </div>
-    <div class="form-group">
-      <label class="dialogLabel">Target</label>
+    <div>
+      <label class="imx-field-label" for="relationship-dialog-target-select">Target</label>
       @if (targetWarning !== "") {
-        <div id="relationship-dialog-target-warning" class="warning">
-          <h6>{{ targetWarning }}</h6>
+        <div id="relationship-dialog-target-warning" class="warning-message">
+          {{ targetWarning }}
         </div>
       }
       <select
         id="relationship-dialog-target-select"
-        type="text"
         class="form-control form-select"
         [(ngModel)]="relationshipTargetID"
         (change)="targetChange()"
@@ -59,7 +49,7 @@
       </select>
     </div>
   </div>
-  <div class="modal-footer mt-3">
+  <div class="modal-footer">
     <button
       id="relationship-dialog-cancel-btn"
       type="button"
@@ -72,7 +62,7 @@
     <button
       id="relationship-dialog-confirm-btn"
       type="button"
-      class="btn btn-sm btn-outline-success ms-2"
+      class="btn btn-sm btn-outline-success"
       (click)="onConfirm()"
     >
       <fa-icon [icon]="faCheck" class="pe-1"></fa-icon>

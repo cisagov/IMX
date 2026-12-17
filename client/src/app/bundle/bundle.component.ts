@@ -589,7 +589,12 @@ export class BundleComponent implements OnInit {
     let modalRef;
 
     if (initialTab == "json") {
-      modalRef = this.modalService.open(JsonModalComponent, { size: "xl" });
+      modalRef = this.modalService.open(JsonModalComponent, {
+        size: "xl",
+        windowClass: "imx-modal",
+        centered: true,
+        ariaLabelledBy: "json-modal-title",
+      });
     } else {
       modalRef = this.modalService.open(JsonModalComponent, {
         windowClass: "json-modal",
@@ -667,7 +672,11 @@ export class BundleComponent implements OnInit {
   }
 
   openReport() {
-    const modalRef = this.modalService.open(ReportModalComponent);
+    const modalRef = this.modalService.open(ReportModalComponent, {
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "report-modal-title",
+    });
     modalRef.result.then((_data) => {
       this.reportName = this.stixService.reportName;
     });
@@ -677,15 +686,18 @@ export class BundleComponent implements OnInit {
     const _modalRef = this.modalService.open(IdentityDialogComponent, {
       ariaLabelledBy: "identity-modal-title",
       size: "xl",
-      windowClass: "publish-modal",
+      windowClass: "imx-modal",
       centered: true,
+      scrollable: true,
     });
   }
 
   openVisualizer() {
     const modalRef = this.modalService.open(VisualizerModalComponent, {
-      size: "xl",
-      windowClass: "visualizer-modal",
+      size: "xxl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "visualizer-modal-title",
     });
     modalRef.componentInstance.getStixPreview = () => this.getStixPreview();
   }
@@ -693,7 +705,12 @@ export class BundleComponent implements OnInit {
   openObjectMenu(event: Event) {
     this.envService.checkAuth(window.location.pathname);
     event.stopPropagation();
-    this.modalService.open(ObjectsModalComponent, { size: "xl", centered: true });
+    this.modalService.open(ObjectsModalComponent, {
+      size: "xl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "objects-modal-title",
+    });
   }
 
   expandTlpDropdown(event: Event) {
@@ -1261,7 +1278,13 @@ export class BundleComponent implements OnInit {
     title: string,
     description: string | null = null,
   ) {
-    const modalRef = this.modalService.open(ObjectsViewerComponent, { size: "xl" });
+    const modalRef = this.modalService.open(ObjectsViewerComponent, {
+      ariaLabelledBy: "objects-viewer-modal-title",
+      size: "xxl",
+      windowClass: "imx-modal",
+      centered: true,
+      scrollable: true,
+    });
     modalRef.componentInstance.objects = objects;
     modalRef.componentInstance.rcPairs = rcPairs;
     modalRef.componentInstance.title = title;
@@ -1925,8 +1948,9 @@ export class BundleComponent implements OnInit {
 
     const dialogRef = this.relationshipDialog.open(RelationshipDialogComponent, {
       data: { options: options, source: source, target: target, from: "bundle" },
-      height: "400px",
-      width: `${window.innerWidth / 2}px`,
+      panelClass: "imx-modal",
+      width: "600px",
+      maxHeight: "85vh",
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -2761,7 +2785,12 @@ export class BundleComponent implements OnInit {
   openRemoveMultiObjects() {
     if (this.selectedObjects.length < 1) return;
 
-    let modalRef = this.modalService.open(RemoveObjectComponent, { size: "xl" });
+    let modalRef = this.modalService.open(RemoveObjectComponent, {
+      size: "xl",
+      windowClass: "imx-modal",
+      centered: true,
+      ariaLabelledBy: "remove-object-modal-title",
+    });
     modalRef.componentInstance.removingObjects = this.selectedObjects;
 
     modalRef.result.then((data) => {
@@ -2774,16 +2803,24 @@ export class BundleComponent implements OnInit {
   async removeObjects() {
     if (this.selectedObjects.length < 1) return;
 
+    this.opened = true;
     const failedObjects: string[] = [];
+    const referencing = new Map<string, any>();
     for (const selectedObj of this.selectedObjects) {
-      if (!(await this.removeObject(selectedObj))) failedObjects.push(selectedObj);
+      if (!(await this.removeObject(selectedObj, false))) failedObjects.push(selectedObj);
+      for (const obj of this.stixService.promptDelete) referencing.set(obj.id, obj);
+      this.stixService.promptDelete = [];
     }
     this.selectedObjects = failedObjects;
+    this.stixService.promptDelete = this.stixService.bundle.objects.filter((obj) =>
+      referencing.has(obj.id),
+    );
+    this.opened = false;
   }
 
-  async removeObject(id: string): Promise<boolean> {
+  async removeObject(id: string, promptRefs = true): Promise<boolean> {
     this.stixService.removedCustomObj = [];
-    this.opened = false;
+    if (promptRefs) this.opened = false;
 
     try {
       await this.stixService.removeComponent(id);
@@ -3855,7 +3892,11 @@ export class BundleComponent implements OnInit {
   }
 
   discardBundleHandler(message: string | null = null) {
-    this.modalRef = this.modalService.open(MessageDialogComponent);
+    this.modalRef = this.modalService.open(MessageDialogComponent, {
+      ariaLabelledBy: "message-modal-title",
+      windowClass: "imx-modal",
+      centered: true,
+    });
     if (this.guidedUI) message = message ?? "Please confirm you would like to start a new report.";
     else message = message ?? "Please confirm you would like to discard current bundle.";
 
@@ -4082,11 +4123,12 @@ export class BundleComponent implements OnInit {
     this.savingBundle = false;
     this.isReset = false;
     const copyPasteRef = this.modalService.open(CopyPasteDialogComponent, {
-      // size: 'xl',
+      size: "xl",
       scrollable: true,
       centered: true,
       backdrop: "static",
-      windowClass: "tools-modal",
+      windowClass: "imx-modal",
+      ariaLabelledBy: "copy-paste-modal-title",
     });
 
     copyPasteRef.result
@@ -4155,8 +4197,9 @@ export class BundleComponent implements OnInit {
   openStixConfig(custom = false, obj: StixObject | null = null) {
     this.saveConfig = false;
     const configModalRef = this.modalService.open(AcsDialogComponent, {
-      ariaLabelledBy: "stix-config-modal",
-      size: "xl",
+      ariaLabelledBy: "acs-modal-title",
+      size: "lg",
+      windowClass: "imx-modal",
       centered: true,
     });
     configModalRef.componentInstance.custom = custom;
@@ -4338,10 +4381,10 @@ export class BundleComponent implements OnInit {
     if (this.nextDel) {
       const modalRef = this.matDialog.open(DeleteDialogComponent, {
         data: { object: this.nextDel, parents: this.promptDel, reqs: reqs },
+        panelClass: "imx-modal",
         maxHeight: "85vh",
         width: "850px",
         maxWidth: "90vw",
-        position: { top: "64px" },
       });
       modalRef.afterClosed().subscribe(async (result) => {
         if (result?.clicked) {

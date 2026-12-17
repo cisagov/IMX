@@ -68,12 +68,6 @@ select.form-control {
   visibility: visible;
 }
 
-.extensions-modal > .modal-dialog,
-.extensions-modal > .modal-dialog > .modal-content {
-  width: 80vw;
-  max-width: 80vw;
-}
-
 .extensions-modal-body {
   max-height: 1000px;
   overflow-y: auto;

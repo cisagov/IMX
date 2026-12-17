@@ -1,55 +1,65 @@
-<div>
-  <div class="modal-header d-flex justify-content-start align-items-start pb-0">
-    <div
-      id="sdo-tab"
-      [ngClass]="{ 'object-active': activeTab === 'sdo' }"
-      (click)="changeTab('sdo')"
-      class="object-tab object-active"
-    >
-      Domain
-    </div>
-    <div
-      id="sco-tab"
-      [ngClass]="{ 'object-active': activeTab === 'sco' }"
-      (click)="changeTab('sco')"
-      class="object-tab"
-    >
-      Cyber Observables
-    </div>
-    <div
-      id="sro-tab"
-      [ngClass]="{ 'object-active': activeTab === 'sro' }"
-      (click)="changeTab('sro')"
-      class="object-tab"
-    >
-      Relationship
-    </div>
-    <div
-      id="smo-tab"
-      [ngClass]="{ 'object-active': activeTab === 'smo' }"
-      (click)="changeTab('smo')"
-      class="object-tab"
-    >
-      Meta
-    </div>
-    <div
-      id="ico-tab"
-      [ngClass]="{ 'object-active': activeTab === 'ico' }"
-      (click)="changeTab('ico')"
-      class="object-tab"
-    >
-      Incident
-    </div>
-    <div
-      id="mbo-tab"
-      [ngClass]="{ 'object-active': activeTab === 'mbo' }"
-      (click)="changeTab('mbo')"
-      class="object-tab"
-    >
-      Malware Behavior
-    </div>
+<div class="dialog">
+  <div class="modal-header">
+    <h4 class="modal-title" id="objects-modal-title">Add Object</h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
   </div>
   <div class="modal-body">
+    <ul class="nav nav-underline imx-tabs mb-3">
+      <li class="nav-item">
+        <a
+          id="sdo-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'sdo'"
+          (click)="changeTab('sdo')"
+          >Domain</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          id="sco-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'sco'"
+          (click)="changeTab('sco')"
+          >Cyber Observables</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          id="sro-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'sro'"
+          (click)="changeTab('sro')"
+          >Relationship</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          id="smo-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'smo'"
+          (click)="changeTab('smo')"
+          >Meta</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          id="ico-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'ico'"
+          (click)="changeTab('ico')"
+          >Incident</a
+        >
+      </li>
+      <li class="nav-item">
+        <a
+          id="mbo-tab"
+          class="nav-link cursor-pointer"
+          [class.active]="activeTab === 'mbo'"
+          (click)="changeTab('mbo')"
+          >Malware Behavior</a
+        >
+      </li>
+    </ul>
     <div class="container-fluid">
       <div class="row">
         @for (stixObject of stixObjects; track stixObject; let i = $index) {
@@ -63,6 +73,13 @@
                     routerLink="/add-component/{{ object.routeName }}"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }
@@ -73,6 +90,13 @@
                     routerLink="/incident-obj"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }
@@ -83,6 +107,13 @@
                     routerLink="/malware-obj"
                     class="object-item cursor-pointer"
                   >
+                    <img
+                      #icon
+                      class="object-icon"
+                      [src]="iconFor(object.type)"
+                      alt=""
+                      (error)="icon.src = fallbackIcon"
+                    />
                     {{ object.displayName }}
                   </div>
                 }

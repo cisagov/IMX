@@ -5,12 +5,14 @@ import { provideHttpClient, withInterceptorsFromDi, withXhr } from "@angular/com
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import {
   FormsModule,
+  ReactiveFormsModule,
   UntypedFormBuilder,
   UntypedFormControl,
   UntypedFormGroup,
   Validators,
 } from "@angular/forms";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
+import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { MockStixService } from "@app/mockServices";
 import { StixService } from "@app/stix-service.service";
@@ -24,7 +26,7 @@ describe("ContentsDialogComponent", () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ContentsDialogComponent],
-      imports: [FormsModule, FontAwesomeModule],
+      imports: [FormsModule, ReactiveFormsModule, MatAutocompleteModule, FontAwesomeModule],
       providers: [
         MOCK_ENV_PROVIDER,
         {

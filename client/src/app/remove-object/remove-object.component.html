@@ -1,13 +1,12 @@
 <div class="dialog">
   <div class="modal-header">
-    <h4 class="modal-title" id="delete-modal-title">
-      <span>
-        Remove {{ removingObjects.length }} STIX
-        {{ removingObjects.length > 1 ? "Objects" : "Object" }} From Bundle?
-      </span>
+    <h4 class="modal-title" id="remove-object-modal-title">
+      Remove {{ removingObjects.length }} STIX
+      {{ removingObjects.length > 1 ? "Objects" : "Object" }} From Bundle?
     </h4>
+    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
   </div>
-  <div class="modal-body" style="height: 75vh; overflow: auto">
+  <div class="modal-body">
     @if (loading) {
       <div class="container h-100 d-flex flex-column align-items-center justify-content-center">
         <div class="row mt-4 mb-4">
@@ -33,7 +32,7 @@
                     <span class="badge bg-primary me-3">
                       {{ getType(object.type) }}
                     </span>
-                    <span class="hash-test">
+                    <span class="hash-text">
                       {{ getComponentDisplay(object) }}
                     </span>
                   </div>
@@ -66,20 +65,18 @@
     }
   </div>
   <div class="modal-footer">
-    <div class="d-flex justify-content-end">
-      <button type="button" (click)="close()" class="btn btn-sm btn-outline-secondary">
-        <fa-icon class="me-2" [icon]="faStop"></fa-icon>
-        Close
-      </button>
-      <button
-        [disabled]="loading"
-        (click)="confirm()"
-        type="button"
-        class="btn btn-sm btn-outline-danger ms-2"
-      >
-        <fa-icon class="me-2" [icon]="faTrash"></fa-icon>
-        Remove
-      </button>
-    </div>
+    <button type="button" (click)="close()" class="btn btn-sm btn-outline-secondary">
+      <fa-icon class="pe-1" [icon]="faBan"></fa-icon>
+      Cancel
+    </button>
+    <button
+      [disabled]="loading"
+      (click)="confirm()"
+      type="button"
+      class="btn btn-sm btn-outline-danger"
+    >
+      <fa-icon class="pe-1" [icon]="faTrash"></fa-icon>
+      Remove
+    </button>
   </div>
 </div>

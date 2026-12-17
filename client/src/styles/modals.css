@@ -100,6 +100,10 @@
   min-width: 150px;
 }
 
+.imx-modal .modal-dialog.modal-xxl {
+  --bs-modal-width: min(1600px, 95vw);
+}
+
 .imx-modal.imx-modal--behind {
   visibility: hidden;
 }
@@ -144,6 +148,10 @@
   padding: 0.375rem 0.75rem;
 }
 
+.imx-modal .dialog .imx-list-search .form-control {
+  padding-left: 2.25rem;
+}
+
 .imx-modal .dialog input[readonly] {
   background-color: var(--imx-surface-inert);
   color: var(--imx-text-muted);
@@ -158,6 +166,12 @@
   font-size: 1rem !important;
 }
 
+.imx-modal .imx-field-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--imx-text-muted);
+}
+
 .imx-modal .imx-code-editor {
   display: block;
   width: 100%;
@@ -170,6 +184,27 @@
 
 .imx-modal .imx-code-editor--short {
   height: 65vh;
+}
+
+.imx-modal .imx-tabs {
+  border-bottom: 1px solid var(--imx-border);
+}
+
+.imx-modal .imx-tabs .nav-link {
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--imx-text-muted);
+}
+
+.imx-modal .imx-tabs .nav-link:hover {
+  color: var(--imx-primary);
+}
+
+.imx-modal .imx-tabs .nav-link.active {
+  color: var(--imx-primary);
+  border-bottom: 2px solid var(--imx-primary);
 }
 
 .imx-modal-dropdown .dropdown-menu {

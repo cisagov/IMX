@@ -2,32 +2,37 @@ import { Component, OnInit, Input, ChangeDetectionStrategy } from "@angular/core
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { faBan, faCheck } from "@fortawesome/free-solid-svg-icons";
 
+export interface MessageDialogData {
+  title?: string;
+  message?: string;
+  autoConfirm?: boolean;
+}
+
 @Component({
   selector: "app-message-dialog",
   templateUrl: "./message-dialog.component.html",
-  styleUrls: ["./message-dialog.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class MessageDialogComponent implements OnInit {
-  @Input() public messageObj: any;
+  @Input() public messageObj?: MessageDialogData;
 
-  faBan = faBan;
-  faCheck = faCheck;
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
 
-  constructor(public activeModal: NgbActiveModal) {}
+  constructor(private readonly activeModal: NgbActiveModal) {}
 
-  ngOnInit(): void {
-    if (this.messageObj.autoConfirm) {
+  public ngOnInit(): void {
+    if (this.messageObj?.autoConfirm) {
       this.confirm();
     }
   }
 
-  close() {
+  protected close(): void {
     this.activeModal.close("cancel");
   }
 
-  confirm() {
+  protected confirm(): void {
     this.activeModal.close("confirm");
   }
 }

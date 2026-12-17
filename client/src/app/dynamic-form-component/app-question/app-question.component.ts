@@ -596,7 +596,7 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
   }
 
   private checkLanguageContents(): boolean {
-    if (this.question.controlType === "language-contents") {
+    if (this.question.controlType === "language-contents" && this.stixService.guidedUI) {
       if (!ObjectQuestion.validatorFn(this.form.getRawValue()).valid) {
         this.question.placeholder = "Please provide the Object Reference ID";
         this.question.readonly = true;
@@ -1549,10 +1549,9 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
             entry: this.currentModalObject,
             allowedRefs: emailRefs,
           },
-          minHeight: "450px",
-          maxHeight: "90vh",
-          width: "750px",
-          maxWidth: "95vw",
+          panelClass: "imx-modal",
+          width: "600px",
+          maxHeight: "85vh",
         });
 
         emailIdentityRef.afterClosed().subscribe((result) => {
@@ -1573,10 +1572,9 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
             type: "Phone Number",
             entry: this.currentModalObject,
           },
-          minHeight: "450px",
-          maxHeight: "90vh",
-          width: "750px",
-          maxWidth: "95vw",
+          panelClass: "imx-modal",
+          width: "600px",
+          maxHeight: "85vh",
         });
 
         phoneIdentityRef.afterClosed().subscribe((result) => {
@@ -1599,10 +1597,9 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
             entry: this.currentModalObject,
             allowedRefs: socialRefs,
           },
-          minHeight: "450px",
-          maxHeight: "90vh",
-          width: "750px",
-          maxWidth: "95vw",
+          panelClass: "imx-modal",
+          width: "600px",
+          maxHeight: "85vh",
         });
 
         socialIdentityRef.afterClosed().subscribe((result) => {
@@ -2208,14 +2205,19 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
 
   protected openLanguageModal(editModalObject: any = null, index: number | null = null): void {
     this.modalRef = this.modalService.open(ContentsDialogComponent, {
-      ariaLabelledBy: "modal-title",
+      ariaLabelledBy: "contents-modal-title",
       windowClass: "imx-modal",
+      centered: true,
       size: "lg",
       backdrop: "static",
       keyboard: false,
     });
 
     this.modalRef.componentInstance.form = this.form;
+    this.modalRef.componentInstance.refOptions = this.getBundleObjects().map((o) => ({
+      id: o.id,
+      label: this.getObjDisplayName(o),
+    }));
 
     setTimeout(() => {
       if (editModalObject) {

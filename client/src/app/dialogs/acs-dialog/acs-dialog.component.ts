@@ -8,6 +8,7 @@ import {
   faTrash,
   faAngleDown,
   faAngleUp,
+  faCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   AccessPrivilege,
@@ -114,9 +115,9 @@ function readFurtherSharing(value: unknown): FurtherSharing[] {
   standalone: false,
 })
 export class AcsDialogComponent {
-  @Input() custom: boolean = false;
-  @Input() customAcs: Record<string, AcsDetails> = {};
-  acsErrors = {
+  @Input() public custom: boolean = false;
+  @Input() public customAcs: Record<string, AcsDetails> = {};
+  protected readonly acsErrors = {
     destination: "Destination must be filled",
     classification: "Classification must be filled",
     formal_determination: "Formal Determination must be selected",
@@ -124,13 +125,13 @@ export class AcsDialogComponent {
     further_sharing: "",
   };
 
-  configureOption = false;
+  protected configureOption: boolean = false;
 
-  customFields = {
+  private readonly customFields = {
     nationalities: [] as string[],
   };
 
-  acsMarkingConfig: EditorConfig = {
+  protected acsMarkingConfig: EditorConfig = {
     destination: "",
     destination_list: [],
     classification: "",
@@ -171,7 +172,7 @@ export class AcsDialogComponent {
     ],
   };
 
-  defaultAcsMarkingConfig: EditorConfig = {
+  private readonly defaultAcsMarkingConfig: EditorConfig = {
     destination: "",
     destination_list: [],
     classification: "U",
@@ -212,7 +213,7 @@ export class AcsDialogComponent {
     ],
   };
 
-  enableAddValue = {
+  protected readonly enableAddValue = {
     entity_list: false,
     permitted_nationalities_list: false,
     permitted_organizations_list: false,
@@ -220,41 +221,44 @@ export class AcsDialogComponent {
     sharing_scope_list: false,
   };
 
-  enableObj = {
+  protected readonly enableObj = {
     access_privilege: false,
     further_sharing: false,
   };
 
-  access_privilege_collapse: boolean[] = [];
-  further_sharing_collapse: boolean[] = [];
+  protected readonly access_privilege_collapse: boolean[] = [];
+  protected readonly further_sharing_collapse: boolean[] = [];
 
-  acs_enums = acs_enums;
-  acsIsValid = false;
-  isResetNeeded = false;
+  protected readonly acs_enums = acs_enums;
+  protected acsIsValid: boolean = false;
+  private isResetNeeded: boolean = false;
 
-  showAccessPriv = false;
-  showFurtherSharing = false;
+  protected showAccessPriv: boolean = false;
+  protected showFurtherSharing: boolean = false;
 
-  faInfoCircle = faInfoCircle;
-  faPlus = faPlus;
-  faTrash = faTrash;
-  faAngleDown = faAngleDown;
-  faAngleUp = faAngleUp;
+  protected readonly faInfoCircle = faInfoCircle;
+  protected readonly faPlus = faPlus;
+  protected readonly faTrash = faTrash;
+  protected readonly faAngleDown = faAngleDown;
+  protected readonly faAngleUp = faAngleUp;
+  protected readonly faCheck = faCheck;
 
-  formalDeterminationOptions = [
+  private readonly formalDeterminationOptions: string[] = [
     "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
     "FOUO",
     "AIS",
     "PUBREL",
   ];
-  filteredFormalDeterminationOptions: string[] = [];
-  selectedFormalDeterminations = ["INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT"];
-  formalDeterminationText = "";
+  protected filteredFormalDeterminationOptions: string[] = [];
+  protected selectedFormalDeterminations: string[] = [
+    "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
+  ];
+  protected formalDeterminationText: string = "";
 
-  destinationOptions = [...acs_enums.destination];
-  filteredDestinationOptions: Destination[] = [];
+  private readonly destinationOptions: Destination[] = [...acs_enums.destination];
+  private readonly filteredDestinationOptions: Destination[] = [];
 
-  destinationDisabledProp = {
+  protected destinationDisabledProp = {
     shareability: false,
     furtherSharing: false,
     furtherSharingOption: false,
@@ -263,18 +267,18 @@ export class AcsDialogComponent {
     formalDetermination: false,
   };
 
-  isLoading = false;
+  protected isLoading: boolean = false;
 
-  currentDestination: (boolean | string | null)[] = ["Federal", null, null, null];
+  private readonly currentDestination: (boolean | string | null)[] = ["Federal", null, null, null];
 
   constructor(
-    private activeModal: NgbActiveModal,
-    public stixService: StixService,
-    private envService: EnvService,
-    public matAutocomplete: MatAutocompleteModule,
+    private readonly activeModal: NgbActiveModal,
+    protected readonly stixService: StixService,
+    private readonly envService: EnvService,
+    private readonly matAutocomplete: MatAutocompleteModule,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.filterFormalDetermination();
 
     this.prepopulateAcsForm();
@@ -285,7 +289,7 @@ export class AcsDialogComponent {
     }
   }
 
-  updateDestination() {
+  protected updateDestination(): void {
     this.destinationDisabledProp = {
       shareability: false,
       furtherSharing: false,
@@ -471,7 +475,7 @@ export class AcsDialogComponent {
     this.validateAcsMarking();
   }
 
-  filterDestination() {
+  private filterDestination(): void {
     let publicOpt = false;
     let publicTlp = "";
     let ciscpOpt = false;
@@ -512,7 +516,7 @@ export class AcsDialogComponent {
     }
   }
 
-  filterFormalDetermination() {
+  protected filterFormalDetermination(): void {
     this.filteredFormalDeterminationOptions = this.formalDeterminationOptions.filter((opt) => {
       if (this.selectedFormalDeterminations.includes(opt)) return false;
 
@@ -520,7 +524,7 @@ export class AcsDialogComponent {
     });
   }
 
-  prepopulateAcsForm() {
+  private prepopulateAcsForm(): void {
     const stored = localStorage.getItem("user-acs");
     let candidate: unknown =
       this.customAcs?.["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"];
@@ -563,7 +567,7 @@ export class AcsDialogComponent {
     this.determineDestination();
   }
 
-  validateAcsMarking() {
+  protected validateAcsMarking(): void {
     let valid = true;
 
     if (!this.acsMarkingConfig.destination) {
@@ -638,23 +642,26 @@ export class AcsDialogComponent {
     this.acsIsValid = valid;
   }
 
-  expandAccessPrivilege() {
+  protected expandAccessPrivilege(): void {
     this.showAccessPriv = !this.showAccessPriv;
   }
 
-  expandFurtherSharing() {
+  protected expandFurtherSharing(): void {
     this.showFurtherSharing = !this.showFurtherSharing;
   }
 
-  collapseJson(type: "access_privilege_collapse" | "further_sharing_collapse", index: number) {
+  protected collapseJson(
+    type: "access_privilege_collapse" | "further_sharing_collapse",
+    index: number,
+  ): void {
     this[type][index] = !this[type][index];
   }
 
-  closeStixConfig(data: AcsMarking | null, tlp: string | null) {
+  protected closeStixConfig(data: AcsMarking | null, tlp: string | null): void {
     this.activeModal.close({ acs: data, tlp: tlp });
   }
 
-  validateAddObj() {
+  protected validateAddObj(): void {
     if (
       !this.acsMarkingConfig.privilege_action ||
       !this.acsMarkingConfig.usage_rule_effect ||
@@ -678,7 +685,7 @@ export class AcsDialogComponent {
     }
   }
 
-  addObj(prop: "access_privilege_list" | "further_sharing_list") {
+  protected addObj(prop: "access_privilege_list" | "further_sharing_list"): void {
     if (prop === "access_privilege_list") {
       const privilege_scope: PrivilegeScope = {};
 
@@ -742,16 +749,21 @@ export class AcsDialogComponent {
     this.validateAcsMarking();
   }
 
-  removeObj(type: "access_privilege" | "further_sharing", index: number) {
+  protected removeObj(type: "access_privilege" | "further_sharing", index: number): void {
     this.acsMarkingConfig[`${type}_list`].splice(index, 1);
     this[`${type}_collapse`].splice(index, 1);
     this.validateAcsMarking();
   }
 
-  validateAddString(prop: StringListProperty) {
+  protected validateAddString(prop: StringListProperty): void {
     const propList = `${prop}_list` as const;
 
     if (!this.acsMarkingConfig[prop]) {
+      this.enableAddValue[propList] = false;
+      return;
+    }
+
+    if (!(acs_enums[prop] as readonly string[]).includes(this.acsMarkingConfig[prop] as string)) {
       this.enableAddValue[propList] = false;
       return;
     }
@@ -775,20 +787,28 @@ export class AcsDialogComponent {
     }
   }
 
-  addFormalDetermination() {
+  protected addFormalDetermination(): void {
     this.selectedFormalDeterminations.push(this.formalDeterminationText);
     this.formalDeterminationText = "";
     this.validateAcsMarking();
     this.filterFormalDetermination();
   }
 
-  removeFormalDetermination(index: number) {
+  protected removeFormalDetermination(index: number): void {
     this.selectedFormalDeterminations.splice(index, 1);
     this.validateAcsMarking();
     this.filterFormalDetermination();
   }
 
-  addString(prop: StringListProperty) {
+  protected filterOptions(prop: StringListProperty): readonly string[] {
+    const text = (this.acsMarkingConfig[prop] ?? "").toLowerCase();
+    const added = this.acsMarkingConfig[`${prop}_list`] as readonly string[];
+    return (acs_enums[prop] as readonly string[]).filter(
+      (opt) => !added.includes(opt) && opt.toLowerCase().includes(text),
+    );
+  }
+
+  protected addString(prop: StringListProperty): void {
     const propList = `${prop}_list` as const;
     const values: string[] = this.acsMarkingConfig[propList];
     values.push(this.acsMarkingConfig[prop]);
@@ -797,7 +817,7 @@ export class AcsDialogComponent {
     this.validateAddObj();
   }
 
-  removeString(prop: StringListProperty, value: string) {
+  protected removeString(prop: StringListProperty, value: string): void {
     const values: string[] = this.acsMarkingConfig[`${prop}_list`];
     const index = values.indexOf(value);
     if (index !== -1) values.splice(index, 1);
@@ -805,7 +825,7 @@ export class AcsDialogComponent {
     this.validateAddObj();
   }
 
-  generateAcs() {
+  protected generateAcs(): void {
     const storedIdentity = localStorage.getItem("identity");
 
     const acs: AcsMarking = {
@@ -913,7 +933,7 @@ export class AcsDialogComponent {
     this.applyAcs(acs);
   }
 
-  filterTlp(o: StixObject) {
+  private filterTlp(o: StixObject): StixObject {
     if (!o.object_marking_refs) return o;
 
     const tlp1 = this.stixService.getTlpOptions("v1").map((tlp) => tlp.value);
@@ -928,7 +948,7 @@ export class AcsDialogComponent {
     return o;
   }
 
-  filterTlpFromReport(o: StixObject) {
+  private filterTlpFromReport(o: StixObject): void {
     if (!o.object_refs) o.object_refs = [];
 
     const tlp1 = this.stixService.getTlpOptions("v1").map((tlp) => tlp.value);
@@ -939,7 +959,7 @@ export class AcsDialogComponent {
     );
   }
 
-  async applyAcs(acs: AcsMarking) {
+  private async applyAcs(acs: AcsMarking): Promise<void> {
     try {
       let tlp = "";
 
@@ -1070,13 +1090,13 @@ export class AcsDialogComponent {
     }
   }
 
-  formalDeterminationView(formalDet: string) {
+  private formalDeterminationView(formalDet: string): string {
     if (formalDet === "Federal and non-Federal Entities") return "Federal and CISCP";
 
     return formalDet;
   }
 
-  determineDestination() {
+  private determineDestination(): void {
     const acsObj = {
       policy_reference: "",
       control_set: {

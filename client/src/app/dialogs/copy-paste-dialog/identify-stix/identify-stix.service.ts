@@ -6,7 +6,7 @@ import { EnvService } from "@app/env-service/env.service";
   providedIn: "root",
 })
 export class IdentifyStixService {
-  private static readonly CHUNK_BYTES = 10 * 1024 * 1024;
+  private static readonly CHUNK_BYTES = 4 * 1024 * 1024;
   private static readonly BINARY_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "rtf"];
   public static readonly MAX_OBJECTS = 5000;
 
