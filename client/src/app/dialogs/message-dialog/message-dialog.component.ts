@@ -5,7 +5,6 @@ import { faBan, faCheck } from "@fortawesome/free-solid-svg-icons";
 @Component({
   selector: "app-message-dialog",
   templateUrl: "./message-dialog.component.html",
-  styleUrls: ["./message-dialog.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })

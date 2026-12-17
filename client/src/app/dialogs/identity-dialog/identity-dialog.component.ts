@@ -5,6 +5,7 @@ import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "@app/stix-service.service";
 import { db } from "@app/db.service";
 import { Router } from "@angular/router";
+import { faBan, faSearch } from "@fortawesome/free-solid-svg-icons";
 
 @Component({
   selector: "app-identity-dialog",
@@ -14,6 +15,9 @@ import { Router } from "@angular/router";
   styleUrls: ["./identity-dialog.component.css"],
 })
 export class IdentityDialogComponent implements OnInit {
+  protected readonly faBan = faBan;
+  protected readonly faSearch = faSearch;
+
   storedIdentities: any;
   filteredStoredIdentities: any;
   cisaId = "";

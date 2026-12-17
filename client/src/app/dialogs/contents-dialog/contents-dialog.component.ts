@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from "../../types/domain";
 import { Component, OnInit, OnDestroy, Input, ChangeDetectionStrategy } from "@angular/core";
-import { UntypedFormGroup } from "@angular/forms";
+import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
 import { Subscription } from "rxjs";
 import { FormModel } from "../../dynamic-form-component/form-model";
 import { QuestionBase } from "../../dynamic-form-component/question-base";
@@ -15,13 +15,13 @@ import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 @Component({
   selector: "app-contents-dialog",
   templateUrl: "./contents-dialog.component.html",
-  styleUrls: ["./contents-dialog.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ContentsDialogComponent implements OnInit, OnDestroy {
   @Input() public inputContent = new Content();
   @Input() public form = new UntypedFormGroup({});
+  @Input() public refOptions: { id: string; label: string }[] = [];
 
   private readonly component: any;
   private readonly componentMap = COMPONENT_MAP;
@@ -275,12 +275,27 @@ export class ContentsDialogComponent implements OnInit, OnDestroy {
   }
 
   protected isAddDisabled(): boolean {
-    if (this.currentObjectRef && this.currentObjectRef !== this.form.getRawValue().object_ref) {
-      this.currentObjectRef = this.form.getRawValue().object_ref;
+    const objectRef = this.form.getRawValue().object_ref;
+    if (objectRef !== this.currentObjectRef) {
+      this.currentObjectRef = objectRef;
       this.buildFieldNameDropdown();
-    } else if (!this.currentObjectRef) this.currentObjectRef = this.form.getRawValue().object_ref;
+    }
 
     return !ObjectQuestion.validatorFn(this.form.getRawValue()).valid;
+  }
+
+  protected get objectRefControl(): UntypedFormControl {
+    return this.form.controls["object_ref"] as UntypedFormControl;
+  }
+
+  protected get filteredRefOptions(): { id: string; label: string }[] {
+    const search = (this.objectRefControl.value || "").toLowerCase().trim();
+    return this.refOptions.filter((opt) => opt.label.toLowerCase().includes(search));
+  }
+
+  protected get objectRefError(): string {
+    if (!this.objectRefControl.value) return "";
+    return ObjectQuestion.validatorFn(this.form.getRawValue()).errorMessage ?? "";
   }
 
   private getContentsDisplay(content: Content): JsonObject {
