@@ -16,30 +16,30 @@ import { faBan, faCheck } from "@fortawesome/free-solid-svg-icons";
   standalone: false,
 })
 export class ReportModalComponent implements OnInit {
-  faBan = faBan;
-  faCheck = faCheck;
+  protected readonly faBan = faBan;
+  protected readonly faCheck = faCheck;
 
-  reportName = "";
+  protected reportName: string = "";
 
   constructor(
-    public stixService: StixService,
-    public activeModal: NgbActiveModal,
+    private readonly stixService: StixService,
+    private readonly activeModal: NgbActiveModal,
   ) {}
 
-  ngOnInit() {
+  public ngOnInit(): void {
     this.reportName = this.stixService.reportName;
   }
 
-  saveReportName() {
+  protected saveReportName(): void {
     this.stixService.setReportName(this.reportName);
     this.activeModal.close();
   }
 
-  closeModal() {
+  protected closeModal(): void {
     this.activeModal.close();
   }
 
-  determineReportName() {
+  private determineReportName(): string {
     if (this.stixService.reportName) return this.stixService.reportName;
     else {
       let report = this.stixService.bundle.objects.find((elem) => elem.type === "report");

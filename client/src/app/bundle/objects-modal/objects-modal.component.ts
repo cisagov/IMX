@@ -15,24 +15,25 @@ import { StixService } from "@app/stix-service.service";
   standalone: false,
 })
 export class ObjectsModalComponent {
-  activeTab = "sdo";
-  stixObjects = STIX_OBJECTS;
-  fallbackIcon = "assets/icons/stix2_custom_object_icon_tiny_round_v1.svg";
+  protected activeTab: string = "sdo";
+  protected readonly stixObjects = STIX_OBJECTS;
+  protected readonly fallbackIcon: string =
+    "assets/icons/stix2_custom_object_icon_tiny_round_v1.svg";
 
   constructor(
-    public modal: NgbActiveModal,
-    public stixService: StixService,
+    protected readonly modal: NgbActiveModal,
+    private readonly stixService: StixService,
   ) {}
 
-  iconFor(type: string) {
+  protected iconFor(type: string): string {
     return `assets/icons/stix2_${type.replaceAll("-", "_")}_icon_tiny_round_v1.png`;
   }
 
-  changeTab(tab: string) {
+  protected changeTab(tab: string): void {
     this.activeTab = tab;
   }
 
-  close(type: string | null = null) {
+  protected close(type: string | null = null): void {
     if (type) {
       this.stixService.currentType = type;
     }

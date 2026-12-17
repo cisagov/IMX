@@ -1,5 +1,5 @@
 import type { StixObject } from "../../types/stix";
-import { Component, OnInit, Inject, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, Inject, ChangeDetectionStrategy, TemplateRef } from "@angular/core";
 import { StixService } from "@app/stix-service.service";
 import { faArrowLeft, faBan, faRotate, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
@@ -18,27 +18,27 @@ export interface BundleDeleteData {
   standalone: false,
 })
 export class DeleteDialogComponent implements OnInit {
-  object: StixObject;
-  objectId: string = "";
-  parents: StixObject[] = [];
-  parentsLength: number = 0;
-  reqs: StixObject[] = [];
-  deletable: boolean = true;
-  deleteCount: number = 0;
+  protected readonly object: StixObject;
+  protected readonly objectId: string = "";
+  protected readonly parents: StixObject[] = [];
+  protected readonly parentsLength: number = 0;
+  private readonly reqs: StixObject[] = [];
+  protected deletable: boolean = true;
+  protected deleteCount: number = 0;
 
-  confirmRef: any;
-  confirmSkipRef: any;
+  protected confirmRef!: MatDialogRef<unknown>;
+  protected confirmSkipRef!: MatDialogRef<unknown>;
 
-  faArrowLeft = faArrowLeft;
-  faBan = faBan;
-  faRotate = faRotate;
-  faTrash = faTrash;
+  protected readonly faArrowLeft = faArrowLeft;
+  protected readonly faBan = faBan;
+  protected readonly faRotate = faRotate;
+  protected readonly faTrash = faTrash;
 
   constructor(
-    public stixService: StixService,
-    public dialogRef: MatDialogRef<DeleteDialogComponent>,
-    public matDialog: MatDialog,
-    @Inject(MAT_DIALOG_DATA) public data: BundleDeleteData,
+    protected readonly stixService: StixService,
+    private readonly dialogRef: MatDialogRef<DeleteDialogComponent>,
+    private readonly matDialog: MatDialog,
+    @Inject(MAT_DIALOG_DATA) data: BundleDeleteData,
   ) {
     this.object = data["object"];
     this.objectId = this.object["id"];
@@ -48,7 +48,7 @@ export class DeleteDialogComponent implements OnInit {
     this.deleteCount = this.parents.length;
   }
 
-  ngOnInit() {
+  public ngOnInit(): void {
     if (this.reqs.length > 0) {
       if (this.reqs.includes(this.object)) {
         this.deletable = false;
@@ -61,7 +61,7 @@ export class DeleteDialogComponent implements OnInit {
     }
   }
 
-  close(all?: boolean) {
+  protected close(all?: boolean): void {
     if (all) {
       this.confirmSkipRef.close();
       this.dialogRef.close({ clicked: "closeAll" });
@@ -70,7 +70,7 @@ export class DeleteDialogComponent implements OnInit {
     }
   }
 
-  delete(all?: boolean) {
+  protected delete(all?: boolean): void {
     if (all) {
       this.confirmRef.close();
       this.dialogRef.close({ clicked: "deleteAll", obj: this.object });
@@ -79,8 +79,8 @@ export class DeleteDialogComponent implements OnInit {
     }
   }
 
-  update(all?: boolean) {
-    let obj = JSON.parse(
+  protected update(all?: boolean): void {
+    let obj: StixObject = JSON.parse(
       JSON.stringify(this.object).split(this.stixService.origID).join(this.stixService.newID),
     );
     this.stixService.addComponent(obj);
@@ -92,7 +92,7 @@ export class DeleteDialogComponent implements OnInit {
     }
   }
 
-  confirm(confirmModal: any) {
+  protected confirm(confirmModal: TemplateRef<unknown>): void {
     this.confirmRef = this.matDialog.open(confirmModal, {
       panelClass: "imx-modal",
       width: "600px",
@@ -100,7 +100,7 @@ export class DeleteDialogComponent implements OnInit {
     });
   }
 
-  confirmSkip(confirmSkipModal: any) {
+  protected confirmSkip(confirmSkipModal: TemplateRef<unknown>): void {
     this.confirmSkipRef = this.matDialog.open(confirmSkipModal, {
       panelClass: "imx-modal",
       width: "600px",

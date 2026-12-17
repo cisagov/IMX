@@ -45,7 +45,7 @@ describe("ACS marking contracts", () => {
       object_refs: ["indicator--one"],
     };
     const { component, close, bulkPut } = createComponent([report]);
-    component.acsMarkingConfig.destination = "Federal, Public (TLP:GREEN)";
+    component["acsMarkingConfig"].destination = "Federal, Public (TLP:GREEN)";
     const marking = {
       type: "marking-definition",
       id: "marking-definition--acs",
@@ -53,34 +53,34 @@ describe("ACS marking contracts", () => {
         "extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce": { control_set: {} },
       },
     };
-    await component.applyAcs(marking);
+    await component["applyAcs"](marking);
     const green = TLP20_OPTIONS.find((item) => item.name === "TLP:GREEN");
     expect(report.object_refs).toEqual(["indicator--one", green?.id]);
     expect(report.object_marking_refs).toEqual([marking.id, green?.id]);
     expect(bulkPut).toHaveBeenCalledOnce();
     expect(close).toHaveBeenCalledWith({ acs: marking, tlp: "TLP:GREEN" });
-    expect(component.isLoading).toBe(false);
+    expect(component["isLoading"]).toBe(false);
   });
 
   it("recovers from malformed stored ACS without leaving the editor uninitialized", () => {
     localStorage.setItem("user-acs", "invalid JSON");
     const { component } = createComponent();
-    expect(() => component.prepopulateAcsForm()).not.toThrow();
-    expect(component.acsMarkingConfig.classification).toBe("U");
-    expect(component.acsMarkingConfig.access_privilege_list).toHaveLength(1);
+    expect(() => component["prepopulateAcsForm"]()).not.toThrow();
+    expect(component["acsMarkingConfig"].classification).toBe("U");
+    expect(component["acsMarkingConfig"].access_privilege_list).toHaveLength(1);
   });
 
   it("opens from the editor when no custom ACS object is passed", () => {
     const { component } = createComponent();
     component.customAcs = null as never;
-    expect(() => component.prepopulateAcsForm()).not.toThrow();
-    expect(component.acsMarkingConfig.classification).toBe("U");
+    expect(() => component["prepopulateAcsForm"]()).not.toThrow();
+    expect(component["acsMarkingConfig"].classification).toBe("U");
   });
 
   it("refreshes the in-memory bundle so the new marking shows without a reload", async () => {
     const indicator: StixObject = { type: "indicator", id: "indicator--one" };
     const { component, service } = createComponent([indicator]);
-    component.acsMarkingConfig.destination = "Federal";
+    component["acsMarkingConfig"].destination = "Federal";
     const marking = {
       type: "marking-definition",
       id: "marking-definition--acs",
@@ -88,7 +88,7 @@ describe("ACS marking contracts", () => {
         "extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce": { control_set: {} },
       },
     };
-    await component.applyAcs(marking);
+    await component["applyAcs"](marking);
     expect(service.bundle.objects).toEqual([{ ...indicator, object_marking_refs: [marking.id] }]);
   });
 });
