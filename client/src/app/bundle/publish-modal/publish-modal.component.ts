@@ -228,7 +228,6 @@ export class PublishModalComponent implements OnInit {
     this.mispStix
       .stixToMisp(data)
       .then((resp) => {
-        console.info(resp);
         this.mispJson = JSON.stringify(resp, null, 2);
         this.loadingMisp = false;
         this.expandMisp = false;

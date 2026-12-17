@@ -280,19 +280,9 @@ export class DashboardComponent {
     }
 
     this.currentSelection = this.envService.getUsername();
-    this.selectionOptions = this.envService.getUserArr();
+    this.selectionOptions = [...this.envService.getUserArr()];
 
-    let groupInfo = this.envService.getGroupInfo();
-
-    for (let group in groupInfo) {
-      for (let user of groupInfo[group]) {
-        if (this.selectionOptions.includes(user.user)) continue;
-
-        this.selectionOptions.push(user.user);
-      }
-    }
-
-    for (let group in groupInfo) {
+    for (const group of this.envService.getUserGroups()) {
       this.selectionOptions.push(`${group} (group)`);
     }
   }

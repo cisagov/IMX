@@ -18,9 +18,7 @@ import { ExternalReference } from "./models/external-reference";
 import { GranularMarking } from "./models/granular-marking";
 import { LANGUAGES } from "./models/languages";
 import { STIX_OBJECTS_LIST } from "./models/stix-objects";
-import { SavedBundlesService } from "./saved-bundles/saved-bundles-service/saved-bundles.service";
 import { validateStix } from "./shared/utils/validation.utils";
-import { SubmissionsService } from "./submissions-service/submissions.service";
 import { TaxiiQueryService } from "./taxii-search/taxii-query.service";
 import { TaxiiService } from "./taxii-service/taxii.service";
 import type { QueryStixResponse } from "./taxii-search/types";
@@ -36,7 +34,6 @@ import {
   toApiError,
 } from "./types/api";
 import { isJsonObject, JsonObject } from "./types/domain";
-import { ProfileBundle, SavedBundle } from "./types/saved-bundles";
 import { AcsExtension, readAcsExtension, StixObject, TlpOption } from "./types/stix";
 
 @Injectable({
@@ -47,10 +44,6 @@ export class StixService implements OnInit {
   apiRoots: PublishRoot[] = [];
   bundle: Bundle;
   customObjects: any[];
-  savedBundles: SavedBundle[] = [];
-  serverSavedBundles: ProfileBundle[] = [];
-  totalServerBundles = 0;
-  localSavedBundles: SavedBundle[] = [];
   alerts: any[] = [];
   externalReferences: ExternalReference[] = [];
   granularMarkings: GranularMarking[] = [];
@@ -102,7 +95,6 @@ export class StixService implements OnInit {
   acsObject: StixObject | null = null;
   savedStatus: any[];
   tempStatusCallback: any;
-  isLoadingBundles = true;
   duplicates: any[] = []; // Array of duplicated objects for current object being edited in dynamic form
 
   latencyInit = false;
@@ -176,7 +168,6 @@ export class StixService implements OnInit {
   db = db;
   reportNo = 0;
   bundleObservable = liveQuery(() => db.imxCache.orderBy("index").toArray());
-  savedBundleObservable = liveQuery(() => db.savedBundles.toArray());
   imxCacheIndex = 1;
 
   uploadErrors = "";
@@ -229,8 +220,6 @@ export class StixService implements OnInit {
   constructor(
     private readonly httpClient: HttpClient,
     private readonly loggingService: LoggingService,
-    private readonly savedBundlesService: SavedBundlesService,
-    private readonly submissions: SubmissionsService,
     private readonly envService: EnvService,
     private readonly taxiiQueryService: TaxiiQueryService,
     private readonly taxiiService: TaxiiService,
@@ -244,16 +233,6 @@ export class StixService implements OnInit {
         bundleObjects.length > 0 ? bundleObjects[bundleObjects.length - 1].index + 1 : 1;
     });
 
-    this.savedBundleObservable.subscribe((savedBundles) => {
-      this.envService.waitUser().then((_res) => {
-        this.localSavedBundles = savedBundles
-          .sort((a: any, b: any) =>
-            a.reportNo < b.reportNo ? 1 : b.reportNo < a.reportNo ? -1 : 0,
-          )
-          .filter(async (bundle) => bundle.owner === this.envService.getUsername());
-      });
-    });
-
     this.bundle = new Bundle([]);
     this.timeZoneOptions = this.moment.tz.names();
     for (let tz of this.timeZoneOptions) {
@@ -263,8 +242,6 @@ export class StixService implements OnInit {
     this.reportName = localStorage.getItem("report-name") ?? "";
 
     this.bundle.id = `bundle--${uuidV4()}`;
-    this.serverSavedBundles = [];
-    this.savedBundles = [];
     this.savedStatus = [];
     this.customObjects = [];
 
@@ -347,55 +324,6 @@ export class StixService implements OnInit {
       .then(() => {
         this.updateMarkingDef();
       });
-  }
-
-  async getSavedBundles(page: number, sortKey: string, selection = "") {
-    this.isLoadingBundles = true;
-    this.serverSavedBundles = [];
-    let result = true;
-    try {
-      const response = await this.savedBundlesService.getSavedBundles(
-        page,
-        sortKey,
-        selection || this.envService.getUsername(),
-      );
-      this.imxServerConnectionError = "";
-      this.totalServerBundles = response.total.value;
-      this.serverSavedBundles = response.hits;
-      for (const bundle of this.serverSavedBundles) {
-        const source = bundle._source;
-        if (
-          source.publicationStatus &&
-          source.submissionID &&
-          source.publicationStatus !== "Status: complete"
-        ) {
-          try {
-            const submission = await this.submissions.getSubmissionByID(source.submissionID);
-            if (submission.res.status === "complete") {
-              source.publicationStatus = "Status: complete";
-              await this.savedBundlesService.updateSavedBundle(bundle);
-            }
-          } catch (cause) {
-            console.error(toApiError(cause));
-          }
-        }
-      }
-    } catch (cause) {
-      const error = toApiError(cause);
-      this.imxServerConnectionError = `Error code [${error.status}]: ${error.message}`;
-      result = false;
-    } finally {
-      this.savedBundles = [
-        ...this.serverSavedBundles.map((bundle) => bundle._source),
-        ...this.localSavedBundles,
-      ];
-      this.reportNo = Math.max(
-        this.reportNo,
-        ...this.savedBundles.map((bundle) => bundle.reportNo ?? 0),
-      );
-      this.isLoadingBundles = false;
-    }
-    return result;
   }
 
   async ngOnInit() {
@@ -1530,12 +1458,9 @@ export class StixService implements OnInit {
     }
     for (let x in this.granularMarkings) {
       let currentS = this.granularMarkings[x]["selectors"] || [];
-      console.info(currentS);
       for (let a in currentS) {
-        console.info(currentS[a]);
         if (validSelectors.includes(currentS[a])) {
         } else {
-          console.info(this.granularMarkings[x]);
           this.granularMarkings = this.granularMarkings.filter(
             (obj) => obj !== this.granularMarkings[x],
           );
@@ -2615,38 +2540,6 @@ export class StixService implements OnInit {
         break;
     }
     return errMessage;
-  }
-
-  updateLatency() {
-    console.log("latency");
-    // try {
-    //     let httpHeaders = new HttpHeaders()
-    //         .append('Content-Type', 'application/json')
-    //         .append('Authorization', `Basic ${btoa(this.taxiiServer.username + ':' + this.taxiiServer.password)}`);
-    //     let getURL = this.taxiiServer.url.replace('/taxii/v2.1-os', '') + 'taxii/health/';
-
-    //     this.getCertHeader(httpHeaders).then((header) => {
-    //         this.httpClient.get<any>(getURL, { headers: header, observe: 'response' }).subscribe(
-    //             (manifestResp) => {
-    //                 this.latency = manifestResp.body;
-    //                 this.latency.serverLatency =
-    //                     Math.round(this.latency.taxii2_endpoint.sumResponseMillis / this.latency.taxii2_endpoint.n) + 'ms';
-    //                 this.latencyInit = true;
-    //             },
-    //             (err) => {
-    //                 let errMessage = `Unable to get latency data. Error code [${err.status}]: ${this.generateHTTPError(err.status)}`;
-    //                 console.error(errMessage);
-    //                 if (err.status === 401) announcement.show('Error connecting to TAXII Server:', errMessage, 'error', false);
-    //                 this.latency = {};
-    //                 this.latencyInit = true;
-    //             }
-    //         );
-    //     });
-    // } catch (e) {
-    //     console.error('Latency error: ' + e);
-    //     this.latency = {};
-    //     return;
-    // }
   }
 
   setGuided(guided: string | boolean) {

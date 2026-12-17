@@ -16,10 +16,8 @@ export class SubmissionsService {
   // TAXII
 
   public async getPage(page: number, currentSelection: string): Promise<any> {
-    const users = this.getUsers(currentSelection);
-
     return new Promise((resolve, reject) => {
-      const params = { page: page, users: users };
+      const params = { page: page, ...this.getSelectionParams(currentSelection) };
       const options = this.envService.getImxServerHttpOptions(params);
       this.httpClient.get(`${this.envService.imxServerUrl}/submissions/taxii`, options).subscribe({
         next: (data) => resolve(data),
@@ -41,6 +39,22 @@ export class SubmissionsService {
           next: (data) => resolve(data),
           error: (err) => {
             this.processError(err, `Error Getting Submission: ${docID}`);
+            reject(err);
+          },
+        });
+    });
+  }
+
+  public async getSubmissionByStatusID(statusID: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const params = { status_id: statusID };
+      const options = this.envService.getImxServerHttpOptions(params);
+      this.httpClient
+        .get(`${this.envService.imxServerUrl}/submissions/taxii/status`, options)
+        .subscribe({
+          next: (data) => resolve(data),
+          error: (err) => {
+            this.processError(err, `Error Getting Submission: ${statusID}`);
             reject(err);
           },
         });
@@ -83,10 +97,8 @@ export class SubmissionsService {
   // MISP
 
   public async getMispSubmission(page: number, currentSelection: string) {
-    const users = this.getUsers(currentSelection);
-
     return new Promise((resolve, reject) => {
-      const params = { from_: page, users: users };
+      const params = { from_: page, ...this.getSelectionParams(currentSelection) };
       const options = this.envService.getImxServerHttpOptions(params);
       this.httpClient.get(`${this.envService.imxServerUrl}/submissions/misp`, options).subscribe({
         next: (data) => resolve(data),
@@ -106,20 +118,10 @@ export class SubmissionsService {
 
   // Private Functions
 
-  private getUsers(currentSelection: string): string {
-    let users = currentSelection;
-    const groupInfo = this.envService.getGroupInfo();
-
-    if (currentSelection && currentSelection.includes("(group)")) {
-      users = "";
-      let splitStr = currentSelection.split(" (");
-      let group = splitStr[0];
-      for (let user of groupInfo?.[group] ?? []) {
-        users += `${user.user}+`;
-      }
-    }
-
-    return users;
+  private getSelectionParams(selection: string): { users?: string; group?: string } {
+    return selection?.endsWith(" (group)")
+      ? { group: selection.slice(0, -" (group)".length) }
+      : { users: selection };
   }
 
   private processError(err: any, defaultMessage: string): void {

@@ -8,6 +8,8 @@ from fastapi import HTTPException
 from db import delete_doc, get_doc, post_doc, search_docs, update_doc
 
 _INDEX = "saved-bundles"
+# Stored as JSON text.
+_JSON_FIELDS = ("bundle", "new_version_objects")
 
 
 def _get_sort_obj(sort: str) -> list:
@@ -87,6 +89,9 @@ async def update_bundle(bundle: dict, doc_id: str) -> dict:
     doc: dict = await get_doc(_INDEX, doc_id)
 
     for field in bundle:
-        doc[field] = bundle[field]
+        value = bundle[field]
+        if field in _JSON_FIELDS and not isinstance(value, str):
+            value = json.dumps(value)
+        doc[field] = value
 
     return await update_doc(_INDEX, doc_id, doc)

@@ -1305,7 +1305,6 @@ export class GuidedService {
         typeof myobject[x] != "boolean" &&
         Object.prototype.toString.call(myobject[x]) !== "[object Date]"
       ) {
-        console.info(x);
         let empty = true;
         for (const _key in myobject[x]) {
           empty = false;

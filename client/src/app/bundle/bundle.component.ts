@@ -219,10 +219,7 @@ export class BundleComponent implements OnInit {
   loadingBundle: boolean = false;
   deletedCISAIdentity: boolean = false;
   bundleName: string = "";
-  invalidName: string = "";
   selectedBundle: string = "";
-  selectedBundle2: string = "";
-  savedBundleDict: any = {};
   isSavingBundle = false;
 
   selectedObjects: any[] = [];
@@ -509,7 +506,6 @@ export class BundleComponent implements OnInit {
 
     this.bundle.objects.sort(byFirstObserved);
     this.filteredBundle = this.stixService.bundle.objects;
-    console.log(this.filteredBundle);
     this.customBundle = this.stixService.customObjects;
 
     this.loadedBundleName = JSON.parse(localStorage.getItem("bundle-name") ?? "null")?.bundleName;
@@ -781,10 +777,6 @@ export class BundleComponent implements OnInit {
   downloadBundleItem(event: Event) {
     event.stopPropagation();
     this.downloadBundle();
-  }
-
-  openUploadFile(event: Event) {
-    console.info(event);
   }
 
   clickTool(event: Event) {
@@ -1407,8 +1399,6 @@ export class BundleComponent implements OnInit {
           this.savingBundle = false;
           this.stixService.objectsToLoad = [];
           this.bundleName = "";
-          this.invalidName = "";
-          this.selectedBundle2 = "";
           this.isUploading = false;
           this.isDiscarding = false;
           this.isMerging = false;
@@ -1704,11 +1694,6 @@ export class BundleComponent implements OnInit {
   async loadBundle(modal: any) {
     this.savingBundle = false;
 
-    this.savedBundleDict = {};
-    for (let obj of this.stixService.savedBundles) {
-      let bundle = obj;
-      this.savedBundleDict[bundle.name] = bundle.bundle;
-    }
     this.activeTab = "jsonViewer";
     this.loadingBundle = false;
     this.modalService
@@ -1766,7 +1751,6 @@ export class BundleComponent implements OnInit {
 
   sendBundle() {
     this.stixService.objectsToLoad = this.getStixPreview().objects;
-    this.selectedBundle2 = this.selectedBundle;
     this.modalService.dismissAll();
     this.stixService.hasObjectsToLoad = true;
   }
@@ -1805,11 +1789,6 @@ export class BundleComponent implements OnInit {
 
     await this.savedBundlesService.updateSavedBundle(tempDoc);
     this.addObjectsAsync(this.stixService.objectsToLoad);
-    if (this.selectedBundle2 != "") {
-      this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-        (bundle) => bundle._source.name !== this.selectedBundle2,
-      );
-    }
   }
 
   async overwriteBundle(): Promise<void> {
@@ -1879,7 +1858,6 @@ export class BundleComponent implements OnInit {
     await this.ifSavingModalDataDestinationProfile(tempBundle);
 
     this.modalService.dismissAll();
-    await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
   }
 
   async saveBundle(): Promise<void> {
@@ -1935,11 +1913,6 @@ export class BundleComponent implements OnInit {
     try {
       await this.savedBundlesService.postSavedBundle(tempBundle);
       this.addObjectsAsync(this.stixService.objectsToLoad);
-      if (this.selectedBundle2 != "") {
-        this.stixService.serverSavedBundles = this.stixService.serverSavedBundles.filter(
-          (bundle) => bundle._source.name !== this.selectedBundle2,
-        );
-      }
     } catch (err) {
       console.error("Error saving bundle:", err);
       this.announcementService.show(
@@ -1951,21 +1924,7 @@ export class BundleComponent implements OnInit {
     } finally {
       this.isSavingBundle = false;
       this.modalService.dismissAll();
-      await this.stixService.getSavedBundles(1, "", this.envService.getUsername());
     }
-  }
-
-  invalidBundleName(): boolean {
-    for (let bundle of this.stixService.savedBundles) {
-      this.savedBundleDict[bundle.name] = bundle.bundle;
-    }
-
-    if (this.bundleName != this.selectedBundle2 && this.savedBundleDict[this.bundleName]) {
-      this.invalidName = "Name already in use";
-      return true;
-    }
-    this.invalidName = "";
-    return false;
   }
 
   createObject(): void {
@@ -2844,7 +2803,6 @@ export class BundleComponent implements OnInit {
   async removeObjects() {
     if (this.selectedObjects.length < 1) return;
 
-    console.info(this.selectedObjects);
     this.opened = true;
     const failedObjects: string[] = [];
     const referencing = new Map<string, any>();
@@ -3103,11 +3061,8 @@ export class BundleComponent implements OnInit {
                 if (objects.response) misp = objects.response[0];
                 else if (objects["Event"]) misp = objects;
 
-                console.info("MISP", misp);
-
                 if (misp) {
                   this.mispStix.mispToStix(JSON.stringify(misp)).then((response: any) => {
-                    console.info(response);
                     if (
                       response?.type === "bundle" &&
                       response.id.startsWith("bundle--") &&
@@ -3827,7 +3782,6 @@ export class BundleComponent implements OnInit {
     let url = "A1/indicator/?searchTerm=" + this.searchTextAnalyst1 + "*&pageSize=20";
 
     this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      console.info("Server response: ", resp);
       this.analyst1Objects = resp.results;
       this.analyst1Objects.forEach((o) => {
         o["checked"] = false;
@@ -3892,7 +3846,6 @@ export class BundleComponent implements OnInit {
       (this.analyst1currentPage + 1);
 
     this.httpClient.get<any>(url, { headers: this.httpHeadersJSON }).subscribe((resp: any) => {
-      console.info("Server response: ", resp);
       this.analyst1Objects = resp.results;
       this.analyst1Objects.forEach((o) => {
         o["checked"] = false;
@@ -4253,7 +4206,6 @@ export class BundleComponent implements OnInit {
     configModalRef.componentInstance.customAcs = obj;
     configModalRef.result.then((data) => {
       this.acsConfiguration = null;
-      console.info(data);
 
       if (!custom && data.tlp) {
         this.updateGroupByTLP();
@@ -4337,7 +4289,6 @@ export class BundleComponent implements OnInit {
         }
       });
 
-      console.info(this.unassignedObjMarkingRefObjs);
       this.stixService.db.imxCache.toArray().then(async (results) => {
         for (const obj of this.unassignedObjMarkingRefObjs) {
           const matchedObj = results.find((elem) => obj.id === elem.id);

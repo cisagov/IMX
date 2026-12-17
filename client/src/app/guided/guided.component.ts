@@ -534,7 +534,6 @@ export class GuidedComponent implements OnInit {
           break;
         case "discard-bundle":
           this.bundleRefresh = true;
-          console.info("/??", JSON.parse(JSON.stringify(this.guidedBundle.bundle)));
           this.getUnassignedObjects();
 
           setTimeout(() => {
@@ -642,7 +641,6 @@ export class GuidedComponent implements OnInit {
         break;
       case "build-review":
         setTimeout(() => {
-          console.info();
           if ((typeof event === "string" ? event : event.event) === "build-review") {
             this.guidedService.organizeCart();
             this.guidedService.organizeCategories();
@@ -722,7 +720,6 @@ export class GuidedComponent implements OnInit {
 
   async openDeciderTool(): Promise<void> {
     let result = await this.decider.openDeciderTool();
-    console.info(result);
 
     this.deciderToolEmitter.emit(result);
   }
@@ -731,7 +728,6 @@ export class GuidedComponent implements OnInit {
     return new Promise((resolve, _reject: unknown) => {
       let interval = setInterval(function () {
         let cookie = document.cookie;
-        console.info(cookie);
 
         if (cookie && cookie.indexOf("imx_attack_patterns") !== -1) {
           let splitCookie = cookie.split("=");
@@ -2137,7 +2133,6 @@ export class GuidedComponent implements OnInit {
     });
 
     upload$.subscribe((result: any) => {
-      console.info(JSON.stringify(result));
       if (result && result.body && result.body.uuid) {
         this.evidenceUploadTimerId = setInterval(() => {
           url =
@@ -2146,7 +2141,6 @@ export class GuidedComponent implements OnInit {
             .get<any>(url, { headers: this.httpHeaders, observe: "response" })
             .subscribe((r: any) => {
               if (r && r.body && r.body.id) {
-                console.info(r.body.id);
                 this.evidenceUploadResponse = r;
 
                 if (this.evidenceUploadResponse?.body?.id) {
@@ -2211,7 +2205,6 @@ export class GuidedComponent implements OnInit {
     this.analyst1ObjectsObservable = this.httpClient
       .get<Analyst1IndicatorPage>(url, { headers: this.httpHeadersJSON })
       .subscribe((resp) => {
-        console.info("Server response: ", resp);
         this.addingStixToPending = false;
 
         if (resp && resp.results) {
@@ -2326,7 +2319,6 @@ export class GuidedComponent implements OnInit {
     this.httpClient
       .get<Analyst1IndicatorPage>(url, { headers: this.httpHeadersJSON })
       .subscribe((resp) => {
-        console.info("Server response: ", resp);
         this.analyst1Objects = resp.results;
         this.analyst1Objects.forEach((o) => {
           o["checked"] = false;
@@ -3007,7 +2999,6 @@ export class GuidedComponent implements OnInit {
     modalRef.result
       .then((result) => {
         if (result === "added") {
-          console.info(this.guidedMenu);
           this.guidedMenu.onSelectMenu("build-review");
         }
       })

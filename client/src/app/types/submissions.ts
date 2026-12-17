@@ -10,6 +10,7 @@ export interface Submission {
   root: string;
   url: string;
   collection: TaxiiCollection | string | null;
+  collectionTitle?: string;
   res: TaxiiStatus & { message?: string };
   "@created_timestamp"?: string;
   "@updated_timestamp"?: string;
@@ -23,9 +24,21 @@ export interface SubmissionAggregate {
     status: { complete: number; pending: number; unknown: number };
   };
 }
+// Older submissions store the collection as a JSON string.
+function readCollection(collection: Submission["collection"]): Submission["collection"] {
+  if (typeof collection !== "string" || !collection.trim().startsWith("{")) return collection;
+
+  try {
+    return JSON.parse(collection);
+  } catch {
+    return collection;
+  }
+}
 export function submissionCollectionId(collection: Submission["collection"]): string {
-  return typeof collection === "string" ? collection : (collection?.id ?? "");
+  const value = readCollection(collection);
+  return typeof value === "string" ? value : (value?.id ?? "");
 }
 export function submissionCollectionTitle(collection: Submission["collection"]): string {
-  return typeof collection === "string" ? collection : (collection?.title ?? collection?.id ?? "");
+  const value = readCollection(collection);
+  return typeof value === "string" ? value : (value?.title ?? value?.id ?? "");
 }

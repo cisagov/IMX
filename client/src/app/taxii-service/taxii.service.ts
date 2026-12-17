@@ -42,7 +42,6 @@ export class TaxiiService {
     return new Promise((resolve, reject) => {
       this.httpClient.get(url, options).subscribe({
         next: (res: any) => {
-          console.log(res);
           this.updateLastSynced();
           this.currTaxiiServer = res;
           this.formatRoots(res.roots);
@@ -93,7 +92,6 @@ export class TaxiiService {
               res,
               `${this.currTaxiiServer.roots[this._selectedApiRoot].url}`,
             );
-            console.info(res);
             resolve(finalStatus);
           } catch (err) {
             reject(err);

@@ -967,7 +967,6 @@ export class VtDialogComponent implements OnInit {
       };
 
       if (!vtData.hasData && vtHashResult && vtHashResult.message) {
-        console.info(vtHashResult.message);
         errors.push(
           `No hash content were returned from VirusTotal for ${data}. We have generated STIX object to be included in your report.`,
         );
@@ -1531,7 +1530,6 @@ export class VtDialogComponent implements OnInit {
           );
         }
       } else if (vtIpResult && vtIpResult.message) {
-        console.info(vtIpResult.message);
         errors.push(
           `No IP data returned from VirusTotal for ${ip}. We have generated a STIX object to be included in your report.`,
         );
@@ -1599,7 +1597,6 @@ export class VtDialogComponent implements OnInit {
           );
         }
       } else if (vtDomainResult && vtDomainResult.message) {
-        console.info(vtDomainResult.message);
         errors.push(
           `No domain data returned from VirusTotal for ${domain}. We have generated a STIX object to be included in your report.`,
         );
@@ -1645,7 +1642,6 @@ export class VtDialogComponent implements OnInit {
       if (vtUrlResult && vtUrlResult.data) {
         urlObj = this.stixFactory.createUrlSearchObject(url);
       } else if (vtUrlResult && vtUrlResult.message) {
-        console.info(vtUrlResult.message);
         errors.push(
           `No URL data returned from VirusTotal for ${url}. We have generated a STIX object to be included in your report.`,
         );

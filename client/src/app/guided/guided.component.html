@@ -2764,9 +2764,7 @@
           [(ngModel)]="guidedBundle.selectedBundle"
           [disabled]="true"
         >
-          @for (bundle of this.stixService.savedBundles; track bundle) {
-            <option [value]="bundle.name">{{ bundle.name }}</option>
-          }
+          <option [value]="guidedBundle.selectedBundle">{{ guidedBundle.selectedBundle }}</option>
         </select>
         <br />
         <ul class="nav nav-tabs">

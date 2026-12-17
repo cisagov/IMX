@@ -45,6 +45,7 @@
     @if (savedBundles.length > 0) {
       <table class="table justify-self-center table-striped table-hover">
         <thead>
+          <th scope="col" class="pt-3 pb-3">User ID</th>
           <th scope="col" class="pt-3 pb-3">Bundle Name</th>
           <th scope="col" class="pt-3 pb-3">Report #</th>
           <th scope="col" class="pt-3 pb-3">TLP</th>
@@ -56,11 +57,14 @@
         <tbody>
           @if (filteredBundles.length === 0 && searchText) {
             <tr>
-              <td colspan="7" class="no-search-results">No results match your search</td>
+              <td colspan="8" class="no-search-results">No results match your search</td>
             </tr>
           }
           @for (obj of filteredBundles; track obj; let i = $index) {
             <tr>
+              <td class="pt-3 pb-3 user-id">
+                {{ obj._source.user }}
+              </td>
               <td class="pt-3 pb-3 pe-3 docname">
                 {{ obj._source.name }}
               </td>

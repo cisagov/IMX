@@ -771,8 +771,7 @@ export class AdminMainComponent implements OnInit {
 
           this.adminService
             .postApiRoot(payload, false)
-            .then((results) => {
-              console.info(results);
+            .then(() => {
               this.refreshAfterRolePermissionChange(lastPermission);
             })
             .catch((err: unknown) => {
