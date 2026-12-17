@@ -81,23 +81,24 @@ export class DeciderServiceService {
       let interval = setInterval(function () {
         let cookie = document.cookie;
 
-        if (cookie && cookie.indexOf("imx_attack_patterns") !== -1) {
-          let splitCookie = cookie.split("=");
+        if (cookie) {
+          const cookiePair = cookie
+            .split(";")
+            .map((pair) => pair.trim())
+            .find((pair) => {
+              const separatorIndex = pair.indexOf("=");
+              return (
+                separatorIndex !== -1 &&
+                pair.slice(0, separatorIndex).trim() === "imx_attack_patterns"
+              );
+            });
 
-          for (let i = 0; i < splitCookie.length; i++) {
-            if (splitCookie[i].startsWith(";"))
-              splitCookie[i] = splitCookie[i].slice(1, splitCookie[i].length);
-            if (splitCookie[i].startsWith(" "))
-              splitCookie[i] = splitCookie[i].slice(1, splitCookie[i].length);
-
-            if (splitCookie[i].startsWith("imx_attack_patterns")) {
-              if (splitCookie[i + 1].includes("{") && splitCookie[i + 1].includes("}")) {
-                resolve(splitCookie[i + 1]);
-                clearInterval(interval);
-                return;
-              }
-
-              break;
+          if (cookiePair) {
+            const cookieValue = cookiePair.slice(cookiePair.indexOf("=") + 1);
+            if (cookieValue.includes("{") && cookieValue.includes("}")) {
+              resolve(cookieValue);
+              clearInterval(interval);
+              return;
             }
           }
         }
