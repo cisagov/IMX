@@ -84,7 +84,7 @@ async def get_taxii_submissions(users_list: list, page: int) -> dict:
     size: int = 10
     sort: dict = {"@created_timestamp": "desc"}
 
-    search_res: dict | None = await search_docs(_INDEX, query_data, from_=from_, size=size, sort=sort)
+    search_res: dict | None = await search_docs(_INDEX, query_data, from_=from_, size=size, sort=sort, allow_empty=True)
 
     if search_res is None:
         return {"total": {"value": 0, "relation": "eq"}, "max_score": None, "hits": []}
