@@ -2854,7 +2854,8 @@ export class DynamicFormQuestionComponent implements OnInit, OnDestroy {
 
   // Firefox/Safari let letters into number inputs (Chrome doesn't); block them for consistency
   protected blockNonNumeric(event: InputEvent): void {
-    if (this.question.type === "number" && event.data && /[^0-9.eE+-]/.test(event.data))
+    const disallowed = this.question.key === "confidence" ? /[^0-9]/ : /[^0-9.eE+-]/;
+    if (this.question.type === "number" && event.data && disallowed.test(event.data))
       event.preventDefault();
   }
 

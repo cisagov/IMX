@@ -48,6 +48,7 @@ import { ImpactExtensionsDialogComponent } from "./impact-extensions/impact-exte
 import { NgbModal } from "@ng-bootstrap/ng-bootstrap";
 import { NoteDialogComponent } from "../add-component/note-dialog-component/note-dialog-component.component";
 import { db } from "../db.service";
+import { blockNonDigit, isValidConfidence } from "../shared/utils/confidence.utils";
 
 @Component({
   selector: "incident-core-object",
@@ -142,6 +143,7 @@ export class IncidentCoreObjectComponent implements OnInit {
   private readonly faEdit = faEdit;
   protected readonly faTrash = faTrash;
   protected readonly faBan = faBan;
+  protected readonly blockNonDigit = blockNonDigit;
   protected readonly faPlus = faPlus;
   protected readonly faAngleDoubleDown = faAngleDoubleDown;
   protected readonly faAngleDoubleUp = faAngleDoubleUp;
@@ -1247,8 +1249,7 @@ export class IncidentCoreObjectComponent implements OnInit {
 
     if (
       this.currentIncidentCoreObject["confidence"] &&
-      (this.currentIncidentCoreObject["confidence"] < 0 ||
-        this.currentIncidentCoreObject["confidence"] > 100)
+      !isValidConfidence(this.currentIncidentCoreObject["confidence"])
     ) {
       this.errors["confidence"] = "Confidence value must be an integer in the range of 0-100";
       return false;

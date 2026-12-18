@@ -183,6 +183,9 @@
           [id]="question.key"
           [type]="question.type"
           [readonly]="question.readonly"
+          [attr.min]="question.key === 'confidence' ? 0 : null"
+          [attr.max]="question.key === 'confidence' ? 100 : null"
+          [attr.step]="question.key === 'confidence' ? 1 : null"
           (beforeinput)="blockNonNumeric($event)"
           (ngModelChange)="inputUpdate($event)"
         />
@@ -407,6 +410,9 @@
                   [id]="question.key"
                   [type]="question.type"
                   [readonly]="question.readonly"
+                  [attr.min]="question.key === 'confidence' ? 0 : null"
+                  [attr.max]="question.key === 'confidence' ? 100 : null"
+                  [attr.step]="question.key === 'confidence' ? 1 : null"
                   (beforeinput)="blockNonNumeric($event)"
                   (ngModelChange)="inputUpdate($event)"
                 />

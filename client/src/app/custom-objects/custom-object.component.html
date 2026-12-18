@@ -204,6 +204,8 @@
                   type="number"
                   min="0"
                   max="100"
+                  step="1"
+                  (keydown)="blockNonDigit($event)"
                   [ngClass]="{ 'is-invalid': this.modalError['confidence'] }"
                   placeholder="Confidence"
                   [(ngModel)]="this.currentObject['confidence']"
