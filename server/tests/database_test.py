@@ -109,6 +109,29 @@ def test_submission_pagination_uses_total_and_preserves_collection_ids(monkeypat
     assert source["collection"] == "collection-id"
 
 
+@pytest.mark.parametrize("client_type", [ElasticSearchClient, OpenSearchClient])
+@pytest.mark.parametrize(
+    ("status_code", "reason"),
+    [
+        (404, "no such index [submissions]"),
+        (400, "No mapping found for [@created_timestamp] in order to sort on"),
+    ],
+)
+def test_submission_page_is_empty_before_the_first_submission(monkeypatch, client_type, status_code, reason):
+    def respond(request):
+        return httpx.Response(status_code, json={"error": {"reason": reason}})
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda: client_factory(transport=httpx.MockTransport(respond)))
+    client = client_type()
+    client._base_url = "https://search.example/"
+    monkeypatch.setattr("controllers.taxii_submissions.search_docs", client.search_docs)
+
+    result = asyncio.run(get_taxii_submissions(["alice"], 1))
+    assert result["hits"] == []
+    assert result["total"]["value"] == 0
+
+
 def test_submission_by_status_id_returns_parsed_source_or_404(monkeypatch):
     search = AsyncMock(
         return_value={"hits": {"hits": [{"_id": "doc-1", "_source": {"res": '{"id": "s-1"}', "docName": "a"}}]}}
