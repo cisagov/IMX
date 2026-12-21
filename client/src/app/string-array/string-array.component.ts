@@ -20,6 +20,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { STRING_ARRAY_VALIDATORS } from "../dynamic-form-component/string-array-validators";
 import { StixService } from "@app/stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { StringArrayDialogComponent } from "./string-array-dialog/string-array-dialog.component";
 import { MatDialog } from "@angular/material/dialog";
 import { TLP_OPTIONS, TLP20_OPTIONS } from "../tlpMarkingDef";
@@ -109,6 +110,7 @@ export class StringArrayComponent implements OnInit, OnDestroy {
 
   constructor(
     public stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     public stringArrayDialog: MatDialog,
   ) {
     this.labels = "";
@@ -428,7 +430,10 @@ export class StringArrayComponent implements OnInit, OnDestroy {
   }
 
   acsView(acs: string) {
-    if (acs === "Federal and non-Federal Entities" && this.stixService.taxiiServerType === "ais")
+    if (
+      acs === "Federal and non-Federal Entities" &&
+      this.taxiiService.selectedTaxiiServer === "ais"
+    )
       return "Federal and CISCP";
 
     return acs;

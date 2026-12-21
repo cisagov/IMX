@@ -34,6 +34,7 @@ import {
 import { Analyst1Service } from "@app/analyst1-service/analyst1.service";
 import { EnvService } from "@app/env-service/env.service";
 import { StixService } from "../../stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { STIX_OBJECTS } from "../../models/stix-objects";
 import { Content } from "../../models/content";
 import all_schemas from "../../bundle/schemas.json";
@@ -249,6 +250,7 @@ export class Analyst1DialogComponent {
     private readonly activeModal: NgbActiveModal,
     private readonly analyst1Service: Analyst1Service,
     protected readonly stixService: StixService,
+    protected readonly taxiiService: TaxiiService,
     private readonly modalService: NgbModal,
     private readonly envService: EnvService,
     private readonly announcementService: AnnouncementService,

@@ -878,7 +878,7 @@
                             <input
                               class="form-control formal-input"
                               matInput
-                              [disabled]="stixService.taxiiServerType === 'ais'"
+                              [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                               [ngClass]="{
                                 'is-invalid': acsErrors.formal_determination,
                                 'valid-input': !acsErrors.formal_determination,
@@ -905,7 +905,7 @@
                               [disabled]="
                                 !formalDeterminationText.trim() ||
                                 selectedFormalDeterminations.includes(formalDeterminationText) ||
-                                stixService.taxiiServerType === 'ais'
+                                taxiiService.selectedTaxiiServer === 'ais'
                               "
                               (click)="addFormalDetermination()"
                             >
@@ -941,7 +941,7 @@
                                     <button
                                       class="btn btn-fa-sm removeStringBtn"
                                       id="formalDet_delete{{ i }}"
-                                      [disabled]="stixService.taxiiServerType === 'ais'"
+                                      [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                                       type="button"
                                       style="height: 35px"
                                       (click)="removeFormalDetermination(i)"
@@ -977,7 +977,7 @@
                           id="usagePermissions"
                           name="usagePermissions"
                           [(ngModel)]="acsMarkingConfig['usage_permissions']"
-                          [disabled]="stixService.taxiiServerType === 'ais'"
+                          [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                           (ngModelChange)="validateAcsMarking()"
                         >
                           <option disabled selected value="">Select Usage Permissions</option>
@@ -995,7 +995,7 @@
                     </div>
                   </div>
                 </div>
-                @if (stixService.taxiiServerType !== "ais") {
+                @if (taxiiService.selectedTaxiiServer !== "ais") {
                   <div
                     class="d-flex flex-row fw-bold justify-content-center ms-4 mb-4"
                     style="color: #495057"
@@ -1406,7 +1406,7 @@
                             class="btn btn-fa-sm removeStringBtn"
                             type="button"
                             style="height: 35px"
-                            [disabled]="stixService.taxiiServerType === 'ais'"
+                            [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                             (click)="removeObj('access_privilege', i)"
                           >
                             <fa-icon [icon]="faTrash"></fa-icon>
@@ -1460,7 +1460,7 @@
                           id="furtherSharing"
                           name="furtherSharing"
                           [(ngModel)]="acsMarkingConfig.further_sharing"
-                          [disabled]="stixService.taxiiServerType === 'ais'"
+                          [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                           (ngModelChange)="validateAcsMarking()"
                         >
                           <option disabled value="">Select Further Sharing</option>
@@ -1478,7 +1478,7 @@
                     </div>
                   </div>
                 </div>
-                @if (stixService.taxiiServerType !== "ais") {
+                @if (taxiiService.selectedTaxiiServer !== "ais") {
                   <div
                     class="d-flex flex-row fw-bold justify-content-center ms-4 mb-4"
                     style="color: #495057"
@@ -1650,7 +1650,7 @@
                             class="btn btn-fa-sm removeStringBtn"
                             type="button"
                             style="height: 35px"
-                            [disabled]="stixService.taxiiServerType === 'ais'"
+                            [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                             (click)="removeObj('further_sharing', i)"
                           >
                             <fa-icon [icon]="faTrash"></fa-icon>

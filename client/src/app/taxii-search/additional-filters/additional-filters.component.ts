@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import { EnvService } from "@app/env-service/env.service";
-import { StixService } from "@app/stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 /**
  * One row of the advanced filters on the query view. TaxiiQueryComponent creates the rows
@@ -166,7 +166,7 @@ export class AdditionalFiltersComponent implements OnInit {
   ];
 
   constructor(
-    private readonly stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     private readonly envService: EnvService,
   ) {}
 
@@ -180,8 +180,8 @@ export class AdditionalFiltersComponent implements OnInit {
       try {
         this.identityList = JSON.parse(idStorage).arr;
         if (
-          this.stixService.taxiiServerType == "ais" ||
-          this.stixService.taxiiServerType == "default"
+          this.taxiiService.selectedTaxiiServer == "ais" ||
+          this.taxiiService.selectedTaxiiServer == "default"
         ) {
           this.envService.getConfig("additionalIdentities").forEach((identity) => {
             const found = this.identityList.find((ident) => ident.id == identity.id);
