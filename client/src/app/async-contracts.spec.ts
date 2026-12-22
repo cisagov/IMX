@@ -1,12 +1,8 @@
 import "@angular/compiler";
-import { HttpHeaders } from "@angular/common/http";
-import { Observable, Subject, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./db.service";
 import { BundleComponent } from "./bundle/bundle.component";
-import { Bundle } from "./models/bundle";
 import { StixService } from "./stix-service.service";
-import { StixObject } from "./types/stix";
 
 const database = {
   records: { first: vi.fn(), toArray: vi.fn() },
@@ -26,37 +22,18 @@ function deferred<T>() {
 
 function service() {
   const instance = Object.create(StixService.prototype) as StixService;
-  const request = vi.fn(
-    (_method: string, _url: string, _options?: unknown, _body?: unknown): Observable<unknown> =>
-      of({}),
-  );
-  const sendData = vi.fn();
-  const certificate = vi.fn(async (headers: HttpHeaders) => headers);
   Object.assign(instance, {
-    apiRoots: [],
-    apiRoots2: [],
-    taxiiServerType: "a1",
-    permissionType: "can_write",
-    taxiiServer: { url: "https://taxii.example/", username: "reader", password: "secret" },
     envService: {
       imxServerUrl: "https://imx.example",
       getConfigObj: (_field: string, key: string) => (key === "apiVersion" ? "v1" : undefined),
     },
     taxiiService: { selectedTaxiiServer: "" },
-    pullHeaders: new HttpHeaders(),
-    httpHeaders: new HttpHeaders(),
-    taxiiHttpReq: request,
-    getCertHeader: certificate,
-    sendData,
-    rootRequestsCount: 0,
-    rootResponsesCount: 0,
-    selectedAPIRoot: "root",
     origID: "",
     imxCacheIndex: 5,
     addIdentity: vi.fn(),
     updateMarkingDef: vi.fn(async () => ({})),
   });
-  return { instance, request, certificate, sendData };
+  return { instance };
 }
 
 beforeEach(() => {
@@ -96,77 +73,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-});
-
-describe("TAXII request completion", () => {
-  it("rejects discovery when a child request fails and clears loading", async () => {
-    const { instance, request } = service();
-    const error = new Error("Child root unavailable");
-    request
-      .mockReturnValueOnce(of({ api_roots: ["https://taxii.example/root/"] }))
-      .mockReturnValueOnce(throwError(() => error));
-    await expect(instance.refreshTaxiiUrls()).rejects.toBe(error);
-    expect(instance.isLoading).toBe(false);
-    expect(instance.apiRoots).toEqual([]);
-  });
-
-  it("rejects certificate failures while loading child routes", async () => {
-    const { instance, certificate, request } = service();
-    const error = new Error("Certificate unavailable");
-    certificate.mockRejectedValueOnce(error);
-    await expect(instance.getChildren(["https://taxii.example/root/"])).rejects.toBe(error);
-    expect(instance.isLoading).toBe(false);
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it("keeps discovery pending until collections arrive and exposes writable roots", async () => {
-    const { instance, request } = service();
-    const response = new Subject<unknown>();
-    request
-      .mockReturnValueOnce(of({ api_roots: ["https://taxii.example/root/"] }))
-      .mockReturnValueOnce(of({ title: "Writable root" }))
-      .mockReturnValueOnce(response);
-    const completed = vi.fn();
-    const pending = instance.refreshTaxiiUrls().then(completed);
-    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(3));
-    expect(completed).not.toHaveBeenCalled();
-    response.next({ collections: [{ id: "collection", can_write: true }] });
-    response.complete();
-    await pending;
-    expect(instance.apiRoots).toEqual([
-      {
-        apiPath: "Writable root",
-        title: "Writable root",
-        childRoot: "https://taxii.example/root/",
-        collections: [{ id: "collection", can_write: true }],
-      },
-    ]);
-    expect(instance.isLoading).toBe(false);
-  });
-
-  it("rejects malformed discovery and collection payloads", async () => {
-    const { instance, request } = service();
-    request.mockReturnValueOnce(of({ api_roots: [17] }));
-    await expect(instance.refreshTaxiiUrls()).rejects.toThrow("invalid API roots");
-    request
-      .mockReturnValueOnce(of({ title: "Root" }))
-      .mockReturnValueOnce(of({ collections: [{ id: "collection", can_write: "true" }] }));
-    await expect(instance.getChildren(["https://taxii.example/root/"])).rejects.toThrow(
-      "invalid collections",
-    );
-    expect(instance.apiRoots).toEqual([]);
-  });
-
-  it("settles config loading after a collection request fails", async () => {
-    const { instance, request, sendData } = service();
-    request.mockReturnValueOnce(throwError(() => ({ status: 403, description: "Access denied" })));
-    const load = Reflect.get(instance, "getCollectionsIds") as (url: string) => Promise<boolean>;
-    await expect(load.call(instance, "https://taxii.example/taxii2/")).resolves.toBe(true);
-    expect(instance.showConnectionError).toBe(true);
-    expect(instance.apiRootProcessingError).toBe("Access denied");
-    expect(instance.rootResponsesCount).toBe(instance.rootRequestsCount);
-    expect(sendData).toHaveBeenCalledWith({ type: "config-loading", value: false });
-  });
 });
 
 describe("STIX cache completion", () => {
@@ -347,52 +253,6 @@ describe("STIX cache completion", () => {
     });
     await expect(instance.updateMarkingDef()).resolves.toEqual({});
     expect(getMarkingDefinition).toHaveBeenCalled();
-  });
-});
-
-describe("CUI publication completion", () => {
-  const marking: StixObject = {
-    id: "marking-definition--example",
-    type: "marking-definition",
-    extensions: { "extension-definition--dff17fb3-edcb-4f99-ad1b-4b751c95738a": {} },
-  };
-
-  it("publishes only CUI markings and waits for submission status persistence", async () => {
-    const { instance, request } = service();
-    const status = deferred<void>();
-    const saveStatus = vi.fn(() => status.promise);
-    Object.assign(instance, {
-      getCuiRootAndCollections: vi.fn(async () => ({ api: "root", collection: { id: "cui" } })),
-      getBaseURLs: vi.fn(() => ({ baseTaxiiURL: "https://taxii.example/" })),
-      saveStatus,
-      loggingService: { logEvent: vi.fn(async () => {}) },
-    });
-    request.mockReturnValueOnce(of({ id: "submission", status: "complete" }));
-    const bundle = new Bundle([marking, { id: "indicator--example", type: "indicator" }]);
-    const completed = vi.fn();
-    const pending = instance.publishCui(bundle).then(completed);
-    await vi.waitFor(() => expect(saveStatus).toHaveBeenCalled());
-    expect(completed).not.toHaveBeenCalled();
-    const serialized: unknown = request.mock.calls[0]?.[3];
-    expect(typeof serialized).toBe("string");
-    if (typeof serialized !== "string") throw new Error("Expected serialized TAXII bundle");
-    expect(JSON.parse(serialized).objects).toEqual([marking]);
-    status.resolve();
-    await pending;
-    expect(completed).toHaveBeenCalledWith(true);
-  });
-
-  it("returns failure when publication fails", async () => {
-    const { instance, request } = service();
-    Object.assign(instance, {
-      getCuiRootAndCollections: vi.fn(async () => ({ api: "root", collection: { id: "cui" } })),
-      getBaseURLs: vi.fn(() => ({ baseTaxiiURL: "https://taxii.example/" })),
-      saveStatus: vi.fn(),
-      loggingService: { logEvent: vi.fn(async () => {}) },
-    });
-    request.mockReturnValueOnce(throwError(() => new Error("Publication failed")));
-    await expect(instance.publishCui(new Bundle([marking]))).resolves.toBe(false);
-    expect(instance.saveStatus).not.toHaveBeenCalled();
   });
 });
 

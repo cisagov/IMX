@@ -44,10 +44,6 @@ describe("StixService", () => {
     expect(service).toBeTruthy();
   });
 
-  it("Taxii server should be default", () => {
-    expect(service.taxiiServerType).toBe("default");
-  });
-
   describe("TAXII search", () => {
     let queryStix: ReturnType<typeof vi.spyOn>;
 

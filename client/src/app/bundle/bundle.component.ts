@@ -195,9 +195,7 @@ export class BundleComponent implements OnInit {
   rownumber: number = -1;
   objnumber: number = -1;
 
-  APIRoots = [];
   noResults = true;
-  selectedCollection: TaxiiCollection | null = null;
   activeTab = "jsonViewer";
   customObjects: any[] = []; //Derek - I think this is deprecated
 
@@ -2619,7 +2617,6 @@ export class BundleComponent implements OnInit {
         // Reset Values
         this.reportName = publishModal.reportName;
         this.showingVisualizer = this.prevShowingVisualizer;
-        this.selectedCollection = null;
       });
     } catch (e) {
       console.error(e);

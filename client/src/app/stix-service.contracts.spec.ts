@@ -9,7 +9,7 @@ function service(): StixService {
   const instance = Object.create(StixService.prototype) as StixService;
   instance.stringArrays = new Map();
   instance.extensions = [];
-  instance.taxiiServerType = "default";
+  Object.assign(instance, { taxiiService: { selectedTaxiiServer: "default" } });
   return instance;
 }
 
