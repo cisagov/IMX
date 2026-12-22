@@ -1335,8 +1335,6 @@ export class GuidedComponent implements OnInit {
         break;
       }
       case "publish-type-1": {
-        this.saveConfig();
-        this.guidedBundle.selectedCollection = null;
         switch (this.publishType) {
           case "default": {
             this.taxiiService.connect("default").then(() => {
@@ -1379,9 +1377,6 @@ export class GuidedComponent implements OnInit {
       }
       case "publish-type-2": {
         this.menuSelection = "publish-review";
-        if (this.coll != null) {
-          this.guidedBundle.selectedCollection = this.coll;
-        }
         break;
       }
       case "publish-review": {
@@ -1971,18 +1966,8 @@ export class GuidedComponent implements OnInit {
     this.modalRef.componentInstance.buttonsToShow = ["ok"];
   }
 
-  resetRootCollectionSelection() {
-    this.guidedBundle.selectedCollection = null;
-    this.guidedBundle.APIRoots = [];
-  }
-
   selectApiRoot(apiRoot: PublishRoot) {
     this.taxiiService.selectRoot(apiRoot);
-    this.guidedBundle.selectedCollection = null;
-  }
-
-  selectCollection(event: ValueChangeEvent) {
-    this.guidedBundle.selectedCollection = JSON.parse(changedValue(event));
   }
 
   selectAddToBundleType(type: string) {
@@ -2561,28 +2546,11 @@ export class GuidedComponent implements OnInit {
     });
   }
 
-  saveConfig() {
-    this.stixService.apiRoots2 = [];
-    this.stixService.apiRootDetails = [];
-  }
-
-  getCollectionFromID(id: string): any {
-    let collection = null;
-    this.stixService.defaultServerApiRoots.find((r) => {
-      collection = r.collections.find((c) => c.id === id);
-      return !!collection;
-    });
-
-    return collection;
-  }
-
   getAPIRoots() {
     return this.taxiiService.writableRoots;
   }
 
   sanityCheck(coll: TaxiiCollection) {
-    this.guidedBundle.selectedCollection = coll;
-
     if (coll.title?.length) this.coll = coll;
   }
 
@@ -3016,7 +2984,6 @@ export class GuidedComponent implements OnInit {
 
     this.activePublishTab = tab;
     this.publishType = "";
-    this.guidedBundle.selectedCollection = null;
     this.coll = null;
     this.taxiiService.resetSelections();
   }

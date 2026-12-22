@@ -199,6 +199,10 @@ export class TaxiiService {
     return await this.connect(this._selectedTaxiiServer);
   }
 
+  public rootPathFromUrl(url: string): string {
+    return url.split("/").filter(Boolean).pop() ?? "";
+  }
+
   public resetSelections(): void {
     this._selectedCollection = {};
     this._selectedApiRoot = "";

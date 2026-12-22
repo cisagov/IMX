@@ -1,6 +1,7 @@
 import { StixObject } from "../types/stix";
 import { Component, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { StixService } from "../stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { NgbActiveModal } from "@ng-bootstrap/ng-bootstrap";
 import { faTrash, faBan, faAngleDoubleUp } from "@fortawesome/free-solid-svg-icons";
 import { editor } from "monaco-editor";
@@ -40,6 +41,7 @@ export class RemoveObjectComponent implements OnInit {
   constructor(
     private readonly activeModal: NgbActiveModal,
     private readonly stixService: StixService,
+    private readonly taxiiService: TaxiiService,
   ) {}
 
   public ngOnInit(): void {
@@ -91,7 +93,7 @@ export class RemoveObjectComponent implements OnInit {
 
       if (
         componentDisplay === "Federal and non-Federal Entities" &&
-        this.stixService.taxiiServerType === "ais"
+        this.taxiiService.selectedTaxiiServer === "ais"
       )
         componentDisplay = "Federal and CISCP";
     }

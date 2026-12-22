@@ -119,9 +119,6 @@ export interface StixSearchHit {
   object: import("./stix").StixObject;
   fcPairs: RootCollectionPairs;
 }
-export interface StixSearchResponse {
-  body?: { founds: StixSearchHit[] } | null;
-}
 
 export interface TaxiiUser {
   user: string;

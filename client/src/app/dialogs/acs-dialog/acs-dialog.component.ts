@@ -20,6 +20,7 @@ import {
 } from "../analyst1-dialog/acs-types";
 import { v4 as uuid } from "uuid";
 import { StixService } from "@app/stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { EnvService } from "@app/env-service/env.service";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { TLP20_OPTIONS } from "@app/tlpMarkingDef";
@@ -274,6 +275,7 @@ export class AcsDialogComponent {
   constructor(
     private readonly activeModal: NgbActiveModal,
     protected readonly stixService: StixService,
+    protected readonly taxiiService: TaxiiService,
     private readonly envService: EnvService,
     private readonly matAutocomplete: MatAutocompleteModule,
   ) {}

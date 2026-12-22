@@ -1,5 +1,4 @@
 import { MOCK_ENV_PROVIDER } from "@app/mockServices";
-import { vi } from "vitest";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { GuidedComponent } from "./guided.component";
@@ -67,7 +66,6 @@ describe("GuidedComponent", () => {
   });
 
   beforeEach(async () => {
-    vi.spyOn(TestBed.inject(StixService), "refreshTaxiiUrls").mockResolvedValue(undefined);
     fixture = TestBed.createComponent(GuidedComponent);
     component = fixture.componentInstance;
     component.menuSelection = "indicator-type-1";

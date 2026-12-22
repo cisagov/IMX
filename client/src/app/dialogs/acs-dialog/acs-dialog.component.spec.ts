@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AcsDialogComponent } from "./acs-dialog.component";
 import type { EnvService } from "../../env-service/env.service";
 import type { StixService } from "../../stix-service.service";
+import type { TaxiiService } from "../../taxii-service/taxii.service";
 import type { StixObject } from "../../types/stix";
 import { TLP20_OPTIONS } from "../../tlpMarkingDef";
 
@@ -26,6 +27,7 @@ function createComponent(objects: StixObject[] = []) {
     component: new AcsDialogComponent(
       { close } as unknown as NgbActiveModal,
       service as unknown as StixService,
+      { selectedTaxiiServer: "default" } as unknown as TaxiiService,
       { getConfigObj: () => "identity--default" } as unknown as EnvService,
       {} as MatAutocompleteModule,
     ),

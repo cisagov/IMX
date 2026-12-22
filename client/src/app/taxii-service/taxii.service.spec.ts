@@ -1,5 +1,5 @@
 import "@angular/compiler";
-import { provideHttpClient } from "@angular/common/http";
+import { HttpClient, provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,6 +89,17 @@ describe("TaxiiService collection permissions", () => {
     service.selectRoot(root);
     expect(service.readableCollections).toEqual([collections.read]);
     expect(service.writableCollections).toEqual([collections.write]);
+  });
+});
+
+describe("TaxiiService root path", () => {
+  it("returns the last path segment of an API root URL", () => {
+    const service = new TaxiiService({} as EnvService, {} as HttpClient, {} as AnnouncementService);
+
+    expect(service.rootPathFromUrl("https://host/taxii/v2.1-os/api1/")).toBe("api1");
+    expect(service.rootPathFromUrl("https://host/taxii/v2.1-os/api1")).toBe("api1");
+    expect(service.rootPathFromUrl("/api1/")).toBe("api1");
+    expect(service.rootPathFromUrl("")).toBe("");
   });
 });
 

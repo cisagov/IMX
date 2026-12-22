@@ -107,7 +107,7 @@
               <input
                 class="form-control"
                 matInput
-                [disabled]="stixService.taxiiServerType === 'ais'"
+                [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                 [ngClass]="{ 'is-invalid': acsErrors.formal_determination }"
                 placeholder="Formal Determination"
                 id="formalDeterminationInput"
@@ -130,7 +130,7 @@
                 [disabled]="
                   !formalDeterminationText.trim() ||
                   selectedFormalDeterminations.includes(formalDeterminationText) ||
-                  stixService.taxiiServerType === 'ais'
+                  taxiiService.selectedTaxiiServer === 'ais'
                 "
                 (click)="addFormalDetermination()"
               >
@@ -154,7 +154,7 @@
                           id="formalDet_delete{{ i }}"
                           type="button"
                           aria-label="Delete"
-                          [disabled]="stixService.taxiiServerType === 'ais'"
+                          [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                           (click)="removeFormalDetermination(i)"
                         >
                           <fa-icon [icon]="faTrash"></fa-icon>
@@ -188,7 +188,7 @@
               id="usagePermissions"
               name="usagePermissions"
               [(ngModel)]="acsMarkingConfig['usage_permissions']"
-              [disabled]="stixService.taxiiServerType === 'ais'"
+              [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
               (ngModelChange)="validateAcsMarking()"
             >
               <option id="usagePermissions_default" disabled selected value="">
@@ -211,7 +211,7 @@
           </div>
         }
 
-        @if (stixService.taxiiServerType !== "ais") {
+        @if (taxiiService.selectedTaxiiServer !== "ais") {
           <button
             type="button"
             id="expand_access_privilege"
@@ -639,7 +639,7 @@
                       id="access_privilege_delete{{ i }}"
                       type="button"
                       aria-label="Delete"
-                      [disabled]="stixService.taxiiServerType === 'ais'"
+                      [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                       (click)="removeObj('access_privilege', i); $event.stopPropagation()"
                     >
                       <fa-icon [icon]="faTrash"></fa-icon>
@@ -681,7 +681,7 @@
               id="furtherSharing"
               name="furtherSharing"
               [(ngModel)]="acsMarkingConfig.further_sharing"
-              [disabled]="stixService.taxiiServerType === 'ais'"
+              [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
               (ngModelChange)="validateAcsMarking()"
             >
               <option id="furtherSharing_default" disabled value="">Select Further Sharing</option>
@@ -702,7 +702,7 @@
           </div>
         }
 
-        @if (stixService.taxiiServerType !== "ais") {
+        @if (taxiiService.selectedTaxiiServer !== "ais") {
           <button
             type="button"
             id="furtherSharing_expand"
@@ -870,7 +870,7 @@
                       id="furtherSharingRule_delete{{ i }}"
                       type="button"
                       aria-label="Delete"
-                      [disabled]="stixService.taxiiServerType === 'ais'"
+                      [disabled]="taxiiService.selectedTaxiiServer === 'ais'"
                       (click)="removeObj('further_sharing', i); $event.stopPropagation()"
                     >
                       <fa-icon [icon]="faTrash"></fa-icon>
