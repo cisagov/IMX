@@ -221,7 +221,7 @@ export class PublishModalComponent implements OnInit {
 
     const data = {
       producer: this.mispProducer,
-      title: this.reportName,
+      title: this.mispTitle,
       bundle: this.bundle,
     };
 
