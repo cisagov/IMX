@@ -38,7 +38,7 @@ from api.admin import (
     update_collection,
     users,
 )
-from api.keycloak import get_keycloak_roles, get_keycloak_users
+from api.keycloak import get_keycloak_roles, get_keycloak_user_roles, get_keycloak_users
 from startup.env import Settings
 
 
@@ -98,9 +98,20 @@ async def get_taxii_users(conf: dict, req: Request) -> list:
 
 
 async def get_sso_users(req: Request, settings: Settings) -> list:
-    """Every user known to the OIDC provider."""
+    """Id, name and realm roles of every user known to the OIDC provider, without the roles Keycloak creates for itself.
+
+    Nothing else the provider holds about a user is passed on.
+    """
     users_res: list = await get_keycloak_users(req, ["all"], settings)
-    return users_res
+    roles = await get_keycloak_user_roles(req, [user["id"] for user in users_res], settings)
+    return [
+        {
+            "id": user["id"],
+            "username": user.get("username", ""),
+            "roles": [role for role in roles[user["id"]] if not _is_keycloak_built_in_role(role)],
+        }
+        for user in users_res
+    ]
 
 
 def _uses_keycloak(settings: Settings) -> bool:

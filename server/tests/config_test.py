@@ -13,7 +13,7 @@ from api.http import BearerAuth
 from api.keycloak import get_keycloak_users
 from api.oidc import _TOKEN_CACHE
 from api.taxii import TaxiiAuth, get_taxii_auth
-from controllers.admin import get_sso_roles
+from controllers.admin import get_sso_roles, get_sso_users
 from controllers.config import get_public_config, get_taxii_conf
 from controllers.user import _get_group_list, format_user_profile, get_selected_usernames
 from endpoints.admin import _require_admin
@@ -249,6 +249,39 @@ def test_sso_roles_lists_keycloak_realm_roles_without_built_ins(monkeypatch, set
 
     assert asyncio.run(get_sso_roles(request, settings)) == expected
     assert len(requests) == (1 if expected else 0)
+
+
+def test_sso_users_carry_only_id_name_and_effective_realm_roles_without_built_ins(monkeypatch):
+    effective_roles = {
+        "id-1": ["offline_access", "imx-user", "default-roles-imx", "imx-admin", "uma_authorization"],
+        "id-2": ["default-roles-imx"],
+    }
+
+    def respond(request):
+        assert request.method == "GET"
+        assert request.headers["Authorization"] == "Bearer admin-token"
+        path = request.url.path
+        if path == "/admin/realms/imx/users":
+            return httpx.Response(
+                200,
+                json=[
+                    {"id": "id-1", "username": "alice", "email": "alice@example.com", "access": {"manage": True}},
+                    {"id": "id-2", "username": "bob", "firstName": "Bob", "createdTimestamp": 1},
+                ],
+            )
+        user_id = path.removeprefix("/admin/realms/imx/users/").removesuffix("/role-mappings/realm/composite")
+        return httpx.Response(200, json=[{"id": name, "name": name} for name in effective_roles[user_id]])
+
+    client_factory = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kwargs: client_factory(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer admin-token")]})
+
+    assert asyncio.run(get_sso_users(request, _keycloak_settings())) == [
+        {"id": "id-1", "username": "alice", "roles": ["imx-admin", "imx-user"]},
+        {"id": "id-2", "username": "bob", "roles": []},
+    ]
 
 
 def test_public_config_exposes_upload_limits(monkeypatch):
