@@ -41,4 +41,94 @@ describe("AdminApiRootComponent", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  describe("base URL", () => {
+    const el = (selector: string) => fixture.nativeElement.querySelector(selector);
+
+    function type(selector: string, value: string) {
+      const input: HTMLInputElement = el(selector);
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      input.dispatchEvent(new Event("change"));
+      fixture.detectChanges();
+    }
+
+    it("allows saving when it has lowercase letters, numbers and hyphens only", () => {
+      type("#adminRootInput", "my-root-2");
+      type("#api-root-title-input", "My Root");
+
+      expect(el("#api-root-fragment-error")).toBeNull();
+      expect(el("#adminRootInput").classList).not.toContain("is-invalid");
+      expect(el("#api-root-save-btn").disabled).toBe(false);
+    });
+
+    it.each(["my root", "my_root", "my.root", "my-root ", "racine-é", "a/b", "My-Root", "ROOT"])(
+      "rejects %j",
+      (fragment) => {
+        type("#adminRootInput", fragment);
+        type("#api-root-title-input", "My Root");
+
+        expect(el("#api-root-fragment-error")).not.toBeNull();
+        expect(el("#adminRootInput").classList).toContain("is-invalid");
+        expect(el("#api-root-save-btn").disabled).toBe(true);
+      },
+    );
+
+    it("does not report the untouched placeholder as invalid characters", () => {
+      type("#api-root-title-input", "My Root");
+
+      expect(el("#adminRootInput").value).toBe("{api-root}");
+      expect(el("#api-root-fragment-error")).toBeNull();
+      expect(el("#api-root-save-btn").disabled).toBe(true);
+    });
+
+    it("does not restrict the title", () => {
+      type("#adminRootInput", "my-root");
+      type("#api-root-title-input", "My Root: v2_test");
+
+      expect(el("#api-root-save-btn").disabled).toBe(false);
+    });
+  });
+});
+
+describe("AdminApiRootComponent editing an existing API root", () => {
+  let fixture: ComponentFixture<AdminApiRootComponent>;
+  const el = (selector: string) => fixture.nativeElement.querySelector(selector);
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      declarations: [AdminApiRootComponent],
+      imports: [NgbModule, FontAwesomeModule, FormsModule],
+      providers: [
+        MOCK_ENV_PROVIDER,
+        { provide: StixService, useClass: MockStixService },
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(AdminApiRootComponent);
+    fixture.componentInstance.apiRootInput = {
+      fragment: "legacy_root",
+      apiRoot: {
+        title: "Legacy Root",
+        description: "",
+        versions: ["application/taxii+json;version=2.1"],
+        max_content_length: 1048576,
+      },
+      rws: [],
+    };
+    fixture.componentInstance.apiRootCollectionsInput = {
+      fragment: "legacy_root",
+      collections: [],
+    };
+    fixture.componentInstance.collectionsForAllApiRoots = [];
+    fixture.detectChanges();
+  });
+
+  it("keeps a root whose base URL predates the rule saveable", () => {
+    expect(el("#adminRootInput")).toBeNull();
+    expect(el("#api-root-fragment-error")).toBeNull();
+    expect(el("#api-root-save-btn").disabled).toBe(false);
+  });
 });

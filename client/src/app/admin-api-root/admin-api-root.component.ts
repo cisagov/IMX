@@ -7,7 +7,7 @@ import {
   ApiRootConfig,
   ServerValidation,
 } from "../types/admin";
-import { inputValue, emptyApiRoot } from "../shared/utils/admin.utils";
+import { inputValue, emptyApiRoot, isValidApiRootFragment } from "../shared/utils/admin.utils";
 import {
   Component,
   OnInit,
@@ -224,6 +224,16 @@ export class AdminApiRootComponent implements OnInit {
     this.newVersion = "";
 
     this.getServerValidation();
+  }
+
+  /**
+   * Whether the base URL name being entered has characters other than lowercase letters, numbers
+   * and hyphens. The empty field and its placeholder are not reported here, and neither is the name
+   * of an existing API root, which cannot be changed.
+   */
+  protected get fragmentInvalid(): boolean {
+    if (!this.editingFragment || !this.fragment || this.fragment === "{api-root}") return false;
+    return !isValidApiRootFragment(this.fragment);
   }
 
   /**

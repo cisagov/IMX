@@ -6,11 +6,12 @@
   }
 
   @if (editingFragment) {
-    <div class="d-flex align-items-center item-title tooltipright">
+    <div class="d-flex flex-wrap align-items-center item-title tooltipright">
       <input
         id="adminRootInput"
         class="form-control item-label-input input-lg"
         [style]="{ 'font-style': fragment === '{api-root}' ? 'italic' : 'inherit' }"
+        [class.is-invalid]="fragmentInvalid"
         type="text"
         (change)="updateRoot($event)"
         (focus)="focusRoot()"
@@ -25,9 +26,14 @@
         ></div>
       </span>
       <div id="serverURL" style="display: inline-block">
-        <span class="ps-3">{{ taxiiService.selectedTaxiiServerUrl }}</span
+        <span class="ps-3">{{ taxiiService.selectedTaxiiServerUrl }}/</span
         ><span>{{ fragment !== "{api-root}" ? fragment : "" }}</span>
       </div>
+      @if (fragmentInvalid) {
+        <div id="api-root-fragment-error" class="invalid-feedback d-block w-100">
+          The base URL may contain only lowercase letters, numbers and hyphens.
+        </div>
+      }
     </div>
   }
 
@@ -329,6 +335,7 @@
         !apiRoot.title ||
         !fragment ||
         fragment === '{api-root}' ||
+        fragmentInvalid ||
         !apiRoot.max_content_length
       "
     >
