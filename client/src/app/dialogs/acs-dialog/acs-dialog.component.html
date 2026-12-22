@@ -1,12 +1,7 @@
 <div class="dialog">
   <div class="modal-header">
     <h4 class="modal-title" id="acs-modal-title">ACS Information</h4>
-    <button
-      type="button"
-      class="btn-close"
-      aria-label="Close"
-      (click)="closeStixConfig(null, null)"
-    ></button>
+    <button type="button" class="btn-close" aria-label="Close" (click)="cancel()"></button>
   </div>
   <div class="modal-body">
     @if (!isLoading) {
@@ -26,11 +21,11 @@
         </label>
         <select
           class="form-control form-select"
-          [ngClass]="{ 'is-invalid': acsErrors.destination }"
+          [ngClass]="{ 'is-invalid': acs.errors.destination }"
           id="destination"
           name="destination"
-          [(ngModel)]="acsMarkingConfig.destination"
-          (ngModelChange)="updateDestination()"
+          [(ngModel)]="acs.config.destination"
+          (ngModelChange)="acs.updateDestination()"
         >
           <option id="acs_destination_default" value="" selected disabled>
             Select Destination
@@ -63,11 +58,11 @@
         </label>
         <select
           class="form-control form-select"
-          [ngClass]="{ 'is-invalid': acsErrors.classification }"
+          [ngClass]="{ 'is-invalid': acs.errors.classification }"
           id="classification"
           name="classification"
-          [(ngModel)]="acsMarkingConfig.classification"
-          (ngModelChange)="validateAcsMarking()"
+          [(ngModel)]="acs.config.classification"
+          (ngModelChange)="acs.validate()"
         >
           <option id="acs_classification_default" value="" selected disabled>
             Select Classification
@@ -83,12 +78,12 @@
           }
         </select>
         <div class="invalid-feedback">
-          {{ acsErrors.classification }}
+          {{ acs.errors.classification }}
         </div>
       </div>
 
-      @if (configureOption) {
-        @if (!destinationDisabledProp.formalDetermination) {
+      @if (view.configureOption) {
+        @if (!acs.destinationDisabledProp.formalDetermination) {
           <div class="mb-3">
             <label class="imx-field-label" for="formalDeterminationInput">
               Formal Determination<span class="imx-required">&nbsp;*</span>
@@ -108,16 +103,16 @@
                 class="form-control"
                 matInput
                 [disabled]="stixService.taxiiServerType === 'ais'"
-                [ngClass]="{ 'is-invalid': acsErrors.formal_determination }"
+                [ngClass]="{ 'is-invalid': acs.errors.formal_determination }"
                 placeholder="Formal Determination"
                 id="formalDeterminationInput"
-                [(ngModel)]="formalDeterminationText"
-                (ngModelChange)="filterFormalDetermination()"
+                [(ngModel)]="acs.formalDeterminationText"
+                (ngModelChange)="acs.filterFormalDetermination()"
                 [matAutocomplete]="formalDetAuto"
                 type="text"
               />
               <mat-autocomplete #formalDetAuto="matAutocomplete" class="imx-autocomplete">
-                @for (opt of filteredFormalDeterminationOptions; track opt) {
+                @for (opt of acs.filteredFormalDeterminationOptions; track opt) {
                   <mat-option [value]="opt">
                     {{ opt }}
                   </mat-option>
@@ -128,21 +123,25 @@
                 id="formalDet_add"
                 type="button"
                 [disabled]="
-                  !formalDeterminationText.trim() ||
-                  selectedFormalDeterminations.includes(formalDeterminationText) ||
+                  !acs.formalDeterminationText.trim() ||
+                  acs.selectedFormalDeterminations.includes(acs.formalDeterminationText) ||
                   stixService.taxiiServerType === 'ais'
                 "
-                (click)="addFormalDetermination()"
+                (click)="acs.addFormalDetermination()"
               >
                 <fa-icon [icon]="faPlus"></fa-icon>
               </button>
               <div class="invalid-feedback">
-                {{ acsErrors.formal_determination }}
+                {{ acs.errors.formal_determination }}
               </div>
             </div>
-            @if (selectedFormalDeterminations.length > 0) {
+            @if (acs.selectedFormalDeterminations.length > 0) {
               <div class="list-group list-group-flush imx-item-list mt-2">
-                @for (formalDet of selectedFormalDeterminations; track formalDet; let i = $index) {
+                @for (
+                  formalDet of acs.selectedFormalDeterminations;
+                  track formalDet;
+                  let i = $index
+                ) {
                   <div class="list-group-item">
                     <div class="imx-item" id="formalDet_list{{ i }}">
                       <span class="imx-item-text">
@@ -155,7 +154,7 @@
                           type="button"
                           aria-label="Delete"
                           [disabled]="stixService.taxiiServerType === 'ais'"
-                          (click)="removeFormalDetermination(i)"
+                          (click)="acs.removeFormalDetermination(i)"
                         >
                           <fa-icon [icon]="faTrash"></fa-icon>
                         </button>
@@ -168,7 +167,7 @@
           </div>
         }
 
-        @if (!destinationDisabledProp.accessPrivilege) {
+        @if (!acs.destinationDisabledProp.accessPrivilege) {
           <div class="mb-3">
             <label class="imx-field-label" for="usagePermissions">
               Usage Permissions<span class="imx-required">&nbsp;*</span>
@@ -187,9 +186,9 @@
               class="form-control form-select"
               id="usagePermissions"
               name="usagePermissions"
-              [(ngModel)]="acsMarkingConfig['usage_permissions']"
+              [(ngModel)]="acs.config['usage_permissions']"
               [disabled]="stixService.taxiiServerType === 'ais'"
-              (ngModelChange)="validateAcsMarking()"
+              (ngModelChange)="acs.validate()"
             >
               <option id="usagePermissions_default" disabled selected value="">
                 Select Usage Permissions
@@ -216,13 +215,13 @@
             type="button"
             id="expand_access_privilege"
             class="acs-toggle mb-3"
-            [attr.aria-expanded]="showAccessPriv"
+            [attr.aria-expanded]="view.showAccessPriv"
             (click)="expandAccessPrivilege()"
           >
-            <span>{{ showAccessPriv ? "Hide" : "Show" }} Access Privilege Options</span>
-            <fa-icon [icon]="showAccessPriv ? faAngleUp : faAngleDown"></fa-icon>
+            <span>{{ view.showAccessPriv ? "Hide" : "Show" }} Access Privilege Options</span>
+            <fa-icon [icon]="view.showAccessPriv ? faAngleUp : faAngleDown"></fa-icon>
           </button>
-          @if (showAccessPriv) {
+          @if (view.showAccessPriv) {
             <div class="acs-subsection mb-3">
               <div class="mb-3">
                 <label class="imx-field-label" for="privilegeAction">
@@ -242,8 +241,8 @@
                   class="form-control form-select"
                   id="privilegeAction"
                   name="privilegeAction"
-                  [(ngModel)]="acsMarkingConfig.privilege_action"
-                  (ngModelChange)="validateAddObj()"
+                  [(ngModel)]="acs.config.privilege_action"
+                  (ngModelChange)="acs.validateAddObj()"
                 >
                   <option id="privilegeAction_default" disabled selected value="">
                     Select Privilege Action
@@ -282,8 +281,8 @@
                   class="form-control form-select"
                   id="usageRuleEffect"
                   name="usageRuleEffect"
-                  [(ngModel)]="acsMarkingConfig.usage_rule_effect"
-                  (ngModelChange)="validateAddObj()"
+                  [(ngModel)]="acs.config.usage_rule_effect"
+                  (ngModelChange)="acs.validateAddObj()"
                 >
                   <option id="usageRuleEffect_default" disabled selected value="">
                     Select Rule Effect
@@ -319,8 +318,8 @@
                     class="form-control form-select"
                     id="entity"
                     name="entity"
-                    [(ngModel)]="acsMarkingConfig.entity"
-                    (ngModelChange)="validateAddString('entity')"
+                    [(ngModel)]="acs.config.entity"
+                    (ngModelChange)="acs.validateAddString('entity')"
                   >
                     <option id="entity_default" value="">Select Entity</option>
                     @for (entity of acs_enums.entity; track entity; let i = $index) {
@@ -333,15 +332,15 @@
                     class="btn btn-color"
                     id="entity_add"
                     type="button"
-                    [disabled]="!enableAddValue.entity_list"
-                    (click)="addString('entity')"
+                    [disabled]="!acs.enableAddValue.entity_list"
+                    (click)="acs.addString('entity')"
                   >
                     <fa-icon [icon]="faPlus"></fa-icon>
                   </button>
                 </div>
-                @if (acsMarkingConfig.entity_list.length > 0) {
+                @if (acs.config.entity_list.length > 0) {
                   <div class="list-group list-group-flush imx-item-list mt-2">
-                    @for (ent of acsMarkingConfig.entity_list; track ent; let i = $index) {
+                    @for (ent of acs.config.entity_list; track ent; let i = $index) {
                       <div class="list-group-item">
                         <div class="imx-item" id="entity_list_item{{ i }}">
                           <span class="imx-item-text">
@@ -353,7 +352,7 @@
                               id="entity_list_delete{{ i }}"
                               type="button"
                               aria-label="Delete"
-                              (click)="removeString('entity', ent)"
+                              (click)="acs.removeString('entity', ent)"
                             >
                               <fa-icon [icon]="faTrash"></fa-icon>
                             </button>
@@ -386,13 +385,13 @@
                     id="permittedNationalities"
                     name="permittedNationalities"
                     placeholder="Search Permitted Nationalities"
-                    [(ngModel)]="acsMarkingConfig.permitted_nationalities"
-                    (ngModelChange)="validateAddString('permitted_nationalities')"
+                    [(ngModel)]="acs.config.permitted_nationalities"
+                    (ngModelChange)="acs.validateAddString('permitted_nationalities')"
                     [matAutocomplete]="nationalitiesAuto"
                   />
                   <mat-autocomplete #nationalitiesAuto="matAutocomplete" class="imx-autocomplete">
                     @for (
-                      permitted_nationalities of filterOptions("permitted_nationalities");
+                      permitted_nationalities of acs.filterOptions("permitted_nationalities");
                       track permitted_nationalities;
                       let i = $index
                     ) {
@@ -408,16 +407,16 @@
                     class="btn btn-color"
                     id="permittedNationalities_add"
                     type="button"
-                    [disabled]="!enableAddValue.permitted_nationalities_list"
-                    (click)="addString('permitted_nationalities')"
+                    [disabled]="!acs.enableAddValue.permitted_nationalities_list"
+                    (click)="acs.addString('permitted_nationalities')"
                   >
                     <fa-icon [icon]="faPlus"></fa-icon>
                   </button>
                 </div>
-                @if (acsMarkingConfig.permitted_nationalities_list.length > 0) {
+                @if (acs.config.permitted_nationalities_list.length > 0) {
                   <div class="list-group list-group-flush imx-item-list mt-2">
                     @for (
-                      permit_nat of acsMarkingConfig.permitted_nationalities_list;
+                      permit_nat of acs.config.permitted_nationalities_list;
                       track permit_nat;
                       let i = $index
                     ) {
@@ -432,7 +431,7 @@
                               id="permittedNationalities_delete{{ i }}"
                               type="button"
                               aria-label="Delete"
-                              (click)="removeString('permitted_nationalities', permit_nat)"
+                              (click)="acs.removeString('permitted_nationalities', permit_nat)"
                             >
                               <fa-icon [icon]="faTrash"></fa-icon>
                             </button>
@@ -465,13 +464,13 @@
                     id="permitted_organizations"
                     name="permitted_organizations"
                     placeholder="Search Permitted Organizations"
-                    [(ngModel)]="acsMarkingConfig.permitted_organizations"
-                    (ngModelChange)="validateAddString('permitted_organizations')"
+                    [(ngModel)]="acs.config.permitted_organizations"
+                    (ngModelChange)="acs.validateAddString('permitted_organizations')"
                     [matAutocomplete]="organizationsAuto"
                   />
                   <mat-autocomplete #organizationsAuto="matAutocomplete" class="imx-autocomplete">
                     @for (
-                      permitted_organizations of filterOptions("permitted_organizations");
+                      permitted_organizations of acs.filterOptions("permitted_organizations");
                       track permitted_organizations;
                       let i = $index
                     ) {
@@ -487,16 +486,16 @@
                     class="btn btn-color"
                     id="permitted_organizations_add"
                     type="button"
-                    [disabled]="!enableAddValue.permitted_organizations_list"
-                    (click)="addString('permitted_organizations')"
+                    [disabled]="!acs.enableAddValue.permitted_organizations_list"
+                    (click)="acs.addString('permitted_organizations')"
                   >
                     <fa-icon [icon]="faPlus"></fa-icon>
                   </button>
                 </div>
-                @if (acsMarkingConfig.permitted_organizations_list.length > 0) {
+                @if (acs.config.permitted_organizations_list.length > 0) {
                   <div class="list-group list-group-flush imx-item-list mt-2">
                     @for (
-                      permit_org of acsMarkingConfig.permitted_organizations_list;
+                      permit_org of acs.config.permitted_organizations_list;
                       track permit_org;
                       let i = $index
                     ) {
@@ -511,7 +510,7 @@
                               id="permitted_organizations_delete{{ i }}"
                               type="button"
                               aria-label="Delete"
-                              (click)="removeString('permitted_organizations', permit_org)"
+                              (click)="acs.removeString('permitted_organizations', permit_org)"
                             >
                               <fa-icon [icon]="faTrash"></fa-icon>
                             </button>
@@ -542,8 +541,8 @@
                     class="form-control form-select"
                     id="shareability"
                     name="shareability"
-                    [(ngModel)]="acsMarkingConfig.shareability"
-                    (ngModelChange)="validateAddString('shareability')"
+                    [(ngModel)]="acs.config.shareability"
+                    (ngModelChange)="acs.validateAddString('shareability')"
                   >
                     <option id="shareability_default" value="">Select Shareability</option>
                     @for (
@@ -564,19 +563,15 @@
                     class="btn btn-color"
                     id="shareability_add"
                     type="button"
-                    [disabled]="!enableAddValue.shareability_list"
-                    (click)="addString('shareability')"
+                    [disabled]="!acs.enableAddValue.shareability_list"
+                    (click)="acs.addString('shareability')"
                   >
                     <fa-icon [icon]="faPlus"></fa-icon>
                   </button>
                 </div>
-                @if (acsMarkingConfig.shareability_list.length > 0) {
+                @if (acs.config.shareability_list.length > 0) {
                   <div class="list-group list-group-flush imx-item-list mt-2">
-                    @for (
-                      share of acsMarkingConfig.shareability_list;
-                      track share;
-                      let i = $index
-                    ) {
+                    @for (share of acs.config.shareability_list; track share; let i = $index) {
                       <div class="list-group-item">
                         <div class="imx-item" id="shareability_item{{ i }}">
                           <span class="imx-item-text">
@@ -588,7 +583,7 @@
                               id="shareability_delete{{ i }}"
                               type="button"
                               aria-label="Delete"
-                              (click)="removeString('shareability', share)"
+                              (click)="acs.removeString('shareability', share)"
                             >
                               <fa-icon [icon]="faTrash"></fa-icon>
                             </button>
@@ -604,8 +599,8 @@
                 class="btn btn-sm btn-outline-primary"
                 id="access_privilege_add"
                 type="button"
-                [disabled]="!enableObj.access_privilege"
-                (click)="addObj('access_privilege_list')"
+                [disabled]="!acs.enableObj.access_privilege"
+                (click)="acs.addObj('access_privilege_list')"
               >
                 <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
                 Add Access Privilege
@@ -614,18 +609,14 @@
           }
         }
 
-        @if (acsMarkingConfig.access_privilege_list.length > 0) {
+        @if (acs.config.access_privilege_list.length > 0) {
           <div class="list-group list-group-flush imx-item-list mb-3">
-            @for (
-              acc_priv of acsMarkingConfig.access_privilege_list;
-              track acc_priv;
-              let i = $index
-            ) {
+            @for (acc_priv of acs.config.access_privilege_list; track acc_priv; let i = $index) {
               <div class="list-group-item">
                 <div
                   class="imx-item acs-entry"
                   id="access_privilege_item{{ i }}"
-                  (click)="collapseJson('access_privilege_collapse', i)"
+                  (click)="acs.collapseJson('access_privilege_collapse', i)"
                 >
                   <span class="imx-item-text">
                     <span class="imx-item-primary">
@@ -640,13 +631,13 @@
                       type="button"
                       aria-label="Delete"
                       [disabled]="stixService.taxiiServerType === 'ais'"
-                      (click)="removeObj('access_privilege', i); $event.stopPropagation()"
+                      (click)="acs.removeObj('access_privilege', i); $event.stopPropagation()"
                     >
                       <fa-icon [icon]="faTrash"></fa-icon>
                     </button>
                   </span>
                 </div>
-                @if (access_privilege_collapse[i]) {
+                @if (acs.access_privilege_collapse[i]) {
                   <textarea class="form-control acs-json mt-2" readonly>{{
                     acc_priv | json
                   }}</textarea>
@@ -655,13 +646,13 @@
             }
           </div>
         }
-        @if (acsErrors.usage_permission) {
+        @if (acs.errors.usage_permission) {
           <div class="warning-message mb-3">
-            {{ acsErrors.usage_permission }}
+            {{ acs.errors.usage_permission }}
           </div>
         }
 
-        @if (!destinationDisabledProp.furtherSharing) {
+        @if (!acs.destinationDisabledProp.furtherSharing) {
           <div class="mb-3">
             <label class="imx-field-label" for="furtherSharing">
               Further Sharing<span class="imx-required">&nbsp;*</span>
@@ -680,9 +671,9 @@
               class="form-control form-select"
               id="furtherSharing"
               name="furtherSharing"
-              [(ngModel)]="acsMarkingConfig.further_sharing"
+              [(ngModel)]="acs.config.further_sharing"
               [disabled]="stixService.taxiiServerType === 'ais'"
-              (ngModelChange)="validateAcsMarking()"
+              (ngModelChange)="acs.validate()"
             >
               <option id="furtherSharing_default" disabled value="">Select Further Sharing</option>
               @for (
@@ -707,13 +698,13 @@
             type="button"
             id="furtherSharing_expand"
             class="acs-toggle mb-3"
-            [attr.aria-expanded]="showFurtherSharing"
+            [attr.aria-expanded]="view.showFurtherSharing"
             (click)="expandFurtherSharing()"
           >
-            <span>{{ showFurtherSharing ? "Hide" : "Show" }} Further Sharing Options</span>
-            <fa-icon [icon]="showFurtherSharing ? faAngleUp : faAngleDown"></fa-icon>
+            <span>{{ view.showFurtherSharing ? "Hide" : "Show" }} Further Sharing Options</span>
+            <fa-icon [icon]="view.showFurtherSharing ? faAngleUp : faAngleDown"></fa-icon>
           </button>
-          @if (showFurtherSharing) {
+          @if (view.showFurtherSharing) {
             <div class="acs-subsection mb-3">
               <div class="mb-3">
                 <label class="imx-field-label" for="sharingScope">
@@ -736,13 +727,13 @@
                     id="sharingScope"
                     name="sharingScope"
                     placeholder="Search Sharing Scope"
-                    [(ngModel)]="acsMarkingConfig.sharing_scope"
-                    (ngModelChange)="validateAddString('sharing_scope')"
+                    [(ngModel)]="acs.config.sharing_scope"
+                    (ngModelChange)="acs.validateAddString('sharing_scope')"
                     [matAutocomplete]="sharingScopeAuto"
                   />
                   <mat-autocomplete #sharingScopeAuto="matAutocomplete" class="imx-autocomplete">
                     @for (
-                      sharing_scope of filterOptions("sharing_scope");
+                      sharing_scope of acs.filterOptions("sharing_scope");
                       track sharing_scope;
                       let i = $index
                     ) {
@@ -755,19 +746,15 @@
                     class="btn btn-color"
                     id="sharingScope_add"
                     type="button"
-                    [disabled]="!enableAddValue.sharing_scope_list"
-                    (click)="addString('sharing_scope')"
+                    [disabled]="!acs.enableAddValue.sharing_scope_list"
+                    (click)="acs.addString('sharing_scope')"
                   >
                     <fa-icon [icon]="faPlus"></fa-icon>
                   </button>
                 </div>
-                @if (acsMarkingConfig.sharing_scope_list.length > 0) {
+                @if (acs.config.sharing_scope_list.length > 0) {
                   <div class="list-group list-group-flush imx-item-list mt-2">
-                    @for (
-                      share of acsMarkingConfig.sharing_scope_list;
-                      track share;
-                      let i = $index
-                    ) {
+                    @for (share of acs.config.sharing_scope_list; track share; let i = $index) {
                       <div class="list-group-item">
                         <div class="imx-item" id="sharingScope_item{{ i }}">
                           <span class="imx-item-text">
@@ -779,7 +766,7 @@
                               id="sharingScope_delete{{ i }}"
                               type="button"
                               aria-label="Delete"
-                              (click)="removeString('sharing_scope', share)"
+                              (click)="acs.removeString('sharing_scope', share)"
                             >
                               <fa-icon [icon]="faTrash"></fa-icon>
                             </button>
@@ -809,8 +796,8 @@
                   class="form-control form-select"
                   id="ruleEffect"
                   name="ruleEffect"
-                  [(ngModel)]="acsMarkingConfig.further_rule_effect"
-                  (ngModelChange)="validateAddObj()"
+                  [(ngModel)]="acs.config.further_rule_effect"
+                  (ngModelChange)="acs.validateAddObj()"
                 >
                   <option id="ruleEffect_default" disabled selected value="">
                     Select Rule Effect
@@ -835,8 +822,8 @@
                 class="btn btn-sm btn-outline-primary"
                 id="furtherSharingAdd"
                 type="button"
-                [disabled]="!enableObj.further_sharing"
-                (click)="addObj('further_sharing_list')"
+                [disabled]="!acs.enableObj.further_sharing"
+                (click)="acs.addObj('further_sharing_list')"
               >
                 <fa-icon [icon]="faPlus" class="pe-1"></fa-icon>
                 Add Further Sharing
@@ -845,10 +832,10 @@
           }
         }
 
-        @if (acsMarkingConfig.further_sharing_list.length > 0) {
+        @if (acs.config.further_sharing_list.length > 0) {
           <div class="list-group list-group-flush imx-item-list mb-3">
             @for (
-              further_share of acsMarkingConfig.further_sharing_list;
+              further_share of acs.config.further_sharing_list;
               track further_share;
               let i = $index
             ) {
@@ -856,7 +843,7 @@
                 <div
                   class="imx-item acs-entry"
                   id="furtherSharingRule_list{{ i }}"
-                  (click)="collapseJson('further_sharing_collapse', i)"
+                  (click)="acs.collapseJson('further_sharing_collapse', i)"
                 >
                   <span class="imx-item-text">
                     <span class="imx-item-primary">
@@ -871,13 +858,13 @@
                       type="button"
                       aria-label="Delete"
                       [disabled]="stixService.taxiiServerType === 'ais'"
-                      (click)="removeObj('further_sharing', i); $event.stopPropagation()"
+                      (click)="acs.removeObj('further_sharing', i); $event.stopPropagation()"
                     >
                       <fa-icon [icon]="faTrash"></fa-icon>
                     </button>
                   </span>
                 </div>
-                @if (further_sharing_collapse[i]) {
+                @if (acs.further_sharing_collapse[i]) {
                   <textarea class="form-control acs-json mt-2" readonly>{{
                     further_share | json
                   }}</textarea>
@@ -901,21 +888,50 @@
     <button
       id="expand"
       type="button"
-      (click)="configureOption = !configureOption"
+      (click)="view.configureOption = !view.configureOption"
       class="btn btn-sm btn-outline-secondary"
     >
-      <fa-icon [icon]="configureOption ? faAngleUp : faAngleDown" class="pe-1"></fa-icon>
-      {{ configureOption ? "Collapse" : "Expand" }}
+      <fa-icon [icon]="view.configureOption ? faAngleUp : faAngleDown" class="pe-1"></fa-icon>
+      {{ view.configureOption ? "Collapse" : "Expand" }}
     </button>
-    <button
-      id="apply"
-      type="button"
-      [disabled]="!acsIsValid"
-      (click)="generateAcs()"
-      class="btn btn-sm btn-outline-success"
-    >
-      <fa-icon [icon]="faCheck" class="pe-1"></fa-icon>
-      Apply
-    </button>
+    @if (flow; as activeFlow) {
+      <button
+        id="skip"
+        type="button"
+        (click)="activeFlow.skip()"
+        class="btn btn-sm btn-outline-secondary"
+      >
+        @if (activeFlow.isBusy()) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          Skip
+        }
+      </button>
+      <button
+        id="apply"
+        type="button"
+        [disabled]="!acs.isValid || activeFlow.isBusy()"
+        (click)="activeFlow.apply()"
+        class="btn btn-sm btn-outline-success"
+      >
+        @if (activeFlow.isBusy()) {
+          <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>
+        } @else {
+          <fa-icon [icon]="faCheck" class="pe-1"></fa-icon>
+          {{ activeFlow.applyLabel }}
+        }
+      </button>
+    } @else {
+      <button
+        id="apply"
+        type="button"
+        [disabled]="!acs.isValid"
+        (click)="generateAcs()"
+        class="btn btn-sm btn-outline-success"
+      >
+        <fa-icon [icon]="faCheck" class="pe-1"></fa-icon>
+        Apply
+      </button>
+    }
   </div>
 </div>

@@ -16,7 +16,6 @@ function createComponent(objects: StixObject[] = []) {
     addComponent: vi.fn(async () => undefined),
     removeComponent: vi.fn(async () => undefined),
     getTlpOptions: () => TLP20_OPTIONS.map((marking) => ({ value: marking.id })),
-    determineAcs: () => "Federal",
     acsMarkings: {},
     bundle: { objects: [] as StixObject[] },
     customObjects: [] as StixObject[],
@@ -45,7 +44,7 @@ describe("ACS marking contracts", () => {
       object_refs: ["indicator--one"],
     };
     const { component, close, bulkPut } = createComponent([report]);
-    component["acsMarkingConfig"].destination = "Federal, Public (TLP:GREEN)";
+    component["acs"].config.destination = "Federal, Public (TLP:GREEN)";
     const marking = {
       type: "marking-definition",
       id: "marking-definition--acs",
@@ -66,21 +65,21 @@ describe("ACS marking contracts", () => {
     localStorage.setItem("user-acs", "invalid JSON");
     const { component } = createComponent();
     expect(() => component["prepopulateAcsForm"]()).not.toThrow();
-    expect(component["acsMarkingConfig"].classification).toBe("U");
-    expect(component["acsMarkingConfig"].access_privilege_list).toHaveLength(1);
+    expect(component["acs"].config.classification).toBe("U");
+    expect(component["acs"].config.access_privilege_list).toHaveLength(1);
   });
 
   it("opens from the editor when no custom ACS object is passed", () => {
     const { component } = createComponent();
     component.customAcs = null as never;
     expect(() => component["prepopulateAcsForm"]()).not.toThrow();
-    expect(component["acsMarkingConfig"].classification).toBe("U");
+    expect(component["acs"].config.classification).toBe("U");
   });
 
   it("refreshes the in-memory bundle so the new marking shows without a reload", async () => {
     const indicator: StixObject = { type: "indicator", id: "indicator--one" };
     const { component, service } = createComponent([indicator]);
-    component["acsMarkingConfig"].destination = "Federal";
+    component["acs"].config.destination = "Federal";
     const marking = {
       type: "marking-definition",
       id: "marking-definition--acs",

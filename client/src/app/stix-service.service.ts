@@ -9,7 +9,6 @@ import { SCO_LIST } from "@app/models/sco_list";
 import { TLP20_OPTIONS, TLP_OPTIONS } from "@app/tlpMarkingDef";
 import { v4 as uuidV4, v5 as uuidV5 } from "uuid";
 import { db } from "./db.service";
-import { Destination } from "./dialogs/analyst1-dialog/acs-types";
 import { EnvService } from "./env-service/env.service";
 import { LoggingService } from "./logging-service/logging.service";
 import { Bundle } from "./models/bundle";
@@ -34,7 +33,8 @@ import {
   toApiError,
 } from "./types/api";
 import { isJsonObject, JsonObject } from "./types/domain";
-import { AcsExtension, readAcsExtension, StixObject, TlpOption } from "./types/stix";
+import { readAcsExtension, StixObject, TlpOption } from "./types/stix";
+import { determineAcsDestination } from "./shared/acs/acs-destination";
 
 @Injectable({
   providedIn: "root",
@@ -528,109 +528,6 @@ export class StixService implements OnInit {
     });
   }
 
-  determineAcs(
-    acsObj: AcsExtension,
-    usage_permission: string,
-    further_sharing: string,
-  ): Destination {
-    if (
-      acsObj.control_set?.formal_determination &&
-      acsObj.control_set.formal_determination.includes("PUBREL")
-    ) {
-      if (usage_permission === "Permit" && further_sharing === "Permit") {
-        if (!acsObj.control_set?.shareability || acsObj.control_set?.shareability?.length === 0)
-          return "Federal, Public (TLP:CLEAR)";
-      }
-    }
-
-    if (
-      !acsObj.control_set?.formal_determination.includes("PUBREL") &&
-      usage_permission === "Deny"
-    ) {
-      if (acsObj.control_set?.shareability) {
-        if (
-          acsObj.control_set.shareability.length === 2 &&
-          acsObj.control_set.shareability.includes("AIS") &&
-          acsObj.control_set.shareability.includes("CISCP")
-        ) {
-          //Contains both Public and CISCP
-          if (further_sharing === "Deny") {
-            if (acsObj.further_sharing?.length > 0) {
-              if (
-                acsObj.further_sharing.every((fsl) => {
-                  if (
-                    fsl.rule_effect === "permit" &&
-                    fsl.sharing_scope.length === 1 &&
-                    fsl.sharing_scope.includes("NONFED")
-                  )
-                    return true;
-
-                  return false;
-                })
-              ) {
-                return "Federal, Public, CISCP (TLP:AMBER)";
-              }
-            }
-          } else {
-            return "Federal, Public, CISCP (TLP:GREEN)";
-          }
-        } else if (
-          acsObj.control_set.shareability.length === 1 &&
-          acsObj.control_set.shareability.includes("AIS")
-        ) {
-          //Contains Public
-          if (further_sharing === "Deny") {
-            if (acsObj.further_sharing?.length > 0) {
-              if (
-                acsObj.further_sharing.every((fsl) => {
-                  if (
-                    fsl.rule_effect === "permit" &&
-                    fsl.sharing_scope.length === 1 &&
-                    fsl.sharing_scope.includes("NONFED")
-                  )
-                    return true;
-
-                  return false;
-                })
-              ) {
-                return "Federal, Public (TLP:AMBER)";
-              }
-            }
-          } else {
-            return "Federal, Public (TLP:GREEN)";
-          }
-        } else if (
-          acsObj.control_set.shareability.length === 1 &&
-          acsObj.control_set.shareability.includes("CISCP")
-        ) {
-          //Contains CISCP
-          if (further_sharing === "Deny") {
-            if (acsObj.further_sharing?.length > 0) {
-              if (
-                acsObj.further_sharing.every((fsl) => {
-                  if (
-                    fsl.rule_effect === "permit" &&
-                    fsl.sharing_scope.length === 1 &&
-                    fsl.sharing_scope.includes("NONFED")
-                  )
-                    return true;
-
-                  return false;
-                })
-              ) {
-                return "Federal, CISCP (TLP:AMBER)";
-              }
-            }
-          } else {
-            return "Federal, CISCP (TLP:GREEN)";
-          }
-        }
-      }
-    }
-
-    return "Federal";
-  }
-
   identifyAcs(acs: StixObject) {
     const acsObj = readAcsExtension(
       acs.extensions?.["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"],
@@ -647,7 +544,7 @@ export class StixService implements OnInit {
       if (sharedefault.startsWith("permit")) further_sharing = "Permit";
       else further_sharing = "Deny";
 
-      this.acsMarkings[acs.id] = this.determineAcs(acsObj, usage_permission, further_sharing);
+      this.acsMarkings[acs.id] = determineAcsDestination(acsObj, usage_permission, further_sharing);
     }
   }
 
