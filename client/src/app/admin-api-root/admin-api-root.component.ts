@@ -39,7 +39,7 @@ import { TaxiiService } from "@app/taxii-service/taxii.service";
 @Component({
   selector: "app-admin-api-root",
   templateUrl: "./admin-api-root.component.html",
-  styleUrls: ["./admin-api-root.component.css"],
+  styleUrls: ["../shared/styles/admin.css", "../shared/styles/admin-editor.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -228,11 +228,11 @@ export class AdminApiRootComponent implements OnInit {
 
   /**
    * Whether the base URL name being entered has characters other than lowercase letters, numbers
-   * and hyphens. The empty field and its placeholder are not reported here, and neither is the name
-   * of an existing API root, which cannot be changed.
+   * and hyphens. The empty field is not reported here, and neither is the name of an existing API
+   * root, which cannot be changed.
    */
   protected get fragmentInvalid(): boolean {
-    if (!this.editingFragment || !this.fragment || this.fragment === "{api-root}") return false;
+    if (!this.editingFragment || !this.fragment) return false;
     return !isValidApiRootFragment(this.fragment);
   }
 
@@ -340,10 +340,6 @@ export class AdminApiRootComponent implements OnInit {
   /** Enables editing of the fragment. */
   private editFragment() {
     this.editingFragment = true;
-
-    if (!this.fragment) {
-      this.fragment = "{api-root}";
-    }
   }
 
   /** Disables editing of the fragment. */
@@ -370,20 +366,6 @@ export class AdminApiRootComponent implements OnInit {
   protected updateRoot(event: Event) {
     if (inputValue(event)) {
       this.fragment = inputValue(event);
-    }
-  }
-
-  /** Clears the fragment placeholder when the field gains focus. */
-  protected focusRoot() {
-    if (this.fragment === "{api-root}") {
-      this.fragment = "";
-    }
-  }
-
-  /** Restores the fragment placeholder when the field is left empty. */
-  protected focusOutRoot() {
-    if (this.fragment === "") {
-      this.fragment = "{api-root}";
     }
   }
 
@@ -517,7 +499,6 @@ export class AdminApiRootComponent implements OnInit {
         .find((vl) => vl.checkLenientValue === sl);
       if (checkLenient) {
         checkLenient.doCheck = false;
-        checkLenient.doFail = "false";
         checkLenient.disableBoth = true;
       }
 
@@ -563,12 +544,7 @@ export class AdminApiRootComponent implements OnInit {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
 
-      if (!obj.doCheck) {
-        obj.doFail = "false";
-        obj.disableBoth = true;
-      } else {
-        obj.disableBoth = false;
-      }
+      obj.disableBoth = !obj.doCheck;
     }
   }
 

@@ -42,6 +42,38 @@ describe("AdminApiRootComponent", () => {
     expect(component).toBeTruthy();
   });
 
+  it("keeps the Pass or Fail selection of a check that is unticked and ticked again", async () => {
+    const el = (selector: string) => fixture.nativeElement.querySelector(selector);
+    const toggle = async () => {
+      el("#check-0").click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el("#fail-0").checked).toBe(true);
+
+    await toggle();
+    expect(el("#fail-0").disabled).toBe(true);
+    expect(el("#fail-0").checked).toBe(true);
+
+    await toggle();
+    expect(el("#fail-0").disabled).toBe(false);
+    expect(el("#fail-0").checked).toBe(true);
+  });
+
+  it("marks the versions field invalid when the last version is removed", () => {
+    const el = (selector: string) => fixture.nativeElement.querySelector(selector);
+    expect(el("#api-root-version-error")).toBeNull();
+
+    el("#api-root-version-remove-btn-0").click();
+    fixture.detectChanges();
+
+    expect(el("#api-root-version-error")).not.toBeNull();
+    expect(el("#api-root-version-input").classList).toContain("is-invalid");
+  });
+
   describe("base URL", () => {
     const el = (selector: string) => fixture.nativeElement.querySelector(selector);
 
@@ -74,10 +106,11 @@ describe("AdminApiRootComponent", () => {
       },
     );
 
-    it("does not report the untouched placeholder as invalid characters", () => {
+    it("does not report the empty field as invalid characters", () => {
       type("#api-root-title-input", "My Root");
 
-      expect(el("#adminRootInput").value).toBe("{api-root}");
+      expect(el("#adminRootInput").value).toBe("");
+      expect(el("#adminRootInput").placeholder).toBe("Base URL");
       expect(el("#api-root-fragment-error")).toBeNull();
       expect(el("#api-root-save-btn").disabled).toBe(true);
     });

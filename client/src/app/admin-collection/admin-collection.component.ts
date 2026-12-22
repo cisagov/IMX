@@ -28,7 +28,7 @@ import { StixService } from "@app/stix-service.service";
 @Component({
   selector: "app-admin-collection",
   templateUrl: "./admin-collection.component.html",
-  styleUrls: ["./admin-collection.component.css"],
+  styleUrls: ["../shared/styles/admin.css", "../shared/styles/admin-editor.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
@@ -49,7 +49,7 @@ export class AdminCollectionComponent implements OnInit {
   protected readonly faPlus = faPlus;
   protected readonly faBan = faBan;
 
-  private newObject = true;
+  protected newObject = true;
   private newMediaType = "";
 
   protected editingTitle = true;
@@ -309,7 +309,6 @@ export class AdminCollectionComponent implements OnInit {
         .find((vl) => vl.checkLenientValue === sl);
       if (checkLenient) {
         checkLenient.doCheck = false;
-        checkLenient.doFail = "false";
         checkLenient.disableBoth = true;
       }
 
@@ -402,12 +401,7 @@ export class AdminCollectionComponent implements OnInit {
     if (inputValue(event)) {
       obj.doCheck = !obj.doCheck;
 
-      if (!obj.doCheck) {
-        obj.doFail = "false";
-        obj.disableBoth = true;
-      } else {
-        obj.disableBoth = false;
-      }
+      obj.disableBoth = !obj.doCheck;
     }
   }
 
