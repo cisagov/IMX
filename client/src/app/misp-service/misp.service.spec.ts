@@ -59,7 +59,7 @@ describe("MISP response contracts", () => {
       bundle,
       mispStix: service,
       mispProducer: "IMX",
-      reportName: "Converted report",
+      mispTitle: "Converted report",
       mispJson: "",
       expandMisp: true,
     });
