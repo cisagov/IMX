@@ -82,6 +82,32 @@ describe("server session and configuration contracts", () => {
     expect(logout).toHaveBeenCalledTimes(2);
   });
 
+  it("hides the page on logout and reloads it when Back restores it from the browser cache", () => {
+    const location = {
+      href: "/home",
+      protocol: "http:",
+      host: "imx.example.test",
+      reload: vi.fn(),
+    };
+    vi.stubGlobal("location", location);
+    try {
+      const { env } = service();
+      localStorage.setItem("draft", "kept until logout");
+      env.logout();
+      expect(localStorage.getItem("draft")).toBeNull();
+      expect(location.href).toBe("/logout");
+      expect(document.documentElement.style.display).toBe("none");
+
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+      expect(location.reload).not.toHaveBeenCalled();
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      expect(location.reload).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.style.display = "";
+    }
+  });
+
   it("rejects failed configuration initialization and leaves readiness false", async () => {
     const error = new Error("configuration unavailable");
     const env = new EnvService({ get: () => throwError(() => error) } as unknown as HttpClient);

@@ -202,6 +202,10 @@ export class EnvService {
 
   public logout(): void {
     localStorage.clear();
+    document.documentElement.style.display = "none";
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) window.location.reload();
+    });
     window.location.href = "/logout";
   }
 
