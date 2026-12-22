@@ -1061,9 +1061,9 @@ export class AddComponentComponent implements OnInit, OnDestroy {
       true,
     );
     checkDuplicates?.pipe(takeUntil(this.cancelDuplicates$)).subscribe((d) => {
-      if (d.body?.founds?.length) {
-        const dupsFound = d.body.founds.map((found) => found.object);
-        const rcPairs = d.body.founds.map((found) => found.fcPairs);
+      if (d.founds?.length) {
+        const dupsFound = d.founds.map((found) => found.object);
+        const rcPairs = d.founds.map((found) => found.fcPairs);
 
         this.duplicates.push({
           original: this.currentComponentForDuplicates,

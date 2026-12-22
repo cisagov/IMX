@@ -26,7 +26,6 @@ import {
   PublishRoot,
   readTaxiiCollections,
   readTaxiiStatus,
-  StixSearchResponse,
   TaxiiCollection,
   TaxiiPermission,
   TaxiiRoot,
@@ -2929,14 +2928,7 @@ export class StixService implements OnInit {
   checkDuplicates(
     component: StixObject,
     useDefaultServer = false,
-  ): Observable<StixSearchResponse> | null {
-    const server = useDefaultServer ? this.envService.getConfig("taxiiServer") : this.taxiiServer;
-
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set("Authorization", `Basic ${btoa(server.username + ":" + server.password)}`);
-
+  ): Observable<QueryStixResponse> | null {
     let valueString = "";
 
     switch (component.type) {
@@ -3229,84 +3221,51 @@ export class StixService implements OnInit {
       }
     }
 
-    let url = `${server.url}ext/v1.0/search/`;
     let request = `type.keyword:${component.type}`;
     if (valueString) {
       request = `${request} AND (${valueString})`;
-
-      let requestJSON = {
-        query: request,
-      };
-
-      // taxiiHttpReq routes through the custom cert proxy based on the selected server,
-      // which would send a Default-targeted search to the wrong host
-      return useDefaultServer
-        ? this.httpClient.post<NonNullable<StixSearchResponse["body"]>>(url, requestJSON, {
-            headers: httpHeaders,
-            observe: "response",
-          })
-        : this.taxiiHttpReq(
-            "post",
-            url,
-            { headers: httpHeaders, observe: "response" },
-            requestJSON,
-          );
+      return this.searchTaxii(request, useDefaultServer ? "default" : undefined);
     }
 
     return null;
   }
 
   checkReferences(component: { id: string }) {
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
-
-    let url = null;
-    url = `${this.taxiiServer.url}ext/v1.0/search/`;
-    let request = `object_refs.keyword:${component.id} OR source_ref.keyword:${component.id} OR target_ref.keyword:${component.id}`;
-
-    let requestJSON = {
-      query: request,
-    };
-
     if (component.id === this.envService.getConfigObj("default_identity", "id")) {
       return undefined;
     }
-    return this.taxiiHttpReq(
-      "post",
-      url,
-      { headers: httpHeaders, observe: "response" },
-      requestJSON,
+    return this.searchTaxii(
+      `object_refs.keyword:${component.id} OR source_ref.keyword:${component.id} OR target_ref.keyword:${component.id}`,
     );
   }
 
   checkId(componentId: string) {
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
+    return this.searchTaxii(`id.keyword:${componentId}`);
+  }
 
-    let url = null;
-    url = `${this.taxiiServer.url}ext/v1.0/search/`;
-    let request = `id.keyword:${componentId}`;
-
-    let requestJSON = {
-      query: request,
-    };
-
-    return this.taxiiHttpReq(
-      "post",
-      url,
-      { headers: httpHeaders, observe: "response" },
-      requestJSON,
-    );
+  /**
+   * Run a global search on a TAXII server through the IMX server.
+   * @param query search query, e.g. `id.keyword:indicator--...`
+   * @param target TAXII server to search; defaults to the selected one
+   * @returns a cold observable of the search response; unsubscribing cancels the request
+   */
+  private searchTaxii(query: string, target?: string): Observable<QueryStixResponse> {
+    return new Observable((subscriber) => {
+      const controller = new AbortController();
+      this.taxiiQueryService
+        .queryStix(
+          { query: "/", globalSearchEnabled: true, global: { query }, target },
+          controller.signal,
+        )
+        .then(
+          (res) => {
+            subscriber.next(res);
+            subscriber.complete();
+          },
+          (err) => subscriber.error(err),
+        );
+      return () => controller.abort();
+    });
   }
 
   async fetchObjectsByIds(

@@ -343,7 +343,7 @@ export class StringArrayComponent implements OnInit, OnDestroy {
     this.loadingDetail.add(id);
     this.stixService.checkId(id).subscribe(
       (resp: any) => {
-        const found = resp?.body?.founds?.[0]?.object;
+        const found = resp?.founds?.[0]?.object;
         this.detailCache.set(id, found ? this.buildDetail(found) : null);
         this.loadingDetail.delete(id);
       },

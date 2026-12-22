@@ -63,12 +63,8 @@ import { IOB_OBJECTS_LIST, STIX_OBJECTS, STIX_OBJECTS_LIST } from "../models/sti
 import { RelationshipDialogComponent } from "../taxii-search/relationship-dialog/relationship-dialog.component";
 import { StixService } from "../stix-service.service";
 import { TaxiiService } from "../taxii-service/taxii.service";
-import {
-  RootCollectionPairs,
-  StixSearchHit,
-  StixSearchResponse,
-  TaxiiCollection,
-} from "../types/api";
+import type { QueryStixResponse } from "../taxii-search/types";
+import { RootCollectionPairs, StixSearchHit, TaxiiCollection } from "../types/api";
 import { isJsonObject } from "../types/domain";
 import { GuidedCartEntry } from "../types/guided";
 import { SavedBundle, SavedBundleEvent, savedBundleSource } from "../types/saved-bundles";
@@ -914,10 +910,10 @@ export class BundleComponent implements OnInit {
       await new Promise((resolve) => {
         duplicated.subscribe({
           next: (data: any) => {
-            if (data?.body?.founds && data.body.founds.length > 0) {
+            if (data?.founds && data.founds.length > 0) {
               let dupsFound: StixObject[] = [];
               let rcPairs: RootCollectionPairs[] = [];
-              data.body.founds.forEach((o: StixSearchHit) => {
+              data.founds.forEach((o: StixSearchHit) => {
                 dupsFound.push(o.object);
                 rcPairs.push(o.fcPairs);
               });
@@ -984,10 +980,10 @@ export class BundleComponent implements OnInit {
       .pipe(takeUntil(this.cancelDuplicate$))
       .subscribe((data: any) => {
         data.forEach((d: any, i: number) => {
-          if (d?.body?.founds && d.body.founds.length > 0) {
+          if (d?.founds && d.founds.length > 0) {
             let dupsFound: StixObject[] = [];
             let rcPairs: RootCollectionPairs[] = [];
-            d.body.founds.forEach((o: StixSearchHit) => {
+            d.founds.forEach((o: StixSearchHit) => {
               dupsFound.push(o.object);
               rcPairs.push(o.fcPairs);
             });
@@ -1039,10 +1035,10 @@ export class BundleComponent implements OnInit {
                 let allReferencedInRelationship: Observable<any>[] = [];
                 let allReferencedInRelationshipIndex: number[] = [];
 
-                if (d?.body?.founds && d.body.founds.length > 0) {
+                if (d?.founds && d.founds.length > 0) {
                   let refsFound: StixObject[] = [];
                   let rcPairs: RootCollectionPairs[] = [];
-                  d.body.founds.forEach((o: StixSearchHit) => {
+                  d.founds.forEach((o: StixSearchHit) => {
                     refsFound.push(o.object);
                     rcPairs.push(o.fcPairs);
 
@@ -1096,14 +1092,14 @@ export class BundleComponent implements OnInit {
   }
 
   pushReferencesDataForEach(
-    data: StixSearchResponse[],
+    data: QueryStixResponse[],
     refsFound: StixObject[],
     rcPairs: RootCollectionPairs[],
     allReferencedInRelationshipIndex: number[],
   ) {
     data.forEach((d: any, i: number) => {
-      if (d?.body?.founds && d.body.founds.length > 0) {
-        d.body.founds.forEach((o: StixSearchHit) => {
+      if (d?.founds && d.founds.length > 0) {
+        d.founds.forEach((o: StixSearchHit) => {
           refsFound.push(o.object);
           rcPairs.push(o.fcPairs);
         });
@@ -1118,13 +1114,13 @@ export class BundleComponent implements OnInit {
   }
 
   pushReferencesRefDataForEach(
-    refData: StixSearchResponse,
+    refData: QueryStixResponse,
     refsFound: StixObject[],
     rcPairs: RootCollectionPairs[],
     obj: StixObject,
   ) {
-    if (refData?.body?.founds && refData.body.founds.length > 0) {
-      refData.body.founds.forEach((refO: StixSearchHit) => {
+    if (refData?.founds && refData.founds.length > 0) {
+      refData.founds.forEach((refO: StixSearchHit) => {
         refsFound.push(refO.object);
         rcPairs.push(refO.fcPairs);
       });
@@ -1144,12 +1140,12 @@ export class BundleComponent implements OnInit {
       await new Promise((res) => {
         referenced.subscribe({
           next: (data: any) => {
-            if (data?.body?.founds && data.body.founds.length > 0) {
+            if (data?.founds && data.founds.length > 0) {
               let refsFound: StixObject[] = [];
               let rcPairs: RootCollectionPairs[] = [];
               let checkId;
 
-              for (const o of data.body.founds as StixSearchHit[]) {
+              for (const o of data.founds as StixSearchHit[]) {
                 refsFound.push(o.object);
                 rcPairs.push(o.fcPairs);
 
