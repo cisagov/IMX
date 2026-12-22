@@ -63,13 +63,8 @@ import { IOB_OBJECTS_LIST, STIX_OBJECTS, STIX_OBJECTS_LIST } from "../models/sti
 import { RelationshipDialogComponent } from "../taxii-search/relationship-dialog/relationship-dialog.component";
 import { StixService } from "../stix-service.service";
 import { TaxiiService } from "../taxii-service/taxii.service";
-import {
-  PublishRoot,
-  RootCollectionPairs,
-  StixSearchHit,
-  StixSearchResponse,
-  TaxiiCollection,
-} from "../types/api";
+import type { QueryStixResponse } from "../taxii-search/types";
+import { RootCollectionPairs, StixSearchHit, TaxiiCollection } from "../types/api";
 import { isJsonObject } from "../types/domain";
 import { GuidedCartEntry } from "../types/guided";
 import { SavedBundle, SavedBundleEvent, savedBundleSource } from "../types/saved-bundles";
@@ -183,7 +178,6 @@ export class BundleComponent implements OnInit {
   isMerging: boolean = false;
   isUploading: boolean = false;
   isResetNeeded: boolean = false;
-  loadingApiRoots: boolean = false;
   loadingStix: boolean = false;
   creatingObject: boolean = true;
   showingBundle: boolean = true;
@@ -201,13 +195,7 @@ export class BundleComponent implements OnInit {
   rownumber: number = -1;
   objnumber: number = -1;
 
-  apiRootProcessingError = "";
-  apiRootProcessingErrorURL = "";
-  selectedAPIRoot: PublishRoot | null = null;
-  APIRoots = [];
   noResults = true;
-  selectedCollection: TaxiiCollection | null = null;
-  collections: TaxiiCollection[] = [];
   activeTab = "jsonViewer";
   customObjects: any[] = []; //Derek - I think this is deprecated
 
@@ -920,10 +908,10 @@ export class BundleComponent implements OnInit {
       await new Promise((resolve) => {
         duplicated.subscribe({
           next: (data: any) => {
-            if (data?.body?.founds && data.body.founds.length > 0) {
+            if (data?.founds && data.founds.length > 0) {
               let dupsFound: StixObject[] = [];
               let rcPairs: RootCollectionPairs[] = [];
-              data.body.founds.forEach((o: StixSearchHit) => {
+              data.founds.forEach((o: StixSearchHit) => {
                 dupsFound.push(o.object);
                 rcPairs.push(o.fcPairs);
               });
@@ -990,10 +978,10 @@ export class BundleComponent implements OnInit {
       .pipe(takeUntil(this.cancelDuplicate$))
       .subscribe((data: any) => {
         data.forEach((d: any, i: number) => {
-          if (d?.body?.founds && d.body.founds.length > 0) {
+          if (d?.founds && d.founds.length > 0) {
             let dupsFound: StixObject[] = [];
             let rcPairs: RootCollectionPairs[] = [];
-            d.body.founds.forEach((o: StixSearchHit) => {
+            d.founds.forEach((o: StixSearchHit) => {
               dupsFound.push(o.object);
               rcPairs.push(o.fcPairs);
             });
@@ -1045,10 +1033,10 @@ export class BundleComponent implements OnInit {
                 let allReferencedInRelationship: Observable<any>[] = [];
                 let allReferencedInRelationshipIndex: number[] = [];
 
-                if (d?.body?.founds && d.body.founds.length > 0) {
+                if (d?.founds && d.founds.length > 0) {
                   let refsFound: StixObject[] = [];
                   let rcPairs: RootCollectionPairs[] = [];
-                  d.body.founds.forEach((o: StixSearchHit) => {
+                  d.founds.forEach((o: StixSearchHit) => {
                     refsFound.push(o.object);
                     rcPairs.push(o.fcPairs);
 
@@ -1102,14 +1090,14 @@ export class BundleComponent implements OnInit {
   }
 
   pushReferencesDataForEach(
-    data: StixSearchResponse[],
+    data: QueryStixResponse[],
     refsFound: StixObject[],
     rcPairs: RootCollectionPairs[],
     allReferencedInRelationshipIndex: number[],
   ) {
     data.forEach((d: any, i: number) => {
-      if (d?.body?.founds && d.body.founds.length > 0) {
-        d.body.founds.forEach((o: StixSearchHit) => {
+      if (d?.founds && d.founds.length > 0) {
+        d.founds.forEach((o: StixSearchHit) => {
           refsFound.push(o.object);
           rcPairs.push(o.fcPairs);
         });
@@ -1124,13 +1112,13 @@ export class BundleComponent implements OnInit {
   }
 
   pushReferencesRefDataForEach(
-    refData: StixSearchResponse,
+    refData: QueryStixResponse,
     refsFound: StixObject[],
     rcPairs: RootCollectionPairs[],
     obj: StixObject,
   ) {
-    if (refData?.body?.founds && refData.body.founds.length > 0) {
-      refData.body.founds.forEach((refO: StixSearchHit) => {
+    if (refData?.founds && refData.founds.length > 0) {
+      refData.founds.forEach((refO: StixSearchHit) => {
         refsFound.push(refO.object);
         rcPairs.push(refO.fcPairs);
       });
@@ -1150,12 +1138,12 @@ export class BundleComponent implements OnInit {
       await new Promise((res) => {
         referenced.subscribe({
           next: (data: any) => {
-            if (data?.body?.founds && data.body.founds.length > 0) {
+            if (data?.founds && data.founds.length > 0) {
               let refsFound: StixObject[] = [];
               let rcPairs: RootCollectionPairs[] = [];
               let checkId;
 
-              for (const o of data.body.founds as StixSearchHit[]) {
+              for (const o of data.founds as StixSearchHit[]) {
                 refsFound.push(o.object);
                 rcPairs.push(o.fcPairs);
 
@@ -2519,15 +2507,6 @@ export class BundleComponent implements OnInit {
     return this.stixService.getJsonDisplayForComponent(structuredClone(component));
   }
 
-  isNextDisabledCustomTaxii() {
-    if (!this.selectedAPIRoot || !this.selectedCollection) {
-      console.debug("API Root or Collection missing");
-      return true;
-    }
-
-    return false;
-  }
-
   getStixPreview(): Bundle {
     let tempBundle: Bundle = JSON.parse(JSON.stringify(this.stixService.bundle));
     tempBundle.objects = [...tempBundle.objects, ...this.stixService.customObjects];
@@ -2569,42 +2548,8 @@ export class BundleComponent implements OnInit {
     window.open("/" + route, "_blank");
   }
 
-  retrieveAPIRoot(apiRootURL: string): string | null {
-    if (apiRootURL.startsWith("https://")) {
-      const splitRootURL = apiRootURL.split("/");
-      if (apiRootURL.endsWith("/")) {
-        return splitRootURL[splitRootURL.length - 2];
-      } else {
-        return splitRootURL[splitRootURL.length - 1];
-      }
-    } else if (apiRootURL.startsWith("/")) {
-      if (apiRootURL.endsWith("/")) return apiRootURL.substring(1, apiRootURL.length - 1);
-      else return apiRootURL.substring(1, apiRootURL.length);
-    } else {
-      this.apiRootProcessingError =
-        "Could not retrieve API Root information from the TAXII server.";
-      return null;
-    }
-  }
-
-  onAPIRootChanged(apiRoot: any) {
-    this.loadingApiRoots = true;
-    this.selectedCollection = null;
-    this.collections = [];
-    this.selectedAPIRoot = apiRoot;
-    this.getCollectionsIds();
-  }
-
   onCollectionChanged(collection: TaxiiCollection | null) {
     this.taxiiService.selectCollection(collection);
-  }
-
-  private getCollectionsIds(): void {
-    const root = this.stixService.apiRoots2.find(
-      (candidate) => candidate.apiPath === this.selectedAPIRoot?.apiPath,
-    );
-    this.collections = root?.collections.filter((collection) => collection.can_write) ?? [];
-    this.loadingApiRoots = false;
   }
 
   getDocNamePublishModal(report: StixObject | undefined) {
@@ -2672,8 +2617,6 @@ export class BundleComponent implements OnInit {
         // Reset Values
         this.reportName = publishModal.reportName;
         this.showingVisualizer = this.prevShowingVisualizer;
-        this.selectedAPIRoot = null;
-        this.selectedCollection = null;
       });
     } catch (e) {
       console.error(e);
@@ -2690,27 +2633,6 @@ export class BundleComponent implements OnInit {
     this.origID = this.stixService.origID;
     this.stixService.origID = "";
     this.modalService.open(modal, { size: "xl" });
-  }
-
-  refreshApiRootsCollections() {
-    this.stixService
-      .refreshTaxiiUrls()
-      .then((__) => {
-        console.debug("API Roots loaded successfully!");
-      })
-      .catch((err) => {
-        console.error(err);
-      });
-  }
-
-  getApiRootString() {
-    if (typeof this.selectedAPIRoot == "string") {
-      return this.selectedAPIRoot;
-    } else if (this.selectedAPIRoot?.apiPath) {
-      return this.selectedAPIRoot?.apiPath;
-    } else {
-      return this.selectedAPIRoot?.apiPath;
-    }
   }
 
   publishBundle(): Promise<boolean> {
@@ -3259,39 +3181,6 @@ export class BundleComponent implements OnInit {
     });
   }
 
-  getA1OrRawCollectionId(type: string) {
-    if (type === "a1") return this.envService.getConfigObj("taxiiServer", "a1CollectionId");
-    else if (type === "raw")
-      return this.envService.getConfigObj("taxiiServer", "a1RawCollectionId");
-
-    return null;
-  }
-
-  serverSettingsChangedIsA1OrRaw(type: string) {
-    let collection = null;
-    let res = this.stixService.apiRoots.find((r) => {
-      collection = r.collections.find((c) => c.id === this.getA1OrRawCollectionId(type));
-      return !!collection;
-    });
-
-    console.debug(res);
-  }
-
-  getCollectionName(collectionId: string) {
-    for (const item of this.stixService.apiRoots) {
-      if (!item || typeof item !== "object" || !Array.isArray(item.collections)) {
-        continue;
-      }
-
-      for (const collection of item.collections) {
-        if (collection.id === collectionId) {
-          return collection.title;
-        }
-      }
-    }
-    return null;
-  }
-
   showBundle(): void {
     this.showingBundle = !this.showingBundle;
   }
@@ -3764,13 +3653,6 @@ export class BundleComponent implements OnInit {
     this.stixService.removedCustomObj = [];
   }
 
-  collectionsCanWriteTo() {
-    // The below check is needed for Guided UI since it currently uses the deprecated local calls/variables
-    if (this.selectedAPIRoot) {
-      this.getCollectionsIds();
-    }
-  }
-
   showAnalyst1(): void {
     this.showingAnalyst1 = !this.showingAnalyst1;
   }
@@ -3874,14 +3756,6 @@ export class BundleComponent implements OnInit {
         }
       })
       .catch(() => {});
-  }
-
-  selectApiRoot(apiRoot: PublishRoot) {
-    if (this.selectedAPIRoot?.apiPath !== apiRoot.apiPath) {
-      this.selectedCollection = null;
-    }
-    this.selectedAPIRoot = apiRoot;
-    this.getCollectionsIds();
   }
 
   selectAcsMarking(event: Event) {

@@ -3,6 +3,7 @@ import { Component, OnInit, Inject, ChangeDetectionStrategy } from "@angular/cor
 import { MatDialogRef, MAT_DIALOG_DATA } from "@angular/material/dialog";
 import { faPlus, faTrash, faBan } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "@app/stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { EnvService } from "@app/env-service/env.service";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { TLP20_OPTIONS, TLP_OPTIONS } from "@app/tlpMarkingDef";
@@ -43,6 +44,7 @@ export class StringArrayDialogComponent implements OnInit {
 
   constructor(
     public stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     public readonly envService: EnvService,
     public dialogRef: MatDialogRef<StringArrayDialogComponent>,
     public matAutocomplete: MatAutocompleteModule,
@@ -215,7 +217,10 @@ export class StringArrayDialogComponent implements OnInit {
   }
 
   acsView(acs: string) {
-    if (acs === "Federal and non-Federal Entities" && this.stixService.taxiiServerType === "ais")
+    if (
+      acs === "Federal and non-Federal Entities" &&
+      this.taxiiService.selectedTaxiiServer === "ais"
+    )
       return "Federal and CISCP";
 
     return acs;

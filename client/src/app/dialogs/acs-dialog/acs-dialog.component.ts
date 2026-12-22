@@ -12,6 +12,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { acs_enums } from "../analyst1-dialog/acs-types";
 import { StixService } from "@app/stix-service.service";
+import { TaxiiService } from "@app/taxii-service/taxii.service";
 import { EnvService } from "@app/env-service/env.service";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { STIX_OBJECTS_LIST } from "@app/models/stix-objects";
@@ -94,6 +95,7 @@ export class AcsDialogComponent {
   constructor(
     private readonly activeModal: NgbActiveModal,
     protected readonly stixService: StixService,
+    protected readonly taxiiService: TaxiiService,
     private readonly envService: EnvService,
     private readonly matAutocomplete: MatAutocompleteModule,
   ) {}

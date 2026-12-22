@@ -26,12 +26,13 @@ interface QueryStixArg {
   query: string;
   globalSearchEnabled: boolean;
   global: GlobalSearchBody | null;
+  target?: string;
 }
 
 interface GlobalSearchBody {
   query: string;
-  from: number;
-  size: string;
+  from?: number;
+  size?: string;
 }
 
 /** Sends the search page's TAXII object queries and deletions to the IMX server */
@@ -116,7 +117,7 @@ export class TaxiiQueryService {
       : `${this.envService.imxServerUrl}/taxii/query/stix`;
     const payload = args.globalSearchEnabled
       ? {
-          ...this.getGlobalSearchContext(),
+          ...(args.target ? { target: args.target } : this.getGlobalSearchContext()),
           query: args.query,
           body: args.global,
         }

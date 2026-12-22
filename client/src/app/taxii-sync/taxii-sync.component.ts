@@ -1,4 +1,5 @@
 import { PublishRoot, TaxiiCollection, toApiError } from "../types/api";
+import { TaxiiService } from "../taxii-service/taxii.service";
 import type { ClientJob } from "../types/admin";
 import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
@@ -94,13 +95,13 @@ export class TaxiiSyncComponent {
   constructor(
     private readonly httpClient: HttpClient,
     protected readonly stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     private readonly announcementService: AnnouncementService,
     private readonly adminService: AdminService,
   ) {}
 
   ngOnInit() {
     this.getCurrentJobs();
-    this.getDestinationApiRoots();
   }
 
   populateDefaultConfig() {
@@ -149,7 +150,10 @@ export class TaxiiSyncComponent {
   setPage(num: number) {
     this.page = num;
 
-    if (this.page === 2 && !this.viewingJob) this.populateDefaultConfig();
+    if (this.page === 2 && !this.viewingJob) {
+      this.populateDefaultConfig();
+      this.getDestinationApiRoots();
+    }
   }
 
   viewJob(job: { configuration: TaxiiSyncComponent["config"] }) {
@@ -184,16 +188,19 @@ export class TaxiiSyncComponent {
   }
 
   getDestinationApiRoots() {
-    this.destinationApiRoots = this.stixService.apiRoots2.filter((r) =>
-      r.collections.some((c) => c.can_write),
-    );
+    this.destinationApiRoots = this.taxiiService.writableRoots.map((root) => ({
+      apiPath: this.taxiiService.rootPathFromUrl(root.url),
+      title: root.title,
+      childRoot: root.url,
+      collections: Object.values<TaxiiCollection>(root.collections ?? {}),
+    }));
   }
 
   getDestinationCollections() {
     if (!this.destinationSelectedApiRoot) return;
 
     const apiRoot = this.destinationApiRoots.find((r) => {
-      return r.title === this.destinationSelectedApiRoot;
+      return r.apiPath === this.destinationSelectedApiRoot;
     });
 
     this.destinationCollections = (apiRoot?.collections ?? []).filter((c) => c.can_write);

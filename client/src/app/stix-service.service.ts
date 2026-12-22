@@ -3,7 +3,7 @@ import { Injectable, OnInit } from "@angular/core";
 import canonicalize from "canonicalize";
 import { liveQuery } from "dexie";
 import moment from "moment-timezone";
-import { lastValueFrom, Observable, Subject, throwError } from "rxjs";
+import { lastValueFrom, Observable, Subject } from "rxjs";
 import { IdContributingProperties } from "@app/models/id-contributing-properties";
 import { SCO_LIST } from "@app/models/sco_list";
 import { TLP20_OPTIONS, TLP_OPTIONS } from "@app/tlpMarkingDef";
@@ -21,17 +21,7 @@ import { validateStix } from "./shared/utils/validation.utils";
 import { TaxiiQueryService } from "./taxii-search/taxii-query.service";
 import { TaxiiService } from "./taxii-service/taxii.service";
 import type { QueryStixResponse } from "./taxii-search/types";
-import {
-  PublishRoot,
-  readTaxiiCollections,
-  readTaxiiStatus,
-  StixSearchResponse,
-  TaxiiCollection,
-  TaxiiPermission,
-  TaxiiRoot,
-  TaxiiStatus,
-  toApiError,
-} from "./types/api";
+import { toApiError } from "./types/api";
 import { isJsonObject, JsonObject } from "./types/domain";
 import { readAcsExtension, StixObject, TlpOption } from "./types/stix";
 import { determineAcsDestination } from "./shared/acs/acs-destination";
@@ -41,7 +31,6 @@ import { determineAcsDestination } from "./shared/acs/acs-destination";
 })
 export class StixService implements OnInit {
   objectFromClient: unknown = null;
-  apiRoots: PublishRoot[] = [];
   bundle: Bundle;
   customObjects: any[];
   alerts: any[] = [];
@@ -93,7 +82,6 @@ export class StixService implements OnInit {
   guidedUI: boolean = false;
   acsSelection = "";
   acsObject: StixObject | null = null;
-  savedStatus: any[];
   tempStatusCallback: any;
   duplicates: any[] = []; // Array of duplicated objects for current object being edited in dynamic form
 
@@ -120,16 +108,7 @@ export class StixService implements OnInit {
   selectedAlert: any = {};
 
   //Server Config
-  apiRoots2: PublishRoot[] = [];
-  apiRootDetails: any[] = [];
-  noServerResults: boolean = false;
-  apiRootProcessingError: string = "";
-  apiRootProcessingErrorURL: string = "";
   latency: any = {};
-  showConnectionError = true;
-
-  permissions: TaxiiPermission[] | null = null;
-  permissionType: "can_read" | "can_write" = "can_read";
 
   taxiiServer: { url: string; username: string; password: string; required: string[] } = {
     url: "",
@@ -137,28 +116,13 @@ export class StixService implements OnInit {
     password: "",
     required: [],
   };
-  taxiiServerAuthType: string = "cert";
-  taxiiServerType: string = "";
-  useCert = false;
   prod = this.envService.getConfig("production");
 
-  private pullHeaders: any;
   revocation = false;
-  selectedAPIRoot: string | null = null;
-  isLoadingStix = false;
   isLoading: boolean = false;
   relationshipArrOptions: string[] = [];
 
-  rootRequestsCount = 0;
-  rootResponsesCount = 0;
-
   sandbox = null;
-  defaultServerApiRoots: {
-    apiPath: string;
-    title: string;
-    childRoot: string;
-    collections: TaxiiCollection[];
-  }[] = []; // used for Guided automatic publish
   defaultRootsForLabels: any[] = [];
   tlpOptions: TlpOption[] | null = null;
 
@@ -198,7 +162,6 @@ export class StixService implements OnInit {
   remoteMarkingDefinitions: Set<string> = new Set();
   acsMarkings: Record<string, string> = {};
 
-  ogSubmission: string = "";
   encoded: boolean = false;
 
   private httpHeaders = new HttpHeaders()
@@ -242,28 +205,9 @@ export class StixService implements OnInit {
     this.reportName = localStorage.getItem("report-name") ?? "";
 
     this.bundle.id = `bundle--${uuidV4()}`;
-    this.savedStatus = [];
     this.customObjects = [];
 
     this.idContributingProperties = IdContributingProperties;
-
-    let guided = localStorage.getItem("isGuided");
-    let serverType =
-      guided === "true"
-        ? localStorage.getItem("taxiiServerType-guided")
-        : localStorage.getItem("taxiiServerType");
-    if (serverType) {
-      this.taxiiServerType = serverType;
-    } else {
-      this.taxiiServerType = "default";
-    }
-
-    this.pullHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
 
     if (localStorage.getItem("imx-cache")) {
       try {
@@ -272,16 +216,6 @@ export class StixService implements OnInit {
         const e = toApiError(cause);
         console.error("Error parsing saved cached bundle with message: ", e);
         localStorage.removeItem("imx-cache");
-      }
-    }
-
-    if (localStorage.getItem("saved-status")) {
-      try {
-        this.savedStatus = JSON.parse(localStorage.getItem("saved-status")!) || [];
-      } catch (cause) {
-        const e = toApiError(cause);
-        console.error("Error parsing saved cached bundles with message: ", e);
-        localStorage.removeItem("saved-status");
       }
     }
 
@@ -331,104 +265,6 @@ export class StixService implements OnInit {
     if (enabledTlpVersions.length === 1) {
       const tlpVersion = enabledTlpVersions[0].value;
       this.tlpOptions = this.getTlpOptions(tlpVersion);
-    }
-    //ngOnInit should not be called since stix-service is a service and not a component with a lifecycle hooks...?
-    this.updateTaxiiServer("legacy", this.taxiiServerType);
-  }
-
-  async refreshRootCollections(refresh: boolean, type: "can_read" | "can_write" = "can_read") {
-    this.apiRoots2 = [];
-    this.apiRootDetails = [];
-
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "*/*")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
-
-    if (this.taxiiServerType === "default") {
-      let getDiscoveryURL = "";
-
-      getDiscoveryURL = `${this.taxiiServer.url}admin/${this.envService.getConfigObj("adminServer", "apiVersion") + "/"}permissions/`;
-      this.apiRootProcessingError = "";
-      console.debug("Collection", getDiscoveryURL);
-      try {
-        const data: any = await lastValueFrom(
-          this.httpClient.get(getDiscoveryURL, { headers: await this.getCertHeader(httpHeaders) }),
-        );
-        try {
-          if (data) {
-            this.permissions = data;
-            this.permissionType = type;
-
-            if (refresh) await this.getAPIRoots();
-          }
-        } catch (cause) {
-          const e = toApiError(cause);
-          let _errMessage = `Unable to get query results.\nError code [${e.status}]: ${this.generateHTTPError(e.status)}\nURL: ${e.url}`;
-          this.showConnectionError = true;
-          this.apiRootProcessingError = `**Error Name: ${e.name} Error Message ${e.message}**`;
-          console.error("Error Name: " + e.name + " " + "Error Message: " + e.message);
-          this.noServerResults = false;
-          return;
-        }
-      } catch (cause) {
-        const e = toApiError(cause);
-        let status = e.status;
-        if (!status) {
-          status = e.http_status;
-        }
-
-        let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-        if (e.description && e.description.length > 0) {
-          errMessage = e.description;
-        }
-        this.apiRootProcessingErrorURL = e.url;
-        this.showConnectionError = true;
-        this.apiRootProcessingError = errMessage;
-        this.noServerResults = false;
-        return;
-      }
-    } else {
-      try {
-        if (
-          this.taxiiServerType === "custom" &&
-          !this.taxiiServer.username &&
-          !this.taxiiServer.password
-        ) {
-          const imxHeaders = new HttpHeaders();
-
-          const resp: any = await lastValueFrom(
-            this.httpClient.get(
-              `${this.envService.imxServerUrl}/taxii/${(localStorage.getItem("customUrl") ?? "").replace("https://", "").replace("http://", "").replace("/", "")}`,
-              { headers: imxHeaders },
-            ),
-          );
-          this.taxiiServer.password = resp.password;
-          this.taxiiServer.username = resp.username;
-
-          if (resp.useCert) this.useCert = true;
-
-          await this.getAPIRoots();
-        } else await this.getAPIRoots();
-      } catch (cause) {
-        const e = toApiError(cause);
-        let status = e.status;
-        if (!status) {
-          status = e.http_status;
-        }
-
-        let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-        if (e.description && e.description.length > 0) {
-          errMessage = e.description;
-        }
-        this.apiRootProcessingErrorURL = e.url;
-        this.showConnectionError = true;
-        this.apiRootProcessingError = errMessage;
-        this.noServerResults = false;
-        return;
-      }
     }
   }
 
@@ -587,477 +423,15 @@ export class StixService implements OnInit {
     })();
   }
 
-  getCustomURL(): string {
-    this.taxiiServer.url = localStorage.getItem("customUrl") ?? "";
-    if (!this.taxiiServer.url) {
-      console.debug("Custom TAXII URL invalid");
-      this.taxiiServer.url = "/";
-    }
-
-    let urlArray = this.taxiiServer.url.split("/");
-    if (urlArray.length >= 3) {
-      return `${urlArray[0]}//${urlArray[2]}/taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion")}/`;
-    } else {
-      console.debug("Custom Taxii URL may be invalid");
-      return this.taxiiServer.url;
-    }
-  }
-
-  async getAPIRoots(serverType?: string): Promise<void> {
-    this.apiRoots = [];
-    this.apiRootProcessingError = "";
-    this.apiRootProcessingErrorURL = "";
-
-    let getDiscoveryURL = "";
-
-    if (!this.envService.getConfigObj("taxiiServer", "username")) {
-      await this.envService.wait("taxiiServer");
-    } else if (this.taxiiServerType === "ais") {
-      await this.envService.wait("aisTaxiiProxy");
-    }
-
-    switch (this.taxiiServerType) {
-      case "default":
-      case "a1":
-      case "raw":
-      case "sandbox":
-      case "cisa":
-        this.taxiiServer.username = this.envService.getConfigObj("taxiiServer", "username");
-        this.taxiiServer.password = this.envService.getConfigObj("taxiiServer", "password");
-
-        if (!this.taxiiServer.url && this.envService.getConfigObj("taxiiServer", "url"))
-          this.taxiiServer.url = this.envService.getConfigObj("taxiiServer", "url");
-
-        getDiscoveryURL = `${this.envService.getConfigObj("taxiiServer", "url")}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion") + "/"}taxii2/`;
-        break;
-      case "cma":
-        this.taxiiServer.username = this.envService.getConfigObj("cmaServer", "username");
-        this.taxiiServer.password = this.envService.getConfigObj("cmaServer", "password");
-
-        if (!this.taxiiServer.url && this.envService.getConfigObj("cmaServer", "url"))
-          this.taxiiServer.url = this.envService.getConfigObj("cmaServer", "url");
-
-        getDiscoveryURL = `${this.envService.getConfigObj("cmaServer", "url")}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion") + "/"}taxii2/`;
-        break;
-      case "ais":
-        if (!this.taxiiServer.url && this.envService.getConfigObj("aisTaxiiProxy", "url"))
-          this.taxiiServer.url = this.envService.getConfigObj("aisTaxiiProxy", "url");
-
-        getDiscoveryURL = `${this.taxiiServer.url}taxii2/`;
-        break;
-      case "custom":
-        const customUrl = this.getCustomURL();
-        if (!this.taxiiServer.url && customUrl) this.taxiiServer.url = customUrl;
-
-        getDiscoveryURL = `${customUrl}taxii2/`;
-        serverType = this.taxiiServerType;
-        break;
-      default:
-        getDiscoveryURL = `${this.taxiiServer.url}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion") + "/"}taxii2/`;
-    }
-
-    if (this.taxiiServerType === "ais") {
-      this.httpHeaders = new HttpHeaders().set("Accept", "application/taxii+json;version=2.1");
-    } else {
-      this.httpHeaders = new HttpHeaders().set("Accept", "application/taxii+json;version=2.1");
-    }
-
-    if (serverType === "custom") {
-      try {
-        this.httpHeaders = new HttpHeaders().set("Accept", "application/taxii+json;version=2.1");
-
-        const data: any = await lastValueFrom(
-          this.taxiiHttpReq("get", getDiscoveryURL, { headers: this.httpHeaders }),
-        );
-
-        try {
-          this.apiRootDetails = [];
-          if (data.api_roots) {
-            for (let i = 0; i < data.api_roots.length; i++) {
-              let apiRoot = this.retrieveAPIRoot(data.api_roots[i]);
-
-              if (apiRoot) {
-                let url = getDiscoveryURL;
-
-                if (url.endsWith("taxii2/")) {
-                  url = url.substring(0, url.length - 7);
-                }
-
-                let apiRootInfo: any;
-                try {
-                  apiRootInfo = await lastValueFrom(
-                    this.taxiiHttpReq("get", url + apiRoot + "/", { headers: this.httpHeaders }),
-                  );
-                } catch (cause) {
-                  const e = toApiError(cause);
-                  console.error("Error Name: ", e.name, " Error Message: ", e.message);
-                  continue;
-                }
-
-                let currentRoot = {
-                  "api-root": apiRoot,
-                  title: apiRootInfo["title"],
-                  description: apiRootInfo["description"],
-                  versions: apiRootInfo["versions"],
-                  max_content_length: apiRootInfo["max_content_length"],
-                };
-
-                if (
-                  (!apiRootInfo.http_status ||
-                    (apiRootInfo.http_status && apiRootInfo.http_status !== "403")) &&
-                  !this.rootFound(currentRoot)
-                ) {
-                  this.apiRootDetails.push(currentRoot);
-                  const tempRoot = this.apiRootDetails[this.apiRootDetails.length - 1];
-                  await this.getCollectionsIds(getDiscoveryURL, tempRoot);
-                  this.apiRoots = [...this.apiRoots2];
-                }
-              }
-            }
-          }
-        } catch (cause) {
-          const e = toApiError(cause);
-          if (e.status || e.http_status) {
-            let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-            if (e.description && e.description.length > 0) {
-              errMessage = e.description;
-            }
-            this.apiRootProcessingErrorURL = e.url;
-            this.showConnectionError = true;
-            this.apiRootProcessingError = errMessage;
-          } else {
-            this.showConnectionError = true;
-            this.apiRootProcessingError = `**Error Name: ${e.name} Error Message: ${e.message}**`;
-            console.error("Error Name: " + e.name + " " + "Error Message: " + e.message);
-          }
-        }
-      } catch (cause) {
-        const e = toApiError(cause);
-        let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-        this.apiRootProcessingErrorURL = e.url;
-        this.showConnectionError = true;
-        this.apiRootProcessingError = errMessage;
-        this.noServerResults = false;
-        return;
-      }
-    } else {
-      try {
-        console.debug("Discovery URL: " + getDiscoveryURL);
-        const header = await this.getCertHeader(this.httpHeaders);
-        const data: any = await lastValueFrom(
-          this.httpClient.get(getDiscoveryURL, { headers: header }),
-        );
-
-        try {
-          if (data && data.api_roots) {
-            let len = data.api_roots.length;
-            this.apiRootDetails = [];
-
-            for (let i = 0; i < len; i++) {
-              let apiRoot = this.retrieveAPIRoot(data.api_roots[i]);
-
-              try {
-                if (apiRoot && (await this.rootWithPermission(apiRoot, false))) {
-                  let apiRootInfo: any;
-                  try {
-                    apiRootInfo = await lastValueFrom(
-                      this.getAPIRootInformation(getDiscoveryURL, apiRoot, header),
-                    );
-                  } catch (cause) {
-                    const e = toApiError(cause);
-                    console.error("Error Name: ", e.name, " Error Message: ", e.message);
-                    continue;
-                  }
-                  let currentRoot = {
-                    "api-root": apiRoot,
-                    title: apiRootInfo["title"],
-                    description: apiRootInfo["description"],
-                    max_content_length: apiRootInfo["max_content_length"],
-                  };
-
-                  if (
-                    (!apiRootInfo.http_status ||
-                      (apiRootInfo.http_status && apiRootInfo.http_status !== "403")) &&
-                    !this.rootFound(currentRoot)
-                  ) {
-                    this.apiRootDetails.push({
-                      "api-root": apiRoot,
-                      title: apiRootInfo["title"],
-                      description: apiRootInfo["description"],
-                      versions: apiRootInfo["versions"],
-                    });
-                    const tempRoot = this.apiRootDetails[this.apiRootDetails.length - 1];
-                    const _ids = await this.getCollectionsIds(getDiscoveryURL, tempRoot);
-                  }
-                }
-              } catch (cause) {
-                const e = toApiError(cause);
-                if (e.status || e.http_status) {
-                  let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-                  if (e.description && e.description.length > 0) {
-                    errMessage = e.description;
-                  }
-                  this.apiRootProcessingErrorURL = e.url;
-                  this.showConnectionError = true;
-                  this.apiRootProcessingError = errMessage;
-                  console.error("Error Name: " + e.name + " " + "Error Message: " + e.message);
-                } else {
-                  this.showConnectionError = true;
-                  this.apiRootProcessingError = `**Error Name: ${e.name} Error Message: ${e.message}**`;
-                  console.error("Error Name: " + e.name + " " + "Error Message: " + e.message);
-                }
-              }
-            }
-          }
-        } catch (cause) {
-          const e = toApiError(cause);
-          this.showConnectionError = true;
-          this.apiRootProcessingError = `**Error Name: ${e.name} Error Message ${e.message}**`;
-          console.error("Error Name: " + e.name + " " + "Error Message: " + e.message);
-          this.noServerResults = false;
-          this.isLoadingStix = false;
-        }
-      } catch (cause) {
-        const e = toApiError(cause);
-        let status = e.status;
-
-        if (!status) {
-          status = e.http_status;
-        }
-
-        this.apiRootDetails = [];
-
-        if (status) {
-          let errMessage = `Error code [${e.status}]: ${this.generateHTTPError(e.status)}`;
-          if (e.description && e.description.length > 0) {
-            errMessage = e.description;
-          }
-          this.apiRootProcessingErrorURL = e.url;
-          this.showConnectionError = true;
-          this.apiRootProcessingError = errMessage;
-          this.noServerResults = false;
-        } else {
-          this.showConnectionError = true;
-          this.apiRootProcessingError = `**Error Name: ${e.name} Error Message: ${e.message}**`;
-          this.noServerResults = false;
-        }
-      }
-    }
-  }
-
-  taxiiHttpReq(method: keyof HttpClient, url: string, options: any = null, body: any = null) {
-    const imxHeaders = new HttpHeaders();
-
-    if (this.taxiiServerType === "custom" && this.useCert) {
-      const payload = {
-        method: method,
-        url: url,
-        reqBody: body,
-        observe: options.observe,
-      };
-      return this.httpClient.post(
-        `${this.envService.imxServerUrl}/proxy-custom/${this.taxiiServer.url.replace("https://", "").replace("http://", "").replace("/", "")}`,
-        payload,
-        { headers: imxHeaders },
-      );
-    } else {
-      options.headers.set(
-        "Authorization",
-        `Basic ${this.taxiiServer.url}:${this.taxiiServer.password}`,
-      );
-
-      switch (method) {
-        case "post":
-          return this.httpClient.post(url, body, options);
-        case "delete":
-          return this.httpClient.delete(url, options);
-        case "put":
-          return this.httpClient.put(url, body, options);
-        default:
-          return this.httpClient.get(url, options);
-      }
-    }
-  }
-
-  private rootFound(currentRoot: { "api-root": string }) {
-    for (let root of this.apiRootDetails) {
-      if (root["api-root"] === currentRoot["api-root"]) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private async getCollectionsIds(url: string, root?: TaxiiRoot): Promise<boolean> {
-    const tempRoot = root?.["api-root"] ?? this.selectedAPIRoot;
-    if (!tempRoot) return false;
-    if (url.endsWith("taxii2/")) url = url.substring(0, url.length - 7);
-    this.rootRequestsCount++;
-    try {
-      const data: unknown = await lastValueFrom(
-        this.taxiiHttpReq("get", url + tempRoot + "/collections/", {
-          headers: await this.getCertHeader(this.httpHeaders),
-        }),
-      );
-      let collections = readTaxiiCollections(data);
-      if (!collections) throw new Error("TAXII returned invalid collections");
-      if (this.taxiiServerType === "default")
-        collections = this.collectionsPermitted(tempRoot, collections);
-      if (collections.length > 0) {
-        collections = collections.filter((collection) => collection[this.permissionType] === true);
-        const currentRoot = {
-          apiPath: tempRoot,
-          title: root?.title ?? tempRoot,
-          childRoot: url + tempRoot + "/",
-          collections,
-        };
-        if (
-          collections.length > 0 &&
-          !this.apiRoots2.some((existing) => existing.apiPath === currentRoot.apiPath)
-        ) {
-          this.apiRoots2.push(currentRoot);
-        }
-      } else if (!root) {
-        this.apiRoots2.push({
-          apiPath: tempRoot,
-          title: tempRoot,
-          childRoot: url + tempRoot + "/",
-          collections: [],
-        });
-        this.showConnectionError = true;
-        this.apiRootProcessingError = "**No Collections available for this API Root**";
-      }
-      if (["default", "sandbox", "cisa"].includes(this.taxiiServerType))
-        this.defaultServerApiRoots = this.apiRoots2;
-      return true;
-    } catch (cause) {
-      const error = toApiError(cause);
-      this.apiRoots2.push({
-        apiPath: tempRoot,
-        title: tempRoot,
-        childRoot: url + tempRoot + "/",
-        collections: [],
-      });
-      this.apiRootProcessingErrorURL = error.url;
-      this.showConnectionError = true;
-      this.apiRootProcessingError =
-        error.description ||
-        `Error code [${error.status}]: ${this.generateHTTPError(error.status)}`;
-      this.noServerResults = false;
-      return true;
-    } finally {
-      this.rootResponsesCount++;
-      if (this.rootRequestsCount === this.rootResponsesCount)
-        this.sendData({ type: "config-loading", value: false });
-    }
-  }
-
-  async rootWithPermission(root: string, refresh: boolean) {
-    if (this.taxiiServerType !== "default") return true;
-    if (!this.permissions) await this.refreshRootCollections(refresh);
-    return this.permissions?.some((permission) => permission["api-root"] === root) ?? true;
-  }
-
-  collectionsPermitted(root: string | null, collections: TaxiiCollection[]) {
-    if (this.permissions) {
-      let rootSet = this.permissions.find((p) => p["api-root"] === root);
-
-      if (rootSet) {
-        return collections.filter((c) => {
-          const collection = rootSet.collections.find((rc) => rc.id === c.id);
-
-          if (collection) {
-            if (this.permissionType === "can_read") {
-              return collection.can_read;
-            } else {
-              return collection.can_write;
-            }
-          }
-          return false;
-        });
-      }
-    }
-    return [];
-  }
-
-  getAPIRootInformation(
-    url: string,
-    api_root: string,
-    httpHeaders: HttpHeaders,
-  ): Observable<unknown> {
-    if (url.endsWith("taxii2/")) {
-      url = url.substring(0, url.length - 7);
-    }
-
-    if (this.certFound === true)
-      return this.httpClient.get(url + api_root + "/", {
-        headers: httpHeaders.set("Authorization", this.cert),
-      });
-
-    return this.httpClient.get(url + api_root + "/", { headers: httpHeaders });
-  }
-
-  retrieveAPIRoot(apiRootURL: string): string | null {
-    function findNthOccur(str: string, ch: string, N: number) {
-      let occur = 0;
-      // Loop to find the 3rd occurrence of '/'
-      for (let i = 0; i < str.length; i++) {
-        if (str[i] == ch) {
-          occur += 1;
-        }
-        if (occur == N) return i;
-      }
-      return -1;
-    }
-
-    function findNumberOccur(str: string, ch: string) {
-      let occur = 0;
-      // Loop to find number of occurrences of '/'
-      for (let i = 0; i < str.length; i++) {
-        if (str[i] == ch) {
-          occur += 1;
-        }
-      }
-      return occur;
-    }
-
-    if (apiRootURL.startsWith("https://") || apiRootURL.startsWith("http://")) {
-      let count = findNumberOccur(apiRootURL, "/");
-      let startofAPIRoot = findNthOccur(apiRootURL, "/", count - 1) + 1;
-      if (apiRootURL.endsWith("/")) {
-        return apiRootURL.substring(startofAPIRoot, apiRootURL.length - 1);
-      } else {
-        return apiRootURL.substring(startofAPIRoot, apiRootURL.length);
-      }
-    } else if (apiRootURL.startsWith("/")) {
-      if (apiRootURL.endsWith("/")) {
-        return apiRootURL.substring(1, apiRootURL.length - 1);
-      } else {
-        return apiRootURL.substring(1, apiRootURL.length);
-      }
-    } else {
-      this.showConnectionError = true;
-      this.apiRootProcessingError =
-        "**Could not retrieve API Root information from the TAXII server**";
-      return null;
-    }
-  }
-
   /**
    * API roots and collections of the Default TAXII server, used to resolve display labels
    * for results that were searched on Default regardless of which server is selected.
    * Label lookup only - collections are not filtered by permission, since the caller is
    * naming collections the search already returned rather than choosing a publish target.
-   * @returns roots shaped like apiRoots2, or an empty array if Default is unreachable
+   * @returns roots as `{ apiPath, title, childRoot, collections }`, or an empty array if Default is unreachable
    */
   async getDefaultServerRootsForLabels(): Promise<any[]> {
     if (this.defaultRootsForLabels) return this.defaultRootsForLabels;
-
-    if (this.defaultServerApiRoots?.length > 0) {
-      this.defaultRootsForLabels = this.defaultServerApiRoots;
-      return this.defaultRootsForLabels;
-    }
 
     if (!this.envService.getConfigObj("taxiiServer", "url")) {
       await this.envService.wait("taxiiServer");
@@ -1074,7 +448,7 @@ export class StixService implements OnInit {
       );
 
       for (const rootURL of discovery?.api_roots ?? []) {
-        const apiPath = this.retrieveAPIRoot(rootURL);
+        const apiPath = this.taxiiService.rootPathFromUrl(rootURL);
         if (!apiPath) continue;
 
         try {
@@ -1107,45 +481,6 @@ export class StixService implements OnInit {
     return roots;
   }
 
-  async updateTaxiiServer(
-    source: string,
-    type: string,
-    url: string | null = null,
-    username: string | null = null,
-    password: string | null = null,
-  ) {
-    if (!this.envService.getConfig("taxiiServer")) {
-      await this.envService.wait("taxiiServer");
-    }
-
-    if (source === "guided") {
-      localStorage.setItem("taxiiServerType-guided", type);
-    } else {
-      localStorage.setItem("taxiiServerType", type);
-    }
-
-    if (type !== "custom") localStorage.removeItem("customUrl");
-
-    this.taxiiServerType = type;
-    if (type === "custom") {
-      if (url && username && password) {
-        this.taxiiServer.url = url;
-        this.taxiiServer.username = username;
-        this.taxiiServer.password = password;
-        this.taxiiServer.required = [];
-      }
-    } else if (type === "default" || type === "a1" || type === "sandbox") {
-      this.taxiiServer.url = this.envService.getConfigObj("taxiiServer", "url");
-      this.taxiiServer.username = this.envService.getConfigObj("taxiiServer", "username");
-      this.taxiiServer.password = this.envService.getConfigObj("taxiiServer", "password");
-      this.taxiiServer.required = this.envService.getConfigObj("taxiiServer", "required");
-    } else if (type === "ais") {
-      this.taxiiServer.url = this.envService.getConfigObj("aisTaxiiProxy", "url");
-      this.taxiiServer.username = this.envService.getConfigObj("aisTaxiiProxy", "username");
-      this.taxiiServer.password = this.envService.getConfigObj("aisTaxiiProxy", "password");
-      this.taxiiServer.required = this.envService.getConfigObj("aisTaxiiProxy", "required");
-    }
-  }
   /**
    * End of Server Config code.
    */
@@ -1249,103 +584,6 @@ export class StixService implements OnInit {
       ids.arr.push(component);
       localStorage.setItem("identities", JSON.stringify(ids));
     }
-  }
-
-  async getChildren(childRoots: string[]): Promise<void> {
-    this.isLoading = true;
-    try {
-      await Promise.all(childRoots.map((childRoot) => this.getChildRoutes(childRoot)));
-    } finally {
-      this.isLoading = false;
-    }
-  }
-
-  async getChildRoutes(childRoot: string): Promise<void> {
-    const header = await this.getCertHeader(this.pullHeaders);
-    const prettyPrint: unknown = await lastValueFrom(
-      this.taxiiHttpReq("get", childRoot, { headers: header }),
-    );
-    const data: unknown = await lastValueFrom(
-      this.taxiiHttpReq("get", `${childRoot}collections/`, { headers: header }),
-    );
-    const collections = readTaxiiCollections(data);
-    if (!collections) throw new Error(`TAXII returned invalid collections for ${childRoot}`);
-    if (collections.some((collection) => collection.can_write)) {
-      const title =
-        isJsonObject(prettyPrint) && typeof prettyPrint["title"] === "string"
-          ? prettyPrint["title"]
-          : childRoot;
-      this.apiRoots.push({ apiPath: title, title, childRoot, collections });
-    }
-  }
-
-  async refreshTaxiiUrls(): Promise<void> {
-    console.debug("Retrieving API roots...");
-    this.apiRoots = [];
-    let getDiscoveryURL = "";
-
-    this.pullHeaders = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
-    switch (this.taxiiServerType) {
-      case "a1":
-        getDiscoveryURL = `${this.taxiiServer.url}`;
-        break;
-      case "ais":
-        getDiscoveryURL = `${this.taxiiServer.url}taxii2/`;
-        break;
-      case "custom":
-        getDiscoveryURL = `${this.getCustomURL()}taxii2/`;
-        break;
-      case "sandbox":
-        getDiscoveryURL = `${this.envService.getConfigObj("taxiiServer", "url")}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion")}/taxii2/`;
-        break;
-      default:
-        getDiscoveryURL = `${this.taxiiServer.url}taxii/${this.envService.getConfigObj("taxiiServer", "apiVersion") + "/"}taxii2/`;
-    }
-
-    if (this.taxiiServerType === "custom") {
-      const imxHeaders = new HttpHeaders();
-
-      return new Promise((resolve, reject) =>
-        this.httpClient
-          .get(
-            `${this.envService.imxServerUrl}/taxii/${this.taxiiServer.url.replace("https://", "").replace("http://", "").replace("/", "")}`,
-            {
-              headers: imxHeaders,
-            },
-          )
-          .toPromise()
-          .then(async (resp: any) => {
-            this.taxiiServer.password = resp.password;
-            this.taxiiServer.username = resp.username;
-            if (resp.useCert) this.useCert = true;
-
-            const pullHeader = await this.getCertHeader(this.pullHeaders);
-            this.taxiiHttpReq("get", getDiscoveryURL, { headers: pullHeader }).subscribe(
-              (data: any) => {
-                this.getChildren(data.api_roots)
-                  .then(() => resolve())
-                  .catch((err) => reject(err));
-              },
-            );
-          }),
-      );
-    }
-    const header = await this.getCertHeader(this.pullHeaders);
-    const discovery: unknown = await lastValueFrom(
-      this.taxiiHttpReq("get", getDiscoveryURL, { headers: header }),
-    );
-    if (
-      !isJsonObject(discovery) ||
-      !Array.isArray(discovery["api_roots"]) ||
-      !discovery["api_roots"].every((root) => typeof root === "string")
-    )
-      throw new Error("TAXII discovery returned invalid API roots");
-    await this.getChildren(discovery["api_roots"]);
   }
 
   selectorValidation(): void {
@@ -1610,156 +848,6 @@ export class StixService implements OnInit {
     localStorage.setItem("identity", this.envService.getConfigObj("default_identity", "id"));
   }
 
-  publishBundle(
-    url: string,
-    username: string,
-    password: string,
-    type: string,
-    collection: TaxiiCollection | string | null,
-  ): Promise<any> {
-    return new Promise((resolve, reject) => {
-      if (this.bundle.objects.length === 0) {
-        console.warn("Attempt to publish was stopped since bundle contained 0 objects");
-        reject(new Error("Attempt to publish was stopped since bundle contained 0 objects"));
-        return;
-      }
-
-      if ((type === "oidc" && url) || (url && username && password)) {
-        let push_headers = {
-          headers: new HttpHeaders({
-            Accept: "application/taxii+json;version=2.1",
-            "Content-Type": "application/taxii+json;version=2.1",
-            Authorization: "Basic " + btoa(`${username}:${password}`),
-          }),
-        };
-        this.isLoading = true;
-
-        const bundle: Bundle = JSON.parse(JSON.stringify(this.bundle));
-        const custom: StixObject[] = JSON.parse(JSON.stringify(this.customObjects));
-
-        custom.forEach((elem) => {
-          bundle.objects.push(elem);
-        });
-
-        this.ogSubmission = JSON.stringify(this.bundle);
-        if (this.taxiiServerType === "ais" || this.taxiiServerType === "cisaAis")
-          bundle.objects.forEach((obj) => {
-            if (obj.granular_markings) delete obj.granular_markings;
-          });
-
-        this.getCertHeader(push_headers.headers).then((header) => {
-          this.taxiiHttpReq("post", url, { headers: header }, JSON.stringify(bundle))
-            .toPromise()
-            .then(async (result) => {
-              this.saveStatus(result, url, collection, bundle);
-              console.debug(result);
-              console.debug("Publication of STIX bundle was successful");
-              this.markBundleObjectsAsPublished(bundle);
-
-              //For now only push CUI if TAXII is default
-              if (this.taxiiServerType === "default") {
-                // await this.publishCui(bundle: { objects: StixObject[] });
-              }
-              this.isLoading = false;
-              resolve(result);
-            })
-            .catch((err) => {
-              this.saveStatus(undefined, url, collection, bundle);
-              console.error("There was an error publishing STIX bundle");
-              console.error(err);
-              this.isLoading = false;
-              reject(err);
-            });
-        });
-      } else {
-        console.error("Didn't receive all the parameters required for publication of STIX bundle");
-        console.error("URL Received: ", url);
-        console.error("should not fail from no username or password");
-        console.error("Username Received: ", username);
-
-        reject("Didn't receive all the parameters required for publication of STIX bundle");
-      }
-    });
-  }
-
-  async saveStatus(
-    response: unknown,
-    url: string,
-    collection: TaxiiCollection | string | null,
-    bundle: Bundle,
-    cui = false,
-  ) {
-    let res = readTaxiiStatus(response);
-    try {
-      if (res?.status && !Number.isNaN(Number(res.status))) res = undefined;
-    } catch (cause) {
-      const err = toApiError(cause);
-      console.error(err);
-    }
-
-    try {
-      if (localStorage.getItem("saved-status"))
-        this.savedStatus = JSON.parse(localStorage.getItem("saved-status")!) || [];
-    } catch (cause) {
-      const e = toApiError(cause);
-      console.error("Error parsing saved cached bundles with message: ", e);
-      localStorage.removeItem("saved-bundles");
-    }
-    let urlArr = url.split("/");
-
-    let result: TaxiiStatus = {
-      id: "N/A",
-      status: "unknown",
-      total_count: bundle.objects.length,
-      success_count: 0,
-      failure_count: bundle.objects.length,
-      pending_count: 0,
-      request_timestamp: new Date().toISOString(),
-      failures: bundle.objects,
-      original_submission: cui ? bundle : JSON.parse(this.ogSubmission),
-    };
-    if (res) {
-      res["original_submission"] = cui ? bundle : JSON.parse(this.ogSubmission);
-      result = res;
-    }
-
-    //Update later to work with multiple reports/no report present
-    let docName = `${this.reportName}.stix.json`;
-    if (this.reportName.includes(".stix.json")) docName = this.reportName;
-    else if (this.reportName.includes(".json"))
-      docName = this.reportName.replace(".json", ".stix.json");
-
-    let tempStatus = {
-      res: result,
-      type: this.taxiiServerType,
-      taxiiServer: this.taxiiServer.url,
-      root: urlArr[5],
-      collection: collection,
-      url: this.getStatusUrl(res, urlArr),
-      docName: docName,
-    };
-
-    this.savedStatus.push(tempStatus);
-
-    localStorage.setItem("saved-status", JSON.stringify(this.savedStatus)); // Save in cache
-  }
-
-  getStatusUrl(res: { id?: string } | undefined, urlArr: string[]) {
-    let url = "";
-
-    for (let i = 0; i < 6; i++) {
-      url += `${urlArr[i]}/`;
-    }
-
-    url += `status/`;
-
-    if (res?.id) {
-      url += `${res.id}/`;
-    }
-
-    return url;
-  }
-
   cleanEmptyString() {}
 
   getUUIDFrIdContributingProperties(componentData: Record<string, unknown> & { type?: string }) {
@@ -2012,21 +1100,6 @@ export class StixService implements OnInit {
     if (contentIndex > -1 && !Array.isArray(component.contents)) {
       component.contents = this.languageContentsArrays[contentIndex].value;
       this.languageContentsArrays.splice(contentIndex, 1);
-    }
-  }
-
-  getStatus(url: string) {
-    try {
-      this.httpHeaders = new HttpHeaders().set("Accept", "application/taxii+json;version=2.1");
-
-      if (this.certFound === true)
-        return this.taxiiHttpReq("get", url, {
-          headers: this.httpHeaders.set("Authorization", this.cert),
-        });
-      return this.taxiiHttpReq("get", url, { headers: this.httpHeaders });
-    } catch (cause) {
-      const _e = toApiError(cause);
-      return throwError(() => cause);
     }
   }
 
@@ -2358,9 +1431,9 @@ export class StixService implements OnInit {
     }
     let errMessage = "";
     if (
-      this.taxiiServerType != "default" &&
-      this.taxiiServerType != "a1" &&
-      this.taxiiServerType != "raw"
+      this.taxiiService.selectedTaxiiServer != "default" &&
+      this.taxiiService.selectedTaxiiServer != "a1" &&
+      this.taxiiService.selectedTaxiiServer != "raw"
     ) {
       errMessage =
         " Reach out to server admin or create a support request using the link in the bottom right for further assistance.";
@@ -2572,23 +1645,6 @@ export class StixService implements OnInit {
     }
   }
 
-  markBundleObjectsAsPublished(bundle: any) {
-    const published_objects =
-      JSON.parse(localStorage.getItem("new_version_objects") ?? "null") || [];
-    if (published_objects.length > 0) {
-      for (let object of bundle.objects) {
-        if (!published_objects.includes(object.id)) {
-          published_objects.push(object.id);
-        }
-      }
-    } else {
-      for (let object of bundle.objects) {
-        published_objects.push(object.id);
-      }
-    }
-    localStorage.setItem("new_version_objects", JSON.stringify(published_objects));
-  }
-
   addString(entry: string, key: string): void {
     if (this.stringArrays.has(key)) {
       const newStringArray = this.stringArrays.get(key)!;
@@ -2672,7 +1728,7 @@ export class StixService implements OnInit {
       cb(header);
       return;
     }
-    if (this.taxiiServerType !== "default") {
+    if (this.taxiiService.selectedTaxiiServer !== "default") {
       cb(header);
       return;
     }
@@ -2708,7 +1764,7 @@ export class StixService implements OnInit {
       } else if (this.certFound === false) {
         return header;
       }
-      if (this.taxiiServerType !== "default") {
+      if (this.taxiiService.selectedTaxiiServer !== "default") {
         return header;
       }
 
@@ -2826,14 +1882,7 @@ export class StixService implements OnInit {
   checkDuplicates(
     component: StixObject,
     useDefaultServer = false,
-  ): Observable<StixSearchResponse> | null {
-    const server = useDefaultServer ? this.envService.getConfig("taxiiServer") : this.taxiiServer;
-
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set("Authorization", `Basic ${btoa(server.username + ":" + server.password)}`);
-
+  ): Observable<QueryStixResponse> | null {
     let valueString = "";
 
     switch (component.type) {
@@ -3126,84 +2175,51 @@ export class StixService implements OnInit {
       }
     }
 
-    let url = `${server.url}ext/v1.0/search/`;
     let request = `type.keyword:${component.type}`;
     if (valueString) {
       request = `${request} AND (${valueString})`;
-
-      let requestJSON = {
-        query: request,
-      };
-
-      // taxiiHttpReq routes through the custom cert proxy based on the selected server,
-      // which would send a Default-targeted search to the wrong host
-      return useDefaultServer
-        ? this.httpClient.post<NonNullable<StixSearchResponse["body"]>>(url, requestJSON, {
-            headers: httpHeaders,
-            observe: "response",
-          })
-        : this.taxiiHttpReq(
-            "post",
-            url,
-            { headers: httpHeaders, observe: "response" },
-            requestJSON,
-          );
+      return this.searchTaxii(request, useDefaultServer ? "default" : undefined);
     }
 
     return null;
   }
 
   checkReferences(component: { id: string }) {
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
-
-    let url = null;
-    url = `${this.taxiiServer.url}ext/v1.0/search/`;
-    let request = `object_refs.keyword:${component.id} OR source_ref.keyword:${component.id} OR target_ref.keyword:${component.id}`;
-
-    let requestJSON = {
-      query: request,
-    };
-
     if (component.id === this.envService.getConfigObj("default_identity", "id")) {
       return undefined;
     }
-    return this.taxiiHttpReq(
-      "post",
-      url,
-      { headers: httpHeaders, observe: "response" },
-      requestJSON,
+    return this.searchTaxii(
+      `object_refs.keyword:${component.id} OR source_ref.keyword:${component.id} OR target_ref.keyword:${component.id}`,
     );
   }
 
   checkId(componentId: string) {
-    let httpHeaders = new HttpHeaders()
-      .set("Accept", "application/json")
-      .set("Content-Type", "application/json")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
+    return this.searchTaxii(`id.keyword:${componentId}`);
+  }
 
-    let url = null;
-    url = `${this.taxiiServer.url}ext/v1.0/search/`;
-    let request = `id.keyword:${componentId}`;
-
-    let requestJSON = {
-      query: request,
-    };
-
-    return this.taxiiHttpReq(
-      "post",
-      url,
-      { headers: httpHeaders, observe: "response" },
-      requestJSON,
-    );
+  /**
+   * Run a global search on a TAXII server through the IMX server.
+   * @param query search query, e.g. `id.keyword:indicator--...`
+   * @param target TAXII server to search; defaults to the selected one
+   * @returns a cold observable of the search response; unsubscribing cancels the request
+   */
+  private searchTaxii(query: string, target?: string): Observable<QueryStixResponse> {
+    return new Observable((subscriber) => {
+      const controller = new AbortController();
+      this.taxiiQueryService
+        .queryStix(
+          { query: "/", globalSearchEnabled: true, global: { query }, target },
+          controller.signal,
+        )
+        .then(
+          (res) => {
+            subscriber.next(res);
+            subscriber.complete();
+          },
+          (err) => subscriber.error(err),
+        );
+      return () => controller.abort();
+    });
   }
 
   async fetchObjectsByIds(
@@ -3304,78 +2320,5 @@ export class StixService implements OnInit {
     if (cui === "CUI" || cui === "CONTROLLED") cui += ` (${id})`;
 
     return cui;
-  }
-
-  getCuiRootAndCollections() {
-    return new Promise<{ api: string | null; collection: TaxiiCollection | null }>((resolve) => {
-      try {
-        const url = `${this.envService.imxServerUrl}/cui`;
-
-        const imxHttpHeaders = new HttpHeaders()
-          .set("Accept", "application/json")
-          .set("Content-Type", `application/json`);
-
-        this.httpClient.get(url, { headers: imxHttpHeaders }).subscribe({
-          next: (resp: any) => {
-            if (resp.status !== 200 || JSON.stringify(resp.data) == "{}")
-              return resolve({
-                api: null,
-                collection: null,
-              });
-
-            const api = resp?.data?.[0]?._source.api;
-            const collection = resp.data?.[0]?._source.collection;
-
-            return resolve({
-              api: api,
-              collection: collection,
-            });
-          },
-          error: (_err) => {
-            return resolve({
-              api: null,
-              collection: null,
-            });
-          },
-        });
-      } catch (cause) {
-        const _e = toApiError(cause);
-        return resolve({
-          api: null,
-          collection: null,
-        });
-      }
-    });
-  }
-
-  async publishCui(bundle: Bundle): Promise<boolean> {
-    const destination = await this.getCuiRootAndCollections();
-    if (!destination.api || !destination.collection) return true;
-    const objects = bundle.objects.filter(
-      (object) =>
-        object.type === "marking-definition" &&
-        object.extensions?.["extension-definition--dff17fb3-edcb-4f99-ad1b-4b751c95738a"],
-    );
-    if (!objects.length) return true;
-    const url = `${this.getBaseURLs().baseTaxiiURL}${destination.api}/collections/${destination.collection.id}/objects/`;
-    const headers = new HttpHeaders()
-      .set("Accept", "application/taxii+json;version=2.1")
-      .set("Content-Type", "application/taxii+json;version=2.1")
-      .set(
-        "Authorization",
-        `Basic ${btoa(this.taxiiServer.username + ":" + this.taxiiServer.password)}`,
-      );
-    const cuiBundle = new Bundle(objects);
-    cuiBundle.id = `bundle--${uuidV4()}`;
-    try {
-      const result = await lastValueFrom(
-        this.taxiiHttpReq("post", url, { headers }, JSON.stringify(cuiBundle)),
-      );
-      await this.saveStatus(result, url, destination.collection, cuiBundle, true);
-      return true;
-    } catch (error) {
-      console.error("Error publishing STIX bundle (CUI)", error);
-      return false;
-    }
   }
 }

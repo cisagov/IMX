@@ -3,7 +3,7 @@ import { faServer, faUserFriends, faList } from "@fortawesome/free-solid-svg-ico
 import { faAngleDoubleRight } from "@fortawesome/free-solid-svg-icons";
 import { StixService } from "../stix-service.service";
 import { TaxiiCollection } from "../types/api";
-import { TaxiiDiscovery, TaxiiRootDetails } from "./types";
+import { ConnectedRoot, TaxiiDiscovery, TaxiiRootDetails } from "./types";
 import { TaxiiService } from "@app/taxii-service/taxii.service";
 
 /**
@@ -48,31 +48,35 @@ export class TaxiiSearchComponent implements OnDestroy {
   }
 
   /**
-   * Copy the API roots known to StixService into `roots`. On the AIS server the `ingest` root is
+   * Copy the connected server's API roots into `roots`. On the AIS server the `ingest` root is
    * left out.
    */
   public getAvailableAPIRoots() {
-    if (this.stixService.taxiiServerType == "ais") {
-      this.roots = this.stixService.apiRootDetails.filter((a) => a["api-root"] != "ingest");
-      return;
-    }
+    this.roots = Object.values<ConnectedRoot>(this.taxiiService.roots ?? {}).map((root) => ({
+      "api-root": this.taxiiService.rootPathFromUrl(root.url),
+      title: root.title,
+      description: root.description,
+      versions: root.versions,
+      max_content_length: root.max_content_length,
+      collections: Object.values(root.collections ?? {}),
+    }));
 
-    this.roots = [];
-    this.stixService.apiRootDetails?.forEach((root) => {
-      this.roots.push(root);
-    });
+    if (this.taxiiService.selectedTaxiiServer == "ais") {
+      this.roots = this.roots.filter((a) => a["api-root"] != "ingest");
+    }
   }
 
   /**
-   * Group the collections known to StixService by API root path into `collections`
+   * Group the connected server's collections by API root path into `collections`
    */
   public getAvailableCollections() {
     this.collections = {};
-    this.stixService.apiRoots2.forEach((root) => {
-      root.collections.forEach((collection) => {
-        if (!this.collections[root["apiPath"]]) this.collections[root["apiPath"]] = [];
+    Object.values<ConnectedRoot>(this.taxiiService.roots ?? {}).forEach((root) => {
+      const apiPath = this.taxiiService.rootPathFromUrl(root.url);
+      Object.values(root.collections ?? {}).forEach((collection) => {
+        if (!this.collections[apiPath]) this.collections[apiPath] = [];
 
-        this.collections[root["apiPath"]].push(collection);
+        this.collections[apiPath].push(collection);
       });
     });
   }

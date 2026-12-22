@@ -133,7 +133,7 @@
                   >
                     <option selected [ngValue]="null">API Root</option>
                     @for (apiRoot of destinationApiRoots; track apiRoot) {
-                      <option [value]="apiRoot.title">
+                      <option [value]="apiRoot.apiPath">
                         {{ apiRoot.title }}
                       </option>
                     }

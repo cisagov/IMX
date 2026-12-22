@@ -5,6 +5,7 @@ import { faAngleDoubleUp, faBan, faFileImport, faSearch } from "@fortawesome/fre
 import { STIX_OBJECTS } from "../models/stix-objects";
 import { StixService } from "../stix-service.service";
 import { AnnouncementService } from "../announcement-service/announcement-service.service";
+import { TaxiiService } from "../taxii-service/taxii.service";
 
 export interface ViewerRow {
   object: any;
@@ -67,6 +68,7 @@ export class ObjectsViewerComponent implements OnInit {
   constructor(
     public activeModal: NgbActiveModal,
     public stixService: StixService,
+    private readonly taxiiService: TaxiiService,
     private router: Router,
     private announcementService: AnnouncementService,
   ) {}
@@ -162,12 +164,20 @@ export class ObjectsViewerComponent implements OnInit {
 
   private async resolveRoots(): Promise<any[]> {
     if (!this.useDefaultServerRoots) {
-      return this.stixService.apiRoots2 || [];
+      return this.connectedRoots();
     }
 
     const defaultRoots = await this.stixService.getDefaultServerRootsForLabels();
 
-    return defaultRoots?.length > 0 ? defaultRoots : this.stixService.apiRoots2 || [];
+    return defaultRoots?.length > 0 ? defaultRoots : this.connectedRoots();
+  }
+
+  private connectedRoots(): { apiPath: string; title: string; collections: any[] }[] {
+    return Object.values(this.taxiiService.roots ?? {}).map((root: any) => ({
+      apiPath: this.taxiiService.rootPathFromUrl(root.url),
+      title: root.title,
+      collections: Object.values(root.collections ?? {}),
+    }));
   }
 
   private applyRootLabels(roots: any[]): void {
