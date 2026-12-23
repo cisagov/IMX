@@ -1,319 +1,286 @@
-<div id="collection-editor" class="body">
-  @if (!editingTitle) {
-    <div id="collection-title" class="item-title">
-      {{ collection.title }}
-      <button
-        id="collection-title-edit-btn"
-        type="button"
-        class="btn btn-fa btn-primary ms-3 me-1 action-button"
-        title="Click to edit"
-        (click)="editTitle()"
-      >
-        <fa-icon [icon]="faEdit"> </fa-icon>
-      </button>
-    </div>
-  }
-
-  @if (editingTitle) {
-    <div class="d-flex item-title">
-      <input
-        id="collection-title-input"
-        class="form-control item-label-input"
-        type="text"
-        placeholder="Collection Title"
-        [(ngModel)]="currentTitle"
-      />
-      <button
-        id="collection-title-save-btn"
-        type="button"
-        class="btn btn-fa btn-success ms-3 me-1"
-        title="Click to save"
-        (click)="saveTitle()"
-      >
-        <fa-icon [icon]="faSave"> </fa-icon>
-      </button>
-      <button
-        id="collection-title-cancel-btn"
-        type="button"
-        class="btn btn-fa btn-danger ms-2 me-1"
-        title="Click to cancel"
-        (click)="cancelTitle()"
-      >
-        <fa-icon [icon]="faBan"> </fa-icon>
-      </button>
-    </div>
-  }
-
-  <div class="item-content">
-    <label class="item-label">
-      <div class="item-label-title">Alias</div>
-      <input
-        id="collection-alias-input"
-        type="text"
-        class="form-control item-label-input input-sm"
-        [(ngModel)]="collection.alias"
-      />
-    </label>
-
-    <label class="item-label">
-      <div class="item-label-title">ID</div>
-      <input
-        id="collection-id-input"
-        type="text"
-        class="form-control item-label-input input-sm"
-        [(ngModel)]="collection.id"
-        [disabled]="true"
-      />
-    </label>
-
-    <label class="item-label">
-      <div class="item-label-title">Can Read</div>
-      <input
-        id="collection-can-read-checkbox"
-        type="checkbox"
-        class="input-cb"
-        [checked]="collection.can_read"
-        [(ngModel)]="collection.can_read"
-      />
-    </label>
-
-    <label class="item-label">
-      <div class="item-label-title">Can Write</div>
-      <input
-        id="collection-can-write-checkbox"
-        type="checkbox"
-        class="mt-1 input-cb"
-        [checked]="collection.can_write"
-        [(ngModel)]="collection.can_write"
-      />
-    </label>
-
-    <label class="item-label">
-      <div class="item-label-title">Description</div>
-      <input
-        id="collection-description-input"
-        type="text"
-        class="form-control input-sm item-label-input"
-        [(ngModel)]="collection.description"
-      />
-    </label>
-
-    <label class="item-label">
-      <div class="item-label-title">Media Types</div>
-      <div class="d-flex">
-        <input
-          id="collection-media-type-input"
-          type="text"
-          class="form-control item-label-input input-sm"
-          [(ngModel)]="newMediaType"
-        />
-        <button
-          id="collection-media-type-add-btn"
-          type="button"
-          class="btn btn-fa-sm btn-primary ms-2"
-          title="Click to add"
-          (click)="addMediaType()"
-          [disabled]="!newMediaType"
-        >
-          <fa-icon [icon]="faPlus"></fa-icon>
-        </button>
+<div id="collection-editor" class="d-flex flex-column mt-3">
+  <div class="row admin-card">
+    <div class="col d-flex flex-column ps-4 pe-4">
+      <div class="pt-3 pb-3 card-title title-border">
+        @if (newObject) {
+          Create New Collection
+        } @else {
+          Edit Collection
+          <span class="badge bg-success ms-2">{{ collection.title }}</span>
+        }
       </div>
-    </label>
 
-    <div class="left-col">
-      <div class="item-label-title empty-space"></div>
-      <div class="item-list-wrapper">
-        @for (mediaType of collection.media_types; track mediaType; let i = $index) {
-          <div id="collection-media-type-{{ i }}" class="media-list-item-wrapper">
-            <div class="media-list-item-type">{{ mediaType }}</div>
-            <fa-icon
-              id="collection-media-type-remove-btn-{{ i }}"
-              [icon]="faTrash"
-              title="Click to remove."
-              class="btn btn-fa-sm btn-danger me-1 action-button"
-              (click)="removeMediaType(i)"
-            ></fa-icon>
+      <div class="editor-body">
+        <div class="editor-grid">
+          <div class="editor-field">
+            <label class="editor-label" for="collection-id-input">ID</label>
+            <input
+              id="collection-id-input"
+              type="text"
+              class="form-control"
+              [(ngModel)]="collection.id"
+              [disabled]="true"
+            />
+          </div>
+
+          <div class="editor-field">
+            <label
+              class="editor-label"
+              [attr.for]="editingTitle ? 'collection-title-input' : 'collection-title'"
+              >Title</label
+            >
+            @if (!editingTitle) {
+              <div class="editor-input-row">
+                <input
+                  id="collection-title"
+                  type="text"
+                  class="form-control"
+                  placeholder="Collection Title"
+                  [value]="collection.title ?? ''"
+                  disabled
+                />
+                <button
+                  id="collection-title-edit-btn"
+                  type="button"
+                  class="btn btn-primary editor-add-btn"
+                  title="Click to edit"
+                  (click)="editTitle()"
+                >
+                  <fa-icon [icon]="faEdit"></fa-icon>
+                </button>
+              </div>
+            } @else {
+              <div class="editor-input-row">
+                <input
+                  id="collection-title-input"
+                  class="form-control"
+                  type="text"
+                  placeholder="Collection Title"
+                  [(ngModel)]="currentTitle"
+                />
+                <button
+                  id="collection-title-save-btn"
+                  type="button"
+                  class="btn btn-success editor-add-btn"
+                  title="Click to save"
+                  (click)="saveTitle()"
+                >
+                  <fa-icon [icon]="faSave"></fa-icon>
+                </button>
+                <button
+                  id="collection-title-cancel-btn"
+                  type="button"
+                  class="btn btn-outline-danger editor-add-btn"
+                  title="Click to cancel"
+                  (click)="cancelTitle()"
+                >
+                  <fa-icon [icon]="faBan"></fa-icon>
+                </button>
+              </div>
+              <div class="editor-hint">Confirm the title before saving the collection.</div>
+            }
+          </div>
+
+          <div class="editor-field">
+            <label class="editor-label" for="collection-alias-input">Alias</label>
+            <input
+              id="collection-alias-input"
+              type="text"
+              class="form-control"
+              placeholder="Alias"
+              [(ngModel)]="collection.alias"
+            />
+          </div>
+
+          <div class="editor-field">
+            <div class="editor-label">Permissions</div>
+            <div class="editor-options">
+              <div class="editor-option">
+                <div class="form-check mb-0">
+                  <input
+                    id="collection-can-read-checkbox"
+                    type="checkbox"
+                    class="form-check-input"
+                    [(ngModel)]="collection.can_read"
+                  />
+                  <label class="form-check-label" for="collection-can-read-checkbox"
+                    >Can Read</label
+                  >
+                </div>
+              </div>
+              <div class="editor-option">
+                <div class="form-check mb-0">
+                  <input
+                    id="collection-can-write-checkbox"
+                    type="checkbox"
+                    class="form-check-input"
+                    [(ngModel)]="collection.can_write"
+                  />
+                  <label class="form-check-label" for="collection-can-write-checkbox"
+                    >Can Write</label
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-field">
+            <label class="editor-label" for="collection-description-input">Description</label>
+            <input
+              id="collection-description-input"
+              type="text"
+              class="form-control"
+              placeholder="Description"
+              [(ngModel)]="collection.description"
+            />
+          </div>
+
+          <div class="editor-field">
+            <label class="editor-label" for="collection-media-type-input">Media Types</label>
+            <div class="editor-input-row">
+              <input
+                id="collection-media-type-input"
+                type="text"
+                class="form-control"
+                placeholder="Media Type"
+                [(ngModel)]="newMediaType"
+              />
+              <button
+                id="collection-media-type-add-btn"
+                type="button"
+                class="btn btn-primary editor-add-btn"
+                title="Click to add"
+                (click)="addMediaType()"
+                [disabled]="!newMediaType"
+              >
+                <fa-icon [icon]="faPlus"></fa-icon>
+              </button>
+            </div>
+            <div class="editor-list">
+              @for (mediaType of collection.media_types; track mediaType; let i = $index) {
+                <div id="collection-media-type-{{ i }}" class="editor-list-item">
+                  <div>{{ mediaType }}</div>
+                  <button
+                    id="collection-media-type-remove-btn-{{ i }}"
+                    type="button"
+                    class="btn btn-outline-danger editor-icon-btn"
+                    title="Click to remove."
+                    (click)="removeMediaType(i)"
+                  >
+                    <fa-icon [icon]="faTrash"></fa-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-section">
+          <div class="editor-label">Server Validation</div>
+          <div class="validation-grid">
+            @for (obj of serverValidation; track obj; let i = $index; let last = $last) {
+              <div class="validation-item">
+                <div class="form-check mb-0">
+                  <input
+                    [id]="last ? 'check-sco' : 'check-' + i"
+                    type="checkbox"
+                    [name]="last ? 'lenient-sco' : 'lenient-' + i"
+                    class="form-check-input"
+                    [checked]="obj.doCheck"
+                    (change)="updateCheck($event, obj)"
+                  />
+                  <label
+                    class="form-check-label validation-title"
+                    [for]="last ? 'check-sco' : 'check-' + i"
+                    >{{ obj.title }}</label
+                  >
+                  <span class="guided-tip">
+                    <fa-icon class="ps-1" [icon]="faInfoCircle"></fa-icon>
+                    <span
+                      class="tip-text"
+                      [innerHTML]="stixService.getServerValidationTooltip(obj)"
+                    ></span>
+                  </span>
+                </div>
+                @if (!last) {
+                  <div class="validation-outcome">
+                    <div class="form-check">
+                      <input
+                        type="radio"
+                        class="form-check-input"
+                        [disabled]="obj.disableBoth ?? false"
+                        name="{{ obj.title }}"
+                        id="pass-{{ i }}"
+                        value="false"
+                        [(ngModel)]="obj.doFail"
+                      />
+                      <label class="form-check-label" for="pass-{{ i }}"
+                        >Pass
+                        @if (i > 7) {
+                          <span class="validation-default">(Default)</span>
+                        }
+                      </label>
+                    </div>
+                    <div class="form-check">
+                      <input
+                        type="radio"
+                        class="form-check-input"
+                        [disabled]="obj.disableBoth ?? false"
+                        name="{{ obj.title }}"
+                        id="fail-{{ i }}"
+                        value="true"
+                        [(ngModel)]="obj.doFail"
+                      />
+                      <label class="form-check-label" for="fail-{{ i }}"
+                        >Fail
+                        @if (i <= 7) {
+                          <span class="validation-default">(Default)</span>
+                        }
+                      </label>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="editor-actions">
+          <button
+            id="collection-cancel-btn"
+            type="button"
+            class="btn btn-sm btn-secondary me-3"
+            (click)="backToMain()"
+          >
+            <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
+            Cancel
+          </button>
+          <button
+            id="collection-save-btn"
+            type="button"
+            class="btn btn-sm btn-success"
+            (click)="backToMain('save')"
+            [disabled]="!collection.title || !collection.id || editingTitle"
+          >
+            <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
+            Save
+          </button>
+        </div>
+
+        @if (errorMessages.length > 0) {
+          <div id="collection-error-messages" class="row error-message">
+            <div class="col">
+              <div class="d-flex justify-content-center flex-column">
+                @for (err of errorMessages; track err) {
+                  <div class="alert alert-danger" role="alert">
+                    {{ err }}
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         }
       </div>
     </div>
-
-    <label class="d-flex">
-      <div class="item-label-title me-3">Server Validation</div>
-
-      <div class="col-6">
-        <div class="d-flex flex-column ms-3 mt-3">
-          @for (obj of serverValidation.slice(0, 5); track obj; let i = $index) {
-            <div class="d-flex flex-column">
-              <label class="mt-3">
-                <input
-                  id="check-{{ i }}"
-                  type="checkbox"
-                  name="lenient-{{ i }}"
-                  class="input-cb"
-                  [checked]="obj.doCheck"
-                  (change)="updateCheck($event, obj)"
-                />
-                <span class="ms-2">{{ obj.title }}</span>
-                <span class="guided-tip">
-                  <fa-icon class="ps-1" [icon]="faInfoCircle"></fa-icon>
-                  <span
-                    class="tip-text"
-                    [innerHTML]="stixService.getServerValidationTooltip(obj)"
-                  ></span>
-                </span>
-              </label>
-              <div class="d-flex align-items-center ms-4">
-                <input
-                  type="radio"
-                  [disabled]="obj.disableBoth ?? false"
-                  name="{{ obj.title }}"
-                  id="pass-{{ i }}"
-                  value="false"
-                  [(ngModel)]="obj.doFail"
-                  class="me-2 mb-1"
-                />
-                <label for="pass-{{ i }}">Pass</label>
-              </div>
-              <div class="d-flex align-items-center ms-4">
-                <input
-                  type="radio"
-                  [disabled]="obj.disableBoth ?? false"
-                  name="{{ obj.title }}"
-                  id="fail-{{ i }}"
-                  value="true"
-                  [(ngModel)]="obj.doFail"
-                  class="me-2 mb-1"
-                />
-                <label for="fail-{{ i }}">Fail<span>&nbsp;(Default)</span></label>
-              </div>
-            </div>
-          }
-          <label class="mt-3">
-            <input
-              id="check-sco"
-              type="checkbox"
-              name="lenient-sco"
-              class="input-cb"
-              [checked]="serverValidation[serverValidation.length - 1].doCheck"
-              (change)="updateCheck($event, serverValidation[serverValidation.length - 1])"
-            />
-            <span class="ms-2">{{ serverValidation[serverValidation.length - 1].title }}</span>
-            <span class="guided-tip mb-1">
-              <fa-icon class="ps-1" [icon]="faInfoCircle"></fa-icon>
-              <span
-                class="tip-text"
-                [innerHTML]="
-                  stixService.getServerValidationTooltip(
-                    serverValidation[serverValidation.length - 1]
-                  )
-                "
-              ></span>
-            </span>
-          </label>
-        </div>
-      </div>
-
-      <div class="col-6">
-        <div class="d-flex flex-column ms-3 mt-3">
-          @for (
-            obj of serverValidation.slice(5, serverValidation.length - 1);
-            track obj;
-            let j = $index
-          ) {
-            <div class="d-flex flex-column">
-              <label class="mt-3">
-                <input
-                  id="check-{{ j + 5 }}"
-                  type="checkbox"
-                  name="lenient-{{ j }}"
-                  class="input-cb"
-                  [checked]="obj.doCheck"
-                  (change)="updateCheck($event, obj)"
-                />
-                <span class="ms-2">{{ obj.title }}</span>
-                <span class="guided-tip">
-                  <fa-icon class="ps-1" [icon]="faInfoCircle"></fa-icon>
-                  <span
-                    class="tip-text"
-                    [innerHTML]="stixService.getServerValidationTooltip(obj)"
-                  ></span>
-                </span>
-              </label>
-              <div class="d-flex align-items-center ms-4">
-                <input
-                  type="radio"
-                  [disabled]="obj.disableBoth ?? false"
-                  name="{{ obj.title }}"
-                  id="pass-{{ j + 5 }}"
-                  value="false"
-                  [(ngModel)]="obj.doFail"
-                  class="me-2 mb-1"
-                />
-                <label for="pass-{{ j + 5 }}"
-                  >Pass
-                  @if (j + 5 > 7) {
-                    <span>&nbsp;(Default)</span>
-                  }
-                </label>
-              </div>
-              <div class="d-flex align-items-center ms-4">
-                <input
-                  type="radio"
-                  [disabled]="obj.disableBoth ?? false"
-                  name="{{ obj.title }}"
-                  id="fail-{{ j + 5 }}"
-                  value="true"
-                  [(ngModel)]="obj.doFail"
-                  class="me-2 mb-1"
-                />
-                <label for="fail-{{ j + 5 }}"
-                  >Fail
-                  @if (j + 5 <= 7) {
-                    <span>&nbsp;(Default)</span>
-                  }
-                </label>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-    </label>
   </div>
-
-  <div class="item-action">
-    <button
-      id="collection-cancel-btn"
-      type="button"
-      class="btn btn-sm btn-secondary me-3"
-      (click)="backToMain()"
-    >
-      <fa-icon [icon]="faBan" class="pe-1"></fa-icon>
-      Cancel
-    </button>
-    <button
-      id="collection-save-btn"
-      type="button"
-      class="btn btn-sm btn-success"
-      (click)="backToMain('save')"
-      [disabled]="!collection.title || !collection.id || editingTitle"
-    >
-      <fa-icon [icon]="faSave" class="pe-1"></fa-icon>
-      Save
-    </button>
-  </div>
-
-  @if (errorMessages.length > 0) {
-    <div id="collection-error-messages" class="row error-message">
-      <div class="col">
-        <div class="d-flex justify-content-center flex-column">
-          @for (err of errorMessages; track err) {
-            <div class="alert alert-danger" role="alert">
-              {{ err }}
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-  }
 </div>

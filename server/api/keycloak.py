@@ -1,4 +1,5 @@
 import asyncio
+from urllib.parse import quote
 
 import httpx
 from fastapi import Request
@@ -50,6 +51,25 @@ async def get_keycloak_users(req: Request, group_list: list, settings: Settings)
         *[_request("get", f"{admin_url}/roles/{group}/users", auth, ssl_verify) for group in group_list]
     )
     return [user for group_users in results for user in group_users]
+
+
+async def get_keycloak_user_roles(req: Request, user_ids: list[str], settings: Settings) -> dict[str, list[str]]:
+    """Names of the realm roles each user holds, directly or through a group or another role."""
+    if not user_ids:
+        return {}
+
+    auth = await _get_auth(req, settings)
+    admin_url: str = _admin_url(settings)
+    limit = asyncio.Semaphore(10)
+
+    async def roles_of(user_id: str) -> list[str]:
+        url = f"{admin_url}/users/{quote(user_id, safe='')}/role-mappings/realm/composite"
+        async with limit:
+            roles: list = await _request("get", url, auth, settings.oidc_ssl) or []
+        return sorted(role["name"] for role in roles if isinstance(role, dict) and role.get("name"))
+
+    results = await asyncio.gather(*[roles_of(user_id) for user_id in user_ids])
+    return dict(zip(user_ids, results, strict=True))
 
 
 async def get_keycloak_roles(req: Request, settings: Settings) -> list[str]:

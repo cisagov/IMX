@@ -1,9 +1,11 @@
 import "@angular/compiler";
 import { HttpErrorResponse } from "@angular/common/http";
 import { of, throwError } from "rxjs";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Analyst1DialogComponent } from "./analyst1-dialog.component";
 import type { AnalystEvidence, AnalystIndicator, AnalystStixObject } from "../../types/analyst1";
+import { ACS_EXTENSION_ID, ANALYST1_ACS_RULES, AcsEditor } from "../../shared/acs/acs-editor";
+import { AcsDialogComponent, type AcsDialogFlow } from "../acs-dialog/acs-dialog.component";
 
 function evidence(indicators: AnalystIndicator[]): AnalystEvidence {
   return {
@@ -25,6 +27,7 @@ function evidence(indicators: AnalystIndicator[]): AnalystEvidence {
 function searchDialog(searchText: string, analyst1Service: object) {
   const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
   Object.assign(component, {
+    acs: new AcsEditor(ANALYST1_ACS_RULES),
     analyst1Service,
     envService: { checkAuth: vi.fn(async () => true) },
     searchTextAnalyst1: searchText,
@@ -119,7 +122,7 @@ describe("Analyst1 STIX output", () => {
     };
     const object = () => ({ id: "identity--1", type: "identity" });
     Object.assign(component, {
-      acsMarkingConfig: { destination: "Federal" },
+      acs: { config: { destination: "Federal" } },
       envService: { getConfigObj: () => "identity--default" },
       skipAcs: false,
       stixConfig: {},
@@ -249,5 +252,150 @@ describe("Analyst1 selection contracts", () => {
       "relationship--selected",
     ]);
     expect(bundle.objects[0].checked).toBeUndefined();
+  });
+});
+
+describe("Analyst1 ACS marking through the shared ACS dialog", () => {
+  function configDialog() {
+    const component = Object.create(Analyst1DialogComponent.prototype) as Analyst1DialogComponent;
+    const modal: { componentInstance: { flow?: AcsDialogFlow }; dismiss: () => void } = {
+      componentInstance: {},
+      dismiss: vi.fn(),
+    };
+    const open = vi.fn(() => ({ ...modal, result: new Promise(() => undefined) }));
+    Object.assign(component, {
+      acs: new AcsEditor(ANALYST1_ACS_RULES),
+      acsDialogView: { configureOption: false, showAccessPriv: false, showFurtherSharing: false },
+      acsLoading: false,
+      configModalRef: modal,
+      envService: { getConfigObj: () => "identity--default" },
+      modalService: { open },
+      saveConfig: false,
+      skipAcs: false,
+      stixConfig: { aisTlp: "", orgCountry: "US", orgAdmin: "US-DC" },
+      stixConfigSaved: false,
+      stixOutput: true,
+      tempStixConfig: { aisTlp: "", orgCountry: "US", orgAdmin: "US-DC" },
+    });
+    return { component, modal, open };
+  }
+
+  beforeEach(() => localStorage.clear());
+
+  it("opens the ACS dialog on its own form with the action for why it was opened", () => {
+    const { component, open } = configDialog();
+    component["acs"].config.destination = "Federal, CISCP (TLP:AMBER)";
+    component["acs"].updateDestination();
+
+    for (const [type, label] of [
+      ["output", "Save"],
+      ["preview", "Preview"],
+      ["review", "Add To Bundle"],
+    ] as const) {
+      component["openStixConfig"](type);
+      expect(open).toHaveBeenLastCalledWith(AcsDialogComponent, expect.anything());
+      const flow = open.mock.results.at(-1)?.value.componentInstance.flow as AcsDialogFlow;
+      expect(flow.applyLabel).toBe(label);
+      expect(flow.editor).toBe(component["acs"]);
+      expect(flow.view).toBe(component["acsDialogView"]);
+    }
+    // Opening does not start the form over
+    expect(component["acs"].config.destination).toBe("Federal, CISCP (TLP:AMBER)");
+  });
+
+  it("edits the marking under Analyst1's rules, not the bundle editor's", () => {
+    const component = new Analyst1DialogComponent(
+      ...([null, null, null, null, null, null] as unknown as ConstructorParameters<
+        typeof Analyst1DialogComponent
+      >),
+    );
+    const editor = component["acs"];
+
+    // Federal restricts to anonymous access without changing the effect
+    editor.config.destination = "Federal";
+    editor.updateDestination();
+    expect(editor.config.access_privilege_list[0]).toMatchObject({
+      privilege_action: "ANONYMOUSACCESS",
+      rule_effect: "permit",
+    });
+
+    // PUBREL is not checked against the destination
+    editor.config.destination = "Federal, Public, CISCP (TLP:GREEN)";
+    editor.updateDestination();
+    editor.selectedFormalDeterminations.push("PUBREL");
+    editor.validate();
+    expect(editor.isValid).toBe(true);
+    expect(editor.config.control_shareability).toEqual(["CISCP", "AIS"]);
+
+    // A new search starts the form over but keeps the formal determinations
+    editor.reset();
+    expect(editor.config.destination).toBe("");
+    expect(editor.selectedFormalDeterminations).toContain("PUBREL");
+  });
+
+  it("generates Analyst1's own marking and holds it for the output instead of the bundle", () => {
+    const { component, modal } = configDialog();
+    component["acs"].config.destination = "Federal, Public (TLP:GREEN)";
+    component["acs"].updateDestination();
+    const flow = component["acsDialogFlow"]("output");
+
+    Object.assign(component, { skipAcs: true });
+    flow.apply();
+
+    const marking = component["tempStixConfig"].acsMarkings;
+    const details = marking?.extensions[ACS_EXTENSION_ID];
+    expect(details?.responsible_entity_custodian).toBe("USA.DHS.CISA.CSD.TH");
+    expect(details?.responsible_entity_originator).toBe("USA.DHS.CISA.CSD.TH");
+    expect(details?.authority_reference).toEqual(["urn:isa:authority:ais"]);
+    expect(marking?.created_by_ref).toBe("identity--default");
+    expect(JSON.parse(localStorage.getItem("acs-type") ?? "{}")).toEqual({
+      [marking?.id ?? ""]: "Federal, Public (TLP:GREEN)",
+    });
+    // Saving for a download does not make it the bundle's marking
+    expect(localStorage.getItem("user-acs")).toBeNull();
+    expect(component["skipAcs"]).toBe(false);
+    expect(component["saveConfig"]).toBe(true);
+    expect(component["stixConfigSaved"]).toBe(true);
+    expect(modal.dismiss).toHaveBeenCalledOnce();
+  });
+
+  it("goes on without generating a marking when skipped", () => {
+    const { component, modal } = configDialog();
+    component["acs"].config.destination = "Federal";
+    component["acs"].updateDestination();
+
+    component["acsDialogFlow"]("output").skip();
+
+    expect(component["skipAcs"]).toBe(true);
+    expect(component["tempStixConfig"].acsMarkings).toBeUndefined();
+    expect(localStorage.getItem("acs-type")).toBeNull();
+    expect(component["saveConfig"]).toBe(true);
+    expect(modal.dismiss).toHaveBeenCalledOnce();
+  });
+
+  it("runs the preview or the add-to-bundle step and reports its progress", () => {
+    const { component } = configDialog();
+    component["acs"].config.destination = "Federal";
+    component["acs"].updateDestination();
+    const previewFile = vi.fn(async () => undefined);
+    const viewDetail = vi.fn();
+    const target = { id: "evidence-1" };
+    Object.assign(component, { previewFile, viewDetail, previewAnalyst1: target });
+
+    const preview = component["acsDialogFlow"]("preview");
+    preview.skip();
+    expect(previewFile).toHaveBeenLastCalledWith("stix", target);
+    expect(component["tempStixConfig"].acsMarkings).toBeUndefined();
+    preview.apply();
+    expect(previewFile).toHaveBeenCalledTimes(2);
+    expect(component["tempStixConfig"].acsMarkings).toBeDefined();
+
+    const review = component["acsDialogFlow"]("review");
+    review.apply();
+    expect(viewDetail).toHaveBeenCalledOnce();
+
+    expect(review.isBusy()).toBe(false);
+    Object.assign(component, { acsLoading: true });
+    expect(review.isBusy()).toBe(true);
   });
 });

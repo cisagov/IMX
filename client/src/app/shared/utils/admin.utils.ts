@@ -26,6 +26,11 @@ export function emptyApiRoot(): ApiRootConfig {
   return { title: "", description: "", versions: [], max_content_length: 1048576 };
 }
 
+/** Whether an API root's base URL name is made up of lowercase letters, numbers and hyphens only. */
+export function isValidApiRootFragment(fragment: string): boolean {
+  return /^[a-z0-9-]+$/.test(fragment);
+}
+
 export function emptyPrivilege(): RolePrivilege {
   return { api_root: "", collection_id: "", can_read: false, can_write: false };
 }

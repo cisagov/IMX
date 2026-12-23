@@ -1,6 +1,5 @@
 import { changedChecked, type CheckedChangeEvent } from "../../types/guided-events";
 import type { StixObject } from "../../types/stix";
-import type { JsonObject } from "../../types/domain";
 import type {
   AnalystBundle,
   AnalystEvidence,
@@ -14,13 +13,12 @@ import { toApiError } from "../../types/api";
 import type { HttpErrorResponse } from "@angular/common/http";
 import type { Subscription } from "rxjs";
 import { observableFromIndicator, type GuidedStixObject } from "../../types/guided-stix";
-import { Component, TemplateRef, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { NgbActiveModal, NgbModal, NgbModalRef } from "@ng-bootstrap/ng-bootstrap";
 import {
   faTrash,
   faFileImport,
   faInfoCircle,
-  faPlus,
   faBan,
   faArrowRight,
   faUserEdit,
@@ -28,8 +26,6 @@ import {
   faArrowLeft,
   faAngleDoubleDown,
   faAngleDoubleUp,
-  faAngleDown,
-  faAngleUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { Analyst1Service } from "@app/analyst1-service/analyst1.service";
 import { EnvService } from "@app/env-service/env.service";
@@ -40,27 +36,16 @@ import { Content } from "../../models/content";
 import all_schemas from "../../bundle/schemas.json";
 import { v4 as uuid } from "uuid";
 import { TLP20_OPTIONS, TLP_OPTIONS } from "@app/tlpMarkingDef";
-import { AccessPrivilege, AcsConfig, FurtherSharing, PrivilegeScope, acs_enums } from "./acs-types";
+import { storeAcsDestination, tlpMarkingIdForDestination } from "@app/shared/acs/acs-destination";
+import { ANALYST1_ACS_RULES, AcsEditor, type AcsMarking } from "@app/shared/acs/acs-editor";
+import {
+  AcsDialogComponent,
+  type AcsDialogFlow,
+  type AcsDialogView,
+} from "../acs-dialog/acs-dialog.component";
 import { AnnouncementService } from "@app/announcement-service/announcement-service.service";
 import { validateStix } from "@app/shared/utils/validation.utils";
 
-type AcsEditorConfig = Required<Omit<AcsConfig, "destination_list">>;
-type StringListProperty =
-  | "entity"
-  | "permitted_nationalities"
-  | "permitted_organizations"
-  | "shareability"
-  | "sharing_scope";
-type AcsDetails = JsonObject & {
-  control_set: JsonObject & {
-    classification?: string;
-    formal_determination?: string[];
-    shareability?: string[];
-  };
-  access_privilege?: AccessPrivilege[];
-  further_sharing?: FurtherSharing[];
-};
-type AcsMarking = StixObject & { extensions: Record<string, AcsDetails> };
 interface StixConfig {
   aisTlp: string;
   orgCountry: string;
@@ -76,12 +61,6 @@ interface StixConfig {
   standalone: false,
 })
 export class Analyst1DialogComponent {
-  @ViewChild("stixModal") private stixModal!: TemplateRef<unknown>;
-
-  protected readonly acs_enums = acs_enums;
-
-  protected configureOption = false;
-
   private readonly usDC = {
     administrative_area: "US-DC",
     country: "US",
@@ -97,7 +76,6 @@ export class Analyst1DialogComponent {
   protected readonly faTrash = faTrash;
   protected readonly faAddToBundle = faFileImport;
   protected readonly faInfoCircle = faInfoCircle;
-  protected readonly faPlus = faPlus;
   protected readonly faBan = faBan;
   protected readonly faArrowRight = faArrowRight;
   protected readonly faUserEdit = faUserEdit;
@@ -105,11 +83,6 @@ export class Analyst1DialogComponent {
   protected readonly faArrowLeft = faArrowLeft;
   protected readonly faArrowDown = faAngleDoubleDown;
   protected readonly faArrowUp = faAngleDoubleUp;
-  protected readonly faAngleDown = faAngleDown;
-  protected readonly faAngleUp = faAngleUp;
-
-  protected showAccessPriv = false;
-  protected showFurtherSharing = false;
 
   protected readonly stixObjects = STIX_OBJECTS;
   protected readonly showingAnalyst1 = true;
@@ -139,73 +112,23 @@ export class Analyst1DialogComponent {
   };
 
   protected acsLoading = false;
-  protected acsIsValid = false;
-  protected acsErrors = {
-    destination: "Destination must be filled",
-    classification: "Classification must be filled",
-    formal_determination: "Formal Determination must be selected",
-    usage_permission: "",
-    further_sharing: "",
-  };
 
-  protected readonly access_privilege_collapse: boolean[] = [];
-  protected readonly further_sharing_collapse: boolean[] = [];
-
-  protected enableObj = {
-    access_privilege: false,
-    further_sharing: false,
-  };
-  protected enableAddValue = {
-    entity_list: false,
-    permitted_nationalities_list: false,
-    permitted_organizations_list: false,
-    shareability_list: false,
-    sharing_scope_list: false,
-  };
-  protected acsMarkingConfig: AcsEditorConfig = {
-    destination: "",
-    classification: "U",
-    formal_determination: "",
-    control_shareability: [],
-    usage_permissions: "Deny",
-    privilege_action: "",
-    usage_rule_effect: "",
-    entity: "",
-    entity_list: [],
-    permitted_nationalities: "",
-    permitted_nationalities_list: [],
-    permitted_organizations: "",
-    permitted_organizations_list: [],
-    shareability: "",
-    shareability_list: [],
-    further_sharing: "Deny",
-    sharing_scope: "",
-    sharing_scope_list: [],
-    further_rule_effect: "",
-    access_privilege_list: [
-      {
-        privilege_action: "CISAUSES",
-        rule_effect: "permit",
-        privilege_scope: {
-          entity: ["ALL"],
-          permitted_nationalities: ["ALL"],
-          permitted_organizations: ["ALL"],
-          shareability: ["ALL"],
-        },
-      },
-    ],
-    further_sharing_list: [
-      {
-        sharing_scope: ["USA.USG"],
-        rule_effect: "permit",
-      },
-    ],
+  /**
+   * The ACS marking form, shown through the ACS dialog. It is kept here so the marking lasts
+   * between openings and starts over with each search, and it follows Analyst1's own rules where
+   * they differ from the bundle editor's.
+   */
+  private readonly acs = new AcsEditor(ANALYST1_ACS_RULES);
+  /** What is expanded in the ACS dialog; remembered for as long as this dialog is open. */
+  private readonly acsDialogView: AcsDialogView = {
+    configureOption: false,
+    showAccessPriv: false,
+    showFurtherSharing: false,
   };
   private skipAcs = false;
 
   private readonly countries = new Map<string, (StixObject & { administrative_area?: string })[]>();
   private countriesLoaded = false;
-  protected stixConfigType = "";
   private tempStixConfig = structuredClone(this.defaultStixConfig);
   private stixConfig = structuredClone(this.defaultStixConfig);
   private saveConfig = false;
@@ -226,25 +149,6 @@ export class Analyst1DialogComponent {
 
   private analyst1ObjectsObservable?: Subscription;
   protected totalResults = 0;
-
-  private readonly formalDeterminationOptions = [
-    "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-    "FOUO",
-    "AIS",
-    "PUBREL",
-  ];
-  protected filteredFormalDeterminationOptions: string[] = [];
-  protected selectedFormalDeterminations = ["INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT"];
-  protected formalDeterminationText = "";
-
-  private destinationDisabledProp = {
-    shareability: false,
-    furtherSharing: false,
-    furtherSharingOption: false,
-    accessPrivilege: false,
-    accessPrivilegeOption: false,
-    formalDetermination: false,
-  };
 
   constructor(
     private readonly activeModal: NgbActiveModal,
@@ -269,7 +173,7 @@ export class Analyst1DialogComponent {
     this.analyst1TotalPages = 0;
     this.searchError = "";
 
-    this.resetAcs();
+    this.acs.reset();
 
     const isId = !isNaN(Number(this.searchTextAnalyst1));
     const error = (err: HttpErrorResponse) => {
@@ -1468,6 +1372,7 @@ export class Analyst1DialogComponent {
 
   private addTlpAndAcs(stix: AnalystBundle) {
     const acsList = new Set();
+    const tlpId = tlpMarkingIdForDestination(this.acs.config.destination);
 
     //Add ACS Markings to all object_marking_refs and add created_by_ref to appropriate objects
     for (const obj of stix.objects) {
@@ -1514,20 +1419,10 @@ export class Analyst1DialogComponent {
 
       // Add TLP only when ACS is added:
 
-      if (acs && !this.skipAcs) {
-        if (this.acsMarkingConfig.destination.endsWith("(TLP:CLEAR)")) {
-          if (!obj.object_marking_refs) obj.object_marking_refs = [];
+      if (acs && !this.skipAcs && tlpId) {
+        if (!obj.object_marking_refs) obj.object_marking_refs = [];
 
-          obj.object_marking_refs.push("marking-definition--94868c89-83c2-464b-929b-a1a8aa3c8487");
-        } else if (this.acsMarkingConfig.destination.endsWith("(TLP:GREEN)")) {
-          if (!obj.object_marking_refs) obj.object_marking_refs = [];
-
-          obj.object_marking_refs.push("marking-definition--bab4a63c-aed9-4cf5-a766-dfca5abac2bb");
-        } else if (this.acsMarkingConfig.destination.endsWith("(TLP:AMBER)")) {
-          if (!obj.object_marking_refs) obj.object_marking_refs = [];
-
-          obj.object_marking_refs.push("marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421");
-        }
+        obj.object_marking_refs.push(tlpId);
       }
 
       delete obj.tlp;
@@ -2052,24 +1947,25 @@ export class Analyst1DialogComponent {
     }
   }
 
-  private openStixConfig(type: string, previewObj?: AnalystEvidence) {
+  private openStixConfig(type: "output" | "review" | "preview", previewObj?: AnalystEvidence) {
     if (this.stixOutput || type === "preview" || type === "review") {
       this.previewAnalyst1 = previewObj;
-
-      this.stixConfigType = type;
 
       if (this.saveConfig) this.tempStixConfig = structuredClone(this.stixConfig);
 
       this.saveConfig = false;
-      this.validateAcsMarking();
-      this.filterFormalDetermination();
+      this.acs.validate();
+      this.acs.filterFormalDetermination();
 
-      this.determineDestination();
+      this.acs.determineDestination();
 
-      this.configModalRef = this.modalService.open(this.stixModal, {
-        ariaLabelledBy: "stix-config-modal",
-        size: "xl",
+      this.configModalRef = this.modalService.open(AcsDialogComponent, {
+        ariaLabelledBy: "acs-modal-title",
+        size: "lg",
+        windowClass: "imx-modal",
+        centered: true,
       });
+      this.configModalRef.componentInstance.flow = this.acsDialogFlow(type);
       this.configModalRef.result.finally(() => {
         this.acsLoading = false;
 
@@ -2085,71 +1981,34 @@ export class Analyst1DialogComponent {
     }
   }
 
-  private resetAcs() {
-    this.acsMarkingConfig = {
-      destination: "",
-      classification: "U",
-      formal_determination: "",
-      control_shareability: [],
-      usage_permissions: "Deny",
-      privilege_action: "",
-      usage_rule_effect: "",
-      entity: "",
-      entity_list: [],
-      permitted_nationalities: "",
-      permitted_nationalities_list: [],
-      permitted_organizations: "",
-      permitted_organizations_list: [],
-      shareability: "",
-      shareability_list: [],
-      further_sharing: "Deny",
-      sharing_scope: "",
-      sharing_scope_list: [],
-      further_rule_effect: "",
-      access_privilege_list: [
-        {
-          privilege_action: "CISAUSES",
-          rule_effect: "permit",
-          privilege_scope: {
-            entity: ["ALL"],
-            permitted_nationalities: ["ALL"],
-            permitted_organizations: ["ALL"],
-            shareability: ["ALL"],
-          },
-        },
-      ],
-      further_sharing_list: [
-        {
-          sharing_scope: ["USA.USG"],
-          rule_effect: "permit",
-        },
-      ],
+  /**
+   * How the ACS dialog behaves for Analyst1, as opposed to the bundle editor: the marking is only
+   * generated and held for the chosen output (see generateAcs), it can be skipped, and what the
+   * dialog goes on to do depends on why it was opened.
+   */
+  private acsDialogFlow(type: "output" | "review" | "preview"): AcsDialogFlow {
+    const applyLabels = { output: "Save", preview: "Preview", review: "Add To Bundle" };
+    const proceed = () => {
+      if (type === "output") return this.saveStixConfig();
+      if (type === "preview") return this.previewFile("stix", this.previewAnalyst1);
+      return this.viewDetail();
     };
 
-    this.acsIsValid = false;
-    this.acsErrors = {
-      destination: "Destination must be filled",
-      classification: "Classification must be filled",
-      formal_determination: "Formal Determination must be selected",
-      usage_permission: "",
-      further_sharing: "",
+    return {
+      editor: this.acs,
+      view: this.acsDialogView,
+      applyLabel: applyLabels[type],
+      isBusy: () => this.acsLoading,
+      skip: () => {
+        this.skipAcs = true;
+        return proceed();
+      },
+      apply: () => {
+        this.skipAcs = false;
+        this.generateAcs();
+        return proceed();
+      },
     };
-
-    this.enableAddValue = {
-      entity_list: false,
-      permitted_nationalities_list: false,
-      permitted_organizations_list: false,
-      shareability_list: false,
-      sharing_scope_list: false,
-    };
-    this.enableObj = {
-      access_privilege: false,
-      further_sharing: false,
-    };
-  }
-
-  protected closeStixConfig() {
-    if (this.configModalRef) this.configModalRef?.dismiss();
   }
 
   /**
@@ -2186,254 +2045,19 @@ export class Analyst1DialogComponent {
   }
 
   /**
-   * Generate ACS Marking Definition based on the configurations set in ACS Config Modal
+   * Generate ACS Marking Definition based on the configurations set in ACS Config Modal.
+   * Unlike the bundle editor, the marking keeps USA.DHS.CISA.CSD.TH as its custodian and is held
+   * for the output being built; it is not applied to the objects already in the bundle.
    */
-  protected generateAcs() {
+  private generateAcs() {
     const storedIdentity = localStorage.getItem("identity");
+    const acs = this.acs.buildMarking(
+      storedIdentity ? storedIdentity : this.envService.getConfigObj("default_identity", "id"),
+    );
 
-    const acs: AcsMarking = {
-      type: "marking-definition",
-      spec_version: "2.1",
-      id: `marking-definition--${uuid()}`,
-      created: new Date().toISOString(),
-      created_by_ref: storedIdentity
-        ? storedIdentity
-        : this.envService.getConfigObj("default_identity", "id"),
-      extensions: {
-        "extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce": {
-          extension_type: "property-extension",
-          identifier: "isa:guide.19001.DFTA-a9bdb603-7f4f-44c6-acb0-d47f614e64b2",
-          create_date_time: new Date().toISOString(),
-          responsible_entity_custodian: "USA.DHS.CISA.CSD.TH",
-          responsible_entity_originator: "USA.DHS.CISA.CSD.TH",
-          policy_reference: `urn:isa:policy:acs:ns:v3.0?privdefault=${this.acsMarkingConfig.usage_permissions.toLowerCase()}&sharedefault=${this.acsMarkingConfig.further_sharing.toLowerCase()}`,
-          control_set: {
-            classification: this.acsMarkingConfig.classification,
-          },
-          authority_reference: ["urn:isa:authority:ais"],
-        },
-      },
-    };
-
-    const acs_type = localStorage.getItem("acs-type");
-    let acs_types: Record<string, string>;
-
-    if (!acs_type) acs_types = {};
-    else acs_types = JSON.parse(acs_type);
-
-    acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"].control_set[
-      "formal_determination"
-    ] = [...this.selectedFormalDeterminations];
-
-    acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"].control_set[
-      "shareability"
-    ] = [...this.acsMarkingConfig.control_shareability];
-
-    if (
-      acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"].control_set[
-        "shareability"
-      ]?.length === 0
-    )
-      delete acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"]
-        .control_set["shareability"];
-
-    acs_types[acs.id] = this.acsMarkingConfig.destination;
-
-    localStorage.setItem("acs-type", JSON.stringify(acs_types));
-
-    if (this.acsMarkingConfig.access_privilege_list.length > 0) {
-      acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"][
-        "access_privilege"
-      ] = this.acsMarkingConfig.access_privilege_list;
-    }
-    if (this.acsMarkingConfig.further_sharing_list.length > 0) {
-      acs.extensions["extension-definition--3a65884d-005a-4290-8335-cb2d778a83ce"][
-        "further_sharing"
-      ] = this.acsMarkingConfig.further_sharing_list;
-    }
+    storeAcsDestination(acs.id, this.acs.config.destination);
 
     this.tempStixConfig.acsMarkings = acs;
-  }
-
-  protected validateAcsMarking() {
-    let valid = true;
-
-    if (!this.acsMarkingConfig.destination) {
-      this.acsErrors.destination = "Destination must be filled";
-      valid = false;
-    } else {
-      this.acsErrors.destination = "";
-    }
-
-    if (!this.acsMarkingConfig.classification) {
-      this.acsErrors.classification = "Classification must be filled";
-      valid = false;
-    } else {
-      this.acsErrors.classification = "";
-    }
-
-    if (this.selectedFormalDeterminations.length === 0) {
-      this.acsErrors.formal_determination = "Formal Determination must be selected";
-      valid = false;
-    } else {
-      this.acsErrors.formal_determination = "";
-    }
-
-    if (!this.acsMarkingConfig.usage_permissions) {
-      this.acsErrors.usage_permission = "Usage Permissions must be selected";
-      valid = false;
-    } else {
-      this.acsErrors.usage_permission = "";
-    }
-
-    if (!this.acsMarkingConfig.further_sharing) {
-      this.acsErrors.further_sharing = "Further Sharing must be selected";
-      valid = false;
-    } else {
-      this.acsErrors.further_sharing = "";
-    }
-
-    this.acsIsValid = valid;
-  }
-
-  protected validateAddString(prop: StringListProperty) {
-    const propList = `${prop}_list` as const;
-
-    if (!this.acsMarkingConfig[prop]) {
-      this.enableAddValue[propList] = false;
-      return;
-    }
-
-    if (this.acsMarkingConfig[propList].length > 0 && this.acsMarkingConfig[prop] === "ALL") {
-      this.enableAddValue[propList] = false;
-      return;
-    }
-
-    if ((this.acsMarkingConfig[propList] as readonly string[]).includes("ALL")) {
-      this.enableAddValue[propList] = false;
-      return;
-    }
-
-    if (
-      (this.acsMarkingConfig[propList] as readonly string[]).includes(this.acsMarkingConfig[prop])
-    ) {
-      this.enableAddValue[propList] = false;
-    } else {
-      this.enableAddValue[propList] = true;
-    }
-  }
-
-  protected addString(prop: StringListProperty) {
-    const propList = `${prop}_list` as const;
-    const values: string[] = this.acsMarkingConfig[propList];
-    values.push(this.acsMarkingConfig[prop]);
-    this.acsMarkingConfig[prop] = "";
-    this.enableAddValue[propList] = false;
-    this.validateAddObj();
-  }
-
-  protected removeString(prop: StringListProperty, value: string) {
-    const values: string[] = this.acsMarkingConfig[`${prop}_list`];
-    const index = values.indexOf(value);
-    if (index >= 0) values.splice(index, 1);
-    this.validateAddString(prop);
-    this.validateAddObj();
-  }
-
-  protected validateAddObj() {
-    if (
-      !this.acsMarkingConfig.privilege_action ||
-      !this.acsMarkingConfig.usage_rule_effect ||
-      (this.acsMarkingConfig.entity_list.length === 0 &&
-        this.acsMarkingConfig.permitted_nationalities_list.length === 0 &&
-        this.acsMarkingConfig.permitted_organizations_list.length === 0 &&
-        this.acsMarkingConfig.shareability_list.length === 0)
-    ) {
-      this.enableObj.access_privilege = false;
-    } else {
-      this.enableObj.access_privilege = true;
-    }
-
-    if (
-      this.acsMarkingConfig.sharing_scope_list.length === 0 ||
-      !this.acsMarkingConfig.further_rule_effect
-    ) {
-      this.enableObj.further_sharing = false;
-    } else {
-      this.enableObj.further_sharing = true;
-    }
-  }
-
-  //Need to lowercase
-  protected addObj(prop: "access_privilege_list" | "further_sharing_list") {
-    if (prop === "access_privilege_list") {
-      const privilege_scope: PrivilegeScope = {};
-      if (this.acsMarkingConfig.entity_list.length > 0)
-        privilege_scope.entity = this.acsMarkingConfig.entity_list;
-      if (this.acsMarkingConfig.permitted_nationalities_list.length > 0)
-        privilege_scope.permitted_nationalities =
-          this.acsMarkingConfig.permitted_nationalities_list;
-      if (this.acsMarkingConfig.permitted_organizations_list.length > 0)
-        privilege_scope.permitted_organizations =
-          this.acsMarkingConfig.permitted_organizations_list;
-      if (this.acsMarkingConfig.shareability_list.length > 0)
-        privilege_scope.shareability = this.acsMarkingConfig.shareability_list;
-
-      const access_privilege: AccessPrivilege = {
-        privilege_action: this.acsMarkingConfig.privilege_action,
-        rule_effect: this.acsMarkingConfig.usage_rule_effect.toLowerCase() as "deny" | "permit",
-      };
-
-      if (JSON.stringify(privilege_scope) !== "{}")
-        access_privilege.privilege_scope = privilege_scope;
-
-      this.acsMarkingConfig.access_privilege_list.push(structuredClone(access_privilege));
-      this.access_privilege_collapse.push(false);
-
-      this.acsMarkingConfig.privilege_action = "";
-      this.acsMarkingConfig.usage_rule_effect = "";
-      this.acsMarkingConfig.entity = "";
-      this.acsMarkingConfig.permitted_nationalities = "";
-      this.acsMarkingConfig.permitted_organizations = "";
-      this.acsMarkingConfig.shareability = "";
-      this.acsMarkingConfig.entity_list = [];
-      this.acsMarkingConfig.permitted_nationalities_list = [];
-      this.acsMarkingConfig.permitted_organizations_list = [];
-      this.acsMarkingConfig.shareability_list = [];
-      this.enableAddValue.entity_list = false;
-      this.enableAddValue.permitted_nationalities_list = false;
-      this.enableAddValue.permitted_organizations_list = false;
-      this.enableAddValue.shareability_list = false;
-      this.enableObj.access_privilege = false;
-    } else {
-      const further_sharing: FurtherSharing = {
-        sharing_scope: this.acsMarkingConfig.sharing_scope_list,
-        rule_effect: this.acsMarkingConfig.further_rule_effect.toLowerCase() as "deny" | "permit",
-      };
-
-      this.acsMarkingConfig.further_sharing_list.push(structuredClone(further_sharing));
-      this.further_sharing_collapse.push(false);
-
-      this.acsMarkingConfig.sharing_scope = "";
-      this.acsMarkingConfig.further_rule_effect = "";
-      this.acsMarkingConfig.sharing_scope_list = [];
-      this.enableAddValue.sharing_scope_list = false;
-      this.enableObj.further_sharing = false;
-    }
-    this.validateAcsMarking();
-  }
-
-  protected removeObj(type: "access_privilege" | "further_sharing", index: number) {
-    this.acsMarkingConfig[`${type}_list`].splice(index, 1);
-    this[`${type}_collapse`].splice(index, 1);
-    this.validateAcsMarking();
-  }
-
-  protected collapseJson(
-    type: "access_privilege_collapse" | "further_sharing_collapse",
-    index: number,
-  ) {
-    this[type][index] = !this[type][index];
   }
 
   protected goBack() {
@@ -2459,10 +2083,6 @@ export class Analyst1DialogComponent {
     return this.analyst1Objects.some((evidence) => evidence.checked);
   }
 
-  protected setSkipAcs(bool: boolean) {
-    this.skipAcs = bool;
-  }
-
   /**
    * Remove empty array and objects from STIX objects that are present from Analyst1
    * @param obj
@@ -2476,238 +2096,5 @@ export class Analyst1DialogComponent {
         delete obj[prop];
       }
     }
-  }
-
-  protected expandAccessPrivilege() {
-    this.showAccessPriv = !this.showAccessPriv;
-  }
-
-  protected expandFurtherSharing() {
-    this.showFurtherSharing = !this.showFurtherSharing;
-  }
-
-  protected addFormalDetermination() {
-    this.selectedFormalDeterminations.push(this.formalDeterminationText);
-    this.formalDeterminationText = "";
-    this.validateAcsMarking();
-    this.filterFormalDetermination();
-  }
-
-  protected removeFormalDetermination(index: number) {
-    this.selectedFormalDeterminations.splice(index, 1);
-    this.validateAcsMarking();
-    this.filterFormalDetermination();
-  }
-
-  protected filterFormalDetermination() {
-    this.filteredFormalDeterminationOptions = this.formalDeterminationOptions.filter((opt) => {
-      if (this.selectedFormalDeterminations.includes(opt)) return false;
-
-      return opt.toLowerCase().includes(this.formalDeterminationText.toLowerCase());
-    });
-  }
-
-  protected updateDestination() {
-    this.destinationDisabledProp = {
-      shareability: false,
-      furtherSharing: false,
-      furtherSharingOption: false,
-      accessPrivilege: false,
-      accessPrivilegeOption: false,
-      formalDetermination: false,
-    };
-
-    switch (this.acsMarkingConfig.destination) {
-      case "":
-        return;
-      case "Federal":
-        this.acsMarkingConfig.control_shareability = [];
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          delete acl.privilege_scope?.shareability;
-
-          this.acsMarkingConfig.usage_permissions = "Deny";
-          this.acsMarkingConfig.further_sharing = "Deny";
-        });
-        break;
-      case "Federal, Public (TLP:CLEAR)":
-        this.selectedFormalDeterminations = [
-          "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          "PUBREL",
-        ];
-        this.acsMarkingConfig.usage_permissions = "Permit";
-        this.acsMarkingConfig.further_sharing = "Permit";
-        this.acsMarkingConfig.control_shareability = [];
-        this.acsMarkingConfig.further_sharing_list = [];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "permit";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, Public (TLP:GREEN)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem != "PUBREL",
-        );
-
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Permit";
-        this.acsMarkingConfig.control_shareability = ["AIS"];
-        this.acsMarkingConfig.further_sharing_list = [];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, Public (TLP:AMBER)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem != "PUBREL",
-        );
-
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Deny";
-        this.acsMarkingConfig.control_shareability = ["AIS"];
-
-        this.acsMarkingConfig.further_sharing_list = [
-          {
-            sharing_scope: ["NONFED"],
-            rule_effect: "permit",
-          },
-        ];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, CISCP (TLP:GREEN)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem !== "PUBREL",
-        );
-
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Permit";
-        this.acsMarkingConfig.control_shareability = ["CISCP"];
-        this.acsMarkingConfig.further_sharing_list = [];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, CISCP (TLP:AMBER)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem !== "PUBREL",
-        );
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Deny";
-        this.acsMarkingConfig.control_shareability = ["CISCP"];
-
-        this.acsMarkingConfig.further_sharing_list = [
-          {
-            sharing_scope: ["NONFED"],
-            rule_effect: "permit",
-          },
-        ];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, Public, CISCP (TLP:GREEN)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem !== "PUBREL",
-        );
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Permit";
-        this.acsMarkingConfig.control_shareability = ["CISCP", "AIS"];
-        this.acsMarkingConfig.further_sharing_list = [];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-      case "Federal, Public, CISCP (TLP:AMBER)":
-        this.selectedFormalDeterminations = this.selectedFormalDeterminations.filter(
-          (elem) => elem !== "PUBREL",
-        );
-        if (this.selectedFormalDeterminations.length === 0)
-          this.selectedFormalDeterminations.push(
-            "INFORMATION-DIRECTLY-RELATED-TO-CYBERSECURITY-THREAT",
-          );
-
-        this.acsMarkingConfig.usage_permissions = "Deny";
-        this.acsMarkingConfig.further_sharing = "Deny";
-        this.acsMarkingConfig.control_shareability = ["CISCP", "AIS"];
-
-        this.acsMarkingConfig.further_sharing_list = [
-          {
-            sharing_scope: ["NONFED"],
-            rule_effect: "permit",
-          },
-        ];
-
-        this.acsMarkingConfig.access_privilege_list.forEach((acl) => {
-          acl.privilege_action = "ANONYMOUSACCESS";
-          acl.rule_effect = "deny";
-          delete acl.privilege_scope?.shareability;
-        });
-        break;
-    }
-
-    this.validateAcsMarking();
-  }
-
-  private determineDestination() {
-    const acsObj = {
-      policy_reference: "",
-      control_set: {
-        formal_determination: this.selectedFormalDeterminations,
-        shareability: this.acsMarkingConfig.control_shareability,
-      },
-      access_privilege: this.acsMarkingConfig.access_privilege_list,
-      further_sharing: this.acsMarkingConfig.further_sharing_list,
-    };
-
-    this.acsMarkingConfig.destination = this.stixService.determineAcs(
-      acsObj,
-      this.acsMarkingConfig.usage_permissions,
-      this.acsMarkingConfig.further_sharing,
-    );
-    this.updateDestination();
   }
 }

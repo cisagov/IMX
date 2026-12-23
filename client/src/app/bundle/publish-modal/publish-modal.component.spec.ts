@@ -33,3 +33,24 @@ describe("MISP credential selection", () => {
     expect(component(url, url + "other")["hasMispCredentials"]()).toBe(false);
   });
 });
+
+describe("MISP conversion", () => {
+  it("sends the title entered on the MISP page, not the bundle name", async () => {
+    const stixToMisp = vi.fn().mockResolvedValue({ Event: {} });
+    const instance = Object.create(PublishModalComponent.prototype) as PublishModalComponent;
+    Object.defineProperty(instance, "mispStix", { value: { stixToMisp } });
+    instance.bundle = { type: "bundle", id: "bundle--1", objects: [] } as never;
+    instance.reportName = "";
+    instance["mispTitle"] = "Typed on the MISP page";
+    instance["mispProducer"] = "imx";
+
+    instance["convertStixToMisp"]();
+    await Promise.resolve();
+
+    expect(stixToMisp).toHaveBeenCalledWith({
+      producer: "imx",
+      title: "Typed on the MISP page",
+      bundle: instance.bundle,
+    });
+  });
+});
